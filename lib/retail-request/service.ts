@@ -269,6 +269,7 @@ export async function createRetailRequestFromCart(
           customerNotes: input.customerNotes || "",
           destinationCountry: input.destinationCountry,
           destinationCode: input.destinationCode ?? null,
+          destinationArea: input.destinationArea?.trim() || null,
           shippingMethodCode,
           shippingMethodLabel,
           shippingCostAmount,

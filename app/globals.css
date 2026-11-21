@@ -5,13 +5,13 @@
 @import "tailwindcss";
 
 :root {
-  /* sand ‚Äî brighter reading neutrals */
+  /* sand ó brighter reading neutrals */
   --ro-sand-50: #fffcf8;
   --ro-sand-100: #f4f1f7;
   --ro-sand-200: #ebe6f0;
   --ro-sand-300: #ddd5e6;
   --ro-sand-400: #c4b8d0;
-  /* ink ‚Äî cool-plum neutrals */
+  /* ink ó cool-plum neutrals */
   --ro-ink-950: #08060a;
   --ro-ink-900: #100c14;
   --ro-ink-800: #18131f;
@@ -21,7 +21,7 @@
   --ro-ink-400: #7a6e88;
   --ro-ink-300: #a89ab8;
   --ro-ink-200: #cfc4d9;
-  /* plum ‚Äî brand accent */
+  /* plum ó brand accent */
   --ro-plum-900: #1f0a32;
   --ro-plum-800: #2a0d44;
   --ro-plum-700: #32104f;
@@ -44,7 +44,7 @@
   --ro-progress-700: #1f3f57;
   --ro-progress-100: #d9e6ee;
 
-  /* roles (light ‚Äî open / bright) */
+  /* roles (light ó open / bright) */
   --ro-bg: #f3f0f7;
   --ro-bg-raised: #ffffff;
   --ro-bg-elevated: #ffffff;
@@ -86,7 +86,7 @@
   --ro-r-lg: 16px;
   --ro-r-full: 9999px;
 
-  /* elevation ‚Äî plum-tinted */
+  /* elevation ó plum-tinted */
   --ro-e2: 0 1px 2px rgba(20, 15, 26, 0.04),
     0 14px 36px -18px rgba(50, 16, 79, 0.18);
   --ro-e3: 0 28px 64px -24px rgba(50, 16, 79, 0.28);
@@ -257,7 +257,7 @@ a {
   font-weight: var(--ro-display-weight);
   font-size: calc(clamp(3rem, 2rem + 5vw, 6.5rem) * var(--ro-display-scale));
   line-height: var(--ro-lh-heading);
-  /* Room for Arabic tashkeel ‚Äî avoid clipping marks above/below letters */
+  /* Room for Arabic tashkeel ó avoid clipping marks above/below letters */
   overflow: visible;
   padding-block: 0.12em 0.18em;
 }
@@ -367,7 +367,7 @@ html[lang="ar"] .ro-type-overline {
   box-shadow: inset 0 0 0 1px rgba(11, 8, 13, 0.12);
 }
 
-/* Black PNG marks ‚Üí sand-100 on dark surfaces (footer / over-hero header). */
+/* Black PNG marks ? sand-100 on dark surfaces (footer / over-hero header). */
 .ro-mark-on-dark {
   filter: brightness(0) invert(1)
     sepia(0.35) saturate(0.45) hue-rotate(340deg) brightness(0.96);
@@ -429,7 +429,7 @@ html[lang="ar"] .ro-type-overline {
   will-change: transform;
 }
 
-/* Catalog product card ‚Äî diagonal sheen sweep on hover, mirrors .ro-kpi-sheen. */
+/* Catalog product card ó diagonal sheen sweep on hover, mirrors .ro-kpi-sheen. */
 .ro-catalog-sheen {
   isolation: isolate;
 }
@@ -546,7 +546,7 @@ html[lang="ar"] .ro-type-overline {
   }
 }
 
-/* Exploded parts ‚Üí dock into one instrument */
+/* Exploded parts ? dock into one instrument */
 @keyframes ro-oud-dock {
   from {
     transform: translate3d(var(--ro-oud-ex, 0), var(--ro-oud-ey, 0), 0)
@@ -682,7 +682,7 @@ html[lang="ar"] .ro-type-overline {
   }
   to {
     opacity: 1;
-    /* none ‚Äî inset(0) still clips Arabic tashkeel that sits outside the line box */
+    /* none ó inset(0) still clips Arabic tashkeel that sits outside the line box */
     clip-path: none;
     transform: translateY(0);
   }
@@ -728,9 +728,42 @@ html[lang="ar"] .ro-type-overline {
   }
 }
 
+/* Storefront Hero ó LogoScene presence (one-shot enter) */
+.ro-hero-logo-bloom {
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--ro-plum-700) 48%, transparent) 0%,
+    color-mix(in srgb, var(--ro-amber-500, #b8863f) 10%, transparent) 38%,
+    transparent 72%
+  );
+  filter: blur(28px);
+  opacity: 0.9;
+}
+
+@keyframes ro-hero-logo-presence {
+  from {
+    opacity: 0;
+    transform: scale(0.9) translate3d(0, 1.5rem, 0);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+    filter: blur(0);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .ro-rings-idle {
     animation: ro-rings-pulse 8s var(--ro-ease-resonance) infinite;
+  }
+
+  .ro-hero-logo-presence {
+    animation: ro-hero-logo-presence 1.2s var(--ro-ease-enter) both;
+  }
+
+  .ro-hero-logo-bloom {
+    animation: ro-portal-ambient 10s var(--ro-ease-resonance) 0.8s infinite;
   }
 
   .ro-oud-idle,
@@ -785,20 +818,20 @@ html[lang="ar"] .ro-type-overline {
   }
 
   .ro-hero-line-a {
-    animation: ro-hero-line 0.95s var(--ro-ease-enter) 0.45s both;
+    animation: ro-hero-line 0.9s var(--ro-ease-enter) 0.55s both;
   }
 
   .ro-hero-line-b {
     /* No clip-path: vocalized Arabic display marks must not be cropped */
-    animation: ro-hero-line-fade 0.9s var(--ro-ease-enter) 0.7s both;
+    animation: ro-hero-line-fade 0.95s var(--ro-ease-enter) 0.78s both;
   }
 
   .ro-hero-line-c {
-    animation: ro-hero-line 0.85s var(--ro-ease-enter) 0.9s both;
+    animation: ro-hero-line 0.85s var(--ro-ease-enter) 1s both;
   }
 
   .ro-hero-line-d {
-    animation: ro-hero-line 0.85s var(--ro-ease-enter) 1.05s both;
+    animation: ro-hero-line 0.85s var(--ro-ease-enter) 1.18s both;
   }
 
   .ro-hero-feat {
@@ -916,6 +949,8 @@ html[lang="ar"] .ro-type-overline {
   .ro-hero-feat,
   .ro-hero-light-sweep,
   .ro-hero-scroll-cue span,
+  .ro-hero-logo-presence,
+  .ro-hero-logo-bloom,
   .ro-reveal-up,
   .ro-dialog[open],
   .ro-dialog[open]::backdrop {
@@ -1192,7 +1227,7 @@ html[lang="ar"] .ro-type-overline {
   }
 }
 
-/* ‚Äî‚Äî Home manuscript surface ‚Äî‚Äî */
+/* óó Home manuscript surface óó */
 .ro-ms-grid {
   background-image:
     linear-gradient(rgba(244, 231, 216, 0.045) 1px, transparent 1px),
@@ -1291,7 +1326,7 @@ html[lang="ar"] .ro-type-overline {
   }
 }
 
-/* P01 storefront primary ‚Äî resonance ring ripple from pointer */
+/* P01 storefront primary ó resonance ring ripple from pointer */
 .ro-btn-ripple {
   position: absolute;
   width: 8px;
@@ -1395,7 +1430,7 @@ html[lang="ar"] .ro-type-overline {
   }
 }
 
-/* P12 Skeleton shimmer ‚Äî admin/trader follow rad surfaces (no lavender sand). */
+/* P12 Skeleton shimmer ó admin/trader follow rad surfaces (no lavender sand). */
 .ro-skeleton {
   background-color: var(--ro-sand-300);
   background-image: linear-gradient(
@@ -1435,12 +1470,12 @@ html[lang="ar"] .ro-type-overline {
   }
 }
 
-/* P08 Dialog ‚Äî lock page scroll while modal open */
+/* P08 Dialog ó lock page scroll while modal open */
 html.ro-scroll-lock {
   overflow: hidden;
 }
 
-/* P10 Tabs ‚Äî edge fade when the list scrolls on narrow viewports */
+/* P10 Tabs ó edge fade when the list scrolls on narrow viewports */
 .ro-tabs-scroll {
   mask-image: linear-gradient(
     to right,
@@ -1470,7 +1505,7 @@ html[dir="rtl"] .ro-tabs-scroll {
   }
 }
 
-/* P09 Menu ‚Äî Popover API + CSS anchor (fallback: under trigger) */
+/* P09 Menu ó Popover API + CSS anchor (fallback: under trigger) */
 .ro-menu-popover {
   inset: unset;
   top: calc(anchor(bottom, 100%) + 4px);
@@ -1516,7 +1551,7 @@ html[dir="rtl"] .ro-menu-popover--end {
   }
 }
 
-/* ‚îÄ‚îÄ‚îÄ Atelier cinematic language ‚Äî plum identity (no gold accent) ‚îÄ‚îÄ‚îÄ */
+/* ??? Atelier cinematic language ó plum identity (no gold accent) ??? */
 .ro-atelier {
   --ro-atelier-void: #06040a;
   --ro-atelier-ink: var(--ro-ink-950);
@@ -1588,7 +1623,7 @@ html[dir="rtl"] .ro-menu-popover--end {
   }
 }
 
-/* ‚îÄ‚îÄ Portal Atelier (admin + trader) ‚Äî bold brand presence + motion ‚îÄ‚îÄ‚îÄ */
+/* ?? Portal Atelier (admin + trader) ó bold brand presence + motion ??? */
 .ro-portal {
   --ro-portal-header-bg: color-mix(in srgb, var(--ro-bg-raised) 88%, transparent);
   --ro-portal-surface: var(--ro-sand-50);
@@ -1614,7 +1649,7 @@ html[lang="en"] .ro-portal {
   --ro-portal-title-weight: 650;
 }
 
-/* Portal canvas ‚Äî solid plane (no lavender radial page tint). */
+/* Portal canvas ó solid plane (no lavender radial page tint). */
 .ro-portal-admin,
 .ro-portal-trader {
   color: var(--text, var(--ro-text));
@@ -1637,7 +1672,7 @@ html[lang="en"] .ro-portal {
   background-image: none;
 }
 
-/* Trader shell: solid canvas only ‚Äî never inherit purple page glows. */
+/* Trader shell: solid canvas only ó never inherit purple page glows. */
 .ro-portal[data-portal="trader"].rad-tapp,
 .ro-portal-trader.rad-tapp,
 .ro-portal[data-portal="trader"] {
@@ -1725,7 +1760,7 @@ html[lang="en"] .ro-portal {
     0 32px 72px -40px rgba(0, 0, 0, 0.85);
 }
 
-/* Light theme: keep hero with plum depth ‚Äî never flat white card */
+/* Light theme: keep hero with plum depth ó never flat white card */
 .ro-portal[data-theme="light"] .ro-portal-hero {
   background:
     radial-gradient(
@@ -1793,7 +1828,7 @@ html[lang="en"] .ro-portal {
   inset: 0;
   overflow: hidden;
   z-index: 0;
-  /* Soft grain ‚Äî no dense BrandWallpaper motif on ops surfaces */
+  /* Soft grain ó no dense BrandWallpaper motif on ops surfaces */
   background-image:
     radial-gradient(
       circle at 1px 1px,
@@ -1839,7 +1874,7 @@ html[lang="en"] .ro-portal {
   animation: none;
 }
 
-/* Icon button ‚Äî portal chrome / timeline CTAs */
+/* Icon button ó portal chrome / timeline CTAs */
 .ro-icon-btn {
   display: inline-flex;
   align-items: center;
@@ -1939,7 +1974,7 @@ html[lang="en"] .ro-portal {
   border-radius: 11px;
 }
 
-/* Luxury empty canvas ‚Äî depth without flat void */
+/* Luxury empty canvas ó depth without flat void */
 .ro-portal .ro-portal-empty {
   position: relative;
   isolation: isolate;
@@ -2122,9 +2157,9 @@ html[lang="en"] .ro-portal {
     inset -3px 0 0 0 var(--ro-plum-300);
 }
 
-/* Enter handled by PageEnter (motion) ‚Äî class retained as a hook; no CSS transform (FAB-safe). */
+/* Enter handled by PageEnter (motion) ó class retained as a hook; no CSS transform (FAB-safe). */
 
-/* OPS-01 inbox: fill viewport ‚Äî no page scroll; composer stays docked */
+/* OPS-01 inbox: fill viewport ó no page scroll; composer stays docked */
 #main-content:has([data-admin-inbox]) {
   max-width: none;
   width: 100%;
@@ -2184,7 +2219,7 @@ html[lang="en"] .ro-portal {
   min-height: 100%;
 }
 
-/* Subtle thread canvas wash ‚Äî luxury ink, not flat void */
+/* Subtle thread canvas wash ó luxury ink, not flat void */
 .ro-inbox-thread {
   background-image:
     radial-gradient(
@@ -2200,7 +2235,7 @@ html[lang="en"] .ro-portal {
 }
 
 /*
- * Admin full-bleed shell ‚Äî explicit CSS (not Tailwind-only).
+ * Admin full-bleed shell ó explicit CSS (not Tailwind-only).
  * Without flex:1 1 0% + width:0 the main column shrink-wraps to content
  * and packs to the inline-start edge (right in RTL), leaving a void.
  */
@@ -2222,7 +2257,7 @@ body:has(.ro-portal-admin) {
   width: 100% !important;
   max-width: none !important;
   min-width: 0;
-  /* Fixed app chrome ‚Äî sidebar stays; only main scrolls */
+  /* Fixed app chrome ó sidebar stays; only main scrolls */
   height: 100vh !important;
   height: 100dvh !important;
   max-height: 100vh !important;
@@ -2310,7 +2345,7 @@ body:has(.ro-portal-admin) {
   flex-shrink: 0;
 }
 
-/* ‚Äî‚Äî Linear-grade header chrome (search + icon cluster) ‚Äî‚Äî */
+/* óó Linear-grade header chrome (search + icon cluster) óó */
 .ro-chrome-cluster {
   display: inline-flex;
   align-items: center;
@@ -2496,7 +2531,7 @@ body:has(.ro-portal-admin) {
     gap: 0.35rem !important;
   }
 
-  /* Brand must stay visible ‚Äî mark + wordmark */
+  /* Brand must stay visible ó mark + wordmark */
   .ro-portal-header-start > a {
     min-width: 0;
   }
@@ -2557,25 +2592,31 @@ body:has(.ro-portal-admin) {
   }
 }
 
-/* Non-home pages keep comfortable inset + room under last row.
-   Skip `.rad-page` (admin rad shell): its padding lives in admin-dashboard.css
-   (28/32/64 desktop). An ID rule here used to win and force 20px inline. */
-#main-content:not(.rad-page):not(:has([data-admin-home])):not(:has([data-admin-inbox])) {
+/* Admin only ó never storefront. A bare #main-content rule bled a sand
+   frame around the full-bleed home hero. Skip `.rad-page` (padding in
+   admin-dashboard.css) and admin home/inbox which manage their own inset. */
+.ro-portal-admin #main-content:not(.rad-page):not(:has([data-admin-home])):not(:has([data-admin-inbox])) {
   padding-inline: 0.75rem;
   padding-block: 0.75rem;
   padding-bottom: max(1.5rem, env(safe-area-inset-bottom, 0px) + 1.25rem);
 }
 @media (min-width: 640px) {
-  #main-content:not(.rad-page):not(:has([data-admin-home])):not(:has([data-admin-inbox])) {
+  .ro-portal-admin #main-content:not(.rad-page):not(:has([data-admin-home])):not(:has([data-admin-inbox])) {
     padding-inline: 1rem;
     padding-block: 1rem;
     padding-bottom: max(2rem, env(safe-area-inset-bottom, 0px) + 1.5rem);
   }
 }
 @media (min-width: 1024px) {
-  #main-content:not(.rad-page):not(:has([data-admin-home])):not(:has([data-admin-inbox])) {
+  .ro-portal-admin #main-content:not(.rad-page):not(:has([data-admin-home])):not(:has([data-admin-inbox])) {
     padding-inline: 1.25rem;
   }
+}
+
+/* Storefront home must edge-bleed; layout has-[[data-page=home]] alone loses to ID rules. */
+#main-content:has([data-page="home"]) {
+  max-width: none !important;
+  padding: 0 !important;
 }
 
 /* List pages: PageEnter must grow with content so #main-content can scroll */
@@ -2603,7 +2644,7 @@ body:has(.ro-portal-admin) {
   }
 }
 
-/* KPI stack ‚Äî hero waiting total + equal path cells */
+/* KPI stack ó hero waiting total + equal path cells */
 .ro-admin-kpi-stack {
   display: flex;
   flex-direction: column;
@@ -2648,7 +2689,7 @@ body:has(.ro-portal-admin) {
   min-width: 0;
   min-height: 9.25rem;
 }
-/* Stripe/Linear enterprise KPI ‚Äî solid panel lift off canvas */
+/* Stripe/Linear enterprise KPI ó solid panel lift off canvas */
 .ro-admin-kpi-stack .ro-portal-kpi,
 .ro-admin-kpi-stack .ro-portal-kpi[data-kpi] {
   flex: 1;
@@ -2805,7 +2846,7 @@ body:has(.ro-portal-admin) {
     );
 }
 
-/* Light greeting ‚Äî open plum mist with ink type (never flat empty white) */
+/* Light greeting ó open plum mist with ink type (never flat empty white) */
 .ro-portal[data-theme="light"] .ro-admin-greeting {
   border-bottom-color: var(--ro-border-subtle);
   color: var(--ro-text);
@@ -3182,7 +3223,7 @@ body:has(.ro-portal-admin) {
   color: var(--rad-tx);
 }
 
-/* Admin/trader primary ‚Äî solid ui-kit fill only (no plum‚Üícream gradient). */
+/* Admin/trader primary ó solid ui-kit fill only (no plum?cream gradient). */
 .ro-portal[data-portal="admin"] [data-ro-variant="primary"],
 .ro-portal[data-portal="trader"] [data-ro-variant="primary"] {
   position: relative;
@@ -3360,7 +3401,7 @@ body:has(.ro-portal-admin) {
   animation: ro-portal-underline 0.35s var(--ro-ease-enter) both;
 }
 
-/* Portal dark ‚Äî native controls follow dusk tokens (not browser light scheme).
+/* Portal dark ó native controls follow dusk tokens (not browser light scheme).
    Prefer --rad-surface2 under admin/trader so fields never pick up the legacy
    lavender elevated fill (#4c4666 / --ro-bg-elevated). */
 .ro-portal[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
@@ -3380,7 +3421,7 @@ body:has(.ro-portal-admin) {
   appearance: none;
 }
 
-/* Admin/trader + login: one radius system (ui-kit 11px) ‚Äî kill square --ro-r-sm fields. */
+/* Admin/trader + login: one radius system (ui-kit 11px) ó kill square --ro-r-sm fields. */
 .ro-portal[data-portal="admin"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
 .ro-portal[data-portal="admin"] textarea,
 .ro-portal[data-portal="admin"] select,
@@ -3391,7 +3432,7 @@ body:has(.ro-portal-admin) {
 }
 
 /* Keep select chevron visible even when appearance:none strips the native arrow.
-   Includes .rad-slc ‚Äî ui-kit + legacy selects must show a chevron in both themes. */
+   Includes .rad-slc ó ui-kit + legacy selects must show a chevron in both themes. */
 .ro-portal[data-portal="admin"] select,
 .ro-portal[data-portal="trader"] select {
   padding-inline-end: 2.25rem;
@@ -3447,7 +3488,7 @@ body:has(.ro-portal-admin) {
   transition: background-color 99999s ease-out;
 }
 
-/* Interaction layer ‚Äî feel alive without white stage / dark hero */
+/* Interaction layer ó feel alive without white stage / dark hero */
 .ro-portal-reveal {
   opacity: 0;
   transform: translateY(14px);
@@ -3476,10 +3517,10 @@ body:has(.ro-portal-admin) {
 }
 
 /*
- * Never set position:relative on <tr> ‚Äî it desyncs thead/tbody column widths
+ * Never set position:relative on <tr> ó it desyncs thead/tbody column widths
  * in Chromium (undefined CSS table behavior). Accent lives on the first cell.
  * Whole-row open is handled in data-table.tsx (Tr + RowHit), not a stretched
- * absolute ::after ‚Äî that required relative on <tr>.
+ * absolute ::after ó that required relative on <tr>.
  */
 .ro-portal .ro-portal-interactive-row > td:first-child {
   position: relative;
@@ -3554,7 +3595,7 @@ body:has(.ro-portal-admin) {
   background: color-mix(in srgb, var(--ro-plum-50) 70%, transparent);
 }
 
-/* Status chips ‚Äî dark portal uses tone wells, not cream paper */
+/* Status chips ó dark portal uses tone wells, not cream paper */
 .ro-portal[data-theme="dark"] [data-ro-status] {
   border-color: transparent;
 }
@@ -3730,7 +3771,7 @@ body:has(.ro-portal-admin) {
   background: color-mix(in srgb, var(--ro-plum-300) 18%, var(--ro-bg-elevated));
 }
 
-/* Payment/status row flash ‚Äî plum ~400ms, transform/opacity only via filter */
+/* Payment/status row flash ó plum ~400ms, transform/opacity only via filter */
 @keyframes ro-row-flash {
   0% {
     background-color: color-mix(in srgb, var(--ro-plum-900) 28%, transparent);
@@ -3819,7 +3860,7 @@ body:has(.ro-portal-admin) {
   .ro-login-orbit { animation: none; opacity: 0.7; }
 }
 
-/* Portal ceremony hero ‚Äî catalog + ops (no cream paper) */
+/* Portal ceremony hero ó catalog + ops (no cream paper) */
 .ro-portal-hero,
 .ro-brokerage-hero {
   position: relative;
@@ -3847,7 +3888,7 @@ body:has(.ro-portal-admin) {
     inset 0 1px 0 color-mix(in srgb, var(--ro-text) 5%, transparent);
 }
 
-/* Catalog gallery tiles ‚Äî editorial product cards */
+/* Catalog gallery tiles ó editorial product cards */
 .ro-catalog-tile {
   position: relative;
   overflow: hidden;
@@ -3973,12 +4014,15 @@ body:has(.ro-portal-admin) {
   box-shadow: 0 0 0 0 color-mix(in srgb, var(--ro-amber-500) 55%, transparent);
   animation: ro-wa-live 1.6s var(--ro-ease-standard) infinite;
 }
+.ro-brokerage-col-new {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--rad-acf, #8a52c4) 28%, transparent);
+}
 @media (prefers-reduced-motion: reduce) {
   .ro-brokerage-pulse::after { animation: none; }
   .ro-brokerage-card:hover { transform: none; }
 }
 
-/* Brokerage status pills ‚Äî dark wells */
+/* Brokerage status pills ó dark wells */
 .ro-portal[data-theme="dark"] [data-ro-brokerage-status] {
   ring-color: transparent;
 }
@@ -4020,7 +4064,7 @@ body:has(.ro-portal-admin) {
   color: var(--ro-danger-700, var(--ro-danger));
 }
 
-/* VISION S10 ‚Äî new/updated row plum flash (~400ms) */
+/* VISION S10 ó new/updated row plum flash (~400ms) */
 @keyframes ro-row-flash {
   0% {
     background-color: color-mix(in srgb, var(--plum-700, var(--ro-plum-700)) 22%, transparent);
@@ -4252,7 +4296,7 @@ body:has(.ro-portal-admin) {
   color: color-mix(in srgb, var(--ro-sand-100) 72%, transparent);
 }
 
-/* Trader product picker: hard 2-col below md ‚Äî no horizontal overflow at 390. */
+/* Trader product picker: hard 2-col below md ó no horizontal overflow at 390. */
 @media (max-width: 767px) {
   .ro-picker-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
@@ -4265,7 +4309,7 @@ body:has(.ro-portal-admin) {
   }
 }
 
-/* Storefront inner pages: clean paper surface ‚Äî wallpaper reads as a demo. */
+/* Storefront inner pages: clean paper surface ó wallpaper reads as a demo. */
 body:not(:has([data-page="home"])) .ro-sf-wallpaper {
   display: none;
 }
@@ -4349,3 +4393,55 @@ body:not(:has([data-page="home"])) .ro-sf-wallpaper {
 }
 [data-sonner-toast].rad-toast[data-type="success"] { border-color: rgba(46, 157, 106, 0.55); }
 [data-sonner-toast].rad-toast[data-type="error"] { border-color: rgba(220, 80, 80, 0.6); }
+
+/* ùùù Storefront Awwwards motion: View Transitions + polish ùùù */
+html[data-sf-vt="1"]::view-transition-old(sf-main),
+html[data-sf-vt="1"]::view-transition-new(sf-main) {
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-sf-vt="1"]::view-transition-old(sf-main) {
+  animation-name: sf-vt-fade-out;
+}
+
+html[data-sf-vt="1"]::view-transition-new(sf-main) {
+  animation-name: sf-vt-fade-in;
+}
+
+@keyframes sf-vt-fade-out {
+  to {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(-0.35rem);
+  }
+}
+
+@keyframes sf-vt-fade-in {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(0.55rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-sf-vt="1"]::view-transition-old(sf-main),
+  html[data-sf-vt="1"]::view-transition-new(sf-main) {
+    animation: none !important;
+  }
+}
+
+/* Phase 4 ù storefront rhythm polish (motion-aligned) */
+[data-page="home"] [data-home-block] {
+  scroll-margin-top: 5.5rem;
+}
+
+[data-storefront-motion="full"] .sf-vt-root {
+  isolation: isolate;
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}

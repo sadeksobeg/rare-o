@@ -191,6 +191,7 @@ export const retailRequestCreateSchema = z
   destinationCountry: z.string().trim().min(2).max(80),
   /** Country or Syria-governorate code into lib/shipping/rates.ts */
   destinationCode: z.string().trim().max(40).nullable().optional(),
+  destinationArea: z.string().trim().max(120).optional(),
   shippingMethodCode: z.string().trim().max(40).nullable().optional(),
   shippingMethodLabel: z.string().trim().max(120).nullable().optional(),
   /** Customer WhatsApp shipping updates — omit/false when unchecked. */
@@ -216,6 +217,35 @@ export const retailRequestCreateSchema = z
         path: ["customerPhone"],
         message: PHONE_MESSAGE[val.locale],
       });
+    }
+    // International destinations: area holds "address · postal"; notes may carry Email.
+    const code = (val.destinationCode || "").trim().toLowerCase();
+    const looksIntl =
+      Boolean(code) &&
+      !code.includes("-") &&
+      code.length === 2;
+    if (looksIntl) {
+      if (!val.destinationArea?.trim()) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["destinationArea"],
+          message:
+            val.locale === "ar"
+              ? "العنوان التفصيلي والرمز البريدي مطلوبان للشحن الدولي"
+              : "Detailed address and postal code are required for international shipping",
+        });
+      }
+      const notes = val.customerNotes || "";
+      if (!/Email:\s*\S+@\S+/i.test(notes)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["customerNotes"],
+          message:
+            val.locale === "ar"
+              ? "البريد الإلكتروني مطلوب للشحن الدولي"
+              : "Email is required for international shipping",
+        });
+      }
     }
   });
 
@@ -312,14 +342,15 @@ const requiredCurrency = z.preprocess((v) => {
 export const dealProposalCreateSchema = z
   .object({
     dealKind: z.enum(DEAL_KINDS),
-    title: z.string().trim().min(1).max(200),
+    title: z.string().trim().max(200).optional().default(""),
     productId: z.string().trim().min(1).optional().nullable(),
     modelNumber: z.string().trim().max(120).nullish().transform((v) => v ?? ""),
     proposedPrice: requiredMoney,
     currency: requiredCurrency,
-    quantity: optionalQty,
+    quantity: z.coerce.number().int().positive().max(999999),
     conditionsNotes: z.string().trim().max(5000).optional().default(""),
     message: z.string().trim().max(5000).optional().default(""),
+    destinationCountry: z.string().trim().min(2, "اختر الدولة").max(80),
   })
   .superRefine((data, ctx) => {
     if (data.dealKind === "catalog" && !data.productId) {
@@ -329,12 +360,21 @@ export const dealProposalCreateSchema = z
         path: ["productId"],
       });
     }
-    if (data.dealKind === "non_catalog" && data.productId) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "Non-catalog deals must not reference a product",
-        path: ["productId"],
-      });
+    if (data.dealKind === "non_catalog") {
+      if (data.productId) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Non-catalog deals must not reference a product",
+          path: ["productId"],
+        });
+      }
+      if (!data.title.trim()) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Title is required for non-catalog deals",
+          path: ["title"],
+        });
+      }
     }
   });
 
@@ -360,6 +400,16 @@ export const publicOfferUpsertSchema = z.object({
   titleEn: z.string().max(200).optional().default(""),
   summaryAr: z.string().max(5000).optional().default(""),
   summaryEn: z.string().max(5000).optional().default(""),
+  imagePath: z.preprocess(
+    (v) => (v === "" || v == null ? null : v),
+    z
+      .string()
+      .trim()
+      .max(500)
+      .regex(/^\/uploads\/[A-Za-z0-9/_.,+-]+$/, "Invalid image path")
+      .nullable()
+      .optional()
+  ),
   dealProposalId: z.string().trim().min(1).optional().nullable(),
   productId: z.string().trim().min(1).optional().nullable(),
   sortOrder: z.coerce.number().int().min(0).max(9999).optional().default(0),
@@ -388,6 +438,7 @@ export const wholesaleRequestCreateSchema = z
     destinationCountry: z.string().trim().max(80).nullable().optional(),
     /** Country or Syria-governorate code into lib/shipping/rates.ts */
     destinationCode: z.string().trim().max(40).nullable().optional(),
+    destinationArea: z.string().trim().max(120).optional(),
     shippingMethodCode: z.string().trim().max(40).nullable().optional(),
     shippingMethodLabel: z.string().trim().max(120).nullable().optional(),
     lines: z.array(wholesaleLineSchema).min(1).max(50),

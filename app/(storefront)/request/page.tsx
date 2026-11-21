@@ -1,4 +1,5 @@
 import { RequestForm } from "@/components/storefront/request-form";
+import { PageBody, PageStage } from "@/components/storefront/page-stage";
 import type { Metadata } from "next";
 import { getPublishedPublicOfferBySlug } from "@/lib/offers/service";
 import { getRequestDictionary } from "@/lib/i18n/server";
@@ -38,42 +39,58 @@ export default async function RequestPage({
   }
 
   return (
-    <RequestForm
-      locale={locale}
-      notesDefault={notesDefault}
-      labels={{
-        title: dict.request.title,
-        name: dict.request.name,
-        phone: dict.request.phone,
-        phonePlaceholder: dict.request.phonePlaceholder,
-        phoneHelper: dict.request.phoneHelper,
-        notes: dict.request.notes,
-        country: dict.request.country,
-        shippingNote: dict.request.shippingNote,
-        submit: dict.request.submit,
-        submitting: dict.request.submitting,
-        success: dict.request.success,
-        openWhatsApp: dict.request.openWhatsApp,
-        opening: dict.request.opening,
-        handoffHint: dict.request.handoffHint,
-        messagePreview: dict.request.messagePreview,
-        listEmpty: dict.request.listEmpty,
-        privacyConsent: dict.request.privacyConsent,
-        privacyLink: dict.request.privacyLink,
-        successTitle: dict.request.successTitle,
-        referenceLabel: dict.request.referenceLabel,
-        copyReference: dict.request.copyReference,
-        copyMessage: dict.request.copyMessage,
-        copied: dict.request.copied,
-        copyFailed: dict.request.copyFailed,
-        nextStep: dict.request.nextStep,
-        emptyTitle: dict.request.emptyTitle,
-        emptyBody: dict.request.emptyBody,
-        summaryTitle: dict.request.summaryTitle,
-        backToCart: dict.request.backToCart,
-        catalog: dict.nav.catalog,
-        itemsCount: dict.cart.itemsCount,
-      }}
-    />
+    <div className="space-y-8 md:space-y-10">
+      <PageStage
+        locale={locale}
+        mark="tune"
+        level={2}
+        eyebrow={dict.request.title}
+        title={locale === "ar" ? "اضبط الكلمة الأولى." : "Tune the first word."}
+        body={
+          locale === "ar"
+            ? "الاسم والهاتف يكفيان لنكمل على واتساب. إن كان السؤال عن عرض، فهو مذكور في الملاحظات."
+            : "A name and a phone number are enough to continue on WhatsApp. If this is about an offer, it is already in the notes."
+        }
+      />
+      <PageBody>
+        <RequestForm
+          locale={locale}
+          notesDefault={notesDefault}
+          labels={{
+            title: dict.request.title,
+            name: dict.request.name,
+            phone: dict.request.phone,
+            phonePlaceholder: dict.request.phonePlaceholder,
+            phoneHelper: dict.request.phoneHelper,
+            notes: dict.request.notes,
+            country: dict.request.country,
+            shippingNote: dict.request.shippingNote,
+            submit: dict.request.submit,
+            submitting: dict.request.submitting,
+            success: dict.request.success,
+            openWhatsApp: dict.request.openWhatsApp,
+            opening: dict.request.opening,
+            handoffHint: dict.request.handoffHint,
+            messagePreview: dict.request.messagePreview,
+            listEmpty: dict.request.listEmpty,
+            privacyConsent: dict.request.privacyConsent,
+            privacyLink: dict.request.privacyLink,
+            successTitle: dict.request.successTitle,
+            referenceLabel: dict.request.referenceLabel,
+            copyReference: dict.request.copyReference,
+            copyMessage: dict.request.copyMessage,
+            copied: dict.request.copied,
+            copyFailed: dict.request.copyFailed,
+            nextStep: dict.request.nextStep,
+            emptyTitle: dict.request.emptyTitle,
+            emptyBody: dict.request.emptyBody,
+            summaryTitle: dict.request.summaryTitle,
+            backToCart: dict.request.backToCart,
+            catalog: dict.nav.catalog,
+            itemsCount: dict.cart.itemsCount,
+          }}
+        />
+      </PageBody>
+    </div>
   );
 }

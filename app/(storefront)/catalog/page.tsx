@@ -24,6 +24,7 @@ import {
 import { parseBadges } from "@/lib/catalog/badges";
 import { LoadMore } from "@/components/storefront/catalog/load-more";
 import { ProductGrid } from "@/components/storefront/catalog/product-grid";
+import { PageBody, PageStage } from "@/components/storefront/page-stage";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale, dict } = await getRequestDictionary();
@@ -77,9 +78,12 @@ export default async function CatalogPage({
   const limit = Number.isFinite(requestedLimit)
     ? Math.min(Math.max(requestedLimit, CATALOG_PAGE_SIZE), CATALOG_MAX_LIMIT)
     : CATALOG_PAGE_SIZE;
-
   const availableOnly = params.avail === "1";
   const badges = parseBadges(params.flags);
+  const hasFilters = Boolean(
+    type || q || min != null || max != null || availableOnly || badges.length
+  );
+
   const filters = {
     categorySlug: type,
     q,
@@ -88,14 +92,6 @@ export default async function CatalogPage({
     availableOnly,
     badges,
   };
-  const hasFilters = !!(
-    type ||
-    q ||
-    min != null ||
-    max != null ||
-    availableOnly ||
-    badges.length
-  );
 
   const [products, total, totalAll, facets] = await Promise.all([
     listPublishedProducts({ ...filters, sort, limit }),
@@ -134,14 +130,35 @@ export default async function CatalogPage({
     badges,
   };
 
+  const tiers =
+    locale === "ar"
+      ? ["اقتصادي", "متوسط", "احترافي", "VIP"]
+      : ["Economy", "Mid", "Pro", "VIP"];
+
   return (
-    <div className="space-y-8 md:space-y-10">
-      <header className="max-w-3xl space-y-2 pt-2">
-        <h1 className="ro-type-h1 md:text-5xl">{dict.catalog.title}</h1>
-        <p className="max-w-[56ch] text-ro-text-2 md:text-lg">
-          {dict.catalog.lead}
-        </p>
-      </header>
+    <div className="space-y-8 md:space-y-12">
+      <PageStage
+        locale={locale}
+        mark="layers"
+        eyebrow={locale === "ar" ? "الكتالوج" : "Catalog"}
+        title={locale === "ar" ? "أربع طبقات للصوت." : "Four layers of sound."}
+        body={
+          locale === "ar"
+            ? "اقتصادي، متوسط، احترافي، وVIP، مع إكسسوارات مختارة. ما يلفت نظرك ينضم إلى القائمة، والرسالة تكمل الطريق."
+            : "Economy, mid, professional, and VIP, with a few chosen accessories. What catches your eye joins the list. A message finishes the rest."
+        }
+      >
+        <ul className="flex flex-wrap gap-2">
+          {tiers.map((t) => (
+            <li
+              key={t}
+              className="border border-[color-mix(in_srgb,var(--ro-sand-100)_28%,transparent)] px-3 py-1.5 text-xs text-[color-mix(in_srgb,var(--ro-sand-100)_82%,transparent)]"
+            >
+              {t}
+            </li>
+          ))}
+        </ul>
+      </PageStage>
 
       {catalogTotal === 0 ? (
         <EmptyState
@@ -151,53 +168,56 @@ export default async function CatalogPage({
           actionLabel={dict.product.contactUs}
         />
       ) : (
-        <div className="grid items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-10">
-          <CatalogFilters
-            locale={locale}
-            basePath={catalogHref}
-            categories={facetCategories}
-            current={currentValues}
-            bounds={facets.price}
-            availableCount={facets.availableCount}
-            badgeCounts={facets.badgeCounts}
-            total={total}
-          />
-          <section className="min-w-0 space-y-5" aria-label={dict.catalog.title}>
-            <CatalogToolbar
+        <PageBody>
+          <div className="grid items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-10">
+            <CatalogFilters
               locale={locale}
               basePath={catalogHref}
               categories={facetCategories}
               current={currentValues}
+              bounds={facets.price}
+              availableCount={facets.availableCount}
+              badgeCounts={facets.badgeCounts}
               total={total}
             />
-            {products.length === 0 ? (
-              <EmptyState
-                title={dict.catalog.noResults}
-                body={dict.catalog.noResultsHint}
-                actionHref={catalogHref}
-                actionLabel={dict.catalog.clearFilters}
+            <section className="min-w-0 space-y-5" aria-label={dict.catalog.title}>
+              <CatalogToolbar
+                locale={locale}
+                basePath={catalogHref}
+                categories={facetCategories}
+                current={currentValues}
+                total={total}
               />
-            ) : (
-              <>
-                <ProductGrid
-                  products={products}
-                  locale={locale}
-                  dict={dict}
-                  className="lg:grid-cols-2 xl:grid-cols-3"
+              {products.length === 0 ? (
+                <EmptyState
+                  title={dict.catalog.noResults}
+                  body={dict.catalog.noResultsHint}
+                  actionHref={catalogHref}
+                  actionLabel={dict.catalog.clearFilters}
                 />
-                <LoadMore
-                  href={`${catalogHref}?${nextParams.toString()}`}
-                  shown={products.length}
-                  total={total}
-                  label={dict.catalog.loadMore}
-                  progressLabel={dict.catalog.showing
-                    .replace("{shown}", formatNumber(products.length, locale))
-                    .replace("{total}", formatNumber(total, locale))}
-                />
-              </>
-            )}
-          </section>
-        </div>
+              ) : (
+                <>
+                  <ProductGrid
+                    products={products}
+                    locale={locale}
+                    dict={dict}
+                    className="lg:grid-cols-2 xl:grid-cols-3"
+                    reveal={false}
+                  />
+                  <LoadMore
+                    href={`${catalogHref}?${nextParams.toString()}`}
+                    shown={products.length}
+                    total={total}
+                    label={dict.catalog.loadMore}
+                    progressLabel={dict.catalog.showing
+                      .replace("{shown}", formatNumber(products.length, locale))
+                      .replace("{total}", formatNumber(total, locale))}
+                  />
+                </>
+              )}
+            </section>
+          </div>
+        </PageBody>
       )}
 
       <HandoffExplainer dict={dict} compact />

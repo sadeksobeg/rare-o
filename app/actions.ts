@@ -627,6 +627,7 @@ export async function attachProductImageAction(
     file,
     altAr: String(formData.get("altAr") || ""),
     altEn: String(formData.get("altEn") || ""),
+    slot: String(formData.get("slot") || ""),
   });
 
   if (!result.ok) {
@@ -636,7 +637,7 @@ export async function attachProductImageAction(
   revalidatePath(`/admin/products/${productId}`);
   revalidatePath("/admin/products");
   revalidateProductStorefront();
-  return { ok: true };
+  return { ok: true, data: { path: result.path } };
 }
 
 export async function removeProductImageAction(
@@ -809,13 +810,29 @@ export async function createRetailRequestAction(
     return { ok: false, error: "Invalid cart payload" };
   }
 
+  const shippingEmail = String(formData.get("shippingEmail") || "").trim();
+  const shippingPostal = String(formData.get("shippingPostalCode") || "").trim();
+  const shippingAddress = String(
+    formData.get("shippingAddressDetail") || ""
+  ).trim();
+  const notesBase = String(formData.get("customerNotes") || "").trim();
+  const intlBits = [
+    shippingAddress ? `Address: ${shippingAddress}` : "",
+    shippingPostal ? `Postal: ${shippingPostal}` : "",
+    shippingEmail ? `Email: ${shippingEmail}` : "",
+  ].filter(Boolean);
+  const customerNotes = [...(notesBase ? [notesBase] : []), ...intlBits]
+    .join("\n")
+    .slice(0, 2000);
+
   const parsed = retailRequestCreateSchema.safeParse({
     locale: formData.get("locale"),
     customerName: formData.get("customerName"),
     customerPhone: formData.get("customerPhone"),
-    customerNotes: formData.get("customerNotes") || "",
+    customerNotes,
     destinationCountry: formData.get("destinationCountry"),
     destinationCode: formData.get("destinationCode") || null,
+    destinationArea: formData.get("destinationArea") || "",
     shippingMethodCode: formData.get("shippingMethodCode") || null,
     shippingMethodLabel: formData.get("shippingMethodLabel") || null,
     whatsappShippingOptIn: formData.get("whatsappShippingOptIn") === "on",

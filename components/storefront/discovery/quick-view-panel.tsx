@@ -119,6 +119,7 @@ export function QuickViewPanel({
               price={Number(product.retailPrice)}
               currency={product.currency}
               imagePath={product.images[0]?.path ?? null}
+              maxQuantity={product.stockQuantity ?? null}
               label={dict.home.requestPiece}
             />
           ) : (

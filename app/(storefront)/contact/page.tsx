@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getRequestDictionary } from "@/lib/i18n/server";
 import { storefrontMetadata } from "@/lib/seo";
 import { whatsAppGreetingLinkAsync } from "@/lib/config/contact";
-import { MaterialPlate } from "@/components/storefront/material-plate";
+import { PageBody, PageStage } from "@/components/storefront/page-stage";
 import { ButtonLink } from "@/components/ui/button";
 import { Banner } from "@/components/ui/banner";
 
@@ -25,19 +25,39 @@ export default async function ContactPage() {
   const wa = await whatsAppGreetingLinkAsync(greeting);
 
   return (
-    <section className="grid gap-10 md:grid-cols-2 md:items-center">
-      <div className="space-y-6">
-        <h1 className="ro-type-h1">{dict.contact.title}</h1>
-        <p className="max-w-md text-ro-text-2">{dict.contact.lead}</p>
-        <p className="text-sm text-ro-muted">{dict.contact.hours}</p>
-        <p className="text-sm text-ro-muted">{dict.contact.location}</p>
+    <div className="space-y-8 md:space-y-10">
+      <PageStage
+        locale={locale}
+        mark="ear"
+        eyebrow={dict.contact.title}
+        title={locale === "ar" ? "الصوت يحتاج أذناً." : "Sound needs an ear."}
+        body={
+          locale === "ar"
+            ? "اكتب ما تبحث عنه. المحادثة تكتمل على واتساب، بهدوء ومن غير عجلة."
+            : "Tell us what you are looking for. The conversation continues on WhatsApp, quietly and without hurry."
+        }
+      >
         {wa ? (
-          <ButtonLink href={wa}>{dict.contact.whatsapp}</ButtonLink>
-        ) : (
-          <Banner tone="attention">{dict.contact.missingNumber}</Banner>
-        )}
+          <ButtonLink href={wa} variant="inverse-primary">
+            {dict.contact.whatsapp}
+          </ButtonLink>
+        ) : null}
+      </PageStage>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <PageBody>
+          <p className="ro-type-overline text-ro-plum">{locale === "ar" ? "الوقت" : "Hours"}</p>
+          <p className="mt-3 font-display text-2xl text-ro-ink md:text-3xl">{dict.contact.hours}</p>
+        </PageBody>
+        <PageBody>
+          <p className="ro-type-overline text-ro-plum">{locale === "ar" ? "المكان" : "Place"}</p>
+          <p className="mt-3 font-display text-2xl text-ro-ink md:text-3xl">{dict.contact.location}</p>
+        </PageBody>
       </div>
-      <MaterialPlate caption="RARE OUD" className="max-w-md md:ms-auto" />
-    </section>
+
+      {!wa ? (
+        <Banner tone="attention">{dict.contact.missingNumber}</Banner>
+      ) : null}
+    </div>
   );
 }

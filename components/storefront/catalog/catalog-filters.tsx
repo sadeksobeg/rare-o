@@ -135,33 +135,35 @@ export function CatalogFilters(props: Props) {
       {/* desktop sidebar */}
       <aside
         aria-label={L(locale, "تصفية الكتالوج", "Catalog filters")}
-        className="hidden lg:sticky lg:top-24 lg:block lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pe-2 [scrollbar-width:thin]"
+        className="hidden lg:sticky lg:top-24 lg:block lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pe-1 [scrollbar-width:thin]"
       >
-        <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-ro-ink">
-            {L(locale, "تصفية", "Filters")}
-          </h2>
-          {activeCount > 0 ? (
-            <button
-              type="button"
-              onClick={() =>
-                navigate({
-                  type: null,
-                  min: null,
-                  max: null,
-                  q: null,
-                  avail: null,
-                  flags: null,
-                })
-              }
-              className="text-xs font-medium text-ro-plum underline underline-offset-4"
-            >
-              {L(locale, "مسح الكل", "Clear all")}
-            </button>
-          ) : null}
-        </div>
-        <div className="space-y-7">
-          <Facets {...props} navigate={navigate} idPrefix="d" />
+        <div className="rounded-[var(--ro-r-md)] border border-ro-line bg-ro-paper/90 p-5 shadow-[var(--ro-e1)] backdrop-blur-sm">
+          <div className="mb-5 flex items-center justify-between gap-3">
+            <h2 className="text-sm font-semibold tracking-wide text-ro-ink">
+              {L(locale, "تصفية", "Filters")}
+            </h2>
+            {activeCount > 0 ? (
+              <button
+                type="button"
+                onClick={() =>
+                  navigate({
+                    type: null,
+                    min: null,
+                    max: null,
+                    q: null,
+                    avail: null,
+                    flags: null,
+                  })
+                }
+                className="text-xs font-medium text-ro-plum underline underline-offset-4"
+              >
+                {L(locale, "مسح الكل", "Clear all")}
+              </button>
+            ) : null}
+          </div>
+          <div className="space-y-7">
+            <Facets {...props} navigate={navigate} idPrefix="d" />
+          </div>
         </div>
       </aside>
     </div>

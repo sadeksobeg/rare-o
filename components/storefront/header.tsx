@@ -25,6 +25,7 @@ export function StorefrontHeader({
   const cartCount = items.reduce((n, i) => n + i.quantity, 0);
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [overDark, setOverDark] = useState(true);
   const [cartPulse, setCartPulse] = useState(false);
   const prevCount = useRef(cartCount);
   const pathname = usePathname();
@@ -33,11 +34,24 @@ export function StorefrontHeader({
   const localeSwitchHref = href(barePath, nextLocale);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > SCROLL_THRESHOLD);
+    const onScroll = () => {
+      setScrolled(window.scrollY > SCROLL_THRESHOLD);
+      if (isHome) {
+        const light = document.querySelector("[data-home-light]");
+        setOverDark(
+          light
+            ? light.getBoundingClientRect().top > 72
+            : window.scrollY < SCROLL_THRESHOLD
+        );
+        return;
+      }
+      const band = document.querySelector("[data-folio-band]");
+      setOverDark(band ? band.getBoundingClientRect().bottom > 64 : false);
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  }, [isHome, pathname]);
 
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
@@ -87,7 +101,7 @@ export function StorefrontHeader({
   ];
   const cartAria = dict.nav.cartAria.replace("{n}", String(cartCount));
 
-  const overHero = isHome && !scrolled;
+  const onInk = overDark;
 
   /** GlobalSearchMount listens for this on every storefront page (layout). */
   const openSearch = () => {
@@ -96,54 +110,65 @@ export function StorefrontHeader({
 
   return (
     <header
-      data-over-hero={overHero ? "true" : "false"}
+      data-over-hero={onInk ? "true" : "false"}
       className={cn(
         "z-50 transition-[background-color,border-color,color,backdrop-filter] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
-        /* Home: fixed over the hero (hero at y=0). Solid sand-100 cream after 80px — no translucent/grey blur. */
+        /* Home: transparent only at the top. Solid ink while the dark story is underneath, cream once the light catalogue begins. */
         isHome
           ? cn(
               "fixed inset-x-0 top-0",
-              overHero
-                ? "border-b border-transparent bg-transparent text-ro-cream"
+              onInk
+                ? scrolled
+                  ? "border-b border-transparent bg-[#0B080D] text-ro-cream"
+                  : "border-b border-transparent bg-transparent text-ro-cream"
                 : "border-b border-ro-line bg-[var(--ro-sand-100)] text-ro-black"
             )
           : cn(
               "sticky top-0",
-              scrolled
-                ? "border-b border-ro-line bg-[var(--ro-sand-100)] text-ro-black"
-                : "border-b border-transparent bg-ro-cream text-ro-black"
+              onInk
+                ? "border-b border-transparent bg-[#0B080D] text-ro-cream"
+                : scrolled
+                  ? "border-b border-ro-line bg-[var(--ro-sand-100)] text-ro-black"
+                  : "border-b border-transparent bg-ro-cream text-ro-black"
             )
       )}
     >
       <div
         className={cn(
-          "mx-auto flex max-w-[1440px] items-center justify-between gap-6 px-5 transition-[padding] duration-500 md:px-8 lg:px-12",
-          scrolled ? "py-3.5" : "py-5 md:py-6"
+          "mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-5 transition-[padding] duration-500 md:gap-7 md:px-8 lg:px-12",
+          scrolled || !isHome ? "py-3 md:py-3.5" : "py-4 md:py-5"
         )}
       >
         <Link
           href={href("/", locale)}
-          className="group flex items-center gap-3.5"
+          className="group flex items-center gap-3"
           onClick={() => setOpen(false)}
         >
           <BrandMark
             variant="small"
-            tone={overHero ? "on-dark" : "on-light"}
+            tone={onInk ? "on-dark" : "on-light"}
             size="md"
             priority
             className="transition-transform duration-500 group-hover:scale-[1.04]"
           />
-          <span className="font-display text-[1.25rem] tracking-[0.28em] transition-colors duration-500 md:text-[1.55rem]">
+          <span
+            className={cn(
+              "font-display text-[1.15rem] transition-colors duration-500 md:text-[1.4rem]",
+              isAr ? "tracking-normal" : "tracking-[0.28em]"
+            )}
+          >
             {dict.brand}
           </span>
         </Link>
 
         <nav
           className={cn(
-            "hidden items-center gap-10 lg:flex xl:gap-12",
+            "hidden items-center gap-8 lg:flex xl:gap-10",
             navType,
             /* Solid sand (not ivory-muted rgba) so over-hero contrast stays ≥ 4.5 on ink. */
-            overHero ? "text-ro-cream" : "text-ro-muted"
+            onInk
+              ? "text-[color-mix(in_srgb,var(--ro-sand-100)_88%,transparent)]"
+              : "text-ro-muted"
           )}
           aria-label={dict.nav.primaryAria}
         >
@@ -153,7 +178,7 @@ export function StorefrontHeader({
               href={item.href}
               className={cn(
                 "relative py-1 transition-colors duration-300 after:absolute after:inset-x-0 after:-bottom-0.5 after:h-px after:origin-center after:scale-x-0 after:transition-transform after:duration-300 hover:after:scale-x-100",
-                overHero
+                onInk
                   ? "hover:text-ro-cream after:bg-ro-cream"
                   : "hover:text-ro-black after:bg-ro-purple"
               )}
@@ -170,7 +195,7 @@ export function StorefrontHeader({
             className={cn(
               "hidden border px-2.5 py-1.5 transition-all duration-300 sm:inline-flex",
               chipType,
-              overHero
+              onInk
                 ? "border-ro-line-on-dark text-ro-cream hover:border-ro-cream"
                 : "border-ro-line text-ro-muted hover:border-ro-black hover:text-ro-black"
             )}
@@ -183,7 +208,7 @@ export function StorefrontHeader({
             href={localeSwitchHref}
             className={cn(
               "min-w-[2.5rem] border px-2.5 py-1.5 text-center text-[0.65rem] tracking-[0.22em] transition-all duration-300",
-              overHero
+              onInk
                 ? "border-ro-line-on-dark text-ro-cream hover:border-ro-cream hover:bg-ro-cream hover:text-ro-black"
                 : "border-ro-line text-ro-black hover:border-ro-black hover:bg-ro-black hover:text-ro-cream"
             )}
@@ -200,7 +225,7 @@ export function StorefrontHeader({
             className={cn(
               "group relative inline-flex items-center gap-2 border border-transparent px-2.5 py-1.5 transition-all duration-300",
               chipType,
-              overHero
+              onInk
                 ? "text-ro-ivory-muted hover:border-ro-line-on-dark hover:text-ro-cream"
                 : "text-ro-muted hover:border-ro-line hover:text-ro-black"
             )}
@@ -215,7 +240,7 @@ export function StorefrontHeader({
                 cartPulse && "scale-125",
                 cartCount > 0
                   ? "bg-ro-purple text-ro-cream"
-                  : overHero
+                  : onInk
                     ? "bg-ro-line-on-dark text-ro-cream"
                     : "bg-ro-surface text-ro-muted"
               )}
@@ -228,7 +253,7 @@ export function StorefrontHeader({
             type="button"
             className={cn(
               "flex h-10 w-10 items-center justify-center border transition-colors lg:hidden",
-              overHero
+              onInk
                 ? "border-ro-line-on-dark text-ro-cream"
                 : "border-ro-line text-ro-black hover:border-ro-black"
             )}
@@ -266,13 +291,17 @@ export function StorefrontHeader({
 
       <div
         id="mobile-nav"
+        inert={!open ? true : undefined}
         className={cn(
-          "fixed inset-0 top-[65px] z-40 bg-ro-cream text-ro-black lg:hidden",
-          open ? "block" : "hidden"
+          "fixed inset-0 top-[57px] z-40 bg-ro-cream text-ro-black transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:hidden",
+          open
+            ? "pointer-events-auto translate-y-0 opacity-100"
+            : "pointer-events-none invisible -translate-y-2 opacity-0"
         )}
+        aria-hidden={!open}
       >
         <nav
-          className="mx-auto flex h-full max-w-[1440px] flex-col justify-between px-5 py-10 md:px-8"
+          className="mx-auto flex h-full max-w-[1440px] flex-col justify-between px-5 py-8 md:px-8"
           aria-label={dict.nav.mobileAria}
         >
           <div className="flex flex-col">

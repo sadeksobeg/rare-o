@@ -100,7 +100,7 @@ export function RequestForm({
   };
   notesDefault?: string;
 }) {
-  const { items, clear, removeItem, hydrated } = useCart();
+  const { items, clear, removeItem, applyStockLimits, hydrated } = useCart();
   const [result, setResult] = useState<ActionResult | null>(null);
   const [restoring, setRestoring] = useState(true);
   const [pending, startTransition] = useTransition();
@@ -117,7 +117,8 @@ export function RequestForm({
     // New items in the cart = a NEW request: never show the old success screen.
     let cartHasItems = false;
     try {
-      const rawCart = localStorage.getItem("ro_cart_v1");
+      const rawCart =
+        localStorage.getItem("ro_cart_v2") ?? localStorage.getItem("ro_cart_v1");
       cartHasItems = Boolean(rawCart && rawCart !== "[]" && rawCart !== "{}");
     } catch {
       /* ignore */
@@ -141,19 +142,40 @@ export function RequestForm({
         const res = await fetch("/api/cart/validate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ productIds: ids }),
+          body: JSON.stringify({
+            productIds: ids,
+            lines: items.map((i) => ({
+              productId: i.productId,
+              quantity: i.quantity,
+            })),
+          }),
         });
         if (!res.ok || cancelled) return;
-        const data = (await res.json()) as { removed?: string[] };
+        const data = (await res.json()) as {
+          removed?: string[];
+          limits?: Record<string, number | null>;
+          capped?: { productId: string; maxQuantity: number }[];
+        };
         const removed = Array.isArray(data.removed) ? data.removed : [];
+        const limits = data.limits ?? {};
+        const capped = Array.isArray(data.capped) ? data.capped : [];
         validatedRef.current = true;
-        if (removed.length === 0) return;
-        for (const id of removed) removeItem(id);
-        setCartNotice(
-          locale === "ar"
-            ? "أزلنا من السلة منتجات لم تعد متاحة للطلب. يمكنك المتابعة بما تبقّى."
-            : "We removed unavailable products from your cart. You can continue with what remains."
-        );
+        if (Object.keys(limits).length > 0 || removed.length > 0) {
+          applyStockLimits(limits, removed);
+        }
+        if (removed.length > 0) {
+          setCartNotice(
+            locale === "ar"
+              ? "أزلنا من السلة منتجات نفدت أو لم تعد متاحة للطلب."
+              : "We removed out-of-stock or unavailable products from your cart."
+          );
+        } else if (capped.length > 0) {
+          setCartNotice(
+            locale === "ar"
+              ? "عدّلنا الكميات لتطابق المخزون المتاح حالياً."
+              : "We adjusted quantities to match current stock."
+          );
+        }
       } catch {
         validatedRef.current = true;
       }
@@ -161,7 +183,7 @@ export function RequestForm({
     return () => {
       cancelled = true;
     };
-  }, [hydrated, restoring, items, removeItem, locale]);
+  }, [hydrated, restoring, items, applyStockLimits, locale]);
 
   /** One idempotency key per mount — double-submit / retry reuses it. */
   const idempotencyKeyRef = useRef<string | null>(null);

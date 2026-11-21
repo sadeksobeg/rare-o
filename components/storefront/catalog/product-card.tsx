@@ -7,6 +7,7 @@ import { QuickAddButton } from "@/components/storefront/catalog/quick-add-button
 import { href } from "@/lib/href";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { editorialImageForProduct } from "@/lib/storefront/editorial-image";
 import { cn, localizedName } from "@/lib/utils";
 
 export type CatalogCardProduct = {
@@ -18,6 +19,7 @@ export type CatalogCardProduct = {
   compareAtPrice?: { toString(): string } | number | string | null;
   currency: string | null;
   availability: string;
+  stockQuantity?: number | null;
   badgeNew?: boolean;
   badgeFeatured?: boolean;
   badgeSale?: boolean;
@@ -41,8 +43,9 @@ export function CatalogProductCard({
   className?: string;
 }) {
   const name = localizedName(locale, product.nameAr, product.nameEn, product.slug);
-  const primary = product.images[0];
-  const secondary = product.images[1];
+  const stills = product.images.filter((img) => !img.kind || img.kind === "image");
+  const primary = stills[0] ?? product.images[0];
+  const secondary = stills[1] ?? product.images[1];
   const altFor = (img: { altAr: string; altEn: string }) =>
     localizedName(locale, img.altAr, img.altEn, name);
   const available = product.availability !== "unavailable";
@@ -52,6 +55,17 @@ export function CatalogProductCard({
   const price = Number(product.retailPrice);
   const compareAtPrice =
     product.compareAtPrice != null ? Number(product.compareAtPrice) : null;
+  const categorySlug = product.category?.slug ?? null;
+  const primaryPath = editorialImageForProduct({
+    path: primary?.path,
+    categorySlug,
+    seed: product.slug,
+  });
+  const secondaryPath = editorialImageForProduct({
+    path: secondary?.path,
+    categorySlug,
+    seed: `${product.slug}-alt`,
+  });
 
   return (
     <article
@@ -60,12 +74,14 @@ export function CatalogProductCard({
         className
       )}
     >
-      <div className="ro-card-lift ro-catalog-sheen relative overflow-hidden rounded-[var(--ro-r-xs)]">
+      <div className="ro-card-lift ro-catalog-sheen relative overflow-hidden rounded-[var(--ro-r-sm)] border border-ro-line/60 bg-ro-sunken">
         <CatalogCardMedia
-          primaryPath={primary?.path}
+          primaryPath={primaryPath}
           primaryKind={primary?.kind}
           primaryAlt={primary ? altFor(primary) : name}
-          secondaryPath={secondary?.path}
+          secondaryPath={
+            secondaryPath && secondaryPath !== primaryPath ? secondaryPath : null
+          }
           secondaryAlt={secondary ? altFor(secondary) : undefined}
           plateCaption={dict.catalog.photoCaption}
           dimmed={!available}
@@ -89,6 +105,7 @@ export function CatalogProductCard({
             price={price}
             currency={product.currency ?? ""}
             imagePath={primary?.path ?? null}
+            maxQuantity={product.stockQuantity ?? null}
             label={dict.catalog.quickAdd}
             addedLabel={dict.catalog.quickAdded.replace("{name}", name)}
             className="absolute bottom-3 end-3 z-10"
@@ -96,11 +113,11 @@ export function CatalogProductCard({
         ) : null}
       </div>
 
-      <div className="mt-3 space-y-1.5">
+      <div className="mt-3.5 space-y-1.5 px-0.5">
         {category ? (
           <p className="ro-type-overline text-ro-muted">{category}</p>
         ) : null}
-        <h3 className="line-clamp-2 text-base font-semibold leading-snug text-ro-ink transition-colors duration-[var(--ro-dur-fast)] group-hover:text-ro-plum">
+        <h3 className="line-clamp-2 font-display text-lg font-semibold leading-snug tracking-wide text-ro-ink transition-colors duration-[var(--ro-dur-fast)] group-hover:text-ro-plum md:text-xl">
           <Link
             href={href(`/product/${product.slug}`, locale)}
             className="outline-offset-4 after:absolute after:inset-0 after:content-[''] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ro-focus)]"

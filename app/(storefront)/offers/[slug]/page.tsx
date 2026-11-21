@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { Rings } from "@/components/brand";
+import { PageBody, PageStage } from "@/components/storefront/page-stage";
 import { Reveal } from "@/components/storefront/motion/reveal";
 import { ButtonLink } from "@/components/ui/button";
 import { getPublishedPublicOfferBySlug } from "@/lib/offers/service";
@@ -64,28 +64,28 @@ export default async function PublicOfferDetailPage({
       : offer.summaryEn || offer.summaryAr;
 
   return (
-    <article className="space-y-0">
-      <section className="relative overflow-hidden border-b border-ro-line bg-[var(--ro-ink-950)] text-ro-canvas">
-        <Rings className="pointer-events-none absolute -end-24 -top-28 size-80 text-ro-canvas opacity-[0.08]" />
-        <div className="relative mx-auto max-w-3xl space-y-6 px-5 py-14 md:px-8 md:py-20">
-          <Link
-            href={href("/offers", locale)}
-            className="inline-flex items-center gap-2 text-sm text-ro-text-muted hover:text-ro-canvas"
-          >
-            <ArrowRight className="size-3.5 rotate-180 rtl:rotate-0" aria-hidden />
-            {dict.offers.back}
-          </Link>
-          <p className="ro-type-overline tracking-[0.28em] text-ro-text-muted">
-            {dict.offers.eyebrow}
-          </p>
-          <h1 className="font-display text-4xl tracking-wide md:text-5xl">
-            {title}
-          </h1>
-        </div>
-      </section>
+    <article className="space-y-8 md:space-y-10">
+      <PageStage
+        locale={locale}
+        mark="offer"
+        title={title || dict.offers.title}
+        body={
+          locale === "ar"
+            ? "تفاصيل العرض هنا. السؤال يُرسل على واتساب بهدوء."
+            : "The offer detail sits here. The question is sent on WhatsApp, quietly."
+        }
+      >
+        <Link
+          href={href("/offers", locale)}
+          className="inline-flex items-center gap-2 text-sm text-[var(--ro-sand-100)]"
+        >
+          <ArrowRight className="size-3.5 rotate-180 rtl:rotate-0" aria-hidden />
+          {dict.offers.back}
+        </Link>
+      </PageStage>
 
       <Reveal>
-        <div className="mx-auto max-w-3xl space-y-10 px-5 py-12 md:px-8 md:py-16">
+        <PageBody className="mx-auto max-w-3xl space-y-10">
           {summary ? (
             <div className="whitespace-pre-wrap text-base leading-relaxed text-ro-text-2 md:text-lg">
               {summary}
@@ -126,7 +126,7 @@ export default async function PublicOfferDetailPage({
               </p>
             </div>
           ) : null}
-        </div>
+        </PageBody>
       </Reveal>
     </article>
   );

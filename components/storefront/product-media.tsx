@@ -1,6 +1,6 @@
-import Image from "next/image";
 import { AudioThumbTile } from "@/components/storefront/audio-player-stage";
 import { MaterialPlate } from "@/components/storefront/material-plate";
+import { RoImage } from "@/components/ui/ro-image";
 import { cn } from "@/lib/utils";
 
 export type MediaItem = {
@@ -33,7 +33,7 @@ export function ProductMedia({
         {primary.kind === "audio" ? (
           <AudioThumbTile className="size-full" />
         ) : (
-          <Image
+          <RoImage
             src={primary.path}
             alt={primary.alt}
             fill
@@ -50,7 +50,7 @@ export function ProductMedia({
               key={img.path}
               className="relative size-[72px] shrink-0 overflow-hidden rounded-[var(--ro-r-xs)] bg-ro-sunken"
             >
-              <Image
+              <RoImage
                 src={img.path}
                 alt={img.alt}
                 fill
@@ -123,13 +123,13 @@ export function ProductThumb({
         className
       )}
     >
-      <Image
+      <RoImage
         src={path}
         alt={alt}
         fill
         sizes="(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 240px"
         quality={72}
-        className="ro-media-zoom object-cover"
+        className="ro-media-zoom object-cover transition-[transform,opacity] duration-500 ease-out group-hover:scale-[1.03]"
       />
     </div>
   );

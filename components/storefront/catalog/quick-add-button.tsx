@@ -15,6 +15,7 @@ export function QuickAddButton({
   price,
   currency,
   imagePath,
+  maxQuantity,
   label,
   addedLabel,
   className,
@@ -25,6 +26,7 @@ export function QuickAddButton({
   price: number;
   currency: string;
   imagePath?: string | null;
+  maxQuantity?: number | null;
   label: string;
   addedLabel: string;
   className?: string;
@@ -50,7 +52,7 @@ export function QuickAddButton({
       title={label}
       whileTap={reduce ? undefined : { scale: 0.88 }}
       onClick={() => {
-        addItem({
+        const result = addItem({
           productId,
           slug,
           name,
@@ -58,7 +60,9 @@ export function QuickAddButton({
           currency,
           quantity: 1,
           imagePath: imagePath ?? null,
+          maxQuantity: maxQuantity ?? null,
         });
+        if (!result.ok) return;
         notifyAdded(name, addedLabel);
         setAdded(true);
         if (timer.current) clearTimeout(timer.current);

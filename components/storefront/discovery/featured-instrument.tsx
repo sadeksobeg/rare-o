@@ -1,14 +1,15 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/lib/i18n/config";
 import type { HomepageProduct } from "@/lib/catalog/homepage";
 import { AddToCartButton } from "@/components/storefront/add-to-cart-button";
 import { PriceBlock } from "@/components/storefront/catalog/price-block";
+import { RoImage } from "@/components/ui/ro-image";
 import { localizedName } from "@/lib/utils";
 import { href } from "@/lib/href";
+import { editorialImageForProduct } from "@/lib/storefront/editorial-image";
 import { useDiscovery } from "./discovery-context";
 
 /** Spotlight product panel for the home spotlight grid. */
@@ -34,18 +35,32 @@ export function FeaturedInstrument({
     product.descriptionEn
   );
   const available = product.availability !== "unavailable";
-  const image = product.images[0];
+  const image =
+    product.images.find((img) => !img.kind || img.kind === "image") ??
+    product.images[0];
+  const imagePath = editorialImageForProduct({
+    path: image?.path,
+    categorySlug: product.category.slug,
+    seed: product.slug,
+  });
 
   return (
-    <article className="grid h-full overflow-hidden border border-ro-line bg-ro-paper sm:grid-cols-[140px_1fr] lg:grid-cols-[180px_1fr]">
-      <div className="relative aspect-[4/5] bg-[var(--ro-ink-900)] sm:aspect-auto sm:min-h-[220px]">
-        {image?.path ? (
-          <Image
-            src={image.path}
+    <article
+      data-story-featured-body
+      className="grid h-full overflow-hidden border border-ro-line bg-ro-paper will-change-transform md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]"
+    >
+      <div
+        data-story-featured-media
+        className="relative aspect-[4/5] overflow-hidden bg-[var(--ro-ink-900)] will-change-transform md:aspect-auto md:min-h-[22rem]"
+      >
+        {imagePath ? (
+          <RoImage
+            src={imagePath}
             alt={name}
             fill
-            sizes="180px"
+            sizes="(max-width: 768px) 100vw, 48vw"
             className="object-cover"
+            priority
           />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center text-xs tracking-widest text-ro-canvas/40">
@@ -53,13 +68,13 @@ export function FeaturedInstrument({
           </div>
         )}
       </div>
-      <div className="flex flex-col justify-between gap-3 p-4 md:p-5">
-        <div className="space-y-2">
-          <p className="text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-ro-plum">
+      <div className="flex flex-col justify-between gap-5 p-6 md:p-8 lg:p-10">
+        <div className="space-y-3">
+          <p className="ro-type-overline text-ro-plum">
             {dict.home.featuredInstrumentEyebrow}
-            {category ? `  ${category}` : ""}
+            {category ? ` · ${category}` : ""}
           </p>
-          <h2 className="font-display text-xl tracking-wide md:text-2xl">
+          <h2 className="font-display text-3xl leading-tight tracking-wide md:text-4xl">
             <Link
               href={href(`/product/${product.slug}`, locale)}
               className="hover:text-ro-plum"
@@ -68,9 +83,11 @@ export function FeaturedInstrument({
             </Link>
           </h2>
           {description ? (
-            <p className="line-clamp-2 text-sm text-ro-text-2">{description}</p>
+            <p className="max-w-[36ch] text-base leading-relaxed text-ro-text-2">
+              {description}
+            </p>
           ) : null}
-          <div className="flex flex-wrap items-end gap-2">
+          <div className="flex flex-wrap items-end gap-2 pt-1">
             <PriceBlock
               price={Number(product.retailPrice)}
               compareAtPrice={
@@ -98,7 +115,8 @@ export function FeaturedInstrument({
               name={name}
               price={Number(product.retailPrice)}
               currency={product.currency}
-              imagePath={image?.path ?? null}
+              imagePath={imagePath}
+              maxQuantity={product.stockQuantity ?? null}
               label={dict.home.requestPiece}
             />
           ) : null}

@@ -16,6 +16,7 @@ import {
   ProductFeatureBullets,
 } from "@/components/storefront/product-feature-bullets";
 import { ProductGallery } from "@/components/storefront/product-gallery";
+import { RouteScrollStory } from "@/components/storefront/motion/stories/route-scroll-story";
 import { StickyCtaBar } from "@/components/storefront/sticky-cta-bar";
 import { ShippingEstimator } from "@/components/storefront/shipping/shipping-estimator";
 import { AvailabilityChip } from "@/components/storefront/catalog/availability-chip";
@@ -169,7 +170,9 @@ export default async function ProductPage({
   ];
 
   return (
+    <RouteScrollStory story="product">
     <div
+      data-story="product"
       className={`space-y-12 md:space-y-16${available ? " pb-20 md:pb-0" : ""}`}
     >
       <script
@@ -237,7 +240,10 @@ export default async function ProductPage({
       </nav>
 
       <section className="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-10">
-        <div className="relative min-w-0 lg:col-span-7">
+        <div
+          data-story-route-media
+          className="relative min-w-0 will-change-transform lg:col-span-7"
+        >
           <ProductBadges
             product={{
               badgeNew: product.badgeNew,
@@ -262,11 +268,20 @@ export default async function ProductPage({
               next: dict.product.galleryNext,
               close: dict.common.close,
               counter: dict.product.galleryCounter,
+              photo: dict.product.galleryPhoto,
+              video: dict.product.galleryVideo,
+              audio: dict.product.galleryAudio,
+              playVideo: dict.product.galleryPlayVideo,
+              pauseVideo: dict.product.galleryPauseVideo,
+              listen: dict.product.galleryListen,
             }}
           />
         </div>
 
-        <div className="space-y-5 lg:col-span-5 lg:sticky lg:top-24 lg:self-start">
+        <div
+          data-story-route-head
+          className="space-y-5 will-change-transform lg:col-span-5 lg:sticky lg:top-24 lg:self-start"
+        >
           {categoryName ? (
             <p className="ro-type-overline text-ro-plum">{categoryName}</p>
           ) : null}
@@ -335,8 +350,18 @@ export default async function ProductPage({
                   price={priceNumber}
                   currency={product.currency ?? ""}
                   imagePath={images[0]?.path ?? null}
+                  maxQuantity={product.stockQuantity ?? null}
                   label={dict.product.addToCart}
                   addedLabel={dict.product.added}
+                  stockLimitLabel={
+                    locale === "ar"
+                      ? product.stockQuantity != null
+                        ? `الحد الأقصى المتاح ${product.stockQuantity} قطعة`
+                        : undefined
+                      : product.stockQuantity != null
+                        ? `Maximum available is ${product.stockQuantity}`
+                        : undefined
+                  }
                 />
                 <ButtonLink
                   href={href("/cart", locale)}
@@ -428,12 +453,23 @@ export default async function ProductPage({
               price={priceNumber}
               currency={product.currency ?? ""}
               imagePath={images[0]?.path ?? null}
+              maxQuantity={product.stockQuantity ?? null}
               label={dict.product.addToCart}
               addedLabel={dict.product.added}
+              stockLimitLabel={
+                locale === "ar"
+                  ? product.stockQuantity != null
+                    ? `الحد الأقصى المتاح ${product.stockQuantity} قطعة`
+                    : undefined
+                  : product.stockQuantity != null
+                    ? `Maximum available is ${product.stockQuantity}`
+                    : undefined
+              }
             />
           </div>
         </StickyCtaBar>
       ) : null}
     </div>
+    </RouteScrollStory>
   );
 }

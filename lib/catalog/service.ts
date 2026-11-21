@@ -203,8 +203,8 @@ export async function listPublishedProducts(filters?: PublishedProductFilters) {
     where: publishedWhere(filters),
     include: {
       category: true,
-      // Primary + optional hover (second image lazy-loaded in CatalogCardHoverImage).
-      images: { orderBy: { sortOrder: "asc" }, take: 2 },
+      // Enough slots to skip video/audio and still pick a still + hover.
+      images: { orderBy: { sortOrder: "asc" }, take: 8 },
     },
     orderBy: publishedOrderBy(filters?.sort),
     ...(filters?.limit ? { take: filters.limit } : {}),
@@ -227,7 +227,7 @@ export async function listRelatedPublishedProducts(
     where: { status: "published", categoryId, id: { not: excludeId } },
     include: {
       category: true,
-      images: { orderBy: { sortOrder: "asc" }, take: 2 },
+      images: { orderBy: { sortOrder: "asc" }, take: 8 },
     },
     orderBy: { updatedAt: "desc" },
     take: limit,
