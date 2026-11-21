@@ -107,6 +107,10 @@ model ProductImage {
   sortOrder Int     @default(0)
   /// image | video | audio
   kind      String  @default("image")
+  /// Named studio slot: hero|back|side|detail|full|video|audio (empty = legacy)
+  slot      String  @default("")
+
+  @@index([productId, slot])
 }
 
 /// Contact record — phone is NOT a unique business identity
@@ -136,6 +140,8 @@ model RetailRequest {
   /// ISO-ish code into lib/shipping/rates.ts zones, or a Syria governorate
   /// code — null for requests placed before the shipping calculator shipped
   destinationCode      String?
+  /// Neighbourhood the customer writes when the destination is a Syrian governorate
+  destinationArea      String?
   shippingMethodCode   String?
   shippingMethodLabel  String?
   /// Calculator estimate, not a charge — platform has no payment gateway
@@ -308,6 +314,8 @@ model DealProposal {
   conditionsNotes           String               @default("")
   /// Model / SKU identifier (replaces category language on deals UI)
   modelNumber               String               @default("")
+  /// Country or governorate the trader ships to
+  destinationCountry        String?
   /// proposed | negotiating | accepted | awaiting_payment | payment_confirmed | rejected | closed
   status                    String               @default("proposed")
   /// WhatsApp payment handoff (additive — mirrors retail pattern; no online pay)
@@ -368,6 +376,8 @@ model PublicCuratedOffer {
   titleEn        String        @default("")
   summaryAr      String        @default("")
   summaryEn      String        @default("")
+  /// Optional cover image under /uploads/offers/…
+  imagePath      String?
   /// draft | published | unpublished
   status         String        @default("draft")
   /// Optional source reference only — publishing is always an explicit admin action
@@ -408,6 +418,8 @@ model WholesaleRequest {
   destinationCountry   String?
   /// Zone/governorate code into lib/shipping/rates.ts
   destinationCode      String?
+  /// Neighbourhood inside a Syrian governorate
+  destinationArea      String?
   shippingMethodCode   String?
   shippingMethodLabel  String?
   /// Calculator estimate, not a charge — platform has no payment gateway
@@ -759,8 +771,10 @@ model BrokerageRequest {
   categoryEn                String               @default("")
   /// Model / SKU (owner 2026-11-03 — replaces category on create)
   modelNumber               String               @default("")
-  /// Trader-stated goods price in USD (payment-first; no admin quote gate)
+  /// Trader-stated goods price amount (payment-first; no admin quote gate)
   statedPriceUsd            Int?
+  /// USD | SYP — pairs with statedPriceUsd
+  statedPriceCurrency       String               @default("USD")
   quantity                  Int                  @default(1)
   cityAr                    String               @default("")
   cityEn                    String               @default("")
@@ -796,6 +810,10 @@ model BrokerageRequest {
   /// platform | whatsapp
   paymentClaimedVia         String?
   purchasedAt               DateTime?
+  /// The trader accepts the inspection result before the purchase goes ahead
+  inspectionApprovedAt      DateTime?
+  /// platform | whatsapp
+  inspectionApprovedVia     String?
   shippingQuoteSnapshot     Json?
   inspection                BrokerageInspection?
   quote                     BrokerageQuote?
