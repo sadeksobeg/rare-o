@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "shots": [
+    "D:\\N I G H T\\rare-oud-platform\\docs\\ui\\wa-v\\gate-overflow-dark-1440.png",
+    "D:\\N I G H T\\rare-oud-platform\\docs\\ui\\wa-v\\gate-emoji-dark-1440.png",
+    "D:\\N I G H T\\rare-oud-platform\\docs\\ui\\wa-v\\gate-thread-dark-1440.png",
+    "D:\\N I G H T\\rare-oud-platform\\docs\\ui\\wa-v\\gate-overflow-light-1440.png",
+    "D:\\N I G H T\\rare-oud-platform\\docs\\ui\\wa-v\\gate-emoji-light-1440.png",
+    "D:\\N I G H T\\rare-oud-platform\\docs\\ui\\wa-v\\gate-thread-light-1440.png",
+    "D:\\N I G H T\\rare-oud-platform\\docs\\ui\\wa-v\\gate-thread-dark-390.png"
+  ],
+  "checks": [
+    "overflow-menu-dark: in viewport",
+    "attach-menu-dark: skipped (disabled/media-blocked)",
+    "emoji-dark: in viewport",
+    "header-tips-dark: suppressed",
+    "overflow-menu-light: in viewport",
+    "attach-menu-light: skipped (disabled/media-blocked)",
+    "emoji-light: in viewport",
+    "header-tips-light: suppressed",
+    "attach-menu-390: skipped (disabled); thread shot saved"
+  ],
+  "errors": []
+}

@@ -1,0 +1,186 @@
+[
+  {
+    "path": "/dev/ui-kit/requests",
+    "theme": "dark",
+    "viewport": "1440",
+    "fullPage": {
+      "pct": 6.784,
+      "pass": false,
+      "threshold": 2
+    },
+    "regions": [
+      {
+        "name": "sidebar",
+        "pct": 2.206,
+        "pass": true,
+        "rect": {
+          "name": "sidebar",
+          "x": 1172,
+          "y": 0,
+          "width": 268,
+          "height": 900
+        }
+      },
+      {
+        "name": "topbar",
+        "pct": 2.473,
+        "pass": true,
+        "rect": {
+          "name": "topbar",
+          "x": 0,
+          "y": 0,
+          "width": 1172,
+          "height": 60
+        }
+      },
+      {
+        "name": "page-head",
+        "pct": 10.269,
+        "pass": false,
+        "rect": {
+          "name": "page-head",
+          "x": 32,
+          "y": 88,
+          "width": 1108,
+          "height": 63
+        }
+      },
+      {
+        "name": "list-card",
+        "pct": 9.241,
+        "pass": false,
+        "rect": {
+          "name": "list-card",
+          "x": 32,
+          "y": 175,
+          "width": 1108,
+          "height": 718
+        }
+      }
+    ],
+    "geometry": [
+      {
+        "name": "topbar-height",
+        "actual": 60,
+        "expected": 60,
+        "delta": 0,
+        "pass": true
+      },
+      {
+        "name": "sidebar-width",
+        "actual": 268,
+        "expected": 268,
+        "delta": 0,
+        "pass": true
+      },
+      {
+        "name": "page-padding-inline",
+        "actual": 32,
+        "expected": 32,
+        "delta": 0,
+        "pass": true
+      },
+      {
+        "name": "table-row-height",
+        "actual": 62,
+        "expected": 62,
+        "delta": 0,
+        "pass": true
+      }
+    ],
+    "impl": "docs\\ui\\pilot-r51\\matching\\impl-requests-fixture-dark-1440.png",
+    "ref": "docs\\ui\\ui-kit\\ref\\admin-requests-list-d.png"
+  },
+  {
+    "path": "/dev/ui-kit/requests",
+    "theme": "light",
+    "viewport": "1440",
+    "fullPage": {
+      "pct": 7.716,
+      "pass": false,
+      "threshold": 2
+    },
+    "regions": [
+      {
+        "name": "sidebar",
+        "pct": 2.385,
+        "pass": true,
+        "rect": {
+          "name": "sidebar",
+          "x": 1172,
+          "y": 0,
+          "width": 268,
+          "height": 900
+        }
+      },
+      {
+        "name": "topbar",
+        "pct": 2.318,
+        "pass": true,
+        "rect": {
+          "name": "topbar",
+          "x": 0,
+          "y": 0,
+          "width": 1172,
+          "height": 60
+        }
+      },
+      {
+        "name": "page-head",
+        "pct": 9.727,
+        "pass": false,
+        "rect": {
+          "name": "page-head",
+          "x": 32,
+          "y": 88,
+          "width": 1108,
+          "height": 63
+        }
+      },
+      {
+        "name": "list-card",
+        "pct": 10.355,
+        "pass": false,
+        "rect": {
+          "name": "list-card",
+          "x": 32,
+          "y": 175,
+          "width": 1108,
+          "height": 718
+        }
+      }
+    ],
+    "geometry": [
+      {
+        "name": "topbar-height",
+        "actual": 60,
+        "expected": 60,
+        "delta": 0,
+        "pass": true
+      },
+      {
+        "name": "sidebar-width",
+        "actual": 268,
+        "expected": 268,
+        "delta": 0,
+        "pass": true
+      },
+      {
+        "name": "page-padding-inline",
+        "actual": 32,
+        "expected": 32,
+        "delta": 0,
+        "pass": true
+      },
+      {
+        "name": "table-row-height",
+        "actual": 62,
+        "expected": 62,
+        "delta": 0,
+        "pass": true
+      }
+    ],
+    "impl": "docs\\ui\\pilot-r51\\matching\\impl-requests-fixture-light-1440.png",
+    "ref": "docs\\ui\\ui-kit\\ref\\admin-requests-list-l.png"
+  }
+]

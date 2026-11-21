@@ -1,0 +1,109 @@
+{
+  "generatedAt": "2026-11-10T07:58:36.055Z",
+  "pass": true,
+  "formula": {
+    "lavender": "sqrt((R-76)²+(G-70)²+(B-102)²) < 6 vs #4c4666",
+    "contrast": "WCAG relative luminance; min 4.5:1 (3:1 if font≥18px or weight≥700)"
+  },
+  "totals": {
+    "lavender": 0,
+    "contrast": 0
+  },
+  "byRoute": {
+    "/admin/requests": {
+      "lavender": 0,
+      "contrast": 0,
+      "samples": []
+    },
+    "/admin/deals": {
+      "lavender": 0,
+      "contrast": 0,
+      "samples": []
+    },
+    "/admin/wholesale": {
+      "lavender": 0,
+      "contrast": 0,
+      "samples": []
+    },
+    "/admin/brokerage": {
+      "lavender": 0,
+      "contrast": 0,
+      "samples": []
+    },
+    "/admin/customers": {
+      "lavender": 0,
+      "contrast": 0,
+      "samples": []
+    },
+    "/admin/products": {
+      "lavender": 0,
+      "contrast": 0,
+      "samples": []
+    },
+    "/admin/categories": {
+      "lavender": 0,
+      "contrast": 0,
+      "samples": []
+    },
+    "/admin/categories#modal-open": {
+      "lavender": 0,
+      "contrast": 0,
+      "samples": []
+    },
+    "/admin/traders": {
+      "lavender": 0,
+      "contrast": 0,
+      "samples": []
+    },
+    "/admin/traders#modal-open": {
+      "lavender": 0,
+      "contrast": 0,
+      "samples": []
+    },
+    "/admin/offers": {
+      "lavender": 0,
+      "contrast": 0,
+      "samples": []
+    },
+    "/admin/requests/cmw94eyej0004epqcc2cgkf99": {
+      "lavender": 0,
+      "contrast": 0,
+      "samples": []
+    },
+    "/admin/deals/cmw94eyfj000cepqcxlxdnxz4": {
+      "lavender": 0,
+      "contrast": 0,
+      "samples": []
+    },
+    "/admin/wholesale/cmw94eyir0013epqcptkxj59z": {
+      "lavender": 0,
+      "contrast": 0,
+      "samples": []
+    },
+    "/admin/brokerage/cmvthjgrs001oeplc0g4h2ebg": {
+      "lavender": 0,
+      "contrast": 0,
+      "samples": []
+    },
+    "/admin/customers/cmw94eyef0002epqcmncgbbkm": {
+      "lavender": 0,
+      "contrast": 0,
+      "samples": []
+    },
+    "/admin/products/new": {
+      "lavender": 0,
+      "contrast": 0,
+      "samples": []
+    },
+    "/admin/offers/new": {
+      "lavender": 0,
+      "contrast": 0,
+      "samples": []
+    },
+    "/admin/traders/cmuv5mxxl0001epo4322o5toh": {
+      "lavender": 0,
+      "contrast": 0,
+      "samples": []
+    }
+  }
+}

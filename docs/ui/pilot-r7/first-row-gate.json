@@ -1,0 +1,87 @@
+{
+  "rows": [
+    {
+      "route": "/admin",
+      "ok": true,
+      "tag": "TR",
+      "cursor": "auto",
+      "minHeight": "0px"
+    },
+    {
+      "route": "/admin/profile",
+      "ok": true,
+      "note": "no_rows"
+    },
+    {
+      "route": "/admin/settings",
+      "ok": true,
+      "note": "no_rows"
+    },
+    {
+      "route": "/admin/settings/security",
+      "ok": true,
+      "note": "no_rows"
+    },
+    {
+      "route": "/admin/traders",
+      "ok": true,
+      "tag": "TR",
+      "cursor": "default",
+      "minHeight": "0px"
+    },
+    {
+      "route": "/admin/products",
+      "ok": true,
+      "tag": "TR",
+      "cursor": "default",
+      "minHeight": "0px"
+    },
+    {
+      "route": "/admin/offers",
+      "ok": true,
+      "tag": "TR",
+      "cursor": "pointer",
+      "minHeight": "0px"
+    },
+    {
+      "route": "/admin/brokerage",
+      "ok": true,
+      "tag": "TR",
+      "cursor": "pointer",
+      "minHeight": "0px"
+    },
+    {
+      "route": "/admin/deals",
+      "ok": true,
+      "tag": "TR",
+      "cursor": "pointer",
+      "minHeight": "0px"
+    },
+    {
+      "route": "/admin/wholesale",
+      "ok": true,
+      "tag": "TR",
+      "cursor": "pointer",
+      "minHeight": "0px"
+    },
+    {
+      "route": "/admin/requests",
+      "ok": true,
+      "tag": "TR",
+      "cursor": "pointer",
+      "minHeight": "0px"
+    },
+    {
+      "route": "/admin/team",
+      "ok": true,
+      "tag": "TR",
+      "cursor": "pointer",
+      "minHeight": "0px"
+    },
+    {
+      "route": "/admin/notifications",
+      "ok": true,
+      "note": "no_rows"
+    }
+  ]
+}
