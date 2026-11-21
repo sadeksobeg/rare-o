@@ -65,6 +65,7 @@ async function main() {
         proposedPrice: 100 + i,
         currency: "USD",
         quantity: 1,
+        destinationCountry: "سوريا",
       });
       ids.push(d.id);
       refs.add(d.reference);
@@ -134,12 +135,12 @@ async function main() {
     const afterPayRow = await prisma.dealProposal.findUniqueOrThrow({ where: { id } });
     check(dealPhase(afterPayRow) === "shipping", "after payment the deal is in the shipping phase");
     check(
-      await rejects(() => adminCompleteDeal({ dealId: id }), "NOT_READY"),
+      await rejects(() => adminCompleteDeal({ dealId: id, adminId: admin.id }), "NOT_READY"),
       "cannot complete before shipping"
     );
     await adminUpdateDealShipping({ dealId: id, carrier: "DHL", trackingReference: "" });
     check(dealPhase(await prisma.dealProposal.findUniqueOrThrow({ where: { id } })) === "ready_to_complete", "shipping without tracking number accepted");
-    await adminCompleteDeal({ dealId: id });
+    await adminCompleteDeal({ dealId: id, adminId: admin.id });
     check(dealPhase(await prisma.dealProposal.findUniqueOrThrow({ where: { id } })) === "completed", "deal completes after shipping");
     const afterPay = await prisma.whatsAppMessage.count({ where: { channel: "platform", adminId: admin.id } });
     check(afterPay === afterAccept + 1, "trader got a platform-inbox message on payment");
