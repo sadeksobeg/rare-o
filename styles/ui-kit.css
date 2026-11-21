@@ -1727,13 +1727,34 @@
   max-width: 100%;
   box-sizing: border-box;
 }
-/* Bound the trader shell so the messages flex column can scroll internally. */
+/*
+ * Mobile tab rail clearance — one source of truth for padding / fixed CTAs.
+ * Tabbar grows with safe-area instead of fighting a fixed 68px box.
+ */
+:root {
+  --rad-tab-pad: 10px;
+  --rad-tab-row: 52px;
+  --rad-tab-safe: env(safe-area-inset-bottom, 0px);
+  --rad-tab-h: calc(var(--rad-tab-pad) + var(--rad-tab-row) + var(--rad-tab-pad) + var(--rad-tab-safe));
+  --rad-tab-clear: calc(var(--rad-tab-h) + 28px);
+}
+
+/* Bound the trader shell so the messages flex column can scroll internally.
+   Prefer svh so mobile browser chrome does not clip the composer. */
 .rad-tapp:has(.rad-tmsg) {
+  height: 100svh;
+  max-height: 100svh;
   height: 100dvh;
   max-height: 100dvh;
   overflow: hidden;
   display: flex;
   flex-direction: column;
+}
+@supports (height: 100svh) {
+  .rad-tapp:has(.rad-tmsg) {
+    height: 100svh;
+    max-height: 100svh;
+  }
 }
 .rad-tapp:has(.rad-tmsg) > div {
   flex: 1;
@@ -1766,18 +1787,42 @@
   bottom: 0;
   inset-inline: 0;
   z-index: 40;
-  height: 68px;
-  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
-  background: color-mix(in srgb, var(--rad-sb) 92%, transparent);
-  backdrop-filter: blur(16px);
+  min-height: var(--rad-tab-h);
+  height: auto;
+  padding: var(--rad-tab-pad) 8px calc(var(--rad-tab-pad) + var(--rad-tab-safe));
+  box-sizing: border-box;
+  background: color-mix(in srgb, var(--rad-sb) 94%, transparent);
+  backdrop-filter: blur(18px);
   border-top: 1px solid var(--rad-sb-bd);
+  box-shadow: 0 -16px 40px -28px rgba(0, 0, 0, 0.55);
 }
 @media (max-width: 900px) {
   .rad-tabbar {
     display: grid !important;
   }
+  /* Primary actions sit above the tab rail, not under it.
+     overflow/transform on ancestors would pin "fixed" to the form, so clear both. */
+  .rad-tpage:has(.rad-above-tab) :is(section, form, div, main):has(.rad-above-tab),
+  .rad-page:has(.rad-above-tab) :is(section, form, div, main):has(.rad-above-tab) {
+    overflow: visible !important;
+    transform: none !important;
+    will-change: auto !important;
+  }
   .rad-above-tab {
-    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    position: fixed;
+    inset-inline: 12px;
+    bottom: calc(var(--rad-tab-h) + 10px);
+    z-index: 35;
+    margin: 0 !important;
+    border: 1px solid var(--rad-bd);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--rad-surface) 94%, transparent);
+    box-shadow: 0 12px 32px -18px rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(14px);
+  }
+  .rad-tpage:has(.rad-above-tab),
+  .rad-page:has(.rad-above-tab) {
+    padding-bottom: calc(var(--rad-tab-h) + 96px) !important;
   }
 }
 .rad-tabbar a {
@@ -1786,10 +1831,12 @@
   align-items: center;
   justify-content: center;
   gap: 3px;
-  border-radius: 12px;
+  min-height: var(--rad-tab-row, 52px);
+  border-radius: 14px;
   color: var(--rad-sb-tx);
   font-size: 10.5px;
   position: relative;
+  -webkit-tap-highlight-color: transparent;
 }
 .rad-tabbar a.rad-on {
   color: #f4e7d8;
@@ -1825,22 +1872,19 @@
     padding: 3px;
   }
   .rad-tpage {
-    /* Tab rail (68) + safe-area + 24px so last activity row clears the rail */
-    padding: 18px 16px calc(68px + env(safe-area-inset-bottom, 0px) + 24px);
+    /* Generous clearance so the last list row never sits under the rail */
+    padding: 16px 16px var(--rad-tab-clear);
   }
   [data-trader-home] {
     padding-inline: 0;
     max-width: 100%;
   }
   /*
-   * CHAT-F1.1: composer is a normal-flow footer inside a fixed-height
-   * flex column — never position:fixed. Page padding clears the tab rail only.
+   * Messages: immersive column. Composer dock clears the tab rail itself —
+   * page has no bottom pad so the thread can use the full remaining height.
    */
   .rad-tpage:has(.rad-tmsg) {
-    /* Beat any higher-specificity portal padding (was collapsing to 24px).
-       Tab rail is 68px; keep an 8px gap so the composer never kisses the rail. */
-    padding: 12px 12px
-      calc(68px + env(safe-area-inset-bottom, 0px) + 8px) !important;
+    padding: 10px 0 0 !important;
     display: flex;
     flex-direction: column;
     min-height: 0;
@@ -1851,11 +1895,15 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: 1.25rem;
+    gap: 0.65rem;
+    padding-inline: 12px;
   }
   /* space-y utilities fight flex fill — neutralize vertical margins here */
   .rad-tpage:has(.rad-tmsg) > .ro-portal-stagger > * {
     margin-block: 0 !important;
+  }
+  .rad-tpage:has(.rad-tmsg) > .ro-portal-stagger > header {
+    padding-inline: 2px;
   }
   .rad-tmsg {
     flex: 1 1 auto;
@@ -1865,19 +1913,29 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    border-radius: 22px 22px 0 0 !important;
+    border-bottom: 0 !important;
+    box-shadow: 0 -8px 28px -22px rgba(40, 16, 70, 0.35);
   }
   .rad-tmsg-scroll {
     flex: 1 1 auto;
     min-height: 0;
     max-height: none !important;
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    padding-bottom: 12px !important;
   }
   .rad-tmsg-composer {
     position: static !important;
     inset: auto !important;
     flex: none;
     z-index: auto;
-    padding-bottom: 0.625rem;
+    /* Dock sits above the fixed tab rail with breathing room */
+    padding: 10px 12px calc(12px + var(--rad-tab-h)) !important;
+    border-top: 1px solid var(--rad-bd);
+    background: color-mix(in srgb, var(--rad-surface3) 92%, transparent);
+    backdrop-filter: blur(14px);
   }
 }
 
@@ -1920,8 +1978,17 @@
 .rad-tmsg-mine * {
   color: #fffcf8 !important;
 }
+[data-theme="light"] .rad-tmsg-mine,
+[data-theme="light"] .rad-tmsg-mine * {
+  color: #1a1024 !important;
+}
 [data-theme="light"] .rad-tmsg-mine {
-  background: #32104f !important;
+  background: linear-gradient(145deg, #f7f1fb, #efe4f6) !important;
+  box-shadow: 0 8px 18px -12px rgba(50, 16, 79, 0.35);
+}
+[data-theme="light"] .rad-bb.rad-out {
+  background: #f4ebf8;
+  color: #1a1024;
 }
 
 /* ---------- Trader home (ui-kit trader-home.html) ---------- */

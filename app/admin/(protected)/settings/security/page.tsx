@@ -5,6 +5,7 @@ import { AdminSecuritySettings } from "@/components/admin/security-settings";
 import { AdminPasswordSettings } from "@/components/admin/password-settings";
 import { AdminSettingsShell } from "@/components/admin/settings-shell";
 import { getAdminSession } from "@/lib/auth/admin-session";
+import { adminLoginPath } from "@/lib/auth/admin-gate";
 import { prisma } from "@/lib/db/prisma";
 import { getRequestDictionary } from "@/lib/i18n/server";
 
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 
 export default async function AdminSecuritySettingsPage() {
   const session = await getAdminSession();
-  if (!session) redirect("/admin/login");
+  if (!session) redirect(adminLoginPath());
 
   const [{ dict, locale }, admin] = await Promise.all([
     getRequestDictionary(),

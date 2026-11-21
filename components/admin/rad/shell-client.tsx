@@ -122,6 +122,8 @@ export function RadShellClient({
         deal_trader_rejected: "التاجر رفض الصفقة",
         deal_trader_closed: "التاجر أغلق الصفقة",
         brokerage_submitted: "طلب وساطة جديد",
+        brokerage_approved: "التاجر وافق على نتيجة المعاينة",
+        brokerage_approved_wa: "التاجر وافق على المعاينة عبر واتساب",
         brokerage_photos: "وصلت صور جديدة من التاجر",
         brokerage_resubmitted: "التاجر أعاد تقديم طلب الوساطة",
         brokerage_cancelled: "التاجر ألغى طلب الوساطة",

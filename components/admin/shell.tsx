@@ -5,25 +5,27 @@ import { PortalThemeProvider } from "@/components/portal/portal-theme";
 import { OfflineBanner } from "@/components/system/offline-banner";
 import { SonnerToaster } from "@/components/ui/sonner-toaster";
 import { getAdminSessionChrome } from "@/lib/auth/admin-session";
+import { adminLoginPath } from "@/lib/auth/admin-gate";
 import { isPromoFeaturesEnabled } from "@/lib/config/feature-flags";
 import { prisma } from "@/lib/db/prisma";
 import { getRequestDictionary } from "@/lib/i18n/server";
 import { countActiveBrokerage } from "@/lib/brokerage/service";
-import { statusesAwaitingAdmin } from "@/lib/ui/status";
+import { dealNextActor, statusesAwaitingAdmin } from "@/lib/ui/status";
 import {
+  uiVisibleDealWhere,
   uiVisibleRetailRequestWhere,
 } from "@/lib/admin/ui-hidden";
 
 export async function AdminShell({ children }: { children: React.ReactNode }) {
   const session = await getAdminSessionChrome();
-  if (!session) redirect("/admin/login");
+  if (!session) redirect(adminLoginPath());
 
   const { locale, dict } = await getRequestDictionary();
   const a = dict.admin;
   const ad2 = dict.ad2;
   const promoFeatures = isPromoFeaturesEnabled();
 
-  const [unreadInbox, retailAwaiting, activeBrokerage, opsAlerts] =
+  const [unreadInbox, retailAwaiting, dealCandidates, wholesaleAwaiting, activeBrokerage, opsAlerts] =
     await Promise.all([
       prisma.whatsAppConversation.count({ where: { unreadCount: { gt: 0 } } }),
       prisma.retailRequest.count({
@@ -34,11 +36,33 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
           ],
         },
       }),
+      prisma.dealProposal.findMany({
+        where: uiVisibleDealWhere(),
+        select: {
+          status: true,
+          entries: {
+            orderBy: { createdAt: "desc" },
+            take: 1,
+            select: { actorRole: true },
+          },
+        },
+        take: 500,
+      }),
+      prisma.wholesaleRequest.count({
+        where: { status: { in: statusesAwaitingAdmin("wholesale") } },
+      }),
       countActiveBrokerage(),
       import("@/lib/whatsapp/messaging/ops-alerts")
         .then((m) => m.listOpsAlertItems())
         .catch(() => []),
     ]);
+  const dealsAwaiting = dealCandidates.filter((d) => {
+    const last = d.entries[0]?.actorRole;
+    const lastRole = last === "admin" || last === "trader" ? last : null;
+    // Payment discussion is trader-led; badge admin when they must reply or confirm.
+    if (d.status === "awaiting_payment") return true;
+    return dealNextActor(d.status, lastRole) === "admin";
+  }).length;
   const opsUnread = opsAlerts.filter((o) => o.unread).length;
 
   const groups: RadNavGroup[] = [
@@ -48,8 +72,8 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
         { href: "/admin", label: a.dashboard },
         { href: "/admin/inbox", label: a.inbox, badge: unreadInbox },
         { href: "/admin/requests", label: a.requests, badge: retailAwaiting },
-        { href: "/admin/deals", label: a.deals },
-        { href: "/admin/wholesale", label: a.wholesale },
+        { href: "/admin/deals", label: a.deals, badge: dealsAwaiting },
+        { href: "/admin/wholesale", label: a.wholesale, badge: wholesaleAwaiting },
         { href: "/admin/brokerage", label: a.brokerage, badge: activeBrokerage },
       ],
     },

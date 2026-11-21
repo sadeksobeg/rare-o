@@ -1340,11 +1340,15 @@
     bottom: 0;
     inset-inline: 0;
     z-index: 40;
-    height: 68px;
-    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    min-height: var(--rad-tab-h, 72px);
+    height: auto;
+    padding: var(--rad-tab-pad, 10px) 8px
+      calc(var(--rad-tab-pad, 10px) + env(safe-area-inset-bottom, 0px));
+    box-sizing: border-box;
     /* Opaque rail — translucent mix failed contrast against the cream page. */
     background: var(--rad-sb);
     border-top: 1px solid var(--rad-sb-bd);
+    box-shadow: 0 -16px 40px -28px rgba(0, 0, 0, 0.55);
   }
   .rad-tabbar a,
   .rad-tabbar button {

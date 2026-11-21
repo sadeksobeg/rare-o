@@ -198,6 +198,12 @@ type Dict = {
     galleryPrev: string;
     galleryNext: string;
     galleryCounter: string;
+    galleryPhoto: string;
+    galleryVideo: string;
+    galleryAudio: string;
+    galleryPlayVideo: string;
+    galleryPauseVideo: string;
+    galleryListen: string;
     priceWas: string;
     priceNow: string;
     onSale: string;
@@ -256,6 +262,8 @@ type Dict = {
     summaryTitle: string;
     summaryTotal: string;
     summaryNote: string;
+    /** `{n}` = max stock units. */
+    stockMax: string;
   };
   request: {
     title: string;
@@ -1953,12 +1961,18 @@ const ar: Dict = {
     breadcrumb: "مسار التنقل",
     addedToast: "تمت إضافة {name} إلى قائمة الطلب",
     viewCart: "عرض القائمة",
-    galleryLabel: "صور المنتج",
-    galleryShowImage: "عرض الصورة {n}",
-    galleryEnlarge: "تكبير الصورة",
-    galleryPrev: "الصورة السابقة",
-    galleryNext: "الصورة التالية",
-    galleryCounter: "الصورة {current} من {total}",
+    galleryLabel: "وسائط القطعة",
+    galleryShowImage: "عرض الوسائط {n}",
+    galleryEnlarge: "تكبير العرض",
+    galleryPrev: "السابق",
+    galleryNext: "التالي",
+    galleryCounter: "{current} من {total}",
+    galleryPhoto: "صورة",
+    galleryVideo: "فيديو",
+    galleryAudio: "صوت",
+    galleryPlayVideo: "تشغيل الفيديو",
+    galleryPauseVideo: "إيقاف الفيديو",
+    galleryListen: "استمع للعينة",
     priceWas: "كان",
     priceNow: "الآن",
     onSale: "سعر مخفّض",
@@ -2018,6 +2032,7 @@ const ar: Dict = {
     summaryTotal: "المجموع المرجعي",
     summaryNote:
       "المجموع مرجعي وليس فاتورة — لا يوجد دفع على الموقع. يُؤكَّد السعر والشحن مع الفريق.",
+    stockMax: "المتاح حالياً: {n}",
   },
   request: {
     title: "تفاصيل الطلب",
@@ -2106,7 +2121,7 @@ const ar: Dict = {
     imagesTitle: "صور وفيديو وصوت المنتج",
     imagesEmpty: "لا وسائط بعد — ارفع صورة أو فيديو أو صوتاً أعلاه.",
     imagesLimits:
-      "صورة: JPEG / PNG / WebP حتى 8 ميغابايت (الضلع الأطول ≥ 1600 بكسل) · فيديو: MP4 / WebM حتى 48 ميغابايت · صوت: MP3 / OGG حتى 16 ميغابايت · حد 8 ملفات",
+      "5 قوالب صور (وجه · ظهر · جانب · تفاصيل · كامل) + فيديو + صوت · تُضغط الصور تلقائياً إلى WebP · الضلع ≥ 600 بكسل · فيديو ≤ 48 ميغابايت · صوت ≤ 16 ميغابايت",
     imagesAdd: "رفع صورة أو فيديو أو صوت",
     imagesFileLabel: "اختر صورة أو فيديو أو صوتاً",
     imagesKindVideo: "فيديو",
@@ -2124,7 +2139,7 @@ const ar: Dict = {
       "نوع الملف غير مدعوم. استخدم صورة JPEG/PNG/WebP أو فيديو MP4/WebM أو صوت MP3/OGG.",
     imagesErrorSize:
       "الملف أكبر من الحد المسموح (8 ميغابايت للصورة، 48 للفيديو، 16 للصوت).",
-    imagesErrorDim: "للصور: الضلع الأطول يجب أن يكون 1600 بكسل على الأقل.",
+    imagesErrorDim: "للصور: الضلع الأطول يجب أن يكون 600 بكسل على الأقل.",
     imagesErrorMax: "وصلت إلى الحد الأقصى (8 ملفات).",
     imagesErrorGeneric: "تعذّر رفع الملف.",
     quickProduct: "منتج",
@@ -3306,8 +3321,7 @@ const ar: Dict = {
     notificationsShowMore: "عرض المزيد",
     notificationsGroupedCount: "{n} تحديثات",
     messagesTitle: "الرسائل",
-    messagesLead:
-      "محادثة واحدة موحّدة مع فريق RARE OUD — سواء كتبت هنا أو عبر واتساب، تبقى كل الرسائل في نفس السياق. إن توقف واتساب لأي سبب، تقدر تستمر بالتواصل من هنا مباشرة.",
+    messagesLead: "محادثة واحدة مع الفريق، على المنصة أو عبر واتساب.",
     messagesEmpty: "لا رسائل بعد",
     messagesEmptyBody: "ابدأ المحادثة مع فريق RARE OUD برسالة من الأسفل.",
     messagesPlaceholder: "اكتب رسالتك…",
@@ -3337,7 +3351,8 @@ const ar: Dict = {
     wsConfirmAcceptTitle: "قبول عرض السعر؟",
     wsConfirmAcceptBody: "القبول يعني نيّة التنفيذ على الأسعار المعروضة.",
     wsConfirmDeclineTitle: "رفض عرض السعر؟",
-    wsConfirmDeclineBody: "رفض العرض يُلغي طلب الجملة. يمكنك إرسال طلب جديد لاحقاً.",
+    wsConfirmDeclineBody:
+      "رفض العرض يُعيد الطلب للمراجعة. يمكن للإدارة إرسال عرض جديد أو إغلاق الطلب.",
     wsConfirmCancelTitle: "إلغاء طلب الجملة؟",
     wsConfirmCancelBody: "سيُلغى الطلب ولن تتمكن من تعديله بعد الإلغاء.",
     actionErrorUnauthorized: "انتهت جلستك. سجّل الدخول من جديد.",
@@ -3864,12 +3879,18 @@ const en: Dict = {
     breadcrumb: "Breadcrumb",
     addedToast: "{name} added to your request list",
     viewCart: "View list",
-    galleryLabel: "Product images",
-    galleryShowImage: "Show image {n}",
-    galleryEnlarge: "Enlarge image",
-    galleryPrev: "Previous image",
-    galleryNext: "Next image",
-    galleryCounter: "Image {current} of {total}",
+    galleryLabel: "Piece media",
+    galleryShowImage: "Show media {n}",
+    galleryEnlarge: "Enlarge view",
+    galleryPrev: "Previous",
+    galleryNext: "Next",
+    galleryCounter: "{current} of {total}",
+    galleryPhoto: "Photo",
+    galleryVideo: "Video",
+    galleryAudio: "Audio",
+    galleryPlayVideo: "Play video",
+    galleryPauseVideo: "Pause video",
+    galleryListen: "Listen to sample",
     priceWas: "Was",
     priceNow: "Now",
     onSale: "On offer",
@@ -3929,6 +3950,7 @@ const en: Dict = {
     summaryTotal: "Reference total",
     summaryNote:
       "The total is a reference, not an invoice — nothing is paid on the site. Price and shipping are confirmed with the team.",
+    stockMax: "Available now: {n}",
   },
   request: {
     title: "Request details",
@@ -4017,7 +4039,7 @@ const en: Dict = {
     imagesTitle: "Product images, video & audio",
     imagesEmpty: "No media yet — upload an image, video, or audio below.",
     imagesLimits:
-      "Image: JPEG / PNG / WebP up to 8 MB (longest side ≥ 1600 px) · Video: MP4 / WebM up to 48 MB · Audio: MP3 / OGG up to 16 MB · max 8 files",
+      "5 image slots (front · back · side · detail · full) + video + audio · images auto-compressed to WebP · longest side ≥ 600 px · video ≤ 48 MB · audio ≤ 16 MB",
     imagesAdd: "Upload image, video, or audio",
     imagesFileLabel: "Choose image, video, or audio",
     imagesKindVideo: "Video",
@@ -4035,7 +4057,7 @@ const en: Dict = {
       "Unsupported file type. Use JPEG/PNG/WebP images, MP4/WebM video, or MP3/OGG audio.",
     imagesErrorSize:
       "File exceeds the limit (8 MB for images, 48 MB for video, 16 MB for audio).",
-    imagesErrorDim: "For images: longest side must be at least 1600 px.",
+    imagesErrorDim: "For images: longest side must be at least 600 px.",
     imagesErrorMax: "Maximum of 8 media files reached.",
     imagesErrorGeneric: "Could not upload the file.",
     quickProduct: "Product",
@@ -5225,8 +5247,7 @@ const en: Dict = {
     notificationsShowMore: "Show more",
     notificationsGroupedCount: "{n} updates",
     messagesTitle: "Messages",
-    messagesLead:
-      "One unified conversation with the RARE OUD team — whether you write here or on WhatsApp, every message stays in the same context. If WhatsApp is ever unavailable, you can keep talking directly from here.",
+    messagesLead: "One conversation with the team, on the platform or WhatsApp.",
     messagesEmpty: "No messages yet",
     messagesEmptyBody: "Start the conversation with the RARE OUD team below.",
     messagesPlaceholder: "Write your message…",
@@ -5261,7 +5282,7 @@ const en: Dict = {
       "Accepting records fulfillment intent on the quoted prices.",
     wsConfirmDeclineTitle: "Decline this quotation?",
     wsConfirmDeclineBody:
-      "Declining cancels the wholesale request. You can submit a new one later.",
+      "Declining returns the request to review. Admin can send another quote or close the request.",
     wsConfirmCancelTitle: "Cancel this wholesale request?",
     wsConfirmCancelBody:
       "The request will be cancelled and cannot be edited afterwards.",
