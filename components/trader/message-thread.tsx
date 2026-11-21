@@ -69,17 +69,17 @@ export function TraderMessageThread({
   }
 
   return (
-    <div className="rad-tmsg rad-card flex flex-col overflow-hidden">
+    <div className="rad-tmsg rad-card flex min-h-0 flex-1 flex-col overflow-hidden">
       <div
         ref={scrollerRef}
-        className="rad-tmsg-scroll min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain bg-[radial-gradient(ellipse_at_top,color-mix(in_srgb,#8a52c4_7%,transparent),transparent_60%)] px-3 py-4 sm:px-6"
+        className="rad-tmsg-scroll min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-[radial-gradient(ellipse_at_top,color-mix(in_srgb,#8a52c4_8%,transparent),transparent_62%)] px-3.5 py-4 sm:px-6 sm:py-5"
       >
         {messages.length === 0 ? (
-          <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
+          <div className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center">
             <p className="font-semibold text-[color:var(--rad-tx)]">
               {t.messagesEmpty}
             </p>
-            <p className="max-w-xs text-sm text-[color:var(--rad-tx3)]">
+            <p className="max-w-xs text-sm leading-relaxed text-[color:var(--rad-tx3)]">
               {t.messagesEmptyBody}
             </p>
           </div>
@@ -87,7 +87,7 @@ export function TraderMessageThread({
           items
         )}
       </div>
-      <div className="rad-tmsg-composer shrink-0 border-t border-[color:var(--rad-bd)] bg-[color:var(--rad-surface3)] p-2.5">
+      <div className="rad-tmsg-composer shrink-0">
         <TraderMessageComposer t={t} />
       </div>
     </div>

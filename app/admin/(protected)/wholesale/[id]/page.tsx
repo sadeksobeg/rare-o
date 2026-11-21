@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, Package, Store } from "lucide-react";
+import { TraderChatCard, loadTraderChatLinks } from "@/components/admin/trader-chat-card";
 import { AdminWholesaleControls } from "@/components/admin/wholesale-controls";
 import { RevealPhone } from "@/components/admin/reveal-phone";
 import {
@@ -42,6 +43,7 @@ export default async function AdminWholesaleDetailPage({
   } catch {
     notFound();
   }
+  const chat = await loadTraderChatLinks(request.traderId);
 
   const defaultCurrency =
     request.quoteCurrency ||
@@ -153,6 +155,7 @@ export default async function AdminWholesaleDetailPage({
                   invoiceUrl={request.invoiceToken ? `/wholesale-invoice/${request.invoiceToken}` : null}
                   paidClaimed={paidClaimed}
                   shipping={request.shippedAt ? { carrier: request.carrier, tracking: request.trackingReference } : null}
+                  chat={chat}
                 />
               </div>
             </Card>
@@ -286,6 +289,7 @@ export default async function AdminWholesaleDetailPage({
         }
         rail={
           <>
+            <TraderChatCard traderId={request.traderId} traderName={request.trader.displayName} links={chat} />
             <Card
               padded={false}
               className="rad-rise"

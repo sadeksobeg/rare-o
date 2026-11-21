@@ -9,6 +9,7 @@ import {
   adminTransitionWholesaleAction,
   adminUpdateWholesaleShippingAction,
 } from "@/app/wholesale-actions";
+import { TraderChatActions, type TraderChatLinks } from "@/components/admin/trader-chat-actions";
 import { CurrencySelect } from "@/components/ui/currency-select";
 import { TextField, Textarea } from "@/components/ui/text-field";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
@@ -49,6 +50,7 @@ export function AdminWholesaleControls({
   invoiceUrl,
   paidClaimed,
   shipping,
+  chat,
 }: {
   requestId: string;
   status: string;
@@ -65,6 +67,7 @@ export function AdminWholesaleControls({
   invoiceUrl: string | null;
   paidClaimed: boolean;
   shipping: { carrier: string | null; tracking: string | null } | null;
+  chat: TraderChatLinks | null;
 }) {
   const f = labels.form;
   const router = useRouter();
@@ -273,6 +276,15 @@ export function AdminWholesaleControls({
   return (
     <div className={bare ? "space-y-5" : "space-y-5 border border-ro-line p-4"}>
       {bare ? null : <h2 className="text-lg font-semibold">{f.adminOperations}</h2>}
+      {chat ? (
+        <div className="rounded-xl border border-[color:var(--rad-bd)] p-3">
+          <p className="mb-2 text-sm font-semibold">مراسلة التاجر</p>
+          <TraderChatActions
+            links={chat}
+            lead="لإكمال الاتفاق أو إرسال تفاصيل الدفع، افتح المحادثة على المنصة أو في واتساب."
+          />
+        </div>
+      ) : null}
 
       {inConfirmed ? (
         <ol className="grid grid-cols-4 gap-1.5 text-center text-[11.5px]" aria-label="مراحل ما بعد التأكيد">
@@ -318,6 +330,9 @@ export function AdminWholesaleControls({
 
       {phase === "review" ? (
         <div className="space-y-4">
+          <p className="rounded-xl border border-[color:color-mix(in_srgb,var(--rad-ac)_35%,var(--rad-bd))] bg-[color:color-mix(in_srgb,var(--rad-ac)_8%,transparent)] p-3 text-sm">
+            بعد رفض التاجر للعرض يمكنك تقديم عرض جديد أدناه، أو إغلاق الطلب إن لم يعد مناسباً.
+          </p>
           {quoteForm}
           <div className="flex flex-wrap gap-2 border-t border-ro-line pt-4">
             {requestMode === "propose_price" ? (

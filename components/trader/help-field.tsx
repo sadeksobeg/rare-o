@@ -30,15 +30,17 @@ export function HelpField({
     : children;
   return (
     <div className="rad-fx min-w-0">
-      <div className="mb-1.5 flex items-center justify-between gap-2">
-        <label className="rad-lb !mb-0" htmlFor={id}>
-          {label}
+      <div className="mb-1.5 flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <label className="rad-lb !mb-0 block whitespace-normal break-words leading-snug" htmlFor={id}>
+            {label}
+          </label>
           {optional ? (
-            <span className="ms-2 rounded-full bg-[color:var(--rad-surface3)] px-2 py-px text-[10.5px] font-semibold text-[color:var(--rad-tx3)]">
+            <span className="mt-1 inline-block rounded-full bg-[color:var(--rad-surface3)] px-2 py-px text-[10.5px] font-semibold text-[color:var(--rad-tx3)]">
               {optionalLabel ?? "اختياري"}
             </span>
           ) : null}
-        </label>
+        </div>
         <button
           type="button"
           aria-expanded={open}

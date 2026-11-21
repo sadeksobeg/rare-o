@@ -192,6 +192,7 @@ export default async function TraderDealDetailPage({
             invoiceUrl={deal.invoiceToken ? `/deal-invoice/${deal.invoiceToken}` : null}
             whatsAppDeepLink={deal.whatsAppDeepLink}
             claimed={Boolean(deal.paymentClaimedAt)}
+            paymentConfirmed={Boolean(deal.paymentConfirmedAt)}
             carrier={deal.carrier}
             tracking={deal.trackingReference}
           />

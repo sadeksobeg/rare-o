@@ -31,7 +31,7 @@ export function buildWholesaleTraderMessage(input: {
   shipping?: { carrier: string; tracking: string } | null;
 }): string {
   const context = `طلب الجملة رقم ${input.reference}`;
-  const base = { ar: true, name: input.name, context, linkLabel: "تفاصيل الطلب:", link: input.link };
+  const base = { ar: true, trader: true, name: input.name, context, linkLabel: "تفاصيل الطلب:", link: input.link };
   switch (input.event) {
     case "review":
       return composeMessage({ ...base, headline: "بدأنا مراجعة طلبك", note: "سنوافيك بعرض السعر في أقرب وقت." });

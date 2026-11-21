@@ -10,6 +10,7 @@ import {
   adminSendDealInvoiceAction,
   adminUpdateDealShippingAction,
 } from "@/app/deal-actions";
+import { TraderChatActions, type TraderChatLinks } from "@/components/admin/trader-chat-actions";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { TextField } from "@/components/ui/text-field";
 import type { DealPhase } from "@/lib/deals/constants";
@@ -44,12 +45,14 @@ export function AdminDealPhases({
   invoiceUrl,
   paidClaim,
   shipping,
+  chat,
 }: {
   dealId: string;
   phase: DealPhase;
   invoiceUrl: string | null;
   paidClaim: { via: string | null } | null;
   shipping: { carrier: string | null; tracking: string | null } | null;
+  chat: TraderChatLinks | null;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -98,6 +101,15 @@ export function AdminDealPhases({
 
   return (
     <div className="space-y-5">
+      {chat ? (
+        <div className="rounded-xl border border-[color:var(--rad-bd)] p-3">
+          <p className="mb-2 text-sm font-semibold">مراسلة التاجر</p>
+          <TraderChatActions
+            links={chat}
+            lead="بعد الاتفاق، خاصة في الدفع، افتح المحادثة على المنصة أو في واتساب وأرسل ما تريد."
+          />
+        </div>
+      ) : null}
       <ol className="grid grid-cols-3 gap-1.5 text-center text-[11.5px]" aria-label="مراحل ما بعد الاتفاق">
         {STEPS.map((st) => {
           const r = RANK[st.key]!;
@@ -211,24 +223,24 @@ export function AdminDealPhases({
       {phase === "ready_to_complete" ? (
         <div className="space-y-3">
           <p className="text-sm">
-            <b>{shipping?.carrier === "تسليم مباشر" ? "سُلّمت الصفقة مباشرة" : "شُحنت الصفقة"}</b>
+            <b>{shipping?.carrier === "تسليم مباشر" ? "جاهزة للإغلاق" : "شُحنت الصفقة"}</b>
             {shipping?.carrier && shipping.carrier !== "تسليم مباشر" ? ` عبر ${shipping.carrier}` : ""}
-            {shipping?.tracking ? ` — رقم التتبع ${shipping.tracking}` : ""}. أتمم الصفقة عند تأكيد التسليم.
+            {shipping?.tracking ? ` — رقم التتبع ${shipping.tracking}` : ""}. أغلق الصفقة عند الانتهاء.
           </p>
           <button
             type="button"
             className="rad-btn rad-pri rad-sm"
             disabled={pending}
-            onClick={() => run(() => adminCompleteDealAction(fdOf()), "اكتملت الصفقة")}
+            onClick={() => run(() => adminCompleteDealAction(fdOf()), "أُغلقت الصفقة")}
           >
-            إتمام الصفقة (تم التسليم)
+            إغلاق الصفقة
           </button>
         </div>
       ) : null}
 
       {phase === "completed" ? (
         <p className="text-sm font-semibold" style={{ color: "var(--rad-ok, #2e9d6a)" }}>
-          <CheckIcon className="me-1 inline size-4 align-text-bottom" aria-hidden />اكتملت الصفقة.
+          <CheckIcon className="me-1 inline size-4 align-text-bottom" aria-hidden />أُغلقت الصفقة.
         </p>
       ) : null}
 

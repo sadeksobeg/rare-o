@@ -74,7 +74,7 @@ function MediaBody({
         ) : (
           <p className={muted}>{t.messagesChannelPlatform}</p>
         )}
-        {caption ? <p dir="auto" className="whitespace-pre-wrap break-words"><LinkifiedText text={caption} linkClassName={linkCls(isMine)} /></p> : null}
+        {caption ? <div dir="auto" className="whitespace-pre-wrap break-words"><LinkifiedText text={caption} linkClassName={linkCls(isMine)} /></div> : null}
       </div>
     );
   }
@@ -128,9 +128,9 @@ function MediaBody({
   }
 
   return (
-    <p dir="auto" className="whitespace-pre-wrap break-words">
+    <div dir="auto" className="whitespace-pre-wrap break-words">
       <LinkifiedText text={message.body} linkClassName={linkCls(isMine)} />
-    </p>
+    </div>
   );
 }
 
@@ -158,7 +158,7 @@ export function TraderMessageBubble({
   return (
     <article
       className={cn(
-        "group relative max-w-[min(30rem,88%)] px-4 py-2.5 text-[14px] leading-[1.75]",
+        "group relative max-w-[min(30rem,92%)] px-3.5 py-2.5 text-[14px] leading-[1.7] sm:max-w-[min(30rem,88%)] sm:px-4 sm:leading-[1.75]",
         isMine
           ? // Explicit light-on-plum — portal themes remap --ro-sand-50 to dark surfaces.
             "rad-tmsg-mine ms-auto rounded-[20px] rounded-ee-[6px] bg-gradient-to-br from-[#8a52c4] to-[#5f3390] text-[#fffcf8] shadow-[0_6px_18px_-8px_rgba(60,25,100,0.55)]"

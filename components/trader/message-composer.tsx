@@ -85,7 +85,7 @@ export function TraderMessageComposer({ t }: { t: TraderDict }) {
           disabled={pending || !text.trim()}
           aria-label={pending ? t.messagesSending : t.messagesSend}
           className={cn(
-            "inline-flex size-10 shrink-0 items-center justify-center rounded-full transition-[opacity,transform] duration-150 disabled:opacity-40",
+            "inline-flex size-11 shrink-0 items-center justify-center rounded-full transition-[opacity,transform] duration-150 disabled:opacity-40",
             text.trim()
               ? "bg-gradient-to-br from-[#8a52c4] to-[#5f3390] text-[#fffcf8] shadow-md hover:opacity-90 active:scale-[0.94]"
               : "bg-ro-border text-ro-muted"

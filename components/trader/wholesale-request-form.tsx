@@ -8,6 +8,7 @@ import {
   ProductPicker,
   type PickerProduct,
 } from "@/components/trader/product-picker";
+import { useMotion } from "@/components/motion";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { CurrencySelect } from "@/components/ui/currency-select";
@@ -18,6 +19,8 @@ import type { Locale } from "@/lib/i18n/config";
 import { WHOLESALE_QTY_TECHNICAL_MAX } from "@/lib/wholesale/constants";
 import { useUnsavedGuard } from "@/lib/ui/use-unsaved-guard";
 import { fmt, traderActionMessage, type TraderDict } from "@/lib/ui/trader-labels";
+import { CheckCircle2, Package, Truck } from "lucide-react";
+import { m } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useMemo, useState } from "react";
 
@@ -62,6 +65,7 @@ export function WholesaleRequestForm({
   locale: Locale;
 }) {
   const router = useRouter();
+  const { lite } = useMotion();
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [hydrated, setHydrated] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
@@ -71,6 +75,24 @@ export function WholesaleRequestForm({
     traderCreateWholesaleRequestAction,
     initial
   );
+  const stage = successId ? 2 : reviewOpen ? 1 : 0;
+  const stages = [
+    {
+      key: "products",
+      label: locale === "ar" ? "المنتجات" : "Products",
+      Icon: Package,
+    },
+    {
+      key: "shipping",
+      label: locale === "ar" ? "الشحن والمراجعة" : "Shipping & review",
+      Icon: Truck,
+    },
+    {
+      key: "done",
+      label: locale === "ar" ? "الإرسال" : "Sent",
+      Icon: CheckCircle2,
+    },
+  ] as const;
 
   const dirty = isDirty(draft);
   useUnsavedGuard(dirty && !navigating);
@@ -179,6 +201,44 @@ export function WholesaleRequestForm({
 
   return (
     <div className="space-y-6 pb-24">
+      <ol className="grid grid-cols-3 gap-2" aria-label={locale === "ar" ? "مراحل طلب الجملة" : "Wholesale request stages"}>
+        {stages.map(({ key, label, Icon }, i) => {
+          const done = i < stage;
+          const now = i === stage;
+          return (
+            <m.li
+              key={key}
+              initial={lite ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: lite ? 0 : i * 0.06, duration: 0.35 }}
+              className="flex flex-col items-center gap-1.5 rounded-2xl border px-2 py-3 text-center text-[11.5px] font-semibold"
+              style={{
+                borderColor: now ? "var(--rad-ac)" : "var(--rad-bd)",
+                background: now
+                  ? "color-mix(in srgb, var(--rad-ac) 14%, transparent)"
+                  : done
+                    ? "color-mix(in srgb, var(--rad-ok, #2e9d6a) 10%, transparent)"
+                    : "transparent",
+                opacity: done || now ? 1 : 0.55,
+              }}
+            >
+              {done ? (
+                <CheckCircle2 className="size-4 text-[#2e9d6a]" aria-hidden />
+              ) : (
+                <Icon className="size-4 text-[color:var(--rad-ac)]" aria-hidden />
+              )}
+              {label}
+            </m.li>
+          );
+        })}
+      </ol>
+
+      <m.div
+        initial={lite ? false : { opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4 }}
+        className="space-y-6"
+      >
       <Field label={t.wsModeLabel} className="max-w-md">
         <Select
           value={draft.mode}
@@ -334,7 +394,11 @@ export function WholesaleRequestForm({
           role="status"
           className="fixed inset-0 z-50 flex items-center justify-center bg-[color-mix(in_srgb,var(--rad-c0,var(--ro-ink-950))_45%,transparent)] p-6"
         >
-          <div className="rad-card max-w-sm space-y-3 p-6 text-center">
+          <m.div
+            initial={lite ? false : { opacity: 0, scale: 0.94 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="rad-card max-w-sm space-y-3 p-6 text-center"
+          >
             <p className="text-2xl font-semibold text-[color:var(--rad-tx)]">
               {t.wholesaleSuccessTitle}
             </p>
@@ -350,9 +414,10 @@ export function WholesaleRequestForm({
             >
               {t.wholesaleSuccessContinue}
             </Button>
-          </div>
+          </m.div>
         </div>
       ) : null}
+      </m.div>
     </div>
   );
 }

@@ -33,7 +33,7 @@ export function buildDealPaymentHandoffMessage(input: {
       `السعر المتفق: ${input.price} ${input.currency}`,
       `التاجر: ${input.traderName}`,
       "",
-      "أتممت التحويل / الدفع. بانتظار تأكيد الإدارة لإكمال الطلب.",
+      "أريد مناقشة آلية الدفع لهذه الصفقة مع الإدارة قبل إتمام التحويل.",
     ].join("\n");
   }
   return [
@@ -44,7 +44,7 @@ export function buildDealPaymentHandoffMessage(input: {
     `Agreed price: ${input.price} ${input.currency}`,
     `Trader: ${input.traderName}`,
     "",
-    "I completed the transfer/payment. Waiting for admin confirmation to complete the order.",
+    "I want to discuss the payment method for this deal with admin before completing the transfer.",
   ].join("\n");
 }
 
@@ -54,18 +54,20 @@ export function buildBrokeragePaymentHandoffMessage(input: {
   description: string;
   modelNumber: string;
   statedPriceUsd: number;
+  currency?: string;
   traderName: string;
 }): string {
+  const cur = input.currency === "SYP" ? "SYP" : "USD";
   if (input.locale === "ar") {
     return [
       "RARE OUD — دفع طلب وساطة",
       `المرجع: ${input.reference}`,
       `الوصف: ${input.description}`,
       `رقم الموديل: ${input.modelNumber || "—"}`,
-      `السعر الذي أبلغ به التاجر: ${input.statedPriceUsd} USD`,
+      `السعر: ${input.statedPriceUsd} ${cur}`,
       `التاجر: ${input.traderName}`,
       "",
-      "أتممت التحويل / الدفع. بانتظار تأكيد الإدارة قبل استمرار مراحل الوساطة.",
+      "أريد مناقشة آلية الدفع الآمن لهذا الطلب قبل المعاينة.",
     ].join("\n");
   }
   return [
@@ -73,10 +75,10 @@ export function buildBrokeragePaymentHandoffMessage(input: {
     `Reference: ${input.reference}`,
     `Description: ${input.description}`,
     `Model number: ${input.modelNumber || "—"}`,
-    `Trader-stated price: ${input.statedPriceUsd} USD`,
+    `Price: ${input.statedPriceUsd} ${cur}`,
     `Trader: ${input.traderName}`,
     "",
-    "I completed the transfer/payment. Waiting for admin confirmation before further brokerage stages.",
+    "I want to discuss the secure payment method for this request before inspection.",
   ].join("\n");
 }
 

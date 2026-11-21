@@ -62,7 +62,7 @@ export default async function TraderOffersPage() {
                 ? o.product.nameAr || o.product.nameEn
                 : o.product.nameEn || o.product.nameAr
               : null;
-            const imagePath = o.product?.images?.[0]?.path ?? null;
+            const imagePath = o.imagePath || o.product?.images?.[0]?.path || null;
             const dealHref = `/trader/deals/new?title=${encodeURIComponent(
               (title || o.slug).slice(0, 200)
             )}`;

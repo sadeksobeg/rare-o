@@ -18,11 +18,19 @@ export async function notifyTraderChannels(input: {
   traderId: string;
   adminId: string;
   text: string;
+  /** Optional richer body for the platform inbox (e.g. with a portal link card). */
+  platformText?: string;
 }): Promise<{ platform: boolean; whatsapp: "sent" | string }> {
   let platform = false;
   try {
     const conv = await ensureTraderConversation(input.traderId);
-    platform = (await sendAdminPlatformMessage({ conversationId: conv.id, adminId: input.adminId, text: input.text })).ok;
+    platform = (
+      await sendAdminPlatformMessage({
+        conversationId: conv.id,
+        adminId: input.adminId,
+        text: input.platformText ?? input.text,
+      })
+    ).ok;
   } catch {
     platform = false;
   }

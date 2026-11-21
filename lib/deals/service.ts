@@ -93,6 +93,7 @@ export type CreateDealInput = {
   quantity?: number | null;
   conditionsNotes?: string;
   message?: string;
+  destinationCountry: string;
 };
 
 export async function createDealProposal(input: CreateDealInput) {
@@ -105,8 +106,11 @@ export async function createDealProposal(input: CreateDealInput) {
   }
   const currency = input.currency.trim().toUpperCase();
   if (!currency) throw new Error("CURRENCY_REQUIRED");
+  const destinationCountry = input.destinationCountry.trim();
+  if (destinationCountry.length < 2) throw new Error("COUNTRY_REQUIRED");
 
   let productId: string | null = null;
+  let title = input.title.trim();
   if (input.dealKind === "catalog") {
     if (!input.productId) throw new Error("CATALOG_PRODUCT_REQUIRED");
     const product = await prisma.product.findUnique({
@@ -114,10 +118,13 @@ export async function createDealProposal(input: CreateDealInput) {
     });
     if (!product) throw new Error("PRODUCT_NOT_FOUND");
     productId = product.id;
+    if (!title) title = (product.nameAr || product.nameEn || product.slug).slice(0, 200);
   } else {
     if (input.productId) throw new Error("NON_CATALOG_MUST_NOT_REFERENCE_PRODUCT");
+    if (!title) throw new Error("TITLE_REQUIRED");
     productId = null;
   }
+  if (!input.quantity || input.quantity < 1) throw new Error("QUANTITY_REQUIRED");
 
   const status: DealStatus = "proposed";
 
@@ -127,13 +134,14 @@ export async function createDealProposal(input: CreateDealInput) {
       reference,
       traderId: input.traderId,
       dealKind: input.dealKind,
-      title: input.title.trim(),
+      title,
       productId,
       modelNumber,
       proposedPrice: input.proposedPrice,
       currency,
-      quantity: input.quantity ?? null,
+      quantity: input.quantity,
       conditionsNotes: input.conditionsNotes?.trim() || "",
+      destinationCountry,
       status,
       entries: {
         create: {
@@ -409,6 +417,7 @@ export async function addNegotiationEntry(input: AddNegotiationInput) {
         adminId: input.actorAdminId,
 text: composeMessage({
           ar: true,
+          trader: true,
           name: tr?.displayName,
           headline: actionLabelAr,
           context: `الصفقة رقم ${updated.reference}`,
@@ -423,47 +432,76 @@ text: composeMessage({
   return { deal: updated, conflictWarnings };
 }
 
-/** Admin confirms offline payment; closes the payment-first deal path. */
+/** Confirm offline payment — admin or trader (after chat agreement). */
 export async function confirmDealPayment(input: {
   dealId: string;
-  adminId: string;
+  adminId?: string;
+  traderId?: string;
 }) {
   const deal = await prisma.dealProposal.findUnique({ where: { id: input.dealId } });
   if (!deal) throw new Error("DEAL_NOT_FOUND");
   if (deal.status !== "awaiting_payment") throw new Error("INVALID_STATUS");
   if (!deal.invoiceIssuedAt) throw new Error("INVOICE_REQUIRED");
+  if (input.traderId && input.traderId !== deal.traderId) throw new Error("FORBIDDEN");
+  if (!input.adminId && !input.traderId) throw new Error("ACTOR_REQUIRED");
 
+  const actorRole = input.adminId ? "admin" : "trader";
   const updated = await prisma.dealProposal.update({
     where: { id: input.dealId },
     data: {
       status: "payment_confirmed",
       paymentConfirmedAt: new Date(),
-      paymentConfirmedByAdminId: input.adminId,
+      paymentConfirmedByAdminId: input.adminId ?? deal.paymentConfirmedByAdminId,
+      entries: {
+        create: {
+          action: "continue",
+          actorRole,
+          actorAdminId: input.adminId ?? null,
+          actorTraderId: input.traderId ?? null,
+          message:
+            actorRole === "admin"
+              ? "تأكيد استلام الدفعة من الإدارة"
+              : "تأكيد استلام الدفعة من التاجر",
+        },
+      },
     },
   });
 
-  await notifyTrader({
-    traderId: deal.traderId,
-    domain: "deal",
-    titleAr: `تأكيد دفع الصفقة · ${deal.reference}`,
-    titleEn: `Deal payment confirmed · ${deal.reference}`,
-    bodyAr: "أكدت الإدارة استلام الدفع واكتمال الطلب.",
-    bodyEn: "Admin confirmed payment and completed the order.",
-    href: `/trader/deals/${deal.id}`,
-  });
-  const dealTrader = await prisma.traderAccount.findUnique({ where: { id: deal.traderId }, select: { displayName: true } });
-  await notifyTraderChannels({
-    traderId: deal.traderId,
-    adminId: input.adminId,
-text: composeMessage({
-      ar: true,
-      name: dealTrader?.displayName,
-      headline: "تم تأكيد استلام دفعتك",
-      context: `الصفقة رقم ${deal.reference}`,
-      linkLabel: "تفاصيل الصفقة:",
-      link: traderPortalUrl(`/trader/deals/${deal.id}`),
-    }),
-  });
+  if (input.adminId) {
+    await notifyTrader({
+      traderId: deal.traderId,
+      domain: "deal",
+      titleAr: `تأكيد دفع الصفقة · ${deal.reference}`,
+      titleEn: `Deal payment confirmed · ${deal.reference}`,
+      bodyAr: "أُكّد استلام الدفع — نتابع تجهيز الشحن.",
+      bodyEn: "Payment receipt confirmed — we continue with shipping prep.",
+      href: `/trader/deals/${deal.id}`,
+    });
+    const dealTrader = await prisma.traderAccount.findUnique({
+      where: { id: deal.traderId },
+      select: { displayName: true },
+    });
+    await notifyTraderChannels({
+      traderId: deal.traderId,
+      adminId: input.adminId,
+      text: composeMessage({
+        ar: true,
+        trader: true,
+        name: dealTrader?.displayName,
+        headline: "تم تأكيد استلام دفعتك",
+        context: `الصفقة رقم ${deal.reference}`,
+        linkLabel: "تفاصيل الصفقة:",
+        link: traderPortalUrl(`/trader/deals/${deal.id}`),
+      }),
+    });
+  } else {
+    void publishInboxEvent("conversation.updated", {
+      kind: "deal_payment_confirmed_trader",
+      domain: "deal",
+      requestId: updated.id,
+      title: updated.reference,
+    });
+  }
 
   return updated;
 }
@@ -563,19 +601,35 @@ export async function listDealsForAdmin() {
 // ---------------------------------------------------------------------------
 
 /** Issues (once) the unguessable invoice link. */
-export async function adminIssueDealInvoice(input: { dealId: string }) {
+export async function adminIssueDealInvoice(input: { dealId: string; adminId?: string }) {
   const deal = await prisma.dealProposal.findUnique({ where: { id: input.dealId } });
   if (!deal) throw new Error("DEAL_NOT_FOUND");
   if (dealPhase(deal) !== "payment") throw new Error(`NOT_READY:${dealPhase(deal)}`);
   const token = deal.invoiceToken ?? randomBytes(18).toString("base64url");
+  const issuedAt = deal.invoiceIssuedAt ?? new Date();
   return prisma.dealProposal.update({
     where: { id: deal.id },
-    data: { invoiceToken: token, invoiceIssuedAt: deal.invoiceIssuedAt ?? new Date() },
+    data: {
+      invoiceToken: token,
+      invoiceIssuedAt: issuedAt,
+      ...(deal.invoiceIssuedAt
+        ? {}
+        : {
+            entries: {
+              create: {
+                action: "continue",
+                actorRole: "admin",
+                actorAdminId: input.adminId ?? null,
+                message: "أُصدرت فاتورة الصفقة",
+              },
+            },
+          }),
+    },
     select: { id: true, reference: true, traderId: true, title: true, invoiceToken: true },
   });
 }
 
-/** Trader says the payment was sent (platform notice or via WhatsApp). Admin still confirms receipt. */
+/** Trader opens a payment discussion (platform or WhatsApp) — not a «I paid» claim. */
 export async function traderClaimDealPayment(input: {
   dealId: string;
   traderId: string;
@@ -587,10 +641,24 @@ export async function traderClaimDealPayment(input: {
   if (deal.paymentClaimedAt) return deal;
   const updated = await prisma.dealProposal.update({
     where: { id: deal.id },
-    data: { paymentClaimedAt: new Date(), paymentClaimedVia: input.via },
+    data: {
+      paymentClaimedAt: new Date(),
+      paymentClaimedVia: input.via,
+      entries: {
+        create: {
+          action: "continue",
+          actorRole: "trader",
+          actorTraderId: input.traderId,
+          message:
+            input.via === "whatsapp"
+              ? "طلب مناقشة الدفع عبر واتساب"
+              : "طلب مناقشة الدفع عبر المنصة",
+        },
+      },
+    },
   });
   void publishInboxEvent("conversation.updated", {
-    kind: input.via === "whatsapp" ? "deal_paid_claim_wa" : "deal_paid_claim",
+    kind: input.via === "whatsapp" ? "deal_payment_discuss_wa" : "deal_payment_discuss",
     domain: "deal",
     requestId: updated.id,
     title: updated.reference,
@@ -603,6 +671,7 @@ export async function adminUpdateDealShipping(input: {
   dealId: string;
   carrier: string;
   trackingReference: string;
+  adminId?: string;
 }) {
   const deal = await prisma.dealProposal.findUnique({ where: { id: input.dealId } });
   if (!deal) throw new Error("DEAL_NOT_FOUND");
@@ -612,19 +681,52 @@ export async function adminUpdateDealShipping(input: {
   if (!carrier) throw new Error("SHIPPING_FIELDS_REQUIRED");
   return prisma.dealProposal.update({
     where: { id: deal.id },
-    data: { carrier, trackingReference: input.trackingReference.trim() || null, shippedAt: deal.shippedAt ?? new Date() },
+    data: {
+      carrier,
+      trackingReference: input.trackingReference.trim() || null,
+      shippedAt: deal.shippedAt ?? new Date(),
+      entries: {
+        create: {
+          action: "continue",
+          actorRole: "admin",
+          actorAdminId: input.adminId ?? null,
+          message:
+            carrier === "تسليم مباشر"
+              ? "سُجّل تسليم مباشر — جاهزة للإغلاق"
+              : `سُجّل الشحن: ${carrier}${input.trackingReference.trim() ? ` · ${input.trackingReference.trim()}` : ""}`,
+        },
+      },
+    },
     select: { id: true, reference: true, traderId: true, title: true, carrier: true, trackingReference: true },
   });
 }
 
-/** Completes the deal — only once shipped (or handed over directly). */
-export async function adminCompleteDeal(input: { dealId: string }) {
+/** Closes the deal — admin or trader, once shipped (or handed over directly). */
+export async function adminCompleteDeal(input: {
+  dealId: string;
+  adminId?: string;
+  traderId?: string;
+}) {
   const deal = await prisma.dealProposal.findUnique({ where: { id: input.dealId } });
   if (!deal) throw new Error("DEAL_NOT_FOUND");
   if (dealPhase(deal) !== "ready_to_complete") throw new Error(`NOT_READY:${dealPhase(deal)}`);
+  if (input.traderId && input.traderId !== deal.traderId) throw new Error("FORBIDDEN");
+  if (!input.adminId && !input.traderId) throw new Error("ACTOR_REQUIRED");
+  const actorRole = input.adminId ? "admin" : "trader";
   return prisma.dealProposal.update({
     where: { id: deal.id },
-    data: { completedAt: new Date() },
+    data: {
+      completedAt: new Date(),
+      entries: {
+        create: {
+          action: "close",
+          actorRole,
+          actorAdminId: input.adminId ?? null,
+          actorTraderId: input.traderId ?? null,
+          message: "أُغلقت الصفقة",
+        },
+      },
+    },
     select: { id: true, reference: true, traderId: true, title: true },
   });
 }

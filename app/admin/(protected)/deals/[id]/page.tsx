@@ -10,6 +10,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { adminCreateOfferDraftFromDealAction } from "@/app/deal-actions";
+import { TraderChatCard, loadTraderChatLinks } from "@/components/admin/trader-chat-card";
 import { AdminDealPhases } from "@/components/admin/deal-phases";
 import { dealPhase } from "@/lib/deals/constants";
 import { NegotiationThread } from "@/components/deals/negotiation-thread";
@@ -54,6 +55,7 @@ export default async function AdminDealDetailPage({
   } catch {
     notFound();
   }
+  const chat = await loadTraderChatLinks(deal.traderId);
 
   const open = isDealStatus(deal.status) && isOpenDealStatus(deal.status);
   const lastEntry = deal.entries[deal.entries.length - 1];
@@ -155,6 +157,7 @@ export default async function AdminDealDetailPage({
                       invoiceUrl={deal.invoiceToken ? `/deal-invoice/${deal.invoiceToken}` : null}
                       paidClaim={deal.paymentClaimedAt ? { via: deal.paymentClaimedVia } : null}
                       shipping={deal.shippedAt ? { carrier: deal.carrier, tracking: deal.trackingReference } : null}
+                      chat={chat}
                     />
                   </div>
                 </Card>
@@ -279,6 +282,7 @@ export default async function AdminDealDetailPage({
         }
         rail={
           <>
+            <TraderChatCard traderId={deal.traderId} traderName={deal.trader.displayName} links={chat} />
             <Card
               padded={false}
               className="rad-rise"

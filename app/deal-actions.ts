@@ -466,6 +466,7 @@ export async function traderCreateDealAction(
     currency: formData.get("currency"),
     quantity: formData.get("quantity"),
     conditionsNotes: formData.get("conditionsNotes") || "",
+    destinationCountry: formData.get("destinationCountry") || "",
     message: formData.get("message") || "",
   });
   if (!parsed.success) {
@@ -487,6 +488,7 @@ export async function traderCreateDealAction(
       currency: parsed.data.currency,
       quantity: parsed.data.quantity,
       conditionsNotes: parsed.data.conditionsNotes,
+      destinationCountry: parsed.data.destinationCountry,
       message: parsed.data.message,
     });
     // Do not redirect here — waiting for the detail RSC (cold compile) made
@@ -628,6 +630,31 @@ export async function adminUpsertPublicOfferAction(
   }
 
   const id = String(formData.get("id") || "");
+  let imagePath: string | null | undefined = undefined;
+  const existingPath = String(formData.get("imagePath") || "").trim();
+  const clearImage = formData.get("clearImage") === "1";
+  const file = formData.get("imageFile");
+  if (clearImage) {
+    imagePath = null;
+  } else if (file instanceof File && file.size > 0) {
+    const { storeOfferCoverImage } = await import("@/lib/offers/media");
+    const stored = await storeOfferCoverImage(file);
+    if (!stored.ok) {
+      return {
+        ok: false,
+        error:
+          stored.error === "SIZE"
+            ? "Image too large"
+            : stored.error === "TYPE"
+              ? "Unsupported image type"
+              : "Image upload failed",
+      };
+    }
+    imagePath = stored.path;
+  } else if (existingPath) {
+    imagePath = existingPath;
+  }
+
   const parsed = publicOfferUpsertSchema.safeParse({
     id: id || undefined,
     slug: formData.get("slug"),
@@ -635,6 +662,7 @@ export async function adminUpsertPublicOfferAction(
     titleEn: formData.get("titleEn") || "",
     summaryAr: formData.get("summaryAr") || "",
     summaryEn: formData.get("summaryEn") || "",
+    imagePath: imagePath ?? null,
     dealProposalId: formData.get("dealProposalId") || null,
     productId: formData.get("productId") || null,
     sortOrder: formData.get("sortOrder") || 0,
@@ -806,6 +834,7 @@ async function tellTrader(
     adminId,
     text: composeMessage({
       ar: true,
+      trader: true,
       name: tr?.displayName,
       headline,
       context: `الصفقة رقم ${deal.reference}`,
@@ -830,13 +859,13 @@ export async function adminSendDealInvoiceAction(
   }
   const dealId = String(formData.get("dealId") ?? "");
   try {
-    const inv = await adminIssueDealInvoice({ dealId });
+    const inv = await adminIssueDealInvoice({ dealId, adminId: session.sub });
     const url = `${siteBaseUrl()}/deal-invoice/${inv.invoiceToken}`;
     const notified = await tellTrader(
       inv,
       session.sub,
       "فاتورة صفقتك جاهزة",
-      "بعد إتمام الدفع حسب المتفق عليه، اختر من صفحة الصفقة: «أرسلتُ الدفعة» عبر المنصة أو عبر واتساب.",
+      "افتح صفحة الصفقة وناقش آلية الدفع مع الإدارة عبر المنصة أو واتساب — لا يُعتبر النقر إتماماً للدفع.",
       [],
       url,
       "عرض الفاتورة:"
@@ -849,7 +878,7 @@ export async function adminSendDealInvoiceAction(
   }
 }
 
-/** Trader: "I have paid" via the platform or WhatsApp. */
+/** Trader: open a payment discussion via the platform or WhatsApp. */
 export async function traderClaimDealPaymentAction(formData: FormData): Promise<ActionResult> {
   let session;
   try {
@@ -863,6 +892,28 @@ export async function traderClaimDealPaymentAction(formData: FormData): Promise<
     await traderClaimDealPayment({ dealId, traderId: session.sub, via });
     revalidatePath(`/admin/deals/${dealId}`);
     revalidatePath(`/trader/deals/${dealId}`);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: dealMsg(e, "Failed") };
+  }
+}
+
+/** Trader confirms payment receipt after agreeing with admin in chat. */
+export async function traderConfirmDealPaymentAction(formData: FormData): Promise<ActionResult> {
+  let session;
+  try {
+    session = await requireTraderSession();
+  } catch (e) {
+    return handleTraderSessionError(e);
+  }
+  const dealId = String(formData.get("dealId") ?? "");
+  if (!dealId) return { ok: false, error: "Missing deal" };
+  try {
+    await confirmDealPayment({ dealId, traderId: session.sub });
+    revalidatePath(`/admin/deals/${dealId}`);
+    revalidatePath(`/trader/deals/${dealId}`);
+    revalidatePath("/admin/deals");
+    revalidatePath("/trader/deals");
     return { ok: true };
   } catch (e) {
     return { ok: false, error: dealMsg(e, "Failed") };
@@ -885,8 +936,9 @@ export async function adminUpdateDealShippingAction(
       dealId,
       carrier: String(formData.get("carrier") ?? ""),
       trackingReference: String(formData.get("trackingReference") ?? ""),
+      adminId: session.sub,
     });
-    const notified = await tellTrader(d, session.sub, "شُحنت صفقتك", undefined, [
+    const notified = await tellTrader(d, session.sub, "تحديث شحن صفقتك", undefined, [
       d.carrier ? `شركة الشحن: ${d.carrier}` : null,
       d.trackingReference ? `رقم التتبع: ${d.trackingReference}` : null,
     ]);
@@ -910,13 +962,34 @@ export async function adminCompleteDealAction(
   }
   const dealId = String(formData.get("dealId") ?? "");
   try {
-    const d = await adminCompleteDeal({ dealId });
-    const notified = await tellTrader(d, session.sub, "اكتملت صفقتك", "شكراً لتعاملك مع RARE OUD.");
+    const d = await adminCompleteDeal({ dealId, adminId: session.sub });
+    const notified = await tellTrader(d, session.sub, "أُغلقت صفقتك", "شكراً لتعاملك مع RARE OUD.");
     revalidatePath(`/admin/deals/${dealId}`);
     revalidatePath(`/trader/deals/${dealId}`);
     revalidatePath("/admin/deals");
     revalidatePath("/trader/deals");
     return { ok: true, data: { notified } };
+  } catch (e) {
+    return { ok: false, error: dealMsg(e, "Failed") };
+  }
+}
+
+/** Trader may also close the deal once shipping is recorded. */
+export async function traderCompleteDealAction(formData: FormData): Promise<ActionResult> {
+  let session;
+  try {
+    session = await requireTraderSession();
+  } catch (e) {
+    return handleTraderSessionError(e);
+  }
+  const dealId = String(formData.get("dealId") ?? "");
+  try {
+    await adminCompleteDeal({ dealId, traderId: session.sub });
+    revalidatePath(`/admin/deals/${dealId}`);
+    revalidatePath(`/trader/deals/${dealId}`);
+    revalidatePath("/admin/deals");
+    revalidatePath("/trader/deals");
+    return { ok: true };
   } catch (e) {
     return { ok: false, error: dealMsg(e, "Failed") };
   }

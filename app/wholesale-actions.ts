@@ -99,6 +99,7 @@ async function maybeNotifyTraderText(
     kind === "payment"
       ? composeMessage({
           ar: true,
+          trader: true,
           name: r.trader.displayName,
           headline: "استلمنا دفعتك",
           context: `طلب الجملة رقم ${r.reference}`,
@@ -153,6 +154,7 @@ export async function traderCreateWholesaleRequestAction(
     traderNotes: formData.get("traderNotes") || "",
     destinationCountry: formData.get("destinationCountry") || null,
     destinationCode: formData.get("destinationCode") || null,
+    destinationArea: formData.get("destinationArea") || "",
     shippingMethodCode: formData.get("shippingMethodCode") || null,
     shippingMethodLabel: formData.get("shippingMethodLabel") || null,
     lines: linesRaw,
@@ -172,6 +174,7 @@ export async function traderCreateWholesaleRequestAction(
       traderNotes: parsed.data.traderNotes,
       destinationCountry: parsed.data.destinationCountry,
       destinationCode: parsed.data.destinationCode,
+      destinationArea: parsed.data.destinationArea,
       shippingMethodCode: parsed.data.shippingMethodCode,
       shippingMethodLabel: parsed.data.shippingMethodLabel,
       lines: parsed.data.lines.map((l) => ({

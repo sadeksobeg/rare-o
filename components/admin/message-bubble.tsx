@@ -194,9 +194,9 @@ function MediaBody({
   }
 
   return (
-    <p className="whitespace-pre-wrap break-words">
+    <div className="whitespace-pre-wrap break-words">
       <LinkifiedText text={message.body} />
-    </p>
+    </div>
   );
 }
 

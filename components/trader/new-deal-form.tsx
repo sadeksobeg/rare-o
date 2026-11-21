@@ -12,6 +12,7 @@ import { CurrencySelect } from "@/components/ui/currency-select";
 import { Wizard } from "@/components/ui/wizard";
 import { Field, Input, Select, Textarea } from "@/components/ui-kit/field";
 import { HelpField } from "@/components/trader/help-field";
+import { DestinationCombobox } from "@/components/storefront/shipping/destination-combobox";
 import { coercePlatformCurrency } from "@/lib/catalog/currency";
 import type { Locale } from "@/lib/i18n/config";
 import { fmt, traderActionMessage, type TraderDict } from "@/lib/ui/trader-labels";
@@ -53,6 +54,8 @@ type Draft = {
   currency: string;
   quantity: string;
   conditionsNotes: string;
+  destinationCountry: string;
+  destinationCode: string;
 };
 
 const emptyDraft = (): Draft => ({
@@ -66,6 +69,8 @@ const emptyDraft = (): Draft => ({
   currency: "USD",
   quantity: "",
   conditionsNotes: "",
+  destinationCountry: "",
+  destinationCode: "",
 });
 
 function isDirty(d: Draft) {
@@ -78,6 +83,7 @@ function isDirty(d: Draft) {
       d.currency ||
       d.quantity ||
       d.conditionsNotes.trim() ||
+      d.destinationCountry.trim() ||
       d.dealKind !== "catalog"
   );
 }
@@ -193,12 +199,13 @@ export function NewDealForm({
 
   function validateStep(step: number): boolean {
     if (step === 0) {
-      if (!draft.title.trim()) {
+      if (draft.dealKind === "catalog") {
+        if (!draft.productId) {
+          setStepError(t.wizardNeedProduct);
+          return false;
+        }
+      } else if (!draft.title.trim()) {
         setStepError(t.wizardNeedTitle);
-        return false;
-      }
-      if (draft.dealKind === "catalog" && !draft.productId) {
-        setStepError(t.wizardNeedProduct);
         return false;
       }
     }
@@ -207,8 +214,16 @@ export function NewDealForm({
         setStepError(t.wizardNeedPrice);
         return false;
       }
+      if (!draft.quantity.trim() || Number(draft.quantity) < 1) {
+        setStepError(locale === "ar" ? "أدخل الكمية" : "Enter the quantity");
+        return false;
+      }
       if (!draft.currency.trim()) {
         setStepError(t.wizardNeedCurrency);
+        return false;
+      }
+      if (draft.destinationCountry.trim().length < 2) {
+        setStepError(locale === "ar" ? "اختر الدولة" : "Choose a country");
         return false;
       }
     }
@@ -263,6 +278,7 @@ export function NewDealForm({
         name="conditionsNotes"
         value={draft.conditionsNotes}
       />
+      <input type="hidden" name="destinationCountry" value={draft.destinationCountry} />
 
       <div
         className="overflow-hidden rounded-3xl p-5 text-[#fff7ea] sm:p-6"
@@ -318,14 +334,16 @@ export function NewDealForm({
                 <option value="non_catalog">{t.dealKind.non_catalog}</option>
               </Select>
             </HelpField>
-            <HelpField label={t.dealTitleLabel} help={HELP[locale === "ar" ? "ar" : "en"].title}>
-              <Input
-                required
-                maxLength={200}
-                value={draft.title}
-                onChange={(e) => patch({ title: e.target.value })}
-              />
-            </HelpField>
+            {draft.dealKind === "non_catalog" ? (
+              <HelpField label={t.dealTitleLabel} help={HELP[locale === "ar" ? "ar" : "en"].title}>
+                <Input
+                  required
+                  maxLength={200}
+                  value={draft.title}
+                  onChange={(e) => patch({ title: e.target.value })}
+                />
+              </HelpField>
+            ) : null}
             {draft.dealKind === "catalog" ? (
               <div className="space-y-1.5">
                 <p className="text-sm font-medium">{t.productLabel}</p>
@@ -335,12 +353,18 @@ export function NewDealForm({
                   qtyById={draft.productId ? { [draft.productId]: 1 } : {}}
                   onQtyChange={(id, qty) => {
                     if (qty < 1) {
-                      patch({ productId: "" });
+                      patch({ productId: "", title: "" });
                       return;
                     }
                     const p = products.find((x) => x.id === id);
+                    const name = p
+                      ? locale === "ar"
+                        ? p.nameAr || p.nameEn
+                        : p.nameEn || p.nameAr
+                      : "";
                     patch({
                       productId: id,
+                      title: name.slice(0, 200),
                       currency: coercePlatformCurrency(
                         p?.currency || draft.currency
                       ),
@@ -366,15 +390,17 @@ export function NewDealForm({
         {draft.step === 1 ? (
           <fieldset className="min-w-0 space-y-4 p-1 sm:p-0">
             <legend className="sr-only">{t.sectionTerms}</legend>
-            <HelpField label={t.modelNumberLabel} optional optionalLabel={locale === "ar" ? "اختياري" : "Optional"} help={HELP[locale === "ar" ? "ar" : "en"].model}>
-              <Input
-                type="text"
-                maxLength={120}
-                dir="ltr"
-                value={draft.modelNumber}
-                onChange={(e) => patch({ modelNumber: e.target.value })}
-              />
-            </HelpField>
+            {draft.dealKind === "non_catalog" ? (
+              <HelpField label={t.modelNumberLabel} optional optionalLabel={locale === "ar" ? "اختياري" : "Optional"} help={HELP[locale === "ar" ? "ar" : "en"].model}>
+                <Input
+                  type="text"
+                  maxLength={120}
+                  dir="ltr"
+                  value={draft.modelNumber}
+                  onChange={(e) => patch({ modelNumber: e.target.value })}
+                />
+              </HelpField>
+            ) : null}
             <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3">
               <HelpField label={locale === "ar" ? "سعر الوحدة (مطلوب)" : "Unit price (required)"} help={HELP[locale === "ar" ? "ar" : "en"].price}>
                 <Input
@@ -402,16 +428,33 @@ export function NewDealForm({
                   currencySyp: t.currencySyp,
                 }}
               />
-              <HelpField label={t.quantityLabel} optional optionalLabel={locale === "ar" ? "اختياري" : "Optional"} help={HELP[locale === "ar" ? "ar" : "en"].qty}>
+              <HelpField label={t.quantityLabel} help={HELP[locale === "ar" ? "ar" : "en"].qty}>
                 <Input
                   type="number"
                   min="1"
+                  required
                   dir="ltr"
                   value={draft.quantity}
                   onChange={(e) => patch({ quantity: e.target.value })}
                 />
               </HelpField>
             </div>
+            <Field label={locale === "ar" ? "الدولة" : "Country"}>
+              <DestinationCombobox
+                locale={locale}
+                value={draft.destinationCode}
+                onChange={(code, option) => {
+                  patch({
+                    destinationCode: code,
+                    destinationCountry: option
+                      ? locale === "ar"
+                        ? option.nameAr
+                        : option.nameEn
+                      : "",
+                  });
+                }}
+              />
+            </Field>
             {Number(draft.proposedPrice) > 0 ? (
               <p
                 className="rounded-xl bg-[color:color-mix(in_srgb,var(--rad-ac)_10%,transparent)] p-3 text-sm font-semibold"

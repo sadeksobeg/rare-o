@@ -119,6 +119,7 @@ export type CreateWholesaleRequestInput = {
   lines: WholesaleLineInput[];
   destinationCountry?: string | null;
   destinationCode?: string | null;
+  destinationArea?: string | null;
   shippingMethodCode?: string | null;
   shippingMethodLabel?: string | null;
 };
@@ -275,6 +276,7 @@ export async function createWholesaleRequest(input: CreateWholesaleRequestInput)
       traderNotes: input.traderNotes?.trim() || "",
       destinationCountry: input.destinationCountry?.trim() || null,
       destinationCode: input.destinationCode?.trim() || null,
+      destinationArea: input.destinationArea?.trim() || null,
       shippingMethodCode,
       shippingMethodLabel,
       shippingCostAmount,
@@ -625,7 +627,8 @@ export async function traderRespondToWholesaleQuote(input: {
     throw new Error("RESPONSE_NOT_ALLOWED");
   }
 
-  const to: WholesaleStatus = input.accept ? "confirmed" : "cancelled";
+  // Decline returns to under_review so admin can close or send another quote.
+  const to: WholesaleStatus = input.accept ? "confirmed" : "under_review";
   const now = new Date();
 
   const updated = await prisma.wholesaleRequest.update({
@@ -634,7 +637,8 @@ export async function traderRespondToWholesaleQuote(input: {
       status: to,
       traderResponseNote: input.note?.trim() || null,
       confirmedAt: input.accept ? now : undefined,
-      cancelledAt: input.accept ? undefined : now,
+      // Decline keeps stock reserved and clears cancelledAt so admin can re-quote or close.
+      cancelledAt: input.accept ? undefined : null,
       events: {
         create: {
           eventType: input.accept ? "trader_accepted" : "trader_declined",
@@ -649,7 +653,6 @@ export async function traderRespondToWholesaleQuote(input: {
     include: { lines: true, events: { orderBy: { createdAt: "asc" } } },
   });
 
-  if (!input.accept) await releaseWholesaleStock(updated.id);
   if (input.accept && updated.status === "confirmed") {
     await prepareWholesaleHandoffForRequest(updated.id, input.locale ?? "ar");
   }
