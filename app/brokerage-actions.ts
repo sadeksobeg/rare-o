@@ -13,6 +13,7 @@ import {
 } from "@/lib/auth/trader-session";
 import {
   adminIssueBrokerageInvoice,
+  traderApproveBrokerageInspection,
   tellBrokerageTrader,
   traderClaimBrokeragePayment,
   adminRequestBrokeragePhotos,
@@ -44,7 +45,8 @@ const createSchema = z.object({
   descriptionEn: z.string().trim().max(2000).optional(),
   modelNumber: z.string().trim().max(120).nullish().transform((v) => v ?? ""),
   statedPriceUsd: z.coerce.number().int().positive().max(10_000_000),
-  quantity: z.coerce.number().int().min(1).max(99).optional(),
+  statedPriceCurrency: z.enum(["USD", "SYP"]).default("USD"),
+  quantity: z.coerce.number().int().min(1).max(99),
   cityAr: z.string().trim().max(120).optional(),
   cityEn: z.string().trim().max(120).optional(),
   placeNameAr: z.string().trim().max(200).optional(),
@@ -83,7 +85,8 @@ export async function traderCreateBrokerageAction(
     descriptionEn: formData.get("descriptionEn") || undefined,
     modelNumber: formData.get("modelNumber"),
     statedPriceUsd: formData.get("statedPriceUsd"),
-    quantity: formData.get("quantity") || 1,
+    statedPriceCurrency: formData.get("statedPriceCurrency") || "USD",
+    quantity: formData.get("quantity"),
     cityAr: formData.get("cityAr") || undefined,
     cityEn: formData.get("cityEn") || undefined,
     placeNameAr: formData.get("placeNameAr") || undefined,
@@ -383,6 +386,7 @@ export async function adminRequestBrokeragePhotosAction(
       adminId: session.sub,
       text: composeMessage({
         ar: true,
+        trader: true,
         name: tr?.displayName,
         headline: "نحتاج صوراً إضافية لطلبك",
         context: `طلب الوساطة رقم ${res.request.reference}`,
@@ -458,7 +462,7 @@ export async function adminSendBrokerageInvoiceAction(
       { id: inv.id, reference: inv.reference, traderId: inv.traderId },
       session.sub,
       "فاتورة طلبك جاهزة",
-      "بعد إتمام الدفع، اختر من صفحة الطلب: «أبلغ بالدفع» عبر المنصة أو عبر واتساب.",
+      "الفاتورة ظاهرة داخل الطلب على المنصة. بعد التحويل اختر «أبلغ بالدفع» من الصفحة نفسها.",
       [],
       url,
       "عرض الفاتورة:"
@@ -482,6 +486,26 @@ export async function traderClaimBrokeragePaymentAction(formData: FormData): Pro
   const via = String(formData.get("via") ?? "") === "whatsapp" ? "whatsapp" : "platform";
   try {
     await traderClaimBrokeragePayment({ requestId: id, traderId: session.sub, via });
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "ERROR" };
+  }
+  revalidateBrokerage(id);
+  return { ok: true };
+}
+
+
+/** Trader: accept the inspection result via the platform or WhatsApp. */
+export async function traderApproveBrokerageInspectionAction(formData: FormData): Promise<ActionResult> {
+  let session;
+  try {
+    session = await requireTraderSession();
+  } catch (e) {
+    return handleTraderSessionError(e);
+  }
+  const id = String(formData.get("id") ?? "");
+  const via = String(formData.get("via") ?? "") === "whatsapp" ? "whatsapp" : "platform";
+  try {
+    await traderApproveBrokerageInspection({ requestId: id, traderId: session.sub, via });
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "ERROR" };
   }

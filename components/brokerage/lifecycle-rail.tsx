@@ -15,12 +15,9 @@ const RAIL: BrokerageStatus[] = [...BROKERAGE_LIFECYCLE, "CLOSED"];
 
 const PHASE_GROUPS: { phase: BrokeragePhase; statuses: BrokerageStatus[] }[] = [
   { phase: "intake", statuses: ["SUBMITTED"] },
-  {
-    phase: "inspection",
-    statuses: ["ACCEPTED", "INSPECTION_SCHEDULED", "INSPECTED"],
-  },
+  { phase: "payment", statuses: ["ACCEPTED", "AWAITING_PAYMENT", "PAYMENT_CONFIRMED"] },
+  { phase: "inspection", statuses: ["INSPECTION_SCHEDULED", "INSPECTED"] },
   { phase: "fulfillment", statuses: ["PURCHASED"] },
-  { phase: "payment", statuses: ["AWAITING_PAYMENT", "PAYMENT_CONFIRMED"] },
   { phase: "shipping", statuses: ["SHIPPED", "DELIVERED"] },
   { phase: "closed", statuses: ["CLOSED"] },
 ];

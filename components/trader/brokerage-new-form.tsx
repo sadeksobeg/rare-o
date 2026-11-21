@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Info } from "lucide-react";
+import { Check, ShieldCheck } from "lucide-react";
 import { traderCreateBrokerageAction } from "@/app/brokerage-actions";
 import type { ActionResult } from "@/app/actions";
 import {
@@ -25,6 +25,7 @@ type FormFields = {
   descriptionAr: string;
   modelNumber: string;
   statedPriceUsd: string;
+  statedPriceCurrency: "USD" | "SYP";
   quantity: string;
   cityAr: string;
   placeNameAr: string;
@@ -45,6 +46,7 @@ const emptyForm = (): FormFields => ({
   descriptionAr: "",
   modelNumber: "",
   statedPriceUsd: "",
+  statedPriceCurrency: "USD",
   quantity: "1",
   cityAr: "",
   placeNameAr: "",
@@ -67,6 +69,7 @@ function isDirty(d: Draft) {
     f.descriptionAr.trim() ||
       f.modelNumber.trim() ||
       f.statedPriceUsd.trim() ||
+      f.statedPriceCurrency !== "USD" ||
       (f.quantity.trim() && f.quantity !== "1") ||
       f.cityAr.trim() ||
       f.placeNameAr.trim() ||
@@ -102,12 +105,7 @@ export function BrokerageNewForm({
   useUnsavedGuard(dirty && !(state?.ok));
 
   const steps = useMemo(
-    () => [
-      t.brokerageStepWhat,
-      t.brokerageStepWhere,
-      t.brokerageStepExpectations,
-      t.brokerageStepReview,
-    ],
+    () => [t.brokerageStepWhat, t.brokerageStepWhere, t.brokerageStepReview],
     [t]
   );
 
@@ -118,10 +116,12 @@ export function BrokerageNewForm({
         const parsed = JSON.parse(raw) as Partial<Draft>;
         const hadPhotos =
           Array.isArray(parsed.photosMeta) && parsed.photosMeta.length > 0;
+        const merged = { ...emptyForm(), ...(parsed.form ?? {}) };
+        if (merged.statedPriceCurrency !== "SYP") merged.statedPriceCurrency = "USD";
         setDraft({
           ...emptyDraft(),
           step: parsed.step ?? 0,
-          form: { ...emptyForm(), ...(parsed.form ?? {}) },
+          form: merged,
           // File bytes cannot be restored from sessionStorage.
           photosMeta: [],
         });
@@ -203,8 +203,21 @@ export function BrokerageNewForm({
       }
       const price = Number(draft.form.statedPriceUsd);
       if (!Number.isFinite(price) || price <= 0) {
-        out.push({ key: "statedPriceUsd", text: "السعر بالدولار (رقم أكبر من صفر)" });
+        out.push({
+          key: "statedPriceUsd",
+          text:
+            draft.form.statedPriceCurrency === "SYP"
+              ? "السعر بالليرة السورية (رقم أكبر من صفر)"
+              : "السعر بالدولار (رقم أكبر من صفر)",
+        });
       }
+      const qty = Number(draft.form.quantity);
+      if (!Number.isFinite(qty) || !Number.isInteger(qty) || qty < 1) {
+        out.push({ key: "quantity", text: "الكمية (رقم صحيح من 1 فأعلى)" });
+      }
+    }
+    if (draft.step === 1 && draft.form.cityAr.trim().length < 2) {
+      out.push({ key: "cityAr", text: "المدينة التي توجد فيها القطعة" });
     }
     return out;
   }
@@ -225,24 +238,24 @@ export function BrokerageNewForm({
 
   return (
     <div className="space-y-5">
-      <div className="flex items-start gap-3 rounded-[var(--rad-r,14px)] border border-[color-mix(in_srgb,var(--rad-ac)_28%,transparent)] bg-[color-mix(in_srgb,var(--rad-ac)_12%,var(--rad-surface2))] p-4 text-sm text-[color:var(--rad-tx)]">
-        <Info
-          className="mt-0.5 size-4 shrink-0 text-[color:var(--rad-ac)]"
-          strokeWidth={1.5}
-          aria-hidden
-        />
-        <div className="min-w-0">
-          <p className="mb-1 font-semibold">{t.brokerageExplainerTitle}</p>
-          <p className="text-[color:var(--rad-tx3)]">{t.brokerageExplainerBody}</p>
-        </div>
+      <div className="flex items-start gap-3 rounded-2xl border border-[color:var(--rad-bd)] bg-[color:var(--rad-surface)] px-3.5 py-3">
+        <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-[color:var(--rad-ac)] text-white">
+          <ShieldCheck className="size-4" strokeWidth={1.5} aria-hidden />
+        </span>
+        <p className="min-w-0 text-[13px] leading-relaxed text-[color:var(--rad-tx)]">
+          <span className="font-semibold">دفع آمن من خلالنا قبل المعاينة.</span>{" "}
+          <span className="text-[color:var(--rad-tx3)]">
+            السعر الذي تدخله هو سعر القطعة. نعاين بعدها، ونشتري فقط إذا تجاوز السكور 60.
+          </span>
+        </p>
       </div>
 
-      <div className="flex items-center gap-2" aria-label={t.brokerageWizardTitle}>
+      <div className="grid grid-cols-3 gap-2" aria-label={t.brokerageWizardTitle}>
         {steps.map((label, i) => (
-          <div key={label} className="flex flex-1 items-center gap-2">
+          <div key={label} className="flex min-w-0 flex-col items-center gap-1.5 text-center">
             <div
               className={cn(
-                "flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
+                "flex size-8 items-center justify-center rounded-full text-xs font-semibold",
                 i < step
                   ? "bg-[var(--ro-plum-900)] text-[var(--ro-sand-50)]"
                   : i === step
@@ -258,15 +271,12 @@ export function BrokerageNewForm({
             </div>
             <span
               className={cn(
-                "hidden text-xs sm:block",
+                "text-[11px] leading-tight",
                 i === step ? "font-semibold text-ro-ink" : "text-ro-muted"
               )}
             >
               {label}
             </span>
-            {i < steps.length - 1 ? (
-              <div className="h-px flex-1 bg-ro-line" aria-hidden />
-            ) : null}
           </div>
         ))}
       </div>
@@ -274,9 +284,9 @@ export function BrokerageNewForm({
       <form
         action={action}
         encType="multipart/form-data"
-        className="rad-card space-y-4 p-5"
+        className="rad-card space-y-4 p-4 sm:p-5"
         onSubmit={(e) => {
-          if (step < 3) {
+          if (step < 2) {
             e.preventDefault();
             tryNext();
             return;
@@ -292,7 +302,8 @@ export function BrokerageNewForm({
         <input type="hidden" name="descriptionAr" value={form.descriptionAr} />
         <input type="hidden" name="modelNumber" value={form.modelNumber} />
         <input type="hidden" name="statedPriceUsd" value={form.statedPriceUsd} />
-        <input type="hidden" name="quantity" value={form.quantity || "1"} />
+        <input type="hidden" name="statedPriceCurrency" value={form.statedPriceCurrency} />
+        <input type="hidden" name="quantity" value={form.quantity} />
         <input type="hidden" name="cityAr" value={form.cityAr} />
         <input type="hidden" name="placeNameAr" value={form.placeNameAr} />
         <input type="hidden" name="sellerContact" value={form.sellerContact} />
@@ -346,28 +357,55 @@ export function BrokerageNewForm({
               />
             </HelpField>
             <HelpField
-              label="السعر الذي أبلغك به البائع (USD)"
-              help="السعر بالدولار الذي طلبه البائع للقطعة. نستعمله مرجعاً أثناء الشراء، والدفع يتم في آخر مرحلة بعد الشراء."
+              label="السعر الذي أبلغك به البائع"
+              help="اختر العملة ثم اكتب السعر الذي طلبه البائع. الدفع الآمن يتم قبل المعاينة، ونشتري فقط إذا تجاوز السكور 60 وبعد موافقتك على التقرير."
             >
-              <Input
-                name="statedPriceUsdVisible"
-                type="number"
-                required
-                min={1}
-                dir="ltr"
-                value={form.statedPriceUsd}
-                onChange={(e) => update("statedPriceUsd", e.target.value)}
-                invalid={showMissing && !(Number(form.statedPriceUsd) > 0)}
-              />
+              <div className="flex gap-2">
+                <select
+                  name="statedPriceCurrencyVisible"
+                  className="h-11 w-[7.5rem] shrink-0 rounded-xl border border-[color:var(--rad-bd)] bg-[color:var(--rad-surface)] px-2 text-sm text-[color:var(--rad-tx)]"
+                  value={form.statedPriceCurrency}
+                  onChange={(e) =>
+                    setDraft((d) => ({
+                      ...d,
+                      form: {
+                        ...d.form,
+                        statedPriceCurrency: e.target.value === "SYP" ? "SYP" : "USD",
+                      },
+                    }))
+                  }
+                  aria-label="عملة السعر"
+                >
+                  <option value="USD">USD · دولار</option>
+                  <option value="SYP">SYP · ليرة</option>
+                </select>
+                <Input
+                  name="statedPriceUsdVisible"
+                  type="number"
+                  required
+                  min={1}
+                  dir="ltr"
+                  className="min-w-0 flex-1"
+                  value={form.statedPriceUsd}
+                  onChange={(e) => update("statedPriceUsd", e.target.value)}
+                  invalid={showMissing && !(Number(form.statedPriceUsd) > 0)}
+                />
+              </div>
             </HelpField>
-            <HelpField label={t.brokerageFieldQuantity} optional help="عدد القطع المطلوبة. إن تركته فارغاً يُحسب قطعة واحدة.">
+            <HelpField label={t.brokerageFieldQuantity} help="عدد القطع المطلوبة — حقل إلزامي.">
               <Input
                 name="quantityVisible"
                 type="number"
+                required
                 min={1}
+                max={99}
                 dir="ltr"
                 value={form.quantity}
                 onChange={(e) => update("quantity", e.target.value)}
+                invalid={
+                  showMissing &&
+                  !(Number.isInteger(Number(form.quantity)) && Number(form.quantity) >= 1)
+                }
               />
             </HelpField>
           </div>
@@ -376,11 +414,13 @@ export function BrokerageNewForm({
         {step === 1 ? (
           <>
             <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-              <Field label={t.brokerageFieldCity}>
+              <Field label="المدينة التي توجد فيها القطعة">
                 <Input
                   name="cityArVisible"
+                  required
                   value={form.cityAr}
                   onChange={(e) => update("cityAr", e.target.value)}
+                  invalid={showMissing && form.cityAr.trim().length < 2}
                 />
               </Field>
               <Field label={t.brokerageFieldPlace}>
@@ -406,31 +446,6 @@ export function BrokerageNewForm({
                 onChange={(e) => update("sourceUrl", e.target.value)}
               />
             </Field>
-          </>
-        ) : null}
-
-        {step === 2 ? (
-          <>
-            <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-              <Field label={t.brokerageFieldBudgetMin}>
-                <Input
-                  name="budgetMinUsdVisible"
-                  type="number"
-                  dir="ltr"
-                  value={form.budgetMinUsd}
-                  onChange={(e) => update("budgetMinUsd", e.target.value)}
-                />
-              </Field>
-              <Field label={t.brokerageFieldBudgetMax}>
-                <Input
-                  name="budgetMaxUsdVisible"
-                  type="number"
-                  dir="ltr"
-                  value={form.budgetMaxUsd}
-                  onChange={(e) => update("budgetMaxUsd", e.target.value)}
-                />
-              </Field>
-            </div>
             <Field label={t.brokerageFieldNotes}>
               <Textarea
                 name="traderNotesVisible"
@@ -442,7 +457,7 @@ export function BrokerageNewForm({
           </>
         ) : null}
 
-        {step === 3 ? (
+        {step === 2 ? (
           <dl className="space-y-2 text-sm">
             <div>
               <dt className="text-ro-muted">{t.brokerageFieldDescription}</dt>
@@ -458,14 +473,22 @@ export function BrokerageNewForm({
                 <dd>{form.placeNameAr || "—"}</dd>
               </div>
             </div>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid gap-2 sm:grid-cols-3">
               <div>
-                <dt className="text-ro-muted">{t.brokerageFieldBudgetMin}</dt>
-                <dd dir="ltr">{form.budgetMinUsd || "—"}</dd>
+                <dt className="text-ro-muted">السعر</dt>
+                <dd dir="ltr">
+                  {form.statedPriceUsd
+                    ? `${form.statedPriceUsd} ${form.statedPriceCurrency}`
+                    : "—"}
+                </dd>
               </div>
               <div>
-                <dt className="text-ro-muted">{t.brokerageFieldBudgetMax}</dt>
-                <dd dir="ltr">{form.budgetMaxUsd || "—"}</dd>
+                <dt className="text-ro-muted">{t.brokerageFieldQuantity}</dt>
+                <dd dir="ltr">{form.quantity || "—"}</dd>
+              </div>
+              <div>
+                <dt className="text-ro-muted">مدينة القطعة</dt>
+                <dd>{form.cityAr || "—"}</dd>
               </div>
             </div>
             {draft.photosMeta.length > 0 ? (
@@ -512,7 +535,7 @@ export function BrokerageNewForm({
               {t.wizardBack}
             </Button>
           ) : null}
-          {step < 3 ? (
+          {step < 2 ? (
             <Button type="button" onClick={tryNext} className="ms-auto w-full sm:w-auto" size="lg">
               {t.wizardNext}
             </Button>

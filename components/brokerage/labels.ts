@@ -80,17 +80,17 @@ export const BROKERAGE_STATUS_META: Record<BrokerageStatus, BrokerageStatusMeta>
       label: { ar: "بانتظار الدفع", en: "Awaiting payment" },
       phase: "payment",
       meaning: {
-        ar: "اشتُريت القطعة وهي بانتظار الدفع: الفاتورة صدرت والتاجر يدفع ثم تؤكد الإدارة الاستلام.",
-        en: "The piece is purchased and awaiting payment: invoice issued, trader pays, admin confirms receipt.",
+        ar: "الدفع الآمن من خلالنا قبل المعاينة. الفاتورة جاهزة ونناقش آلية الدفع مع التاجر، ثم تؤكد الإدارة الاستلام.",
+        en: "Secure payment through us before inspection. Invoice is ready; discuss payment with the trader, then admin confirms receipt.",
       },
       nextHint: {
         admin: {
-          ar: "أرسل الفاتورة للتاجر، وبعد استلام التحويل أكّد الدفع لتبدأ مرحلة الشحن.",
-          en: "Send the invoice; after receiving the transfer confirm payment to start shipping.",
+          ar: "أرسل الفاتورة، ناقش آلية الدفع، وبعد استلام التحويل أكّد الدفع لجدولة المعاينة.",
+          en: "Send the invoice, agree payment details, then confirm receipt to schedule inspection.",
         },
         trader: {
-          ar: "اطّلع على الفاتورة وأتمّ الدفع، ثم أبلغنا عبر المنصة أو واتساب.",
-          en: "Review the invoice, complete payment, then tell us via the platform or WhatsApp.",
+          ar: "اطّلع على الفاتورة وتواصل معنا لنناقش آلية الدفع — لا تضغط «أتممت الدفع» قبل الاتفاق.",
+          en: "Review the invoice and contact us to arrange payment — do not claim payment before agreeing how.",
         },
       },
     },
@@ -98,35 +98,35 @@ export const BROKERAGE_STATUS_META: Record<BrokerageStatus, BrokerageStatusMeta>
       label: { ar: "تأكيد الدفع", en: "Payment confirmed" },
       phase: "payment",
       meaning: {
-        ar: "أكدت الإدارة استلام الدفعة. تُجهَّز القطعة للشحن.",
-        en: "Admin confirmed payment. The piece is being prepared for shipping.",
+        ar: "أكدت الإدارة استلام الدفعة. الخطوة التالية جدولة المعاينة.",
+        en: "Admin confirmed payment. Next: schedule the inspection.",
       },
       nextHint: {
         admin: {
-          ar: "سجّل بيانات الشحن (شركة الشحن مطلوبة، رقم التتبع اختياري).",
-          en: "Record shipping (carrier required, tracking optional).",
+          ar: "حدّد موعد المعاينة (تاريخ ومكان ومسؤول).",
+          en: "Schedule the inspection (date, place, assignee).",
         },
         trader: {
-          ar: "تم تأكيد الدفع — نجهّز شحن قطعتك.",
-          en: "Payment confirmed — we are preparing your shipment.",
+          ar: "تم تأكيد الدفع — الإدارة ترتّب موعد المعاينة.",
+          en: "Payment confirmed — admin will schedule the inspection.",
         },
       },
     },
     ACCEPTED: {
       label: { ar: "مقبول للمعاينة", en: "Accepted" },
-      phase: "inspection",
+      phase: "payment",
       meaning: {
-        ar: "قُبل الطلب وانتقل إلى مرحلة ترتيب المعاينة.",
-        en: "Request accepted; ready to arrange inspection.",
+        ar: "قُبل الطلب. الخطوة التالية فتح الدفع الآمن قبل أي معاينة.",
+        en: "Request accepted. Next: open secure payment before any inspection.",
       },
       nextHint: {
         admin: {
-          ar: "جدوِل المعاينة (تاريخ ومكان ومسؤول) للمتابعة.",
-          en: "Schedule the inspection (date, place, assignee).",
+          ar: "افتح مرحلة الدفع الآمن لإصدار الفاتورة قبل المعاينة.",
+          en: "Open secure payment so the invoice issues before inspection.",
         },
         trader: {
-          ar: "قُبل طلبك — الإدارة ترتّب المعاينة.",
-          en: "Accepted — admin is arranging the inspection.",
+          ar: "قُبل طلبك — الدفع الآمن يتم قبل المعاينة.",
+          en: "Accepted — secure payment comes before inspection.",
         },
       },
     },
@@ -152,17 +152,17 @@ export const BROKERAGE_STATUS_META: Record<BrokerageStatus, BrokerageStatusMeta>
       label: { ar: "اكتملت المعاينة", en: "Inspected" },
       phase: "fulfillment",
       meaning: {
-        ar: "تقرير المعاينة جاهز. الخطوة التالية تنفيذ الشراء.",
-        en: "Inspection report is ready. Next: purchase.",
+        ar: "تقرير المعاينة جاهز. الشراء مقفول حتى يوافق التاجر على التقرير، وفقط إذا تجاوز السكور 60.",
+        en: "Inspection report is ready. Purchase stays locked until the trader approves the report, and only if the score exceeds 60.",
       },
       nextHint: {
         admin: {
-          ar: "نفّذ الشراء من المصدر ثم سجّله، أو ارفض إن لزم.",
-          en: "Complete the purchase from the source, or decline if needed.",
+          ar: "انتظر موافقة التاجر على التقرير، ثم سجّل الشراء إن تجاوز السكور 60 — أو ارفض.",
+          en: "Wait for trader approval of the report, then record purchase if score > 60 — or decline.",
         },
         trader: {
-          ar: "اكتملت المعاينة — الإدارة تتابع الشراء.",
-          en: "Inspection done — admin continues with purchase.",
+          ar: "اقرأ التقرير ثم أعلن موافقتك أو رفضك. لا شراء قبل موافقتك.",
+          en: "Read the report, then approve or decline. No purchase before your approval.",
         },
       },
     },

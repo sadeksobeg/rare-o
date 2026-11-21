@@ -136,16 +136,32 @@ export function BrokeragePhotoField({
 
       <label
         htmlFor={inputId}
-        className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[var(--ro-r-md)] border border-dashed border-[var(--ro-border)] bg-[var(--ro-sand-100)] px-3 py-4 text-sm text-[var(--ro-ink-700)] transition-[border-color,background-color] duration-[var(--ro-dur-fast)] hover:border-[var(--ro-plum-300)] hover:bg-[color-mix(in_srgb,var(--ro-plum-50)_50%,var(--ro-sand-100))]"
+        className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[var(--ro-r-md)] border border-dashed border-[var(--ro-border)] bg-[var(--ro-sand-100)] px-3 py-3 text-sm text-[var(--ro-ink-700)]"
       >
         <ImagePlus className="size-4 shrink-0" strokeWidth={1.5} />
-        {ar ? "اختر صوراً أو التقط من الجهاز" : "Choose or capture photos"}
+        {ar ? "اختيار من الجهاز" : "Choose from device"}
       </label>
       <input
         id={inputId}
         type="file"
         accept="image/jpeg,image/png,image/webp"
         multiple
+        className="sr-only"
+        onChange={(e) => {
+          onPick(e.target.files);
+          e.target.value = "";
+        }}
+      />
+      <label
+        htmlFor={`${inputId}-cam`}
+        className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[var(--ro-r-md)] border border-[var(--ro-border)] px-3 py-3 text-sm text-[var(--ro-ink-700)]"
+      >
+        {ar ? "التقاط صورة" : "Take a photo"}
+      </label>
+      <input
+        id={`${inputId}-cam`}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
         capture="environment"
         className="sr-only"
         onChange={(e) => {

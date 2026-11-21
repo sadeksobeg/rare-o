@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, Package } from "lucide-react";
+import { BrokerageAppointmentCard } from "@/components/brokerage/appointment-card";
 import { BrokerageHeroStrip } from "@/components/brokerage/hero-strip";
 import { brokerageStatusLabel } from "@/components/brokerage/labels";
 import { BrokerageLifecycleRail } from "@/components/brokerage/lifecycle-rail";
@@ -11,7 +12,11 @@ import { BrokerageTimeline } from "@/components/brokerage/timeline";
 import { BrokerageNeedsInfoActions } from "@/components/trader/brokerage-needs-info-actions";
 import { BrokerageQuoteActions } from "@/components/trader/brokerage-quote-actions";
 import { InspectionTable } from "@/components/brokerage/inspection-table";
+import { ScoreVerdict } from "@/components/brokerage/score-verdict";
+import { checklistScore, parseChecklist } from "@/lib/brokerage/inspection";
+import { BrokerageApprovalCard } from "@/components/trader/brokerage-approval-card";
 import { BrokeragePaymentCard } from "@/components/trader/brokerage-payment-card";
+import { resolveBusinessE164OrNull } from "@/lib/whatsapp/business-number";
 import { BrokeragePhotoRequests } from "@/components/trader/brokerage-photo-requests";
 import { getBrokerageForTrader, listBrokeragePhotoRequests } from "@/lib/brokerage/service";
 import { parsePhotoPaths } from "@/lib/brokerage/media-shared";
@@ -39,6 +44,10 @@ export default async function TraderBrokerageDetailPage({
   const requestPhotos = parsePhotoPaths(row.photoPaths);
   const inspectionPhotos = parsePhotoPaths(row.inspection?.photoPaths);
   const photoBatches = await listBrokeragePhotoRequests(row.id);
+  const bizWa = row.status === "INSPECTED" && !row.inspectionApprovedAt ? await resolveBusinessE164OrNull() : null;
+  const approvalWaLink = bizWa
+    ? `https://wa.me/${bizWa}?text=${encodeURIComponent(`أوافق على نتيجة المعاينة لطلب الوساطة ${row.reference} ونتابع الشراء.`)}`
+    : null;
 
   return (
     <section className="space-y-6 pb-[calc(120px+env(safe-area-inset-bottom,0px))] min-[901px]:pb-0">
@@ -72,12 +81,37 @@ export default async function TraderBrokerageDetailPage({
         audience="trader"
       />
 
+      {row.inspectionAt ? (
+        <BrokerageAppointmentCard
+          when={row.inspectionAt}
+          location={row.inspectionLocation}
+          assignee={row.inspectionAssignee}
+          locale={locale}
+        />
+      ) : null}
+
       <div className="rad-card px-4 py-5 sm:px-6">
         <p className="mb-3 text-[0.65rem] font-medium text-[color:var(--rad-tx3)]">
           {t.brokeragePath}
         </p>
         <BrokerageLifecycleRail status={row.status} locale={locale} />
       </div>
+
+      {(row.cityAr || row.cityEn) ? (
+        <div className="rad-card p-4 sm:p-5">
+          <p className="text-[0.65rem] text-[color:var(--rad-tx3)]">المدينة التي توجد فيها القطعة</p>
+          <p className="mt-1 text-lg font-semibold text-[color:var(--rad-tx)]">
+            {localizedName(locale, row.cityAr, row.cityEn)}
+            {row.placeNameAr || row.placeNameEn
+              ? ` — ${localizedName(locale, row.placeNameAr, row.placeNameEn)}`
+              : ""}
+          </p>
+        </div>
+      ) : null}
+
+      {row.inspection ? (
+        <ScoreVerdict score={checklistScore(parseChecklist(row.inspection.checklist) ?? [])} />
+      ) : null}
 
       {row.modelNumber?.trim() || row.statedPriceUsd != null ? (
         <div className="rad-card grid gap-3 p-5 text-sm sm:grid-cols-2">
@@ -104,7 +138,11 @@ export default async function TraderBrokerageDetailPage({
                 dir="ltr"
               >
                 <bdi dir="ltr">
-                  {formatMoney(row.statedPriceUsd, "USD", locale)}
+                  {formatMoney(
+                    row.statedPriceUsd,
+                    row.statedPriceCurrency === "SYP" ? "SYP" : "USD",
+                    locale
+                  )}
                 </bdi>
               </p>
             </div>
@@ -118,6 +156,14 @@ export default async function TraderBrokerageDetailPage({
           invoiceUrl={row.invoiceToken ? `/brokerage-invoice/${row.invoiceToken}` : null}
           whatsAppDeepLink={row.whatsAppDeepLink}
           claimed={Boolean(row.paymentClaimedAt)}
+        />
+      ) : null}
+
+      {row.status === "INSPECTED" ? (
+        <BrokerageApprovalCard
+          requestId={row.id}
+          whatsAppLink={approvalWaLink}
+          approved={row.inspectionApprovedAt ? { via: row.inspectionApprovedVia } : null}
         />
       ) : null}
 

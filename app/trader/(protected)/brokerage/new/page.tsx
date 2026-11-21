@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { BrokerageNewForm } from "@/components/trader/brokerage-new-form";
 import { getRequestDictionary } from "@/lib/i18n/server";
 
@@ -11,11 +12,12 @@ export default async function TraderBrokerageNewPage() {
       <div>
         <Link
           href="/trader/brokerage"
-          className="text-sm text-[color:var(--rad-ac)] underline-offset-2 hover:underline"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[color:var(--rad-ac)]"
         >
-          ← {t.brokerage}
+          <ArrowLeft className="size-4 rtl:-scale-x-100" strokeWidth={1.5} aria-hidden />
+          {t.brokerage}
         </Link>
-        <h1 className="mt-3 text-2xl font-semibold text-[color:var(--rad-tx)]">
+        <h1 className="mt-2 text-xl font-semibold text-[color:var(--rad-tx)] sm:text-2xl">
           {t.brokerageWizardTitle}
         </h1>
       </div>

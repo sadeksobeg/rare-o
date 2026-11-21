@@ -40,7 +40,7 @@ export default async function TraderBrokeragePage() {
         action={
           <Link
             href="/trader/brokerage/new"
-            className="rad-btn rad-pri rad-sm !hidden min-[901px]:!inline-flex"
+            className="rad-btn rad-pri rad-sm rad-above-tab inline-flex min-h-11 items-center justify-center gap-2"
           >
             <Plus className="size-4" strokeWidth={1.5} aria-hidden />
             {t.brokerageNewCta}

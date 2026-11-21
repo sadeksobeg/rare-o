@@ -1,9 +1,13 @@
 import { notFound } from "next/navigation";
 import { MapPin, Package, User } from "lucide-react";
+import { TraderChatCard, loadTraderChatLinks } from "@/components/admin/trader-chat-card";
 import { BrokerageConsole } from "@/components/admin/brokerage-console";
 import { InspectionTable } from "@/components/brokerage/inspection-table";
+import { ScoreVerdict } from "@/components/brokerage/score-verdict";
+import { checklistScore, parseChecklist } from "@/lib/brokerage/inspection";
 import { listBrokeragePhotoRequests } from "@/lib/brokerage/service";
 import { brokerageStatusLabel } from "@/components/brokerage/labels";
+import { BrokerageAppointmentCard } from "@/components/brokerage/appointment-card";
 import { BrokerageLifecycleRail } from "@/components/brokerage/lifecycle-rail";
 import { BrokeragePhotoGallery } from "@/components/brokerage/photo-gallery";
 import { brokeragePillTone } from "@/components/brokerage/status-badge";
@@ -36,6 +40,10 @@ export default async function AdminBrokerageDetailPage({
   if (!row) notFound();
   const { locale } = await getRequestDictionary();
   const ar = locale === "ar";
+  const chat = await loadTraderChatLinks(row.traderId, {
+    reference: row.reference,
+    contextLabel: ar ? "وساطة" : "Brokerage",
+  });
   const requestPhotos = parsePhotoPaths(row.photoPaths);
   const inspectionPhotos = parsePhotoPaths(row.inspection?.photoPaths);
   const statusLabel = brokerageStatusLabel(row.status, locale);
@@ -62,6 +70,17 @@ export default async function AdminBrokerageDetailPage({
           audience="admin"
         />
       </div>
+
+      {row.inspectionAt ? (
+        <div className="mb-4">
+          <BrokerageAppointmentCard
+            when={row.inspectionAt}
+            location={row.inspectionLocation}
+            assignee={row.inspectionAssignee}
+            locale={locale}
+          />
+        </div>
+      ) : null}
 
       <Card padded={false} className="mb-4">
         <CardHeader title={ar ? "مسار الوساطة" : "Brokerage path"} />
@@ -91,7 +110,7 @@ export default async function AdminBrokerageDetailPage({
                           <bdi dir="ltr">
                             {formatAdminMoney(
                               row.statedPriceUsd,
-                              "USD",
+                              row.statedPriceCurrency === "SYP" ? "SYP" : "USD",
                               locale
                             )}
                           </bdi>
@@ -220,12 +239,15 @@ export default async function AdminBrokerageDetailPage({
               </Card>
             ) : null}
             {row.inspection ? (
-              <InspectionTable
+              <>
+                <ScoreVerdict score={checklistScore(parseChecklist(row.inspection.checklist) ?? [])} />
+                <InspectionTable
                 grade={row.inspection.grade}
                 checklist={row.inspection.checklist}
                 verdict={localizedName(locale, row.inspection.verdictAr, row.inspection.verdictEn)}
                 notes={localizedName(locale, row.inspection.notesAr, row.inspection.notesEn)}
               />
+              </>
             ) : null}
             {inspectionPhotos.length > 0 ? (
               <BrokeragePhotoGallery
@@ -243,6 +265,13 @@ export default async function AdminBrokerageDetailPage({
         }
         rail={
           <>
+            <TraderChatCard
+              traderId={row.traderId}
+              traderName={row.trader.displayName}
+              links={chat}
+              reference={row.reference}
+              contextLabel={ar ? "وساطة" : "Brokerage"}
+            />
             <Card padded={false}>
               <CardHeader title={ar ? "التاجر" : "Trader"} />
               <div className="rad-cb2">
@@ -294,6 +323,7 @@ export default async function AdminBrokerageDetailPage({
                         }
                       : null
                   }
+                  inspectionApproved={row.inspectionApprovedAt ? { via: row.inspectionApprovedVia } : null}
                   hasPurchased={Boolean(row.purchasedAt)}
                   paymentConfirmed={Boolean(row.paymentConfirmedAt)}
                 />

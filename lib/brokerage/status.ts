@@ -22,17 +22,17 @@ export const BROKERAGE_STATUSES = [
 export type BrokerageStatus = (typeof BROKERAGE_STATUSES)[number];
 
 /**
- * Happy path for new requests (2026-11-15): review → inspection → purchase → PAYMENT (last stage) → shipping → delivery.
- * Requests created before this change may still carry the old payment-first statuses; those keep working.
+ * Happy path: review → secure payment through us → inspection → buy only if score > 60 → shipping.
+ * Rows already past an older order keep their stored status and can still move forward.
  */
 export const BROKERAGE_LIFECYCLE: BrokerageStatus[] = [
   "SUBMITTED",
   "ACCEPTED",
+  "AWAITING_PAYMENT",
+  "PAYMENT_CONFIRMED",
   "INSPECTION_SCHEDULED",
   "INSPECTED",
   "PURCHASED",
-  "AWAITING_PAYMENT",
-  "PAYMENT_CONFIRMED",
   "SHIPPED",
   "DELIVERED",
 ];
@@ -40,12 +40,12 @@ export const BROKERAGE_LIFECYCLE: BrokerageStatus[] = [
 const ADMIN_TRANSITIONS: Partial<Record<BrokerageStatus, BrokerageStatus[]>> = {
   SUBMITTED: ["NEEDS_INFO", "ACCEPTED", "DECLINED"],
   NEEDS_INFO: ["ACCEPTED", "DECLINED", "CANCELLED"],
-  ACCEPTED: ["INSPECTION_SCHEDULED", "DECLINED"],
+  ACCEPTED: ["AWAITING_PAYMENT", "DECLINED"],
   INSPECTION_SCHEDULED: ["INSPECTED", "CANCELLED"],
   INSPECTED: ["PURCHASED", "DECLINED"],
   PURCHASED: ["AWAITING_PAYMENT", "SHIPPED"],
   AWAITING_PAYMENT: ["PAYMENT_CONFIRMED", "CANCELLED"],
-  PAYMENT_CONFIRMED: ["SHIPPED", "ACCEPTED"],
+  PAYMENT_CONFIRMED: ["INSPECTION_SCHEDULED", "SHIPPED"],
   SHIPPED: ["DELIVERED"],
   DELIVERED: ["CLOSED"],
   /* Legacy quote path — still transitionable for old rows */
@@ -60,6 +60,7 @@ const TRADER_TRANSITIONS: Partial<Record<BrokerageStatus, BrokerageStatus[]>> = 
   SUBMITTED: ["CANCELLED"],
   ACCEPTED: ["CANCELLED"],
   INSPECTION_SCHEDULED: ["CANCELLED"],
+  INSPECTED: ["CANCELLED"],
   AWAITING_PAYMENT: [],
 };
 

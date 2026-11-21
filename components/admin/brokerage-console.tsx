@@ -1,7 +1,6 @@
 "use client";
 
 import { Check as CheckIcon } from "lucide-react";
-
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -9,26 +8,21 @@ import {
   adminBrokerageTransitionAction,
   adminConfirmBrokeragePaymentAction,
   adminRequestBrokeragePhotosAction,
-  adminSaveInspectionAction,
   adminSendBrokerageInvoiceAction,
 } from "@/app/brokerage-actions";
-import { PhotoUploader } from "@/components/brokerage/photo-uploader";
+import { InspectionStudio } from "@/components/admin/inspection-studio";
+import type { TraderChatLinks } from "@/components/admin/trader-chat-actions";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { TextField } from "@/components/ui/text-field";
-import {
-  GRADE_META,
-  INSPECTION_RESULT_META,
-  emptyChecklist,
-  parseChecklist,
-  type InspectionResult,
-  type InspectionRow,
-} from "@/lib/brokerage/inspection";
 import { canAdminTransition } from "@/lib/brokerage/status";
+import { buysAtScore, checklistScore, parseChecklist } from "@/lib/brokerage/inspection";
+import { ScoreVerdict } from "@/components/brokerage/score-verdict";
 import { formErrorClass } from "@/lib/ui/form-classes";
-import { cn } from "@/lib/utils";
 
 const ERR: Record<string, string> = {
   INVALID_TRANSITION: "هذا الانتقال غير متاح في المرحلة الحالية",
+  TRADER_APPROVAL_REQUIRED: "بانتظار موافقة التاجر على نتيجة المعاينة",
+  SCORE_BELOW_BUY: "السكور 60 أو أقل — لا نشتري هذه القطعة",
   INSPECTION_REPORT_REQUIRED: "احفظ تقرير المعاينة أولاً",
   INSPECTION_DATE_REQUIRED: "حدّد موعد المعاينة",
   PAYMENT_REQUIRED: "لا شحن قبل تأكيد الدفع",
@@ -57,6 +51,7 @@ export function BrokerageConsole({
   inspection,
   hasPurchased,
   paymentConfirmed,
+  inspectionApproved,
 }: {
   requestId: string;
   status: string;
@@ -65,8 +60,14 @@ export function BrokerageConsole({
   inspection: { grade: string; notesAr: string; verdictAr: string; checklist: string } | null;
   hasPurchased: boolean;
   paymentConfirmed: boolean;
+  inspectionApproved: { via: string | null } | null;
+  /** @deprecated chat lives once in the detail rail TraderChatCard */
+  chat?: TraderChatLinks | null;
 }) {
   const router = useRouter();
+  const score = checklistScore(parseChecklist(inspection?.checklist) ?? []);
+  const traderOk = Boolean(inspectionApproved);
+  const canBuy = buysAtScore(score) && traderOk;
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<null | { to: string; title: string; body: string; label: string; destructive: boolean; needsReason?: boolean }>(null);
@@ -134,10 +135,10 @@ export function BrokerageConsole({
         <div className="space-y-3">
           <p className="text-sm">
             <b>{status === "NEEDS_INFO" ? "بانتظار رد التاجر على طلب المعلومات." : "طلب جديد بانتظار قرارك."}</b>{" "}
-            راجع التفاصيل والصور، ثم اقبل الطلب للمعاينة أو اطلب ما ينقص.
+            راجع التفاصيل والصور، ثم اقبل الطلب — الدفع الآمن يأتي قبل المعاينة.
           </p>
           <div className="flex flex-wrap gap-2">
-            {btn("قبول الطلب للمعاينة", () => move("ACCEPTED", "قُبل الطلب للمعاينة"))}
+            {btn("قبول الطلب", () => move("ACCEPTED", "قُبل الطلب"))}
             {status === "SUBMITTED" ? btn("طلب معلومات إضافية", () => setConfirm({ to: "NEEDS_INFO", title: "طلب معلومات من التاجر", body: "اكتب ما تحتاجه — يصل للتاجر على المنصة وواتساب.", label: "إرسال الطلب", destructive: false, needsReason: true }), "gh") : null}
             {declineBtn()}
           </div>
@@ -145,6 +146,16 @@ export function BrokerageConsole({
       ) : null}
 
       {status === "ACCEPTED" ? (
+        <div className="space-y-3">
+          <p className="text-sm">
+            <b>قُبل الطلب.</b> الدفع الآمن يتم من خلالنا قبل المعاينة. افتح مرحلة الدفع لتصدر الفاتورة.
+          </p>
+          {btn("فتح الدفع الآمن", () => move("AWAITING_PAYMENT", "فُتحت مرحلة الدفع الآمن"), "pri")}
+          {declineBtn()}
+        </div>
+      ) : null}
+
+      {status === "PAYMENT_CONFIRMED" && !hasPurchased ? (
         <form
           className="space-y-3"
           action={(fd) => {
@@ -154,41 +165,48 @@ export function BrokerageConsole({
           }}
         >
           <p className="text-sm">
-            <b>قُبل الطلب.</b> حدّد موعد المعاينة ومكانها والمعاين.
+            <b>وصل الدفع.</b> حدّد موعد المعاينة. الشراء لا يُفتح إلا إذا تجاوز السكور 60.
           </p>
           <TextField name="inspectionAt" type="datetime-local" label="موعد المعاينة" required dense dir="ltr" />
           <TextField name="inspectionLocation" label="المكان" dense />
           <TextField name="inspectionAssignee" label="المعاين المسؤول" dense />
-          <div className="flex flex-wrap gap-2">
-            <button type="submit" className="rad-btn rad-pri rad-sm" disabled={pending}>
-              حفظ الموعد وإبلاغ التاجر
-            </button>
-            {declineBtn()}
-          </div>
+          <button type="submit" className="rad-btn rad-pri rad-sm" disabled={pending}>
+            حفظ الموعد وإبلاغ التاجر
+          </button>
         </form>
       ) : null}
 
       {status === "INSPECTION_SCHEDULED" || status === "INSPECTED" ? (
-        <InspectionEditor
+        <InspectionStudio
           requestId={requestId}
           initial={inspection}
-          locked={false}
-          onSaved={(res) => report(res, "حُفظ تقرير المعاينة")}
-          pending={pending}
-          start={start}
-          setError={setError}
-          saved={status === "INSPECTED"}
+          saved={status === "INSPECTED" || Boolean(inspection)}
+          onSaved={(res) => report(res, "حُفظ تقرير المعاينة وأُبلغ التاجر")}
         />
       ) : null}
 
       {status === "INSPECTED" ? (
         <div className="space-y-3 border-t border-[color:var(--rad-bd)] pt-4">
-          <p className="text-sm">
-            <b>تقرير المعاينة محفوظ ومرئي للتاجر.</b> إن كانت القطعة مناسبة نفّذ الشراء وسجّله هنا.
-          </p>
+          <ScoreVerdict score={score} />
+          {traderOk ? (
+            <p className="rounded-xl border border-[color:color-mix(in_srgb,#2e9d6a_35%,var(--rad-bd))] bg-[color:color-mix(in_srgb,#2e9d6a_10%,transparent)] px-3 py-2 text-sm font-medium text-[#2e9d6a]">
+              وافق التاجر على تقرير المعاينة
+              {inspectionApproved?.via ? ` عبر ${inspectionApproved.via === "whatsapp" ? "واتساب" : "المنصة"}` : ""}.
+              الشراء يُفتح فقط إذا تجاوز السكور 60.
+            </p>
+          ) : (
+            <p className="rounded-xl border border-[color:color-mix(in_srgb,#e0a030_40%,var(--rad-bd))] bg-[color:color-mix(in_srgb,#e0a030_12%,transparent)] px-3 py-2 text-sm font-medium text-[#c98a1a]">
+              بانتظار موافقة التاجر على التقرير — الشراء مقفول حتى يعلن موافقته أو رفضه.
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
-            {btn("تسجيل شراء القطعة", () => move("PURCHASED", "سُجّل شراء القطعة"))}
-            {declineBtn("رفض بعد المعاينة")}
+            {btn(
+              "تسجيل شراء القطعة",
+              () => move("PURCHASED", "سُجّل شراء القطعة"),
+              "pri",
+              !canBuy
+            )}
+            {declineBtn(buysAtScore(score) ? "رفض بعد المعاينة" : "لا نشتري — إغلاق المعاينة")}
           </div>
         </div>
       ) : null}
@@ -196,7 +214,7 @@ export function BrokerageConsole({
       {status === "PURCHASED" && !paymentConfirmed ? (
         <div className="space-y-3">
           <p className="text-sm">
-            <b>تم شراء القطعة.</b> الخطوة الأخيرة قبل الشحن: الدفع. افتح مرحلة الدفع لتصدر الفاتورة.
+            <b>تم شراء القطعة.</b> إن لم يكن الدفع قد تم قبل المعاينة، افتح مرحلة الدفع الآن.
           </p>
           {btn("فتح مرحلة الدفع", () => move("AWAITING_PAYMENT", "فُتحت مرحلة الدفع"))}
         </div>
@@ -205,7 +223,7 @@ export function BrokerageConsole({
       {status === "AWAITING_PAYMENT" ? (
         <div className="space-y-4">
           <p className="text-sm">
-            <b>مرحلة الدفع.</b> أرسل الفاتورة للتاجر، وعند وصول التحويل أكّد الاستلام.
+            <b>الدفع الآمن من خلالنا قبل المعاينة — لم تُشترَ القطعة بعد.</b> أرسل الفاتورة، ناقش آلية الدفع، وعند وصول التحويل أكّد الاستلام ثم جدول المعاينة.
           </p>
           {paidClaimed ? (
             <p
@@ -220,7 +238,7 @@ export function BrokerageConsole({
             {btn(invoiceUrl ? "إعادة إرسال الفاتورة في المحادثة" : "إرسال الفاتورة للتاجر في المحادثة", () => {
               const fd = new FormData();
               fd.set("id", requestId);
-              run(() => adminSendBrokerageInvoiceAction(fd), "أُصدرت الفاتورة ووُضع رابطها في محادثة التاجر");
+              run(() => adminSendBrokerageInvoiceAction(fd), "أُصدرت الفاتورة ووصلت رسالة للتاجر داخل المحادثة");
             })}
             {invoiceUrl ? (
               <a className="rad-btn rad-gh rad-sm" href={invoiceUrl} target="_blank" rel="noopener noreferrer">
@@ -368,169 +386,5 @@ export function BrokerageConsole({
         ) : null}
       </ConfirmDialog>
     </div>
-  );
-}
-
-function InspectionEditor({
-  requestId,
-  initial,
-  onSaved,
-  pending,
-  start,
-  setError,
-  saved,
-}: {
-  requestId: string;
-  initial: { grade: string; notesAr: string; verdictAr: string; checklist: string } | null;
-  locked: boolean;
-  onSaved: (res: Res) => void;
-  pending: boolean;
-  start: (fn: () => Promise<void>) => void;
-  setError: (v: string | null) => void;
-  saved: boolean;
-}) {
-  const [rows, setRows] = useState<InspectionRow[]>(parseChecklist(initial?.checklist) ?? emptyChecklist());
-  const [grade, setGrade] = useState(initial?.grade ?? "B");
-  const [verdict, setVerdict] = useState(initial?.verdictAr ?? "");
-  const [notes, setNotes] = useState(initial?.notesAr ?? "");
-  const [resetKey, setResetKey] = useState(0);
-  const [open, setOpen] = useState(!saved);
-
-  function setRow(i: number, patch: Partial<InspectionRow>) {
-    setRows((prev) => prev.map((r, k) => (k === i ? { ...r, ...patch } : r)));
-  }
-
-  if (!open) {
-    return (
-      <div className="flex flex-wrap items-center gap-3">
-        <p className="text-sm">
-          تقرير المعاينة محفوظ — الدرجة <b>{grade}</b>.
-        </p>
-        <button type="button" className="rad-btn rad-gh rad-sm" onClick={() => setOpen(true)}>
-          تعديل التقرير
-        </button>
-      </div>
-    );
-  }
-
-  return (
-    <form
-      className="space-y-4"
-      action={(fd) => {
-        fd.set("requestId", requestId);
-        fd.set("grade", grade);
-        fd.set("verdictAr", verdict);
-        fd.set("notesAr", notes);
-        fd.set("checklist", JSON.stringify(rows));
-        start(async () => {
-          setError(null);
-          const res = await adminSaveInspectionAction(null, fd);
-          if (res.ok) setResetKey((k) => k + 1);
-          onSaved(res);
-        });
-      }}
-    >
-      <p className="text-sm">
-        <b>تقرير المعاينة.</b> قيّم كل بند، ثم اكتب الحكم النهائي. يظهر للتاجر كجدول متحرك مع الصور.
-      </p>
-
-      <div className="overflow-x-auto rounded-2xl border border-[color:var(--rad-bd)]">
-        <table className="w-full min-w-[460px] border-collapse text-sm">
-          <thead>
-            <tr className="bg-[color:var(--rad-surface3)] text-[11.5px] font-semibold text-[color:var(--rad-tx3)]">
-              <th className="px-3 py-2 text-start">البند</th>
-              <th className="px-3 py-2 text-start">النتيجة</th>
-              <th className="px-3 py-2 text-start">ملاحظة</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r, i) => (
-              <tr key={r.key} className="border-t border-[color:var(--rad-bd)] align-top">
-                <td className="px-3 py-2 font-semibold">{r.label}</td>
-                <td className="px-3 py-2">
-                  <div className="flex flex-wrap gap-1">
-                    {(Object.keys(INSPECTION_RESULT_META) as InspectionResult[]).map((k) => {
-                      const meta = INSPECTION_RESULT_META[k];
-                      const on = r.result === k;
-                      return (
-                        <button
-                          key={k}
-                          type="button"
-                          aria-pressed={on}
-                          onClick={() => setRow(i, { result: k })}
-                          className={cn("rounded-full px-2 py-0.5 text-[11px] font-bold transition-opacity", !on && "opacity-45")}
-                          style={{ background: meta.bg, color: meta.color, outline: on ? `2px solid ${meta.color}` : "none" }}
-                        >
-                          {meta.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </td>
-                <td className="px-3 py-2">
-                  <input
-                    value={r.note}
-                    onChange={(e) => setRow(i, { note: e.target.value })}
-                    maxLength={200}
-                    className="w-full rounded-lg border border-[color:var(--rad-bd2)] bg-[color:var(--rad-surface)] px-2 py-1.5 text-[13px]"
-                    placeholder="اختياري"
-                  />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <div>
-        <p className="mb-1.5 text-sm font-semibold">الدرجة النهائية</p>
-        <div className="flex flex-wrap gap-2">
-          {Object.entries(GRADE_META).map(([g, meta]) => (
-            <button
-              key={g}
-              type="button"
-              aria-pressed={grade === g}
-              onClick={() => setGrade(g)}
-              className="rounded-xl px-4 py-2 text-sm font-extrabold transition-opacity"
-              style={{
-                background: `color-mix(in srgb, ${meta.color} 16%, transparent)`,
-                color: meta.color,
-                outline: grade === g ? `2px solid ${meta.color}` : "none",
-                opacity: grade === g ? 1 : 0.5,
-              }}
-            >
-              {g} · {meta.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <label className="block space-y-1.5 text-sm font-semibold">
-        <span>الحكم النهائي (يظهر للتاجر)</span>
-        <input
-          value={verdict}
-          onChange={(e) => setVerdict(e.target.value)}
-          maxLength={200}
-          required
-          className="w-full rounded-[10px] border border-[color:var(--rad-bd2)] bg-[color:var(--rad-surface)] px-3 py-2.5 text-sm font-medium"
-        />
-      </label>
-      <label className="block space-y-1.5 text-sm font-semibold">
-        <span>ملاحظات عامة</span>
-        <textarea
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          rows={3}
-          className="w-full rounded-[10px] border border-[color:var(--rad-bd2)] bg-[color:var(--rad-surface)] px-3 py-2.5 text-sm font-medium"
-        />
-      </label>
-      <div>
-        <p className="mb-1.5 text-sm font-semibold">صور المعاينة</p>
-        <PhotoUploader resetKey={resetKey} />
-      </div>
-      <button type="submit" className="rad-btn rad-pri rad-sm" disabled={pending || !verdict.trim()}>
-        حفظ تقرير المعاينة
-      </button>
-    </form>
   );
 }

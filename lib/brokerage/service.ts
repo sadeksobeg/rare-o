@@ -9,6 +9,7 @@ import { publishInboxEvent } from "@/lib/whatsapp/messaging/inbox-events";
 import { randomBytes, randomInt } from "node:crypto";
 import { composeMessage } from "@/lib/messaging/compose";
 import { notifyTraderChannels, traderPortalUrl } from "@/lib/trader/notify-channels";
+import { buysAtScore, checklistScore, parseChecklist } from "@/lib/brokerage/inspection";
 
 const REFERENCE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
@@ -57,11 +58,24 @@ async function appendEvent(input: {
 /** Customer-facing wording per status (platform inbox + WhatsApp). */
 const BROKERAGE_TRADER_COPY: Partial<Record<string, { headline: string; note?: string }>> = {
   NEEDS_INFO: { headline: "نحتاج معلومات إضافية لطلبك", note: "يرجى فتح الطلب وإكمال المطلوب." },
-  ACCEPTED: { headline: "تم قبول طلبك للمعاينة", note: "سنحدد موعد المعاينة ونوافيك به." },
+  ACCEPTED: {
+    headline: "تم قبول طلبك",
+    note: "الدفع الآمن يتم من خلالنا قبل المعاينة. راقب الفاتورة وتواصل معنا لنناقش آلية الدفع.",
+  },
   INSPECTION_SCHEDULED: { headline: "تم تحديد موعد المعاينة" },
-  INSPECTED: { headline: "اكتملت المعاينة — تقريرك جاهز", note: "افتح الطلب لتطلع على جدول المعاينة والصور والحكم النهائي." },
-  PURCHASED: { headline: "تم شراء القطعة لصالحك", note: "الخطوة التالية: الدفع، وسنرسل لك الفاتورة." },
-  AWAITING_PAYMENT: { headline: "بانتظار إتمام الدفع", note: "افتح الطلب لعرض الفاتورة وإبلاغنا بالدفع." },
+  INSPECTED: {
+    headline: "اكتملت المعاينة — بانتظار موافقتك",
+    note: "افتح الطلب، اطلع على التقرير، ثم أكّد قبولك أو رفضك. لا نشتري القطعة قبل موافقتك.",
+  },
+  PURCHASED: { headline: "تم شراء القطعة لصالحك", note: "بعد موافقتك وتجاوز السكور. نجهّز الشحن عند اكتمال المسار." },
+  AWAITING_PAYMENT: {
+    headline: "الدفع الآمن من خلالنا",
+    note: "افتح الطلب أو واتساب لنناقش آلية الدفع قبل المعاينة. لا تعلن إتمام الدفع قبل الاتفاق معنا.",
+  },
+  PAYMENT_CONFIRMED: {
+    headline: "استلمنا الدفعة، شكراً لك",
+    note: "الخطوة التالية جدولة المعاينة — لسنا في مرحلة الشحن بعد.",
+  },
   SHIPPED: { headline: "شُحنت قطعتك" },
   DELIVERED: { headline: "تم تسليم قطعتك", note: "نتمنى أن تسعدك." },
   CLOSED: { headline: "اكتمل طلب الوساطة", note: "شكراً لثقتك بـ RARE OUD." },
@@ -79,19 +93,23 @@ async function tellTrader(
   linkLabel = "تفاصيل الطلب:"
 ): Promise<string> {
   const tr = await prisma.traderAccount.findUnique({ where: { id: row.traderId }, select: { displayName: true } });
+  const base = {
+    ar: true as const,
+    trader: true as const,
+    name: tr?.displayName,
+    headline,
+    context: `طلب الوساطة رقم ${row.reference}`,
+    details,
+    note,
+    linkLabel,
+  };
+  // Platform keeps the portal URL so the inbox renders a request card.
+  // WhatsApp stays without a raw URL — the trader already follows on the portal.
   const res = await notifyTraderChannels({
     traderId: row.traderId,
     adminId,
-    text: composeMessage({
-      ar: true,
-      name: tr?.displayName,
-      headline,
-      context: `طلب الوساطة رقم ${row.reference}`,
-      details,
-      note,
-      linkLabel,
-      link,
-    }),
+    text: composeMessage({ ...base }),
+    platformText: composeMessage({ ...base, link, includePortalLink: true }),
   });
   return `${res.platform ? "platform" : "noplatform"}:${res.whatsapp}`;
 }
@@ -105,7 +123,8 @@ export async function createBrokerageRequest(input: {
   categoryEn?: string;
   modelNumber?: string;
   statedPriceUsd: number;
-  quantity?: number;
+  statedPriceCurrency?: "USD" | "SYP";
+  quantity: number;
   cityAr?: string;
   cityEn?: string;
   placeNameAr?: string;
@@ -126,6 +145,15 @@ export async function createBrokerageRequest(input: {
     !Number.isInteger(input.statedPriceUsd)
   ) {
     throw new Error("STATED_PRICE_REQUIRED");
+  }
+  const currency = input.statedPriceCurrency === "SYP" ? "SYP" : "USD";
+  if (
+    !Number.isFinite(input.quantity) ||
+    !Number.isInteger(input.quantity) ||
+    input.quantity < 1 ||
+    input.quantity > 99
+  ) {
+    throw new Error("QUANTITY_REQUIRED");
   }
 
   const trader = await prisma.traderAccount.findUnique({
@@ -150,7 +178,8 @@ export async function createBrokerageRequest(input: {
       categoryEn: input.categoryEn?.trim() ?? "",
       modelNumber,
       statedPriceUsd: input.statedPriceUsd,
-      quantity: Math.max(1, input.quantity ?? 1),
+      statedPriceCurrency: currency,
+      quantity: input.quantity,
       cityAr: input.cityAr?.trim() ?? "",
       cityEn: input.cityEn?.trim() ?? "",
       placeNameAr: input.placeNameAr?.trim() ?? "",
@@ -204,23 +233,23 @@ export async function confirmBrokeragePayment(input: {
     actor: "admin",
     fromStatus: "AWAITING_PAYMENT",
     toStatus: "PAYMENT_CONFIRMED",
-    messageAr: "تم تأكيد استلام الدفعة — نجهّز الشحن",
-    messageEn: "Payment received - preparing shipping",
+    messageAr: "تم تأكيد استلام الدفعة — نرتّب المعاينة",
+    messageEn: "Payment received — scheduling inspection next",
   });
   await notifyTrader({
     traderId: row.traderId,
     domain: "brokerage",
     titleAr: `تأكيد دفع الوساطة ${row.reference}`,
     titleEn: `Brokerage payment confirmed ${row.reference}`,
-    bodyAr: "أكدت الإدارة استلام الدفعة. نجهّز الشحن الآن.",
-    bodyEn: "Admin confirmed payment receipt. Remaining stages will continue.",
+    bodyAr: "أكدت الإدارة استلام الدفعة. الخطوة التالية جدولة المعاينة.",
+    bodyEn: "Admin confirmed payment. Next step is scheduling the inspection.",
     href: `/trader/brokerage/${row.id}`,
   });
   await tellTrader(
     { id: row.id, reference: row.reference, traderId: row.traderId },
     input.adminId,
     "استلمنا دفعتك، شكراً لك",
-    "نجهّز الآن شحن قطعتك وسنوافيك بالتفاصيل."
+    "الخطوة التالية جدولة المعاينة — لسنا في مرحلة الشحن بعد."
   );
   return updated;
 }
@@ -330,7 +359,7 @@ export async function adminTransitionBrokerage(input: {
 }) {
   const row = await prisma.brokerageRequest.findUnique({
     where: { id: input.id },
-    include: { inspection: { select: { id: true } } },
+    include: { inspection: { select: { id: true, checklist: true } } },
   });
   if (!row) throw new Error("NOT_FOUND");
   if (!canAdminTransition(row.status, input.toStatus)) {
@@ -345,6 +374,11 @@ export async function adminTransitionBrokerage(input: {
     if (!row.paymentConfirmedAt) throw new Error("PAYMENT_REQUIRED");
     if (!row.purchasedAt) throw new Error("PURCHASE_REQUIRED");
     if (!(input.carrier ?? row.carrier)?.trim()) throw new Error("CARRIER_REQUIRED");
+  }
+  if (input.toStatus === "PURCHASED") {
+    const score = checklistScore(parseChecklist(row.inspection?.checklist) ?? []);
+    if (!buysAtScore(score)) throw new Error("SCORE_BELOW_BUY");
+    if (!row.inspectionApprovedAt) throw new Error("TRADER_APPROVAL_REQUIRED");
   }
   if (input.toStatus === "ACCEPTED" && row.status === "PAYMENT_CONFIRMED" && row.purchasedAt) {
     throw new Error("INVALID_TRANSITION");
@@ -387,6 +421,7 @@ export async function adminTransitionBrokerage(input: {
           description: row.descriptionAr,
           modelNumber: row.modelNumber,
           statedPriceUsd: row.statedPriceUsd ?? 0,
+          currency: row.statedPriceCurrency === "SYP" ? "SYP" : "USD",
           traderName: tr?.displayName || tr?.email || "",
         })
       );
@@ -510,16 +545,27 @@ export async function upsertInspection(input: {
         : {}),
     },
   });
-  if (canAdminTransition(row.status, "INSPECTED") || row.status === "INSPECTED") {
-    if (row.status !== "INSPECTED" && canAdminTransition(row.status, "INSPECTED")) {
-      await adminTransitionBrokerage({
-        id: input.requestId,
-        adminId: input.adminId,
-        toStatus: "INSPECTED",
-        messageAr: "تم حفظ تقرير المعاينة",
-        messageEn: "Inspection report saved",
+  if (row.status !== "INSPECTED" && canAdminTransition(row.status, "INSPECTED")) {
+    await adminTransitionBrokerage({
+      id: input.requestId,
+      adminId: input.adminId,
+      toStatus: "INSPECTED",
+      messageAr: "تم حفظ تقرير المعاينة",
+      messageEn: "Inspection report saved",
+    });
+  } else if (row.status === "INSPECTED" && !row.purchasedAt && input.adminId) {
+    if (row.inspectionApprovedAt) {
+      await prisma.brokerageRequest.update({
+        where: { id: row.id },
+        data: { inspectionApprovedAt: null, inspectionApprovedVia: null },
       });
     }
+    await tellTrader(
+      { id: row.id, reference: row.reference, traderId: row.traderId },
+      input.adminId,
+      row.inspectionApprovedAt ? "حُدّث تقرير المعاينة — نحتاج موافقتك من جديد" : "حُدّث تقرير المعاينة",
+      "اطّلع على التقرير المحدّث ثم أكّد قبولك من صفحة الطلب. لا نبدأ الشراء قبل ذلك.",
+    );
   }
   return inspection;
 }
@@ -741,7 +787,7 @@ export async function traderClaimBrokeragePayment(input: {
     requestId: row.id,
     actor: "trader",
     kind: "payment_claimed",
-    messageAr: `أبلغ التاجر بإتمام الدفع (${input.via === "whatsapp" ? "عبر واتساب" : "عبر المنصة"})`,
+    messageAr: `طلب التاجر مناقشة آلية الدفع (${input.via === "whatsapp" ? "عبر واتساب" : "عبر المنصة"})`,
     messageEn: `Trader reported payment (${input.via})`,
   });
   void publishInboxEvent("conversation.updated", {
@@ -762,3 +808,34 @@ export async function getBrokerageInvoiceByToken(token: string) {
 }
 
 export { tellTrader as tellBrokerageTrader };
+
+
+/** The trader accepts the inspection result (platform or WhatsApp) so the purchase can go ahead. */
+export async function traderApproveBrokerageInspection(input: {
+  requestId: string;
+  traderId: string;
+  via: "platform" | "whatsapp";
+}) {
+  const row = await prisma.brokerageRequest.findFirst({ where: { id: input.requestId, traderId: input.traderId } });
+  if (!row) throw new Error("NOT_FOUND");
+  if (row.status !== "INSPECTED") throw new Error("INVALID_TRANSITION");
+  if (row.inspectionApprovedAt) return row;
+  const updated = await prisma.brokerageRequest.update({
+    where: { id: row.id },
+    data: { inspectionApprovedAt: new Date(), inspectionApprovedVia: input.via },
+  });
+  await appendEvent({
+    requestId: row.id,
+    actor: "trader",
+    kind: "inspection_approved",
+    messageAr: `وافق التاجر على نتيجة المعاينة (${input.via === "whatsapp" ? "عبر واتساب" : "عبر المنصة"})`,
+    messageEn: `Trader approved the inspection result (${input.via})`,
+  });
+  void publishInboxEvent("conversation.updated", {
+    kind: input.via === "whatsapp" ? "brokerage_approved_wa" : "brokerage_approved",
+    domain: "brokerage",
+    requestId: row.id,
+    title: row.reference,
+  });
+  return updated;
+}

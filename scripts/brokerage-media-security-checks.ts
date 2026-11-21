@@ -75,6 +75,7 @@ async function main() {
     descriptionEn: "Media security check — E2E",
     modelNumber: "MEDIA-SEC-1",
     statedPriceUsd: 500,
+    quantity: 1,
   });
 
   const file = new File([PNG_1X1], "test.png", { type: "image/png" });

@@ -1,5 +1,5 @@
 /**
- * Brokerage flow checks (domain layer): payment is the LAST stage, every step needs its predecessor,
+ * Brokerage flow checks (domain layer): secure payment before inspection, buy only above score 60.
  * photo requests work both ways. Run: npm run test:brokerage-flow
  */
 import { PrismaClient } from "@prisma/client";
@@ -11,6 +11,7 @@ import {
   confirmBrokeragePayment,
   createBrokerageRequest,
   getBrokerageInvoiceByToken,
+  traderApproveBrokerageInspection,
   traderClaimBrokeragePayment,
   traderSubmitBrokeragePhotos,
   upsertInspection,
@@ -56,6 +57,8 @@ async function main() {
       descriptionAr: "عود قديم للمعاينة",
       modelNumber: "BR-CHK-1",
       statedPriceUsd: 1200,
+      statedPriceCurrency: "USD",
+      quantity: 1,
     });
     ids.push(row.id);
     const id = row.id;
@@ -77,9 +80,26 @@ async function main() {
     // gating
     check(await rejects(() => t(id, "AWAITING_PAYMENT"), "INVALID_TRANSITION"), "no payment stage straight from SUBMITTED");
     await t(id, "ACCEPTED");
+    await t(id, "AWAITING_PAYMENT");
+    check(await rejects(() => confirmBrokeragePayment({ id, adminId: admin.id }), "INVOICE_REQUIRED"), "payment cannot be confirmed before the invoice is sent");
+    const inv = await adminIssueBrokerageInvoice({ requestId: id, adminId: admin.id });
+    check(!!inv.invoiceToken && !!(await getBrokerageInvoiceByToken(inv.invoiceToken!)), "invoice issued and resolvable by token");
+    await traderClaimBrokeragePayment({ requestId: id, traderId: trader.id, via: "platform" });
+    await traderClaimBrokeragePayment({ requestId: id, traderId: trader.id, via: "whatsapp" });
+    check((await prisma.brokerageRequest.findUniqueOrThrow({ where: { id } })).paymentClaimedVia === "platform", "payment notice recorded once");
+    await confirmBrokeragePayment({ id, adminId: admin.id });
     check(await rejects(() => t(id, "INSPECTION_SCHEDULED"), "INSPECTION_DATE_REQUIRED"), "scheduling needs a date");
     await t(id, "INSPECTION_SCHEDULED", { inspectionAt: new Date(Date.now() + 86400000), inspectionLocation: "دمشق" });
     check(await rejects(() => t(id, "INSPECTED"), "INSPECTION_REPORT_REQUIRED"), "INSPECTED needs the report");
+    await upsertInspection({
+      requestId: id,
+      adminId: admin.id,
+      grade: "D",
+      notesAr: "عيوب كثيرة",
+      verdictAr: "لا يوصى بالشراء",
+      checklist: JSON.stringify(emptyChecklist().map((row) => ({ ...row, result: "defect" }))),
+    });
+    check(await rejects(() => t(id, "PURCHASED"), "SCORE_BELOW_BUY"), "score at or below 60 does not buy");
     await upsertInspection({
       requestId: id,
       adminId: admin.id,
@@ -89,17 +109,9 @@ async function main() {
       checklist: JSON.stringify(emptyChecklist()),
     });
     check((await prisma.brokerageRequest.findUniqueOrThrow({ where: { id } })).status === "INSPECTED", "saving the report moves to INSPECTED");
-    check(await rejects(() => t(id, "SHIPPED"), "INVALID_TRANSITION"), "no shipping before purchase and payment");
+    check(await rejects(() => t(id, "PURCHASED"), "TRADER_APPROVAL_REQUIRED"), "purchase waits for trader approval of the report");
+    await traderApproveBrokerageInspection({ requestId: id, traderId: trader.id, via: "platform" });
     await t(id, "PURCHASED");
-    check(await rejects(() => t(id, "SHIPPED"), "PAYMENT_REQUIRED"), "no shipping before payment");
-    await t(id, "AWAITING_PAYMENT");
-    check(await rejects(() => confirmBrokeragePayment({ id, adminId: admin.id }), "INVOICE_REQUIRED"), "payment cannot be confirmed before the invoice is sent");
-    const inv = await adminIssueBrokerageInvoice({ requestId: id, adminId: admin.id });
-    check(!!inv.invoiceToken && !!(await getBrokerageInvoiceByToken(inv.invoiceToken!)), "invoice issued and resolvable by token");
-    await traderClaimBrokeragePayment({ requestId: id, traderId: trader.id, via: "platform" });
-    await traderClaimBrokeragePayment({ requestId: id, traderId: trader.id, via: "whatsapp" });
-    check((await prisma.brokerageRequest.findUniqueOrThrow({ where: { id } })).paymentClaimedVia === "platform", "payment notice recorded once");
-    await confirmBrokeragePayment({ id, adminId: admin.id });
     check(await rejects(() => t(id, "SHIPPED"), "CARRIER_REQUIRED"), "carrier is required to ship");
     await t(id, "SHIPPED", { carrier: "DHL" });
     const shipped = await prisma.brokerageRequest.findUniqueOrThrow({ where: { id } });
