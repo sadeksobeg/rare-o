@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 import { AlertTriangle, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import type { ActionResult } from "@/app/actions";
@@ -264,38 +263,9 @@ export function LoginForm({
               : "bg-[color:var(--rad-surface,#15101A)] shadow-[var(--rad-sh,0_24px_60px_-28px_rgba(0,0,0,.7))]"
           )}
         >
-          <div
-            role="tablist"
-            aria-label={brand}
-            className="mb-6 grid grid-cols-2 gap-1 rounded-[10px] bg-[color:var(--rad-surface3)] p-1"
-          >
-            <Link
-              href="/admin/login"
-              role="tab"
-              aria-selected={role === "admin"}
-              className={cn(
-                "rounded-[8px] px-3 py-2 text-center text-sm font-semibold transition-colors duration-[var(--ro-dur-fast)]",
-                role === "admin"
-                  ? "bg-[color:var(--rad-surface2)] text-[color:var(--rad-tx)] shadow-[0_1px_3px_rgba(0,0,0,.35)]"
-                  : "text-[color:var(--rad-tx3)] hover:text-[color:var(--rad-tx)]"
-              )}
-            >
-              {roleAdminLabel}
-            </Link>
-            <Link
-              href="/trader/login"
-              role="tab"
-              aria-selected={role === "trader"}
-              className={cn(
-                "rounded-[8px] px-3 py-2 text-center text-sm font-semibold transition-colors duration-[var(--ro-dur-fast)]",
-                role === "trader"
-                  ? "bg-[color:var(--rad-surface2)] text-[color:var(--rad-tx)] shadow-[0_1px_3px_rgba(0,0,0,.35)]"
-                  : "text-[color:var(--rad-tx3)] hover:text-[color:var(--rad-tx)]"
-              )}
-            >
-              {roleTraderLabel}
-            </Link>
-          </div>
+          <p className="mb-6 text-xs font-semibold text-[color:var(--rad-tx3)]">
+            {role === "admin" ? roleAdminLabel : roleTraderLabel}
+          </p>
 
           {view === "forgot" && canForgot ? (
             <>

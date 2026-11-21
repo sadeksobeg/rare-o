@@ -179,13 +179,24 @@ export async function middleware(request: NextRequest) {
     );
   }
 
+  // Independent art lab — CSP headers only; no storefront locale rewrite.
+  if (pathname === "/lab" || pathname.startsWith("/lab/")) {
+    const headers = new Headers(request.headers);
+    headers.set(CSP_NONCE_HEADER, nonce);
+    return applySecurityHeaders(
+      NextResponse.next({ request: { headers } }),
+      nonce
+    );
+  }
+
   if (pathname === "/en" || pathname.startsWith("/en/")) {
     const stripped = pathname === "/en" ? "/" : pathname.slice(3) || "/";
     if (
       stripped.startsWith("/admin") ||
       stripped.startsWith("/trader") ||
       stripped.startsWith("/dev") ||
-      stripped.startsWith("/forbidden")
+      stripped.startsWith("/forbidden") ||
+      stripped.startsWith("/lab")
     ) {
       return NextResponse.redirect(new URL(stripped, request.url));
     }
@@ -197,11 +208,29 @@ export async function middleware(request: NextRequest) {
     return withLocale(request, "en", stripped, nonce);
   }
 
-  if (pathname.startsWith("/admin") && !pathname.startsWith("/admin/login")) {
-    const denied = await guardRole(request, "admin", "/admin/login");
-    if (denied) return denied;
-    const forcePath = "/admin/force-password-change";
+  if (pathname === "/admin/login" || pathname.startsWith("/admin/login/")) {
+    return applySecurityHeaders(new NextResponse(null, { status: 404 }), nonce);
+  }
+
+  if (pathname.startsWith("/admin")) {
     const secret = process.env.AUTH_SECRET ?? "";
+    const ownRole = await readRole(
+      request.cookies.get(ADMIN_COOKIE)?.value,
+      secret
+    );
+    if (ownRole !== "admin") {
+      const crossRole = await readRole(
+        request.cookies.get(TRADER_COOKIE)?.value,
+        secret
+      );
+      if (crossRole === "trader") {
+        const url = new URL("/forbidden", request.url);
+        url.searchParams.set("portal", "trader");
+        return NextResponse.redirect(url);
+      }
+      return applySecurityHeaders(new NextResponse(null, { status: 404 }), nonce);
+    }
+    const forcePath = "/admin/force-password-change";
     const mustChange = await mustChangePasswordFromToken(
       request.cookies.get(ADMIN_COOKIE)?.value,
       secret
@@ -247,6 +276,7 @@ export async function middleware(request: NextRequest) {
     !pathname.startsWith("/admin") &&
     !pathname.startsWith("/trader") &&
     !pathname.startsWith("/dev") &&
+    !pathname.startsWith("/lab") &&
     !pathname.startsWith("/api") &&
     !pathname.startsWith("/forbidden")
   ) {
@@ -289,9 +319,12 @@ export const config = {
     "/wholesale-invoice/:path*",
     "/deal-invoice/:path*",
     "/brokerage-invoice/:path*",
+    "/admin",
     "/admin/:path*",
     "/trader/:path*",
     "/dev",
     "/dev/:path*",
+    "/lab",
+    "/lab/:path*",
   ],
 };

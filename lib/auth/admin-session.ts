@@ -2,6 +2,7 @@ import { cache } from "react";
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { adminLoginPath } from "@/lib/auth/admin-gate";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db/prisma";
 
@@ -185,7 +186,7 @@ export async function requireAdminSessionOrRedirect(): Promise<AdminSession> {
     if (e instanceof Error && e.message === "SESSION_INVALIDATED") {
       redirect("/admin/sign-out-stale");
     }
-    redirect("/admin/login");
+    redirect(adminLoginPath());
   }
 }
 
@@ -201,7 +202,7 @@ export async function handleAdminSessionError(
 ): Promise<{ ok: false; error: string }> {
   if (e instanceof Error && e.message === "SESSION_INVALIDATED") {
     await clearAdminSessionCookie();
-    redirect("/admin/login?notice=session_invalidated");
+    redirect(adminLoginPath({ notice: "session_invalidated" }));
   }
   return { ok: false, error: fallbackError };
 }
