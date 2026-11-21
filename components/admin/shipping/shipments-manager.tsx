@@ -42,6 +42,11 @@ export function ShipmentsManager({
           {error}
         </p>
       ) : null}
+      <p className="text-[13px] leading-relaxed text-[color:var(--rad-tx2)]">
+        {ar
+          ? "متابعة القطعة بعد أن تُشحن. سعر الشحن الذي رآه الطالب يُحدَّد من «الأسعار»، لا من هنا."
+          : "Follow a piece after it ships. The price the requester saw is set under Rates, not here."}
+      </p>
 
       <nav
         className="flex flex-wrap gap-2"
@@ -123,7 +128,7 @@ export function ShipmentsManager({
       </details>
 
       {rows.length === 0 ? (
-        <p className="text-sm text-[color:var(--rad-tx-2)]">
+        <p className="text-sm text-[color:var(--rad-tx2)]">
           {ar ? "لا شحنات." : "No shipments."}
         </p>
       ) : (
@@ -142,7 +147,7 @@ export function ShipmentsManager({
                   {L[r.status] ?? r.status}
                 </span>
               </div>
-              <p className="mt-1 text-xs text-[color:var(--rad-tx-2)]">
+              <p className="mt-1 text-xs text-[color:var(--rad-tx2)]">
                 {r.methodLabel}
                 {r.carrierLabel ? ` · ${r.carrierLabel}` : ""}
                 {r.trackingNumber ? (

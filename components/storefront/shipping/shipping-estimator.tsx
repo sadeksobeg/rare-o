@@ -120,8 +120,8 @@ export function ShippingEstimator({
                 </div>
                 <p className="text-xs leading-relaxed text-ro-muted">
                   {locale === "ar"
-                    ? "كل عودين يُشحنان في صندوق واحد."
-                    : "Every two ouds ship in one case."}
+                    ? "سوريا: لكل قطعة حسب الطريقة. الدول: حسب الوزن الحجمي مع بيانات التوصيل."
+                    : "Syria: per piece by method. Abroad: volumetric weight with delivery details."}
                 </p>
               </div>
             </div>

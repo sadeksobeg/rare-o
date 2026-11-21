@@ -24,6 +24,14 @@ export function DestinationCombobox({
   dense = false,
   className,
   portalTone = "storefront",
+  /** When set, skip the default destinations hook. */
+  options: optionsProp,
+  /** Hide Syrian governorates from this list (country step uses a Syria chip). */
+  excludeSyriaGovernorates = false,
+  placeholderAr,
+  placeholderEn,
+  /** Increment to force the list open (e.g. after «Another country»). */
+  openSignal = 0,
 }: {
   locale: Locale;
   value: string;
@@ -32,13 +40,27 @@ export function DestinationCombobox({
   name?: string;
   dense?: boolean;
   className?: string;
-  /** Admin uses denser tokens via class only — same component. */
   portalTone?: "storefront" | "admin";
+  options?: DestinationOption[];
+  excludeSyriaGovernorates?: boolean;
+  placeholderAr?: string;
+  placeholderEn?: string;
+  openSignal?: number;
 }) {
   const autoId = useId();
   const listId = `${autoId}-list`;
   const searchId = id || `${autoId}-search`;
-  const { options: all, loading: destLoading, failed: destFailed } = useDestinations(portalTone === "admin");
+  const hook = useDestinations(portalTone === "admin");
+  const raw = optionsProp ?? hook.options;
+  const all = useMemo(
+    () =>
+      excludeSyriaGovernorates
+        ? raw.filter((d) => d.kind !== "syria")
+        : raw,
+    [raw, excludeSyriaGovernorates]
+  );
+  const destLoading = optionsProp ? false : hook.loading;
+  const destFailed = optionsProp ? false : hook.failed;
   const selected = all.find((d) => d.code === value) ?? null;
 
   const [open, setOpen] = useState(false);
@@ -49,7 +71,7 @@ export function DestinationCombobox({
   const rememberedRef = useRef(false);
 
   useEffect(() => {
-    if (rememberedRef.current || value) return;
+    if (rememberedRef.current || value || optionsProp) return;
     rememberedRef.current = true;
     const remembered = readRememberedDestination();
     if (remembered && all.some((d) => d.code === remembered)) {
@@ -57,7 +79,7 @@ export function DestinationCombobox({
       onChange(remembered, opt);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [all]);
+  }, [all, optionsProp]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -87,10 +109,14 @@ export function DestinationCombobox({
   useEffect(() => {
     if (open) {
       setQuery("");
-      // Focus search when the list opens (prove searchable UX).
       requestAnimationFrame(() => searchRef.current?.focus());
     }
   }, [open]);
+
+  useEffect(() => {
+    if (!openSignal) return;
+    setOpen(true);
+  }, [openSignal]);
 
   function pick(opt: DestinationOption) {
     rememberDestination(opt.code);
@@ -159,7 +185,11 @@ export function DestinationCombobox({
         >
           {selected
             ? t(locale, selected.nameAr, selected.nameEn)
-            : t(locale, "ابحث عن الدولة أو المحافظة…", "Search country or governorate…")}
+            : t(
+                locale,
+                placeholderAr ?? "ابحث عن الدولة…",
+                placeholderEn ?? "Search country…"
+              )}
         </span>
         <ChevronDown
           className={cn(
@@ -230,7 +260,11 @@ export function DestinationCombobox({
                 {destLoading
                   ? t(locale, "جارٍ تحميل الوجهات…", "Loading destinations…")
                   : destFailed
-                    ? t(locale, "تعذّر تحميل الوجهات — أعد المحاولة", "Could not load destinations — retry")
+                    ? t(
+                        locale,
+                        "تعذّر تحميل الوجهات — أعد المحاولة",
+                        "Could not load destinations — retry"
+                      )
                     : query.trim()
                       ? t(
                           locale,
@@ -258,11 +292,6 @@ export function DestinationCombobox({
                   <span className="min-w-0 flex-1 truncate font-medium text-ro-ink">
                     {t(locale, d.nameAr, d.nameEn)}
                   </span>
-                  {d.kind === "syria" ? (
-                    <span className="text-[10px] text-ro-muted">
-                      {t(locale, "محافظة", "Gov.")}
-                    </span>
-                  ) : null}
                 </li>
               ))
             )}

@@ -173,10 +173,15 @@ export async function quote(input: {
   ]);
 
   const usable = country && country.active ? country.rates.map(toEngineRate) : [];
+  const pieceCount = (input.items ?? []).reduce(
+    (sum, item) => sum + Math.max(0, Math.floor(item.qty || 0)),
+    0
+  );
   const core = quoteFromRates(
     usable,
     {
       weightKg,
+      parcels: Math.max(1, pieceCount || 1),
       declaredValue: input.declaredValue ?? null,
       classes,
       audience: input.audience,

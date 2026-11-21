@@ -5,7 +5,10 @@ import { AnimatePresence, m } from "motion/react";
 import { Package } from "lucide-react";
 import { useMotion } from "@/components/motion/provider";
 import { AnimatedValue } from "@/components/portal/animated-value";
-import { DestinationCombobox } from "@/components/storefront/shipping/destination-combobox";
+import {
+  DestinationFlow,
+  SYRIA_REGION_CODE,
+} from "@/components/storefront/shipping/destination-flow";
 import { VolumetricNote } from "@/components/storefront/shipping/volumetric-note";
 import { MethodCard } from "@/components/storefront/shipping/method-card";
 import {
@@ -20,6 +23,7 @@ import { useDestinations } from "@/lib/shipping/use-destinations";
 import {
   computeMethodBadges,
   inquiryReasonLabel,
+  readRememberedDestination,
   rememberDestination,
   type QuoteMethodUi,
 } from "@/lib/shipping/quote-ui";
@@ -78,6 +82,10 @@ export function ShippingCostSelector({
   }) => void;
 }) {
   const [destinationCode, setDestinationCode] = useState("");
+  const [area, setArea] = useState("");
+  const [postalCode, setPostalCode] = useState("");
+  const [shippingEmail, setShippingEmail] = useState("");
+  const [addressDetail, setAddressDetail] = useState("");
   const [methodCode, setMethodCode] = useState<string | null>(null);
   const [options, setOptions] = useState<QuoteMethodUi[]>([]);
   const [inquiry, setInquiry] = useState(false);
@@ -110,6 +118,19 @@ export function ShippingCostSelector({
   const destinationEntry =
     destinationOptions.find((g) => g.code === destinationCode) ?? null;
 
+  useEffect(() => {
+    if (destinationCode || destinationOptions.length === 0) return;
+    const remembered = readRememberedDestination();
+    if (remembered && destinationOptions.some((d) => d.code === remembered)) {
+      setDestinationCode(remembered);
+    }
+  }, [destinationCode, destinationOptions]);
+
+  const syriaPending = destinationCode === SYRIA_REGION_CODE;
+  const isSyria = destinationEntry?.kind === "syria";
+  const isIntl = destinationEntry?.kind === "intl";
+  const quoteableCode =
+    syriaPending || !destinationCode ? "" : destinationCode;
   const weightTitle =
     weightKind === "oud-box"
       ? t(locale, "الوزن المحتسب للصندوق", "Billable box weight")
@@ -161,7 +182,11 @@ export function ShippingCostSelector({
 
   function selectDestination(code: string) {
     setDestinationCode(code);
-    rememberDestination(code);
+    setArea("");
+    setPostalCode("");
+    setShippingEmail("");
+    setAddressDetail("");
+    if (code && code !== SYRIA_REGION_CODE) rememberDestination(code);
     setMethodCode(null);
     setOptions([]);
     setInquiry(false);
@@ -172,7 +197,14 @@ export function ShippingCostSelector({
   }
 
   useEffect(() => {
-    if (!destinationCode) return;
+    if (!quoteableCode) {
+      setOptions([]);
+      setLoading(false);
+      setInquiry(false);
+      setInquiryReason(null);
+      setQuoteError(false);
+      return;
+    }
     const ac = new AbortController();
     setLoading(true);
     setQuoteError(false);
@@ -180,9 +212,10 @@ export function ShippingCostSelector({
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        destinationCode,
+        destinationCode: quoteableCode,
         weightKg,
         audience,
+        items: [{ qty: safeOudCount }],
       }),
       signal: ac.signal,
     })
@@ -223,10 +256,10 @@ export function ShippingCostSelector({
       });
     return () => ac.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [destinationCode, weightKg, audience]);
+  }, [quoteableCode, weightKg, audience, safeOudCount]);
 
   const showInquiryCard =
-    Boolean(destinationCode) &&
+    Boolean(quoteableCode) &&
     !loading &&
     (inquiry || options.length === 0) &&
     !quoteError;
@@ -236,25 +269,40 @@ export function ShippingCostSelector({
 
   return (
     <div className={cn("space-y-3", compact && "space-y-2")}>
-      <label className="block space-y-1.5 text-sm">
-        <span className="font-medium text-ro-ink">
-          {t(locale, "وجهة الشحن", "Shipping destination")}
-        </span>
-        <DestinationCombobox
-          locale={locale}
-          value={destinationCode}
-          onChange={(code) => {
-            if (!code) {
-              setDestinationCode("");
-              onChange?.(null);
-              return;
-            }
-            selectDestination(code);
-          }}
-        />
-      </label>
+      <p className="text-[13px] leading-relaxed text-ro-muted">
+        {isSyria
+          ? t(
+              locale,
+              "داخل سوريا يُحسب الشحن لكل قطعة حسب الطريقة المتاحة في المحافظة. حدّد المنطقة داخل المحافظة لإكمال الطلب.",
+              "Inside Syria, shipping is priced per piece by the methods available in the governorate. Add the area within the governorate to complete the request."
+            )
+          : isIntl
+            ? t(
+                locale,
+                "للشحن الدولي يُحسب التقدير حسب الوزن الحجمي للصناديق. الرمز البريدي والبريد الإلكتروني والعنوان التفصيلي مطلوبة.",
+                "International shipping is estimated by volumetric case weight. Postal code, email, and a detailed address are required."
+              )
+            : t(
+                locale,
+                "ابدأ باختيار سوريا ثم المحافظة، أو اختر دولة أخرى للتقدير الدولي.",
+                "Start with Syria then a governorate, or choose another country for an international estimate."
+              )}
+      </p>
+      <DestinationFlow
+        locale={locale}
+        options={destinationOptions}
+        destinationCode={destinationCode}
+        dense={compact}
+        onChange={(code) => {
+          if (!code) {
+            selectDestination("");
+            return;
+          }
+          selectDestination(code);
+        }}
+      />
 
-      {!compact ? (
+      {!compact && !isSyria ? (
         <div className="rounded-[var(--ro-r-md)] border border-[var(--ro-border-control)] bg-ro-paper p-3.5">
           <div className="flex items-center justify-between gap-2">
             <span className="flex items-center gap-1.5 text-xs font-medium text-ro-muted">
@@ -307,7 +355,7 @@ export function ShippingCostSelector({
         </div>
       ) : null}
 
-      <VolumetricNote locale={locale} defaultOpen={!compact} />
+      {!isSyria ? <VolumetricNote locale={locale} defaultOpen={false} /> : null}
 
       {loading ? (
         <p className="text-sm text-ro-muted" role="status">
@@ -390,16 +438,142 @@ export function ShippingCostSelector({
         </div>
       ) : null}
 
+      {selectedOption ? (
+        <p className="rounded-[var(--ro-r-md)] border border-[var(--ro-border)] bg-[var(--ro-sand-100)] px-3 py-2 text-sm text-ro-ink">
+          {isSyria
+            ? t(
+                locale,
+                `تقدير الشحن لهذه الكمية (${safeOudCount} قطعة):`,
+                `Shipping estimate for this quantity (${safeOudCount} pieces):`
+              )
+            : t(locale, "سعر الشحن على هذه القطعة:", "Shipping added to this piece:")}{" "}
+          <bdi dir="ltr" className="font-semibold">
+            {selectedOption.amount} {selectedOption.currency}
+          </bdi>
+        </p>
+      ) : quoteableCode && !loading && options.length === 0 ? (
+        <p className="text-sm text-ro-muted">
+          {t(
+            locale,
+            "لا يوجد سعر جاهز لهذه الوجهة. أكمل الطلب وسنؤكد كلفة الشحن معك.",
+            "No ready price for this destination. Submit the request and we will confirm the shipping cost."
+          )}
+        </p>
+      ) : null}
+
+      {isSyria ? (
+        <label className="block space-y-1.5 text-sm">
+          <span className="font-medium text-ro-ink">
+            {t(locale, "المنطقة داخل المحافظة", "Area inside the governorate")}
+          </span>
+          <input
+            name="destinationArea"
+            required
+            maxLength={120}
+            value={area}
+            onChange={(e) => setArea(e.target.value)}
+            className="h-11 w-full rounded-[var(--ro-r-md)] border border-[var(--ro-border-control)] bg-ro-paper px-3 text-sm text-ro-ink"
+            placeholder={t(
+              locale,
+              "مثال: المزة، الشعلان، الجميلية",
+              "e.g. the neighbourhood"
+            )}
+          />
+        </label>
+      ) : null}
+
+      {isIntl ? (
+        <div className="space-y-3 rounded-[var(--ro-r-md)] border border-[var(--ro-border-control)] bg-ro-sunken/40 p-3.5">
+          <p className="text-xs font-medium text-ro-ink">
+            {t(
+              locale,
+              "بيانات التوصيل الدولي (مطلوبة)",
+              "International delivery details (required)"
+            )}
+          </p>
+          <label className="block space-y-1.5 text-sm">
+            <span className="font-medium text-ro-ink">
+              {t(locale, "العنوان التفصيلي", "Detailed address")}
+            </span>
+            <textarea
+              name="shippingAddressDetail"
+              required
+              rows={2}
+              maxLength={400}
+              value={addressDetail}
+              onChange={(e) => setAddressDetail(e.target.value)}
+              className="w-full rounded-[var(--ro-r-md)] border border-[var(--ro-border-control)] bg-ro-paper px-3 py-2 text-sm text-ro-ink"
+              placeholder={t(
+                locale,
+                "الشارع، رقم المبنى، المدينة…",
+                "Street, building, city…"
+              )}
+            />
+          </label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block space-y-1.5 text-sm">
+              <span className="font-medium text-ro-ink">
+                {t(locale, "الرمز البريدي", "Postal code")}
+              </span>
+              <input
+                name="shippingPostalCode"
+                required
+                maxLength={32}
+                dir="ltr"
+                autoComplete="postal-code"
+                value={postalCode}
+                onChange={(e) => setPostalCode(e.target.value)}
+                className="h-11 w-full rounded-[var(--ro-r-md)] border border-[var(--ro-border-control)] bg-ro-paper px-3 text-sm text-ro-ink"
+              />
+            </label>
+            <label className="block space-y-1.5 text-sm">
+              <span className="font-medium text-ro-ink">
+                {t(locale, "البريد الإلكتروني", "Email")}
+              </span>
+              <input
+                name="shippingEmail"
+                type="email"
+                required
+                maxLength={160}
+                dir="ltr"
+                autoComplete="email"
+                value={shippingEmail}
+                onChange={(e) => setShippingEmail(e.target.value)}
+                className="h-11 w-full rounded-[var(--ro-r-md)] border border-[var(--ro-border-control)] bg-ro-paper px-3 text-sm text-ro-ink"
+              />
+            </label>
+          </div>
+          <input
+            type="hidden"
+            name="destinationArea"
+            value={[addressDetail.trim(), postalCode.trim()]
+              .filter(Boolean)
+              .join(" · ")
+              .slice(0, 120)}
+          />
+        </div>
+      ) : null}
+
+      {!isSyria && !isIntl ? (
+        <input type="hidden" name="destinationArea" value="" />
+      ) : null}
+
       <input
         type="hidden"
         name="destinationCountry"
         value={
           destinationEntry
             ? t(locale, destinationEntry.nameAr, destinationEntry.nameEn)
-            : ""
+            : syriaPending
+              ? t(locale, "سوريا", "Syria")
+              : ""
         }
       />
-      <input type="hidden" name="destinationCode" value={destinationCode} />
+      <input
+        type="hidden"
+        name="destinationCode"
+        value={quoteableCode}
+      />
       <input
         type="hidden"
         name="shippingMethodCode"

@@ -32,16 +32,24 @@ export function InquiriesManager({
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
+  const note = ar
+    ? "تصل إلى هنا طلبات المتجر التي أُرسلت بلا سعر شحن معتمد، مع اسم العميل وهاتفه."
+    : "Storefront requests sent without a verified shipping rate land here, with the customer’s name and phone.";
+
   if (!rows.length) {
     return (
-      <p className="text-sm text-[color:var(--rad-tx-2)]">
-        {ar ? "لا استفسارات شحن بعد." : "No shipping inquiries yet."}
-      </p>
+      <div className="space-y-2">
+        <p className="text-[13px] leading-relaxed text-[color:var(--rad-tx2)]">{note}</p>
+        <p className="text-sm text-[color:var(--rad-tx2)]">
+          {ar ? "لا طلبات من هذا النوع بعد." : "None of these requests yet."}
+        </p>
+      </div>
     );
   }
 
   return (
     <div className="space-y-4">
+      <p className="text-[13px] leading-relaxed text-[color:var(--rad-tx2)]">{note}</p>
       {error ? (
         <p role="alert" className={formErrorClass}>
           {error}

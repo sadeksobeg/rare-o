@@ -76,6 +76,11 @@ export function SimulatorPanel({ locale }: { locale: string }) {
 
   return (
     <div className="space-y-4">
+      <p className="text-[13px] leading-relaxed text-[color:var(--rad-tx2)]">
+        {ar
+          ? "تجربة لك قبل الاعتماد. العميل والتاجر يريان السعر النشط المعتمد فقط. «تضمين غير المعتمد» يكشف المخفي هنا ولا ينشره."
+          : "A private trial before you verify. Customers and traders only see an active verified rate. Include unverified reveals hidden rates here and does not publish them."}
+      </p>
       <form
         className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
         onSubmit={(e) => {
@@ -153,7 +158,7 @@ export function SimulatorPanel({ locale }: { locale: string }) {
         <div className="space-y-3 rounded-lg border border-[color:var(--rad-bd)] p-4">
           <p
             data-testid="ro-sim-result-header"
-            className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[color:var(--rad-tx-2)]"
+            className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[color:var(--rad-tx2)]"
           >
             <span className="inline-flex items-center gap-1.5 font-medium text-[color:var(--rad-tx)]">
               <CountryFlagWithFallback
@@ -183,8 +188,8 @@ export function SimulatorPanel({ locale }: { locale: string }) {
               data-testid="ro-sim-customer-preview"
               className="relative space-y-3 rounded-lg border border-dashed border-[color:var(--rad-bd)] bg-[color:var(--rad-c0)] p-3"
             >
-              <p className="text-center text-xs font-semibold tracking-wide text-[color:var(--rad-tx-2)]">
-                {ar ? "معاينة — غير معتمد" : "Preview — unverified"}
+              <p className="text-center text-xs font-semibold text-[color:var(--rad-tx2)]">
+                {ar ? "كما يراها صاحب الطلب" : "As the requester sees it"}
               </p>
               {result.inquiry && customerMethods.length === 0 ? (
                 <p className="rounded-md bg-[color:var(--rad-c1)] px-3 py-2 text-sm">
@@ -238,7 +243,7 @@ export function SimulatorPanel({ locale }: { locale: string }) {
                           ? tidyMethodLabel(m.labelAr)
                           : tidyMethodLabel(m.labelEn || m.labelAr)}
                       </div>
-                      <div className="text-xs text-[color:var(--rad-tx-2)]">
+                      <div className="text-xs text-[color:var(--rad-tx2)]">
                         <bdi dir="ltr">{m.methodCode}</bdi>
                         {m.mode ? ` · ${modeLabel(m.mode, loc)}` : ""}
                         {m.speed ? ` · ${speedLabel(m.speed, loc)}` : ""}
