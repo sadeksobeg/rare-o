@@ -48,6 +48,16 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "25mb",
     },
   },
+  // Standalone Next does not serve runtime files under public/uploads reliably.
+  // Rewrite to the Node media route (nginx also aliases /uploads/ in production).
+  async rewrites() {
+    return [
+      {
+        source: "/uploads/:path*",
+        destination: "/api/media/:path*",
+      },
+    ];
+  },
   images: {
     formats: ["image/avif", "image/webp"],
     deviceSizes: [640, 750, 828, 1080, 1200],
@@ -72,15 +82,21 @@ const nextConfig: NextConfig = {
     }
     return [
       { source: "/:path*", headers },
-      {
-        source: "/_next/static/:path*",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "public, max-age=31536000, immutable",
-          },
-        ],
-      },
+      // Hashed production chunks only. In dev the same path is unhashed, and
+      // `immutable` made the browser keep a stale page bundle.
+      ...(isProd
+        ? [
+            {
+              source: "/_next/static/:path*",
+              headers: [
+                {
+                  key: "Cache-Control",
+                  value: "public, max-age=31536000, immutable",
+                },
+              ],
+            },
+          ]
+        : []),
       {
         source: "/brand/:path*",
         headers: [

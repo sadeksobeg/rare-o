@@ -190,6 +190,7 @@ export default async function EditProductPage({
                     altEn: img.altEn,
                     sortOrder: img.sortOrder,
                     kind: img.kind,
+                    slot: img.slot,
                   }))}
                   dict={dict.admin}
                   translate={{

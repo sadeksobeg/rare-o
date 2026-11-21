@@ -54,7 +54,8 @@ export default async function AdminProductsPage({
   });
 
   const listRows: ProductsListRow[] = filtered.map((p) => {
-    const thumb = p.images[0];
+    const thumb =
+      p.images.find((img) => !img.kind || img.kind === "image") ?? p.images[0];
     const name =
       locale === "ar"
         ? p.nameAr || p.nameEn || "—"

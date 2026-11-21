@@ -60,6 +60,7 @@ export function PublicOfferForm({
     titleEn: string;
     summaryAr: string;
     summaryEn: string;
+    imagePath?: string | null;
     dealProposalId: string | null;
     productId: string | null;
     sortOrder: number;
@@ -83,6 +84,8 @@ export function PublicOfferForm({
   const [summaryAr, setSummaryAr] = useState(offer?.summaryAr ?? "");
   const [summaryEn, setSummaryEn] = useState(offer?.summaryEn ?? "");
   const [productId, setProductId] = useState(offer?.productId ?? "");
+  const [imagePath, setImagePath] = useState(offer?.imagePath ?? "");
+  const [previewUrl, setPreviewUrl] = useState<string | null>(offer?.imagePath ?? null);
   const [dirty, setDirty] = useState(false);
   useUnsavedGuard(dirty);
 
@@ -102,9 +105,11 @@ export function PublicOfferForm({
         <form
           action={action}
           className="max-w-2xl space-y-4"
+          encType="multipart/form-data"
           onChange={() => setDirty(true)}
         >
           {offer ? <input type="hidden" name="id" value={offer.id} /> : null}
+          <input type="hidden" name="imagePath" value={imagePath} />
           <Field label={f.slug}>
             <Input
               name="slug"
@@ -112,6 +117,51 @@ export function PublicOfferForm({
               dir="ltr"
               defaultValue={offer?.slug}
             />
+          </Field>
+          <Field label={locale === "ar" ? "صورة الغلاف" : "Cover image"}>
+            <div className="space-y-3">
+              {previewUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={previewUrl}
+                  alt=""
+                  className="aspect-[16/9] w-full max-w-md rounded-[14px] border border-[color:var(--rad-bd)] object-cover"
+                />
+              ) : (
+                <div className="flex aspect-[16/9] w-full max-w-md items-center justify-center rounded-[14px] border border-dashed border-[color:var(--rad-bd)] bg-[color:var(--rad-surface3)] text-sm text-[color:var(--rad-tx3)]">
+                  {locale === "ar" ? "لا صورة بعد" : "No image yet"}
+                </div>
+              )}
+              <Input
+                name="imageFile"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => {
+                  setDirty(true);
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const url = URL.createObjectURL(file);
+                  setPreviewUrl(url);
+                }}
+              />
+              {imagePath || previewUrl ? (
+                <label className="flex items-center gap-2 text-sm text-[color:var(--rad-tx2)]">
+                  <input
+                    type="checkbox"
+                    name="clearImage"
+                    value="1"
+                    onChange={(e) => {
+                      setDirty(true);
+                      if (e.target.checked) {
+                        setImagePath("");
+                        setPreviewUrl(null);
+                      }
+                    }}
+                  />
+                  {locale === "ar" ? "إزالة الصورة" : "Remove image"}
+                </label>
+              ) : null}
+            </div>
           </Field>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label={f.titleAr}>
@@ -291,8 +341,13 @@ export function PublicOfferForm({
           {labels.livePreview}
         </h2>
         <div className="overflow-hidden rounded-[12px] border border-[color:var(--rad-bd)] bg-[color:var(--rad-surface)]">
-          <div className="flex aspect-[16/9] items-center justify-center bg-[color:var(--rad-surface3)] text-xs text-[color:var(--rad-tx3)]">
-            {linked ? productName(linked) : previewTitle}
+          <div className="relative flex aspect-[16/9] items-center justify-center overflow-hidden bg-[color:var(--rad-surface3)] text-xs text-[color:var(--rad-tx3)]">
+            {previewUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={previewUrl} alt="" className="absolute inset-0 size-full object-cover" />
+            ) : (
+              linked ? productName(linked) : previewTitle
+            )}
           </div>
           <div className="space-y-2 bg-[color:var(--rad-surface)] p-3">
             <p className="font-display text-lg font-semibold text-[color:var(--rad-tx)]">

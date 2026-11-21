@@ -63,6 +63,7 @@ export default async function AdminOfferDetailPage({
               titleEn: offer.titleEn,
               summaryAr: offer.summaryAr,
               summaryEn: offer.summaryEn,
+              imagePath: offer.imagePath,
               dealProposalId: offer.dealProposalId,
               productId: offer.productId,
               sortOrder: offer.sortOrder,

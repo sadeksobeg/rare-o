@@ -159,7 +159,7 @@ export function ProductsListView({
       hideOnMobile: true,
       cell: (r) => (
         <div
-          className="w-14 overflow-hidden rounded-[10px] border border-[color:var(--rad-bd)]"
+          className="relative size-14 shrink-0 overflow-hidden rounded-[10px] border border-[color:var(--rad-bd)] bg-[color:var(--rad-elev)]"
           onClick={(e) => e.stopPropagation()}
         >
           {r.thumbPath ? (
@@ -167,7 +167,7 @@ export function ProductsListView({
               path={r.thumbPath}
               alt={r.thumbAlt}
               plateCaption={plateCaption}
-              className="aspect-square"
+              className="!aspect-square size-full !rounded-none"
             />
           ) : (
             <AdminEmptyThumb className="aspect-square" />
@@ -181,13 +181,13 @@ export function ProductsListView({
       mobileSlot: "who",
       cell: (r) => (
         <div className="flex items-start gap-3">
-          <div className="w-11 shrink-0 overflow-hidden rounded-[10px] border border-[color:var(--rad-bd)] sm:hidden">
+          <div className="relative size-11 shrink-0 overflow-hidden rounded-[10px] border border-[color:var(--rad-bd)] bg-[color:var(--rad-elev)] sm:hidden">
             {r.thumbPath ? (
               <ProductThumb
                 path={r.thumbPath}
                 alt={r.thumbAlt}
                 plateCaption={plateCaption}
-                className="aspect-square"
+                className="!aspect-square size-full !rounded-none"
               />
             ) : (
               <AdminEmptyThumb className="aspect-square" />
