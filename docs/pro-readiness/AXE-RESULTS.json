@@ -1,5 +1,5 @@
 {
-  "at": "2026-11-09T07:22:18.444Z",
+  "at": "2026-11-21T21:12:44.783Z",
   "base": "http://127.0.0.1:3000",
   "gate": "critical|serious → exit 1",
   "widths": [
@@ -11,7 +11,7 @@
     "en"
   ],
   "routeCount": 31,
-  "pageCount": 96,
+  "pageCount": 40,
   "failed": true,
   "results": [
     {
@@ -98,164 +98,11 @@
       "route": "/admin/login",
       "locale": "ar",
       "width": 390,
-      "url": "http://127.0.0.1:3000/admin/login?lang=ar",
+      "url": "http://127.0.0.1:3000/e/<ADMIN_LOGIN_KEY>?lang=ar",
       "status": 200,
       "violationCount": 0,
       "failed": false,
       "seriousOrCritical": []
-    },
-    {
-      "route": "/admin",
-      "locale": "ar",
-      "width": 390,
-      "url": "http://127.0.0.1:3000/admin?lang=ar",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/requests",
-      "locale": "ar",
-      "width": 390,
-      "url": "http://127.0.0.1:3000/admin/requests?lang=ar",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/deals",
-      "locale": "ar",
-      "width": 390,
-      "url": "http://127.0.0.1:3000/admin/deals?lang=ar",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/wholesale",
-      "locale": "ar",
-      "width": 390,
-      "url": "http://127.0.0.1:3000/admin/wholesale?lang=ar",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/customers",
-      "locale": "ar",
-      "width": 390,
-      "url": "http://127.0.0.1:3000/admin/customers?lang=ar",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/inbox",
-      "locale": "ar",
-      "width": 390,
-      "url": "http://127.0.0.1:3000/admin/inbox?lang=ar",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/traders",
-      "locale": "ar",
-      "width": 390,
-      "url": "http://127.0.0.1:3000/admin/traders?lang=ar",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/products",
-      "locale": "ar",
-      "width": 390,
-      "url": "http://127.0.0.1:3000/admin/products?lang=ar",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/categories",
-      "locale": "ar",
-      "width": 390,
-      "url": "http://127.0.0.1:3000/admin/categories?lang=ar",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/brokerage",
-      "locale": "ar",
-      "width": 390,
-      "url": "http://127.0.0.1:3000/admin/brokerage?lang=ar",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/notifications",
-      "locale": "ar",
-      "width": 390,
-      "url": "http://127.0.0.1:3000/admin/notifications?lang=ar",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/settings",
-      "locale": "ar",
-      "width": 390,
-      "url": "http://127.0.0.1:3000/admin/settings?lang=ar",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/team",
-      "locale": "ar",
-      "width": 390,
-      "url": "http://127.0.0.1:3000/admin/team?lang=ar",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/profile",
-      "locale": "ar",
-      "width": 390,
-      "url": "http://127.0.0.1:3000/admin/profile?lang=ar",
-      "status": 200,
-      "violationCount": 2,
-      "failed": true,
-      "seriousOrCritical": [
-        {
-          "id": "definition-list",
-          "impact": "serious",
-          "help": "<dl> elements must only directly contain properly-ordered <dt> and <dd> groups, <script>, <template> or <div> elements",
-          "nodes": 1
-        },
-        {
-          "id": "dlitem",
-          "impact": "serious",
-          "help": "<dt> and <dd> elements must be contained by a <dl>",
-          "nodes": 6
-        }
-      ]
     },
     {
       "route": "/trader/login",
@@ -351,164 +198,11 @@
       "route": "/admin/login",
       "locale": "ar",
       "width": 1440,
-      "url": "http://127.0.0.1:3000/admin/login?lang=ar",
+      "url": "http://127.0.0.1:3000/e/<ADMIN_LOGIN_KEY>?lang=ar",
       "status": 200,
       "violationCount": 0,
       "failed": false,
       "seriousOrCritical": []
-    },
-    {
-      "route": "/admin",
-      "locale": "ar",
-      "width": 1440,
-      "url": "http://127.0.0.1:3000/admin?lang=ar",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/requests",
-      "locale": "ar",
-      "width": 1440,
-      "url": "http://127.0.0.1:3000/admin/requests?lang=ar",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/deals",
-      "locale": "ar",
-      "width": 1440,
-      "url": "http://127.0.0.1:3000/admin/deals?lang=ar",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/wholesale",
-      "locale": "ar",
-      "width": 1440,
-      "url": "http://127.0.0.1:3000/admin/wholesale?lang=ar",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/customers",
-      "locale": "ar",
-      "width": 1440,
-      "url": "http://127.0.0.1:3000/admin/customers?lang=ar",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/inbox",
-      "locale": "ar",
-      "width": 1440,
-      "url": "http://127.0.0.1:3000/admin/inbox?lang=ar",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/traders",
-      "locale": "ar",
-      "width": 1440,
-      "url": "http://127.0.0.1:3000/admin/traders?lang=ar",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/products",
-      "locale": "ar",
-      "width": 1440,
-      "url": "http://127.0.0.1:3000/admin/products?lang=ar",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/categories",
-      "locale": "ar",
-      "width": 1440,
-      "url": "http://127.0.0.1:3000/admin/categories?lang=ar",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/brokerage",
-      "locale": "ar",
-      "width": 1440,
-      "url": "http://127.0.0.1:3000/admin/brokerage?lang=ar",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/notifications",
-      "locale": "ar",
-      "width": 1440,
-      "url": "http://127.0.0.1:3000/admin/notifications?lang=ar",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/settings",
-      "locale": "ar",
-      "width": 1440,
-      "url": "http://127.0.0.1:3000/admin/settings?lang=ar",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/team",
-      "locale": "ar",
-      "width": 1440,
-      "url": "http://127.0.0.1:3000/admin/team?lang=ar",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/profile",
-      "locale": "ar",
-      "width": 1440,
-      "url": "http://127.0.0.1:3000/admin/profile?lang=ar",
-      "status": 200,
-      "violationCount": 2,
-      "failed": true,
-      "seriousOrCritical": [
-        {
-          "id": "definition-list",
-          "impact": "serious",
-          "help": "<dl> elements must only directly contain properly-ordered <dt> and <dd> groups, <script>, <template> or <div> elements",
-          "nodes": 1
-        },
-        {
-          "id": "dlitem",
-          "impact": "serious",
-          "help": "<dt> and <dd> elements must be contained by a <dl>",
-          "nodes": 6
-        }
-      ]
     },
     {
       "route": "/trader/login",
@@ -596,172 +290,26 @@
       "width": 390,
       "url": "http://127.0.0.1:3000/en/privacy?lang=en",
       "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
+      "violationCount": 1,
+      "failed": true,
+      "seriousOrCritical": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 1
+        }
+      ]
     },
     {
       "route": "/admin/login",
       "locale": "en",
       "width": 390,
-      "url": "http://127.0.0.1:3000/admin/login?lang=en",
+      "url": "http://127.0.0.1:3000/e/<ADMIN_LOGIN_KEY>?lang=en",
       "status": 200,
       "violationCount": 0,
       "failed": false,
       "seriousOrCritical": []
-    },
-    {
-      "route": "/admin",
-      "locale": "en",
-      "width": 390,
-      "url": "http://127.0.0.1:3000/admin?lang=en",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/requests",
-      "locale": "en",
-      "width": 390,
-      "url": "http://127.0.0.1:3000/admin/requests?lang=en",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/deals",
-      "locale": "en",
-      "width": 390,
-      "url": "http://127.0.0.1:3000/admin/deals?lang=en",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/wholesale",
-      "locale": "en",
-      "width": 390,
-      "url": "http://127.0.0.1:3000/admin/wholesale?lang=en",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/customers",
-      "locale": "en",
-      "width": 390,
-      "url": "http://127.0.0.1:3000/admin/customers?lang=en",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/inbox",
-      "locale": "en",
-      "width": 390,
-      "url": "http://127.0.0.1:3000/admin/inbox?lang=en",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/traders",
-      "locale": "en",
-      "width": 390,
-      "url": "http://127.0.0.1:3000/admin/traders?lang=en",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/products",
-      "locale": "en",
-      "width": 390,
-      "url": "http://127.0.0.1:3000/admin/products?lang=en",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/categories",
-      "locale": "en",
-      "width": 390,
-      "url": "http://127.0.0.1:3000/admin/categories?lang=en",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/brokerage",
-      "locale": "en",
-      "width": 390,
-      "url": "http://127.0.0.1:3000/admin/brokerage?lang=en",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/notifications",
-      "locale": "en",
-      "width": 390,
-      "url": "http://127.0.0.1:3000/admin/notifications?lang=en",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/settings",
-      "locale": "en",
-      "width": 390,
-      "url": "http://127.0.0.1:3000/admin/settings?lang=en",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/team",
-      "locale": "en",
-      "width": 390,
-      "url": "http://127.0.0.1:3000/admin/team?lang=en",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/profile",
-      "locale": "en",
-      "width": 390,
-      "url": "http://127.0.0.1:3000/admin/profile?lang=en",
-      "status": 200,
-      "violationCount": 2,
-      "failed": true,
-      "seriousOrCritical": [
-        {
-          "id": "definition-list",
-          "impact": "serious",
-          "help": "<dl> elements must only directly contain properly-ordered <dt> and <dd> groups, <script>, <template> or <div> elements",
-          "nodes": 1
-        },
-        {
-          "id": "dlitem",
-          "impact": "serious",
-          "help": "<dt> and <dd> elements must be contained by a <dl>",
-          "nodes": 6
-        }
-      ]
     },
     {
       "route": "/trader/login",
@@ -849,172 +397,26 @@
       "width": 1440,
       "url": "http://127.0.0.1:3000/en/privacy?lang=en",
       "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
+      "violationCount": 1,
+      "failed": true,
+      "seriousOrCritical": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 9
+        }
+      ]
     },
     {
       "route": "/admin/login",
       "locale": "en",
       "width": 1440,
-      "url": "http://127.0.0.1:3000/admin/login?lang=en",
+      "url": "http://127.0.0.1:3000/e/<ADMIN_LOGIN_KEY>?lang=en",
       "status": 200,
       "violationCount": 0,
       "failed": false,
       "seriousOrCritical": []
-    },
-    {
-      "route": "/admin",
-      "locale": "en",
-      "width": 1440,
-      "url": "http://127.0.0.1:3000/admin?lang=en",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/requests",
-      "locale": "en",
-      "width": 1440,
-      "url": "http://127.0.0.1:3000/admin/requests?lang=en",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/deals",
-      "locale": "en",
-      "width": 1440,
-      "url": "http://127.0.0.1:3000/admin/deals?lang=en",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/wholesale",
-      "locale": "en",
-      "width": 1440,
-      "url": "http://127.0.0.1:3000/admin/wholesale?lang=en",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/customers",
-      "locale": "en",
-      "width": 1440,
-      "url": "http://127.0.0.1:3000/admin/customers?lang=en",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/inbox",
-      "locale": "en",
-      "width": 1440,
-      "url": "http://127.0.0.1:3000/admin/inbox?lang=en",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/traders",
-      "locale": "en",
-      "width": 1440,
-      "url": "http://127.0.0.1:3000/admin/traders?lang=en",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/products",
-      "locale": "en",
-      "width": 1440,
-      "url": "http://127.0.0.1:3000/admin/products?lang=en",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/categories",
-      "locale": "en",
-      "width": 1440,
-      "url": "http://127.0.0.1:3000/admin/categories?lang=en",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/brokerage",
-      "locale": "en",
-      "width": 1440,
-      "url": "http://127.0.0.1:3000/admin/brokerage?lang=en",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/notifications",
-      "locale": "en",
-      "width": 1440,
-      "url": "http://127.0.0.1:3000/admin/notifications?lang=en",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/settings",
-      "locale": "en",
-      "width": 1440,
-      "url": "http://127.0.0.1:3000/admin/settings?lang=en",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/team",
-      "locale": "en",
-      "width": 1440,
-      "url": "http://127.0.0.1:3000/admin/team?lang=en",
-      "status": 200,
-      "violationCount": 0,
-      "failed": false,
-      "seriousOrCritical": []
-    },
-    {
-      "route": "/admin/profile",
-      "locale": "en",
-      "width": 1440,
-      "url": "http://127.0.0.1:3000/admin/profile?lang=en",
-      "status": 200,
-      "violationCount": 2,
-      "failed": true,
-      "seriousOrCritical": [
-        {
-          "id": "definition-list",
-          "impact": "serious",
-          "help": "<dl> elements must only directly contain properly-ordered <dt> and <dd> groups, <script>, <template> or <div> elements",
-          "nodes": 1
-        },
-        {
-          "id": "dlitem",
-          "impact": "serious",
-          "help": "<dt> and <dd> elements must be contained by a <dl>",
-          "nodes": 6
-        }
-      ]
     },
     {
       "route": "/trader/login",

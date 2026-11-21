@@ -53,7 +53,15 @@ const TRADER = [
   "/trader/notifications",
 ];
 
+// /admin/login is a 404 now; the real sign-in lives at /e/<ADMIN_LOGIN_KEY>.
+// "/admin/login" stays the logical route name; the key never reaches the report.
+const ADMIN_LOGIN_KEY = (process.env.ADMIN_LOGIN_KEY || "").trim();
+const ADMIN_LOGIN_PATH = ADMIN_LOGIN_KEY ? `/e/${ADMIN_LOGIN_KEY}` : null;
+const redact = (s) =>
+  ADMIN_LOGIN_KEY ? String(s).split(ADMIN_LOGIN_KEY).join("<ADMIN_LOGIN_KEY>") : String(s);
+
 function storefrontPath(routePath, locale) {
+  if (routePath === "/admin/login") return ADMIN_LOGIN_PATH;
   if (routePath.startsWith("/admin") || routePath.startsWith("/trader")) {
     return routePath;
   }
@@ -87,6 +95,21 @@ async function runAxeOnPage(page, entry) {
       { timeout: 3000 }
     )
     .catch(() => {});
+  // Page-stage / view-transition entrances (CSS + WAAPI) also fade text in;
+  // wait for every finite running animation to settle (bounded).
+  await page
+    .waitForFunction(
+      () =>
+        document
+          .getAnimations()
+          .every(
+            (a) =>
+              a.playState !== "running" ||
+              a.effect?.getComputedTiming().iterations === Infinity
+          ),
+      { timeout: 4000 }
+    )
+    .catch(() => {});
   await page.waitForTimeout(150);
   const analysis = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
@@ -100,7 +123,7 @@ async function runAxeOnPage(page, entry) {
     route,
     locale,
     width,
-    url,
+    url: redact(url),
     status: res?.status() ?? 0,
     violationCount: analysis.violations.length,
     failed: bad.length > 0,
@@ -122,6 +145,10 @@ async function runAxeOnPage(page, entry) {
  * never actually cover a single authenticated screen.
  */
 async function login(page, { loginPath, email, password, label }) {
+  if (!loginPath) {
+    console.warn(`[d1-axe] skipping ${label} login — ADMIN_LOGIN_KEY not set`);
+    return false;
+  }
   if (!email || !password) {
     console.warn(
       `[d1-axe] skipping ${label} login — no credentials in env (set ADMIN_EMAIL/ADMIN_PASSWORD or TRADER_EMAIL/TRADER_PASSWORD)`
@@ -140,7 +167,7 @@ async function login(page, { loginPath, email, password, label }) {
     }),
     page.click('button[type="submit"]'),
   ]).catch((e) => {
-    throw new Error(`${label} login did not navigate away from ${loginPath}: ${e.message}`);
+    throw new Error(redact(`${label} login did not navigate away from ${loginPath}: ${e.message}`));
   });
   return true;
 }
@@ -158,6 +185,7 @@ async function main() {
   for (const locale of LOCALES) {
     for (const width of WIDTHS) {
       for (const route of routes) {
+        if (route === "/admin/login" && !ADMIN_LOGIN_PATH) continue;
         matrix.push({
           route,
           locale,
@@ -171,11 +199,12 @@ async function main() {
   const results = [];
   let failed = false;
 
-  const context = await browser.newContext();
+  // Reduced motion: same final colours, no mid-fade frames for color-contrast to catch.
+  const context = await browser.newContext({ reducedMotion: "reduce" });
   const page = await context.newPage();
 
   const adminLoggedIn = await login(page, {
-    loginPath: "/admin/login",
+    loginPath: ADMIN_LOGIN_PATH,
     email: process.env.ADMIN_EMAIL,
     password: process.env.ADMIN_PASSWORD,
     label: "admin",
@@ -215,10 +244,11 @@ async function main() {
       failed = true;
       results.push({
         ...entry,
-        error: e instanceof Error ? e.message : String(e),
+        url: redact(entry.url),
+        error: redact(e instanceof Error ? e.message : String(e)),
         failed: true,
       });
-      console.error(`[d1-axe] error ${entry.url}:`, e.message);
+      console.error(`[d1-axe] error ${redact(entry.url)}:`, redact(e.message));
     }
   }
 
