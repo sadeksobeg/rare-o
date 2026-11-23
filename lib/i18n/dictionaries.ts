@@ -1629,6 +1629,7 @@ type Dict = {
     errorOffline: string;
     backOnline: string;
     toastDismiss: string;
+    skipLink: string;
     themeLight: string;
     themeDark: string;
     themeGroup: string;
@@ -3534,6 +3535,7 @@ const ar: Dict = {
     errorOffline: "لا يوجد اتصال بالإنترنت",
     backOnline: "عاد الاتصال بالإنترنت",
     toastDismiss: "إغلاق الإشعار",
+    skipLink: "تخطَّ إلى المحتوى",
     themeLight: "فاتح",
     themeDark: "داكن",
     themeGroup: "مظهر الواجهة",
@@ -5470,6 +5472,7 @@ const en: Dict = {
     errorOffline: "You're offline",
     backOnline: "You're back online",
     toastDismiss: "Dismiss notification",
+    skipLink: "Skip to content",
     themeLight: "Light",
     themeDark: "Dark",
     themeGroup: "Appearance",

@@ -1,47 +1,9 @@
 import type { Metadata } from "next";
-import {
-  Amiri,
-  Cormorant_Garamond,
-  IBM_Plex_Sans_Arabic,
-  Source_Sans_3,
-} from "next/font/google";
+import { fontClass } from "@/app/fonts";
 import "./globals.css";
 import { getRequestLocale } from "@/lib/i18n/server";
 import { dirForLocale } from "@/lib/i18n/config";
 import { MotionProvider } from "@/components/motion/provider";
-
-// Decorative display faces — no preload (swap lazily; UI fonts preload below).
-const amiri = Amiri({
-  subsets: ["arabic", "latin"],
-  weight: ["400"],
-  variable: "--font-amiri",
-  display: "swap",
-  preload: false,
-});
-
-const cormorant = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["500", "600"],
-  variable: "--font-cormorant",
-  display: "swap",
-  preload: false,
-});
-
-const source = Source_Sans_3({
-  subsets: ["latin"],
-  weight: ["400", "600", "700"],
-  variable: "--font-source",
-  display: "swap",
-  preload: true,
-});
-
-const plexAr = IBM_Plex_Sans_Arabic({
-  subsets: ["arabic"],
-  weight: ["400", "500", "600"],
-  variable: "--font-plex-ar",
-  display: "swap",
-  preload: true,
-});
 
 export const metadata: Metadata = {
   title: "RARE OUD",
@@ -76,14 +38,7 @@ export default async function RootLayout({
     <html
       lang={locale}
       dir={dir}
-      className={
-        // Only the active locale's font variables are applied; unused vars
-        // fall back via globals.css so the other locale's files never load.
-        // -u-nu-latn: Western digits app-wide (PLAN D5 / design-lab port).
-        locale === "ar"
-          ? `${amiri.variable} ${plexAr.variable}`
-          : `${cormorant.variable} ${source.variable}`
-      }
+      className={fontClass(locale)}
       style={{ fontVariantNumeric: "lining-nums" }}
     >
       <body className="min-h-screen antialiased">

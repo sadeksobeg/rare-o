@@ -8,6 +8,8 @@ import { useCart } from "@/components/storefront/cart-provider";
 import { BrandMark } from "@/components/storefront/brand-mark";
 import { cn } from "@/lib/utils";
 import { href, stripLocalePrefix } from "@/lib/href";
+import { MobileMenu } from "@/components/storefront/mobile-menu";
+import { LocaleSwitch } from "@/components/storefront/locale-switch";
 import Link from "next/link";
 
 /** Scroll distance (px) after which the over-hero header turns solid. */
@@ -34,7 +36,6 @@ export function StorefrontHeader({
   const { items } = useCart();
   const cartCount = items.reduce((n, i) => n + i.quantity, 0);
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   // Start in the right mode on the server: no dark→light flash before hydration.
   const [overDark, setOverDark] = useState(() =>
@@ -44,7 +45,6 @@ export function StorefrontHeader({
   const prevCount = useRef(cartCount);
   const { path: barePath } = stripLocalePrefix(pathname || "/");
   const isHome = barePath === "/";
-  const localeSwitchHref = href(barePath, nextLocale);
 
   // Storytelling home: the browser reports which chapter crosses a 1px line
   // under the header (no layout reads on scroll).
@@ -94,13 +94,6 @@ export function StorefrontHeader({
     window.addEventListener("scroll", onScrollThrottled, { passive: true });
     return () => window.removeEventListener("scroll", onScrollThrottled);
   }, [isHome, pathname]);
-
-  useEffect(() => {
-    document.body.style.overflow = open ? "hidden" : "";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [open]);
 
   useEffect(() => {
     if (cartCount > prevCount.current) {
@@ -184,7 +177,6 @@ export function StorefrontHeader({
         <Link
           href={href("/", locale)}
           className="group flex items-center gap-3"
-          onClick={() => setOpen(false)}
         >
           <BrandMark
             variant="small"
@@ -246,8 +238,9 @@ export function StorefrontHeader({
             {dict.home.search}
           </button>
 
-          <Link
-            href={localeSwitchHref}
+          <LocaleSwitch
+            to={nextLocale}
+            locale={locale}
             className={cn(
               "min-w-[2.5rem] border px-2.5 py-1.5 text-center text-[0.65rem] tracking-[0.22em] transition-all duration-300",
               onInk
@@ -255,11 +248,9 @@ export function StorefrontHeader({
                 : "border-ro-line text-ro-black hover:border-ro-black hover:bg-ro-black hover:text-ro-cream"
             )}
             aria-label={dict.nav.languageAria}
-            hrefLang={nextLocale}
-            lang={nextLocale}
           >
             {dict.common.language}
-          </Link>
+          </LocaleSwitch>
 
           <Link
             href={href("/cart", locale)}
@@ -291,112 +282,16 @@ export function StorefrontHeader({
             </span>
           </Link>
 
-          <button
-            type="button"
-            className={cn(
-              "flex h-10 w-10 items-center justify-center border transition-colors lg:hidden",
-              onInk
-                ? "border-ro-line-on-dark text-ro-cream"
-                : "border-ro-line text-ro-black hover:border-ro-black"
-            )}
-            aria-expanded={open}
-            aria-controls="mobile-nav"
-            aria-label={open ? dict.common.close : dict.common.menu}
-            onClick={() => setOpen((v) => !v)}
-          >
-            <span className="sr-only">
-              {open ? dict.common.close : dict.common.menu}
-            </span>
-            <span className="flex w-4 flex-col gap-1.5" aria-hidden>
-              <span
-                className={cn(
-                  "h-px w-full bg-current transition-transform duration-300",
-                  open && "translate-y-[3.5px] rotate-45"
-                )}
-              />
-              <span
-                className={cn(
-                  "h-px w-full bg-current transition-opacity duration-300",
-                  open && "opacity-0"
-                )}
-              />
-              <span
-                className={cn(
-                  "h-px w-full bg-current transition-transform duration-300",
-                  open && "-translate-y-[3.5px] -rotate-45"
-                )}
-              />
-            </span>
-          </button>
+          <MobileMenu
+            dict={dict}
+            locale={locale}
+            items={nav}
+            cartCount={cartCount}
+            cartAria={cartAria}
+            onInk={onInk}
+            onSearch={openSearch}
+          />
         </div>
-      </div>
-
-      <div
-        id="mobile-nav"
-        inert={!open ? true : undefined}
-        className={cn(
-          "fixed inset-0 top-[57px] z-40 bg-ro-cream text-ro-black transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:hidden",
-          open
-            ? "pointer-events-auto translate-y-0 opacity-100"
-            : "pointer-events-none invisible -translate-y-2 opacity-0"
-        )}
-        aria-hidden={!open}
-      >
-        <nav
-          className="mx-auto flex h-full max-w-[1440px] flex-col justify-between px-5 py-8 md:px-8"
-          aria-label={dict.nav.mobileAria}
-        >
-          <div className="flex flex-col">
-            <button
-              type="button"
-              className="border-b border-ro-line py-6 text-start font-display text-3xl tracking-wide"
-              onClick={() => {
-                setOpen(false);
-                openSearch();
-              }}
-            >
-              {dict.home.search}
-            </button>
-            <Link
-              href={href("/", locale)}
-              className="font-display border-b border-ro-line py-6 text-3xl tracking-wide"
-              onClick={() => setOpen(false)}
-            >
-              {dict.nav.home}
-            </Link>
-            {nav.map((item) => (
-              <Link
-                key={item.key}
-                href={item.href}
-                className="font-display border-b border-ro-line py-6 text-3xl tracking-wide"
-                onClick={() => setOpen(false)}
-              >
-                {item.label}
-              </Link>
-            ))}
-            <Link
-              href={href("/cart", locale)}
-              className="font-display border-b border-ro-line py-6 text-3xl tracking-wide text-ro-muted"
-              onClick={() => setOpen(false)}
-            >
-              {dict.nav.cart}
-              {cartCount > 0 ? ` (${cartCount})` : ""}
-            </Link>
-          </div>
-          <div className="flex items-end justify-between gap-4 pb-8">
-            <BrandMark variant="master" tone="on-light" size="lg" />
-            <p
-              className={cn(
-                "max-w-[11rem] text-end leading-relaxed text-ro-muted",
-                isAr
-                  ? "text-xs tracking-normal normal-case"
-                  : "text-[0.65rem] tracking-[0.14em] uppercase"
-              )}
-            >
-              {dict.home.footerTagline}
-            </p>
-          </div>
-        </nav>
       </div>
     </header>
   );

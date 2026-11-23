@@ -5,12 +5,16 @@ import { StorefrontProviders } from "@/components/storefront/providers";
 import { StorefrontMotionRoot } from "@/components/storefront/motion/storefront-motion-root";
 import { StorefrontViewTransition } from "@/components/storefront/motion/storefront-view-transition";
 import { GlobalSearchMount } from "@/components/storefront/discovery/global-search-mount";
+import { LocaleSync } from "@/components/storefront/locale-switch";
+import { fontClass } from "@/app/fonts";
+import { dirForLocale } from "@/lib/i18n/config";
 import { OfflineBanner } from "@/components/system/offline-banner";
 import { getRequestDictionary } from "@/lib/i18n/server";
 import { getDiscoveryProducts } from "@/lib/catalog/homepage";
 import "lenis/dist/lenis.css";
 
-export default async function StorefrontLayout({
+/** Header, footer and providers around every public page. */
+export async function StorefrontShell({
   children,
 }: {
   children: React.ReactNode;
@@ -34,6 +38,12 @@ export default async function StorefrontLayout({
           </div>
           <div className="relative z-10 flex min-h-screen flex-col">
             <OfflineBanner />
+            <LocaleSync
+              locale={locale}
+              dir={dirForLocale(locale)}
+              fonts={fontClass(locale)}
+              skipLabel={dict.common.skipLink}
+            />
             <StorefrontHeader dict={dict} locale={locale} />
             <main
               id="main-content"

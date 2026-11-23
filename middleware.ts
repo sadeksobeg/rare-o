@@ -28,6 +28,23 @@ function applySecurityHeaders(response: NextResponse, nonce: string): NextRespon
   return response;
 }
 
+/** Public pages that live under app/(storefront)/[lang]. */
+const STOREFRONT = new Set([
+  "catalog",
+  "product",
+  "cart",
+  "request",
+  "offers",
+  "contact",
+  "shipping",
+  "privacy",
+  "terms",
+  "cookies",
+]);
+function isStorefront(path: string): boolean {
+  return path === "/" || STOREFRONT.has(path.split("/")[1] ?? "");
+}
+
 function withLocale(
   request: NextRequest,
   locale: "ar" | "en",
@@ -50,10 +67,14 @@ function withLocale(
         request: { headers: requestHeaders },
       });
 
-  response.cookies.set(LOCALE_COOKIE, locale, {
-    path: "/",
-    sameSite: "lax",
-  });
+  // Only a real page visit sets the language. Background data requests and
+  // prefetches of the other language's links must not flip it for the visitor.
+  if ((request.headers.get("accept") ?? "").includes("text/html")) {
+    response.cookies.set(LOCALE_COOKIE, locale, {
+      path: "/",
+      sameSite: "lax",
+    });
+  }
   return nonce ? applySecurityHeaders(response, nonce) : response;
 }
 
@@ -189,6 +210,13 @@ export async function middleware(request: NextRequest) {
     );
   }
 
+  // Arabic has one address: without a prefix.
+  if (pathname === "/ar" || pathname.startsWith("/ar/")) {
+    const url = request.nextUrl.clone();
+    url.pathname = pathname.slice(3) || "/";
+    return applySecurityHeaders(NextResponse.redirect(url, 308), nonce);
+  }
+
   if (pathname === "/en" || pathname.startsWith("/en/")) {
     const stripped = pathname === "/en" ? "/" : pathname.slice(3) || "/";
     if (
@@ -205,7 +233,8 @@ export async function middleware(request: NextRequest) {
       stripped
     );
     if (traderOffers) return traderOffers;
-    return withLocale(request, "en", stripped, nonce);
+    // /en/... is the route itself for storefront pages; order pages have one URL.
+    return withLocale(request, "en", isStorefront(stripped) ? undefined : stripped, nonce);
   }
 
   if (pathname === "/admin/login" || pathname.startsWith("/admin/login/")) {
@@ -285,7 +314,12 @@ export async function middleware(request: NextRequest) {
       pathname
     );
     if (traderOffers) return traderOffers;
-    return withLocale(request, "ar", undefined, nonce);
+    return withLocale(
+      request,
+      "ar",
+      isStorefront(pathname) ? (pathname === "/" ? "/ar" : `/ar${pathname}`) : undefined,
+      nonce
+    );
   }
 
   const headers = new Headers(request.headers);
@@ -299,6 +333,8 @@ export async function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     "/",
+    "/ar",
+    "/ar/:path*",
     "/en",
     "/en/:path*",
     "/catalog",
@@ -309,6 +345,7 @@ export const config = {
     "/offers",
     "/offers/:path*",
     "/contact",
+    "/shipping",
     "/privacy",
     "/terms",
     "/cookies",

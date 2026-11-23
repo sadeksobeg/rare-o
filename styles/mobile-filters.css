@@ -1,0 +1,438 @@
+/* Phone catalogue filters + language switch feedback */
+html[data-locale-switching] .sf-vt-root,
+html[data-locale-switching] footer {
+  opacity: 0.35;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sf-vt-root,
+  .sf-vt-root ~ footer {
+    transition: opacity 0.18s ease;
+  }
+}
+html[data-locale-switching]::after {
+  content: "";
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: 2px;
+  z-index: 100;
+  background: linear-gradient(90deg, transparent, var(--plum-300), transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-locale-switching]::after {
+    animation: ro-locale-bar 0.9s ease-in-out infinite;
+  }
+}
+@keyframes ro-locale-bar {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* ---------- sticky bar ---------- */
+.ro-mf-bar {
+  position: sticky;
+  top: 64px;
+  z-index: 20;
+  margin-inline: -1rem;
+  padding: 0.75rem 1rem 0.6rem;
+  background: color-mix(in srgb, var(--ink-950) 96%, transparent);
+  border-block-end: 1px solid color-mix(in srgb, var(--sand-200) 12%, transparent);
+  color: var(--sand-200);
+}
+@media (min-width: 1024px) {
+  .ro-mf-bar {
+    display: none;
+  }
+}
+.ro-mf-bar__row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.ro-mf-open,
+.ro-mf-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-block-size: 2.75rem;
+  padding-inline: 1.1rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.ro-mf-open {
+  background: var(--sand-200);
+  color: var(--ink-950);
+  font-weight: 600;
+}
+.ro-mf-open b {
+  min-inline-size: 1.35rem;
+  padding-inline: 0.3rem;
+  border-radius: 999px;
+  background: var(--plum-600);
+  color: var(--sand-50);
+  font-size: 0.75rem;
+  line-height: 1.35rem;
+  text-align: center;
+}
+.ro-mf-bar__count {
+  flex: 1;
+  min-inline-size: 0;
+  text-align: center;
+  font-size: 0.82rem;
+  color: color-mix(in srgb, var(--sand-200) 78%, transparent);
+  white-space: nowrap;
+}
+.ro-mf-sort {
+  position: relative;
+  border: 1px solid color-mix(in srgb, var(--sand-200) 28%, transparent);
+  font-size: 0.84rem;
+}
+.ro-mf-sort select {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  opacity: 0;
+  font-size: 16px; /* no zoom on iOS */
+}
+.ro-mf-sort:focus-within,
+.ro-mf-open:focus-visible,
+.ro-mf-rail button:focus-visible,
+.ro-mf button:focus-visible,
+.ro-mf input:focus-visible {
+  outline: 2px solid var(--plum-300);
+  outline-offset: 2px;
+}
+.ro-mf-rail {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0.65rem -1rem 0;
+  padding: 3px 1rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.ro-mf-rail::-webkit-scrollbar {
+  display: none;
+}
+.ro-mf-rail button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-block-size: 2.75rem;
+  padding-inline: 1rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--sand-200) 18%, transparent);
+  font-size: 0.86rem;
+  color: var(--sand-200);
+  white-space: nowrap;
+}
+.ro-mf-rail button span {
+  font-size: 0.74rem;
+  color: color-mix(in srgb, var(--sand-200) 72%, transparent);
+}
+.ro-mf-rail button[aria-pressed="true"] {
+  background: var(--plum-600);
+  border-color: var(--plum-400);
+  color: var(--sand-50);
+}
+.ro-mf-rail button[aria-pressed="true"] span {
+  color: var(--sand-100);
+}
+.ro-mf-bar[data-pending]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: -1px;
+  block-size: 2px;
+  background: linear-gradient(90deg, transparent, var(--plum-300), transparent);
+}
+[data-catalog-pending] .ro-salon__grid {
+  opacity: 0.45;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ro-mf-bar[data-pending]::after {
+    animation: ro-locale-bar 0.9s ease-in-out infinite;
+  }
+  .ro-salon__grid {
+    transition: opacity 0.18s ease;
+  }
+}
+
+/* ---------- full-screen panel ---------- */
+.ro-mf {
+  position: fixed;
+  inset: 0;
+  inline-size: 100%;
+  max-inline-size: none;
+  block-size: 100dvh;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--ink-950);
+  color: var(--sand-200);
+}
+.ro-mf::backdrop {
+  background: var(--ink-950);
+}
+.ro-mf__panel {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  block-size: 100%;
+  max-inline-size: 40rem;
+  margin-inline: auto;
+}
+.ro-mf__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: max(0.9rem, env(safe-area-inset-top)) 1.25rem 0.7rem;
+  border-block-end: 1px solid color-mix(in srgb, var(--sand-200) 12%, transparent);
+}
+.ro-mf__head h2 {
+  font-family: var(--ro-font-display);
+  font-size: 1.6rem;
+  line-height: 1.6;
+}
+.ro-mf__x {
+  display: grid;
+  place-items: center;
+  inline-size: 2.9rem;
+  block-size: 2.9rem;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--sand-200) 22%, transparent);
+}
+.ro-mf__body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.25rem 1.25rem 2rem;
+  display: grid;
+  gap: 2rem;
+  align-content: start;
+}
+.ro-mf fieldset {
+  min-inline-size: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.ro-mf legend {
+  padding: 0;
+  margin-block-end: 0.8rem;
+  font-size: 0.92rem;
+  color: var(--plum-300);
+}
+.ro-mf__search {
+  position: relative;
+}
+.ro-mf__search svg {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 1rem;
+  margin-block: auto;
+  color: color-mix(in srgb, var(--sand-200) 70%, transparent);
+}
+.ro-mf__search input,
+.ro-mf__range input {
+  inline-size: 100%;
+  min-block-size: 3.1rem;
+  border-radius: 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--sand-200) 24%, transparent);
+  background: color-mix(in srgb, var(--sand-200) 6%, transparent);
+  color: var(--sand-50);
+  font-size: 16px;
+}
+.ro-mf__search input {
+  padding-inline: 2.7rem 1rem;
+}
+.ro-mf input::placeholder {
+  color: color-mix(in srgb, var(--sand-200) 66%, transparent);
+  opacity: 1;
+}
+.ro-mf__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+}
+.ro-mf__card {
+  position: relative;
+  display: grid;
+  gap: 0.3rem;
+  align-content: center;
+  min-block-size: 4.9rem;
+  padding: 0.8rem 1rem;
+  border-radius: 1rem;
+  border: 1px solid color-mix(in srgb, var(--sand-200) 16%, transparent);
+  background: color-mix(in srgb, var(--sand-200) 4%, transparent);
+  text-align: start;
+  font-size: 0.98rem;
+}
+.ro-mf__card small {
+  font-size: 0.76rem;
+  color: color-mix(in srgb, var(--sand-200) 72%, transparent);
+}
+.ro-mf__card svg {
+  position: absolute;
+  inset-block-start: 0.75rem;
+  inset-inline-end: 0.75rem;
+  opacity: 0;
+  transform: scale(0.5);
+}
+.ro-mf__card[aria-pressed="true"] {
+  border-color: var(--plum-300);
+  background: color-mix(in srgb, var(--plum-500) 34%, transparent);
+  color: var(--sand-50);
+}
+.ro-mf__card[aria-pressed="true"] svg {
+  opacity: 1;
+  transform: none;
+}
+.ro-mf__card:disabled {
+  opacity: 0.4;
+}
+.ro-mf__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.ro-mf__chips button {
+  min-block-size: 2.9rem;
+  padding-inline: 1.15rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--sand-200) 20%, transparent);
+  font-size: 0.9rem;
+}
+.ro-mf__chips button[aria-pressed="true"] {
+  background: var(--sand-200);
+  border-color: var(--sand-200);
+  color: var(--ink-950);
+  font-weight: 600;
+}
+.ro-mf__range {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+  margin-block-start: 0.8rem;
+}
+.ro-mf__range span {
+  display: block;
+  margin-block-end: 0.35rem;
+  font-size: 0.8rem;
+  color: color-mix(in srgb, var(--sand-200) 78%, transparent);
+}
+.ro-mf__range input {
+  padding-inline: 1rem;
+}
+.ro-mf__rows {
+  border-radius: 1rem;
+  border: 1px solid color-mix(in srgb, var(--sand-200) 14%, transparent);
+  overflow: hidden;
+}
+.ro-mf__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-block-size: 3.5rem;
+  padding-inline: 1rem;
+  font-size: 0.96rem;
+}
+.ro-mf__row + .ro-mf__row {
+  border-block-start: 1px solid color-mix(in srgb, var(--sand-200) 10%, transparent);
+}
+.ro-mf__row[data-off] {
+  opacity: 0.4;
+}
+.ro-mf__row input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  opacity: 0;
+  margin: 0;
+}
+.ro-mf__row span {
+  flex: 1;
+}
+.ro-mf__row small {
+  font-size: 0.8rem;
+  color: color-mix(in srgb, var(--sand-200) 72%, transparent);
+}
+.ro-mf__row i {
+  position: relative;
+  inline-size: 3rem;
+  block-size: 1.75rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--sand-200) 20%, transparent);
+}
+.ro-mf__row i::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 0.2rem;
+  inset-inline-start: 0.2rem;
+  inline-size: 1.35rem;
+  block-size: 1.35rem;
+  border-radius: 50%;
+  background: var(--sand-50);
+}
+.ro-mf__row input:checked ~ i {
+  background: var(--plum-500);
+}
+.ro-mf__row input:checked ~ i::after {
+  transform: translateX(1.25rem);
+}
+[dir="rtl"] .ro-mf__row input:checked ~ i::after {
+  transform: translateX(-1.25rem);
+}
+.ro-mf__row:has(input:focus-visible) {
+  outline: 2px solid var(--plum-300);
+  outline-offset: -2px;
+}
+.ro-mf__foot {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.75rem;
+  padding: 0.9rem 1.25rem max(0.9rem, env(safe-area-inset-bottom));
+  border-block-start: 1px solid color-mix(in srgb, var(--sand-200) 12%, transparent);
+  background: var(--ink-950);
+}
+.ro-mf__foot button {
+  min-block-size: 3.25rem;
+  border-radius: 999px;
+  font-size: 0.98rem;
+}
+.ro-mf__clear {
+  padding-inline: 1.3rem;
+  border: 1px solid color-mix(in srgb, var(--sand-200) 28%, transparent);
+}
+.ro-mf__clear:disabled {
+  opacity: 0.4;
+}
+.ro-mf__apply {
+  background: var(--sand-200);
+  color: var(--ink-950);
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ro-mf[open] .ro-mf__panel {
+    animation: ro-mf-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .ro-mf__card svg,
+  .ro-mf__row i::after {
+    transition:
+      transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.2s ease;
+  }
+}
+@keyframes ro-mf-in {
+  from {
+    opacity: 0;
+    transform: translateY(2.5rem);
+  }
+}

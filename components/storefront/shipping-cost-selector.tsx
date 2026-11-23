@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, m } from "motion/react";
 import { Package } from "lucide-react";
 import { useMotion } from "@/components/motion/provider";
@@ -118,8 +118,13 @@ export function ShippingCostSelector({
   const destinationEntry =
     destinationOptions.find((g) => g.code === destinationCode) ?? null;
 
+  // Once, on arrival. Doing it again whenever the choice is empty would undo
+  // "Another country" by restoring the last governorate.
+  const restored = useRef(false);
   useEffect(() => {
-    if (destinationCode || destinationOptions.length === 0) return;
+    if (restored.current || destinationOptions.length === 0) return;
+    restored.current = true;
+    if (destinationCode) return;
     const remembered = readRememberedDestination();
     if (remembered && destinationOptions.some((d) => d.code === remembered)) {
       setDestinationCode(remembered);
@@ -181,6 +186,7 @@ export function ShippingCostSelector({
   }
 
   function selectDestination(code: string) {
+    restored.current = true;
     setDestinationCode(code);
     setArea("");
     setPostalCode("");

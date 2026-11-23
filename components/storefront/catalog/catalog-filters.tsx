@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Search, SlidersHorizontal, X } from "lucide-react";
-import { Sheet } from "@/components/ui/dialog";
+import { Search, X } from "lucide-react";
+import { MobileFilters } from "@/components/storefront/catalog/mobile-filters";
+import { BADGE_LABEL, SORT_OPTIONS } from "@/components/storefront/catalog/filter-labels";
 import type { CatalogSort } from "@/lib/catalog/constants";
 import type { CatalogBadge } from "@/lib/catalog/badges";
 import type { Locale } from "@/lib/i18n/config";
@@ -35,20 +36,8 @@ type Props = {
 
 const L = (locale: Locale, ar: string, en: string) => (locale === "ar" ? ar : en);
 
-const BADGE_LABEL: Record<CatalogBadge, [string, string]> = {
-  new: ["جديد", "New"],
-  featured: ["مميّز", "Featured"],
-  sale: ["تخفيض", "On sale"],
-};
-
 const inputClass =
   "h-11 w-full rounded-[var(--ro-r-sm)] border border-ro-border bg-ro-paper px-3 text-sm tabular-nums text-ro-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ro-focus)]";
-
-export const SORT_OPTIONS: { value: CatalogSort; ar: string; en: string }[] = [
-  { value: "new", ar: "الأحدث", en: "Newest" },
-  { value: "price-asc", ar: "السعر: من الأقل", en: "Price: low to high" },
-  { value: "price-desc", ar: "السعر: من الأعلى", en: "Price: high to low" },
-];
 
 /**
  * Faceted catalog filters. State lives in the URL; every change replaces the
@@ -59,7 +48,13 @@ export function CatalogFilters(props: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [open, setOpen] = useState(false);
+  const [pending, start] = useTransition();
+
+  useEffect(() => {
+    const el = document.getElementById("catalog-list");
+    if (!el) return;
+    el.toggleAttribute("data-catalog-pending", pending);
+  }, [pending]);
 
   const navigate = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(searchParams.toString());
@@ -70,8 +65,8 @@ export function CatalogFilters(props: Props) {
       else next.set(k, v);
     }
     const qs = next.toString();
-    router.replace(qs ? `${basePath}?${qs}` : basePath || pathname, {
-      scroll: false,
+    start(() => {
+      router.replace(qs ? `${basePath}?${qs}` : basePath || pathname, { scroll: false });
     });
   };
 
@@ -82,55 +77,20 @@ export function CatalogFilters(props: Props) {
     (current.availableOnly ? 1 : 0) +
     current.badges.length;
 
-  const resultsLabel = L(
-    locale,
-    `عرض ${formatNumber(total, locale)} قطعة`,
-    `Show ${formatNumber(total, locale)} pieces`
-  );
-
   return (
-    <div>
-      {/* mobile trigger */}
-      <div className="flex items-center gap-2 lg:hidden">
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-expanded={open}
-          className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-[var(--ro-r-sm)] border border-ro-ink px-4 text-sm font-semibold text-ro-ink"
-        >
-          <SlidersHorizontal className="size-4" aria-hidden />
-          {L(locale, "تصفية", "Filters")}
-          {activeCount > 0 ? (
-            <span className="rounded-full bg-ro-ink px-1.5 text-[11px] tabular-nums text-ro-canvas">
-              {formatNumber(activeCount, locale)}
-            </span>
-          ) : null}
-        </button>
-        <SortSelect
-          locale={locale}
-          value={current.sort}
-          onChange={(v) => navigate({ sort: v === "new" ? null : v })}
-          className="flex-1"
-        />
-      </div>
-
-      <Sheet
-        open={open}
-        onClose={() => setOpen(false)}
-        title={L(locale, "تصفية", "Filters")}
-        size="md"
-      >
-        <div className="ro-flt ro-flt--sheet max-h-[68vh] space-y-6 overflow-y-auto pb-1">
-          <Facets {...props} navigate={navigate} idPrefix="m" />
-        </div>
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          className="mt-4 h-12 w-full rounded-[var(--ro-r-sm)] bg-ro-ink text-sm font-semibold text-ro-canvas"
-        >
-          {resultsLabel}
-        </button>
-      </Sheet>
+    <div className="contents lg:block">
+      <MobileFilters
+        locale={locale}
+        categories={props.categories}
+        current={current}
+        bounds={props.bounds}
+        availableCount={props.availableCount}
+        badgeCounts={props.badgeCounts}
+        total={total}
+        pending={pending}
+        activeCount={activeCount}
+        onApply={navigate}
+      />
 
       {/* desktop sidebar */}
       <aside

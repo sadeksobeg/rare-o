@@ -182,7 +182,7 @@ export default async function CatalogPage({
         />
       ) : (
         <section className="ro-bleed ro-story-dark ro-salon" aria-label={dict.catalog.title}>
-          <div id="catalog-list" className="grid scroll-mt-28 items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-10">
+          <div id="catalog-list" className="scroll-mt-16 space-y-6 lg:grid lg:scroll-mt-28 lg:items-start lg:gap-6 lg:space-y-0 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-10">
             <CatalogFilters
               locale={locale}
               basePath={catalogHref}

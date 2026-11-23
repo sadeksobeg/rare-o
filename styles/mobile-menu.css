@@ -1,0 +1,295 @@
+/* Phone menu: strings */
+.ro-burger {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  padding-inline: 0.55rem;
+  border-radius: 50%;
+  color: var(--ink-950);
+}
+.ro-burger.is-ink {
+  color: var(--sand-200);
+}
+@media (min-width: 1024px) {
+  .ro-burger {
+    display: none;
+  }
+}
+.ro-burger:focus-visible {
+  outline: 2px solid var(--plum-400);
+  outline-offset: 2px;
+}
+.ro-burger span {
+  block-size: 1.5px;
+  inline-size: 100%;
+  border-radius: 2px;
+  background: currentColor;
+  transform-origin: center;
+}
+.ro-burger span:nth-child(2) {
+  inline-size: 68%;
+}
+.ro-burger span:nth-child(3) {
+  inline-size: 84%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ro-burger:active span {
+    animation: ro-pluck 0.5s ease-out;
+  }
+  .ro-burger:active span:nth-child(2) {
+    animation-delay: 40ms;
+  }
+  .ro-burger:active span:nth-child(3) {
+    animation-delay: 80ms;
+  }
+}
+@keyframes ro-pluck {
+  0% {
+    transform: translateY(0);
+  }
+  15% {
+    transform: translateY(3px);
+  }
+  35% {
+    transform: translateY(-2.4px);
+  }
+  55% {
+    transform: translateY(1.6px);
+  }
+  75% {
+    transform: translateY(-0.8px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+.ro-menu {
+  position: fixed;
+  inset: 0;
+  inline-size: 100%;
+  max-inline-size: none;
+  block-size: 100dvh;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: var(--ink-950);
+  color: var(--sand-200);
+}
+.ro-menu::backdrop {
+  background: transparent;
+}
+.ro-menu__scene {
+  position: absolute;
+  inset: 0;
+}
+.ro-menu__scene img {
+  opacity: 0.5;
+}
+.ro-menu__veil {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 90% 55% at 50% 108%, color-mix(in srgb, var(--plum-700) 70%, transparent), transparent 70%),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--ink-950) 92%, transparent),
+      color-mix(in srgb, var(--ink-950) 72%, transparent) 45%,
+      color-mix(in srgb, var(--ink-950) 94%, transparent)
+    );
+}
+.ro-menu__inner {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  block-size: 100%;
+  padding: max(0.6rem, env(safe-area-inset-top)) 1.25rem max(1.1rem, env(safe-area-inset-bottom));
+}
+.ro-menu__inner nav {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  align-items: center;
+  scrollbar-width: none;
+}
+.ro-menu__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.ro-menu__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 1.15rem;
+}
+.ro-menu__x {
+  display: grid;
+  place-items: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--sand-200) 26%, transparent);
+}
+.ro-menu__list {
+  inline-size: 100%;
+  padding-block: 0.5rem;
+}
+.ro-menu__list li {
+  position: relative;
+}
+.ro-menu__link {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  min-block-size: clamp(3.1rem, 8.4svh, 4.6rem);
+  padding-inline: 0.25rem;
+}
+.ro-menu__n {
+  inline-size: 1.8rem;
+  font-size: 0.78rem;
+  color: var(--plum-300);
+}
+.ro-menu__t {
+  font-family: var(--ro-font-display);
+  font-size: clamp(1.55rem, 4.3svh, 2.5rem);
+  line-height: 1.5;
+  color: var(--sand-100);
+}
+.ro-menu__link[aria-current] .ro-menu__t {
+  color: var(--plum-300);
+}
+/* every destination hangs on its own string */
+.ro-menu__string {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 1px;
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--sand-300) 12%, transparent),
+    color-mix(in srgb, var(--sand-300) 55%, transparent),
+    color-mix(in srgb, var(--sand-300) 12%, transparent)
+  );
+  transform-origin: right;
+}
+[dir="ltr"] .ro-menu__string {
+  transform-origin: left;
+}
+.ro-menu__link[aria-current] + .ro-menu__string {
+  background: linear-gradient(to right, transparent, var(--plum-300), transparent);
+}
+.ro-menu__foot {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 0.6rem;
+  padding-block-start: 1rem;
+}
+.ro-menu__act {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-block-size: 3.25rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--sand-200) 24%, transparent);
+  background: color-mix(in srgb, var(--ink-950) 55%, transparent);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.ro-menu__act b {
+  min-inline-size: 1.35rem;
+  padding-inline: 0.3rem;
+  border-radius: 999px;
+  background: var(--plum-500);
+  color: var(--sand-50);
+  font-size: 0.75rem;
+  line-height: 1.35rem;
+  text-align: center;
+}
+.ro-menu__lang {
+  display: inline-flex;
+  padding: 0.25rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--sand-200) 24%, transparent);
+  background: color-mix(in srgb, var(--ink-950) 55%, transparent);
+}
+.ro-menu__lang a {
+  display: grid;
+  place-items: center;
+  min-inline-size: 2.7rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+}
+.ro-menu__lang a[aria-current] {
+  background: var(--sand-200);
+  color: var(--ink-950);
+  font-weight: 600;
+}
+.ro-menu a:focus-visible,
+.ro-menu button:focus-visible {
+  outline: 2px solid var(--plum-300);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ro-menu[open] {
+    animation: ro-menu-in 0.32s ease-out both;
+  }
+  .ro-menu[open] .ro-menu__scene img {
+    animation: ro-menu-scene 1.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .ro-menu[open] .ro-menu__string {
+    animation: ro-menu-draw 0.8s cubic-bezier(0.22, 1, 0.36, 1) calc(0.08s + var(--i) * 55ms) both;
+  }
+  .ro-menu[open] .ro-menu__link {
+    animation: ro-menu-rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) calc(0.16s + var(--i) * 55ms) both;
+  }
+  .ro-menu[open] .ro-menu__foot {
+    animation: ro-menu-rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.5s both;
+  }
+  .ro-menu__t {
+    transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .ro-menu__link:active .ro-menu__t {
+    transform: translateX(-0.6rem);
+  }
+  [dir="ltr"] .ro-menu__link:active .ro-menu__t {
+    transform: translateX(0.6rem);
+  }
+  .ro-menu[open] .ro-menu__link:active + .ro-menu__string {
+    animation: ro-pluck 0.5s ease-out;
+  }
+  .ro-menu[data-leaving] {
+    opacity: 0;
+    transition: opacity 0.24s ease;
+    animation: none;
+  }
+}
+@keyframes ro-menu-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ro-menu-scene {
+  from {
+    transform: scale(1.12);
+  }
+}
+@keyframes ro-menu-draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes ro-menu-rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.1rem);
+  }
+}
