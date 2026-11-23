@@ -1036,20 +1036,33 @@ html:not([data-motion="full"]) .ro-story-rose-line {
 
 /* Storefront loading stage: one string, waiting to be played */
 .ro-stage-load {
+  /* holds a full screen in the flow, so the footer never jumps when content lands */
+  min-block-size: 130svh;
+}
+.ro-stage-load::before {
+  content: "";
   position: fixed;
   inset: 0;
   z-index: 30;
-  display: grid;
-  place-items: center;
   background: var(--ink-950);
 }
 .ro-stage-load__string {
+  position: fixed;
+  z-index: 31;
+  top: 50%;
+  inset-inline: 0;
+  margin-inline: auto;
   inline-size: min(60vw, 24rem);
   block-size: 1px;
   background: linear-gradient(90deg, transparent, var(--sand-300), transparent);
 }
 @media (prefers-reduced-motion: no-preference) {
   .ro-stage-load__string {
+  position: fixed;
+  z-index: 31;
+  top: 50%;
+  inset-inline: 0;
+  margin-inline: auto;
     animation: ro-stage-load 1.4s ease-in-out infinite alternate;
   }
 }
