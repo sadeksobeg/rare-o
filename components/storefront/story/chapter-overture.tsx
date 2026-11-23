@@ -96,7 +96,7 @@ export function ChapterOverture({ copy, locale }: { copy: StoryCopy; locale: Loc
         </div>
         <div
           data-ov-logo
-          className="relative order-first h-[40vh] md:order-none md:col-span-6 md:col-start-7 md:h-[80vh]"
+          className="relative order-first h-[31svh] md:order-none md:col-span-6 md:col-start-7 md:h-[80vh]"
         >
           <LogoParticles
             label="RARE OUD"

@@ -735,3 +735,10 @@ html:not([data-motion="full"]) .ro-story-rose-line {
   transform: none;
   margin-block-end: 2rem;
 }
+
+/* Ending lines stay hidden until their timeline writes inline styles (a refresh
+   that invalidates the tween would otherwise flash them at full opacity). */
+[data-story-live] .ro-story-bowl-line .ro-story-w,
+[data-story-live] .ro-story-rose-line .ro-story-w {
+  opacity: 0;
+}
