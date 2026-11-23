@@ -642,3 +642,10 @@ Open (awaiting owner direction):
   - d1-axe 108/108;
   - support-role axe on console, plan, team and channel: 16/16.
 - **Open gap:** alerts only reach support while an admin tab is open. Push alerts with the browser closed need an external channel (Telegram bot, email or Web Push). Impact: medium. Effort: small for Telegram.
+
+### 2026-11-23 — Production release 75243ed (owner: «ارفع كل التغييرات عالسيرفر»)
+- Web only; worker unchanged (started 2026-11-15). Two additive migrations applied. Dump `rareoud-pre-release-20261123-115521.dump`, image `rare-oud-web:pre-release-20261123-115521`, source `src-pre-release-20261123-114514.tgz`.
+- Copy: «حين يصبح الخشب صوتاً»; «صدر» → «وجه». GSAP pins replaced by sticky scenes: home CLS 5.97 → 0.007 (live, phone profile).
+- **Finding:** production has `WHATSAPP_OUTBOUND_ENABLED=true` and a connected session, which contradicts CLAUDE.md. Not changed. Needs owner decision.
+- **Finding:** live LCP on a 4x-throttled phone profile is 2.5–4.3 s warm (local build 0.4–1.2 s): network/server distance and TTFB ~0.87 s. Impact medium.
+- Not tested: iPhone/Safari engine (WebKit not installed), real devices. GitHub repo is public; nothing pushed.
