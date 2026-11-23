@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { cn } from "@/lib/utils";
 
 /** "01 — الخشب" chapter marker; the label is the section heading. */
@@ -31,10 +32,14 @@ export function Words({ text }: { text: string }) {
   return (
     <>
       {words.map((w, i) => (
-        <span key={`${w}-${i}`} data-word className="ro-story-w">
-          {w}
-          {i < words.length - 1 ? " " : ""}
-        </span>
+        <Fragment key={`${w}-${i}`}>
+          <span data-word className="ro-story-w">
+            {w}
+            {i < words.length - 1 ? " " : ""}
+          </span>
+          {/* phones: a pause in the sentence is a pause on the line */}
+          {w.endsWith("…") ? <br className="ro-ph-br" /> : null}
+        </Fragment>
       ))}
     </>
   );

@@ -30,7 +30,7 @@ uniform sampler2D uTexA; uniform sampler2D uTexB;
 uniform sampler2D uNorA; uniform sampler2D uNorB;
 uniform vec4 uGradeA; uniform vec4 uGradeB;
 uniform float uMix; uniform float uZoom; uniform float uTime; uniform float uReveal;
-uniform vec2 uMouse; uniform vec2 uRes; uniform float uTouch;
+uniform float uGloss; uniform vec2 uMouse; uniform vec2 uRes; uniform float uTouch;
 
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
 float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
@@ -66,7 +66,7 @@ void main(){
   float diff = 0.72 + 0.38 * max(dot(N, L), 0.0);
   float spec = pow(max(dot(reflect(-L, N), V), 0.0), 26.0);
   float sheen = smoothstep(0.55, 0.0, abs(p.x * 0.6 + p.y - (fract(uTime * 0.035) * 3.0 - 1.5)));
-  col = col * diff + vec3(1.0, 0.93, 0.86) * spec * 0.7 + vec3(1.0, 0.92, 0.85) * sheen * 0.1;
+  col = col * diff + vec3(1.0, 0.93, 0.86) * spec * uGloss + vec3(1.0, 0.92, 0.85) * sheen * 0.1;
 
   // vignette into the page ink
   float vig = smoothstep(1.6, 0.35, length(p * vec2(0.75, 1.0)));
@@ -114,7 +114,7 @@ export const WoodGL = forwardRef<WoodGLHandle, { species: WoodSpecies[]; classNa
           return;
         }
         const small = window.matchMedia("(max-width: 900px)").matches;
-        renderer.setPixelRatio(small ? 1 : Math.min(1.25, window.devicePixelRatio || 1));
+        renderer.setPixelRatio(Math.min(small ? 1.75 : 1.25, window.devicePixelRatio || 1));
         renderer.domElement.style.width = "100%";
         renderer.domElement.style.height = "100%";
         renderer.domElement.setAttribute("aria-hidden", "true");
@@ -145,10 +145,11 @@ export const WoodGL = forwardRef<WoodGLHandle, { species: WoodSpecies[]; classNa
           uGradeA: { value: new THREE.Vector4() },
           uGradeB: { value: new THREE.Vector4() },
           uMix: { value: 1.5 },
+          uGloss: { value: small ? 0.28 : 0.7 },
           uZoom: { value: 1 },
           uTime: { value: 0 },
           uReveal: { value: 1 },
-          uMouse: { value: new THREE.Vector2(0.7, 0.35) },
+          uMouse: { value: new THREE.Vector2(small ? 0.2 : 0.7, small ? 0.16 : 0.35) },
           uRes: { value: new THREE.Vector2(1, 1) },
           uTouch: { value: 0 },
         };
@@ -161,7 +162,9 @@ export const WoodGL = forwardRef<WoodGLHandle, { species: WoodSpecies[]; classNa
         scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
 
         let dirty = true;
-        const mouse = { x: 0.7, y: 0.35, tx: 0.7, ty: 0.35, touch: 0 };
+        const mouse = small
+          ? { x: 0.2, y: 0.16, tx: 0.2, ty: 0.16, touch: 0 }
+          : { x: 0.7, y: 0.35, tx: 0.7, ty: 0.35, touch: 0 };
 
         const applySpecies = (f: number) => {
           const max = maps.length - 1;

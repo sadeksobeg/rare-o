@@ -26,7 +26,9 @@ export function ChapterWood({ copy }: { copy: StoryCopy }) {
 
   const cinematic = useStoryGsap(ref, ({ gsap, ScrollTrigger }, root) => {
     const scene = stickyScene(ScrollTrigger, root, (vh) => vh * 3.8);
-    const state = { reveal: 0, zoom: 1, species: 0 };
+    // Phones open straight onto the full board; a slit reads as a stray box there.
+    const from = window.matchMedia("(max-width: 899px)").matches ? 1 : 0;
+    const state = { reveal: from, zoom: 1, species: 0 };
     const push = () => {
       gl.current?.setReveal(state.reveal);
       gl.current?.setZoom(state.zoom);

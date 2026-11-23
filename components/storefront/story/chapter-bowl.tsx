@@ -26,6 +26,8 @@ export function ChapterBowl({ copy }: { copy: StoryCopy }) {
     const counter = root.querySelector<HTMLElement>("[data-rib-count]");
     const state = { p: 0 };
     const turn = { t: 0 };
+    const frame = { f: 0 };
+    const phone = window.matchMedia("(max-width: 899px)").matches;
     const tl = gsap.timeline({
       scrollTrigger: {
         trigger: root,
@@ -62,8 +64,17 @@ export function ChapterBowl({ copy }: { copy: StoryCopy }) {
       .to(root.querySelector("[data-bowl-copy]"), { opacity: 0, y: -30, duration: 0.25 }, 1.02)
       .to(
         root.querySelector("[data-bowl-stage]"),
-        { x: () => centreShift(root), scale: 1.08, duration: 0.45, ease: "power2.inOut" },
+        // Phones: the stage already fills the screen and the camera does the
+        // move (scaling a canvas would blur it).
+        phone
+          ? { x: 0, duration: 0.45 }
+          : { x: () => centreShift(root), scale: 1.08, duration: 0.45, ease: "power2.inOut" },
         1.05
+      )
+      .to(
+        frame,
+        { f: 1, duration: 0.5, ease: "power2.inOut", onUpdate: () => bowl.current?.setFrame(frame.f) },
+        1.02
       )
       .to(turn, { t: 1, duration: 0.9, ease: "power1.inOut", onUpdate: () => bowl.current?.setTurn(turn.t) }, 1.1)
       .fromTo(
@@ -77,10 +88,10 @@ export function ChapterBowl({ copy }: { copy: StoryCopy }) {
 
   return (
     <section ref={ref} aria-labelledby="story-bowl" className="ro-story-dark relative">
-      <div data-pin className="relative flex min-h-[100svh] items-center overflow-hidden">
+      <div data-pin className="ro-scene relative flex min-h-[100svh] items-center overflow-hidden">
         <div className="ro-story-bowl-glow pointer-events-none absolute inset-0" aria-hidden />
-        <div className="mx-auto grid w-full max-w-[1440px] items-center gap-10 px-5 py-24 md:grid-cols-12 md:px-10">
-          <div data-bowl-copy className="relative z-10 md:col-span-5">
+        <div className="ro-scene__grid mx-auto grid w-full max-w-[1440px] items-center gap-10 px-5 py-24 md:grid-cols-12 md:px-10">
+          <div data-bowl-copy className="ro-scene__copy relative z-10 md:col-span-5">
             <ChapterMark n={c.n} label={c.label} id="story-bowl" />
             <p className="ro-story-statement ro-story-statement--md mt-8">
               <Words text={c.line} />
@@ -91,7 +102,7 @@ export function ChapterBowl({ copy }: { copy: StoryCopy }) {
             </p>
           </div>
 
-          <div data-bowl-stage className="relative h-[62vh] md:col-span-7 md:h-[78vh]">
+          <div data-bowl-stage className="ro-scene__stage relative h-[62vh] md:col-span-7 md:h-[78vh]">
             <div data-bowl-gl className="absolute inset-0">
               <BowlGL ref={bowl} className="absolute inset-0" />
             </div>

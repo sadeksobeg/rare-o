@@ -207,9 +207,9 @@
 }
 .ro-story-rose__tone {
   /* settles the pale maple into an aged soundboard tone */
-  fill: color-mix(in srgb, var(--sand-500) 45%, var(--ink-900));
+  fill: color-mix(in srgb, var(--amber-400) 88%, var(--sand-500));
   mix-blend-mode: multiply;
-  opacity: 0.55;
+  opacity: 0.9;
 }
 .ro-story-rose__engrave {
   fill: none;
@@ -741,4 +741,246 @@ html:not([data-motion="full"]) .ro-story-rose-line {
 [data-story-live] .ro-story-bowl-line .ro-story-w,
 [data-story-live] .ro-story-rose-line .ro-story-w {
   opacity: 0;
+}
+
+/* ================= Phones: scenes composed for one screen ================= */
+.ro-mark {
+  display: none;
+}
+@media (max-width: 899px) {
+  /* Opening */
+  .ro-ov [data-ov-title] {
+    text-align: center;
+  }
+  .ro-ov .ro-story-display {
+    font-size: clamp(3rem, 14.5vw, 4.4rem);
+    line-height: 1.28;
+  }
+  .ro-ov .ro-story-lede {
+    margin-inline: auto;
+    margin-block-start: 0.75rem;
+    max-inline-size: 30ch;
+    font-size: 1rem;
+  }
+  .ro-mark {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    display: block;
+    block-size: 92%;
+    aspect-ratio: 1;
+    max-inline-size: 100%;
+  }
+  .ro-mark > span,
+  .ro-mark__metal,
+  .ro-mark__sheen {
+    position: absolute;
+    inset: 0;
+  }
+  .ro-mark > .ro-mark__halo {
+    inset: -22%;
+    background: radial-gradient(circle closest-side, color-mix(in srgb, var(--plum-500) 46%, transparent), transparent 92%);
+  }
+  .ro-mark__ring {
+    border-radius: 50%;
+    border: 1px solid color-mix(in srgb, var(--sand-200) 55%, transparent);
+    opacity: 0;
+  }
+  .ro-mark__face {
+    overflow: hidden;
+    -webkit-mask: url(/brand/logo-mark.svg) center / contain no-repeat;
+    mask: url(/brand/logo-mark.svg) center / contain no-repeat;
+  }
+  .ro-mark__metal {
+    background: linear-gradient(155deg, var(--sand-50) 8%, var(--sand-200) 34%, var(--plum-300) 66%, var(--plum-400) 92%);
+  }
+  .ro-mark__sheen {
+    inset-block: -30%;
+    inline-size: 42%;
+    left: 0;
+    right: auto;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, white 88%, transparent), transparent);
+    transform: translateX(-160%) rotate(18deg);
+  }
+
+  /* Bowl and rose: words on top, the object on the screen's axis */
+  [data-story-live] .ro-scene {
+    block-size: 100svh;
+    min-block-size: 34rem;
+  }
+  [data-story-live] .ro-scene__grid {
+    position: absolute;
+    inset: 0;
+    display: block;
+    padding: 0;
+  }
+  [data-story-live] .ro-scene__copy {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    padding: calc(4.25rem + 2.5svh) 1.25rem 7svh;
+    pointer-events: none;
+  }
+  [data-story-live] .ro-scene__copy .ro-story-statement {
+    margin-block-start: 1rem;
+    font-size: clamp(1.2rem, 5.6vw, 1.6rem);
+    line-height: 1.75;
+  }
+  [data-story-live] .ro-scene__copy .ro-story-counter {
+    margin: auto auto 0;
+    font-size: 3.4rem;
+  }
+  [data-story-live] .ro-scene__stage {
+    position: absolute;
+    inset: 0;
+    block-size: 100%;
+  }
+  [data-story-live] .ro-scene__rose {
+    position: absolute;
+    inset: 0;
+  }
+  [data-story-live] .ro-scene__rose [data-rose-roll] {
+    --rose: min(82vw, 46svh);
+    position: absolute;
+    inset-inline: 0;
+    margin-inline: auto;
+    inline-size: var(--rose);
+    top: calc(59% - var(--rose) / 2);
+  }
+  [data-story-live] .ro-scene__rose .ro-story-rose {
+    inline-size: 100%;
+  }
+  [data-story-live] .ro-story-bowl-line,
+  [data-story-live] .ro-story-rose-line {
+    inset-inline: 1.25rem;
+    inset-block: auto 9svh;
+    transform: none;
+    padding: 0;
+    font-size: clamp(1.5rem, 7vw, 2.1rem);
+    line-height: 1.6;
+    text-wrap: balance;
+  }
+  .ro-story-bowl-glow,
+  [dir="rtl"] .ro-story-bowl-glow {
+    background: radial-gradient(ellipse 85% 42% at 50% 54%, color-mix(in srgb, var(--plum-700) 55%, transparent), transparent 72%);
+  }
+}
+@media (max-width: 899px) and (prefers-reduced-motion: no-preference) {
+  .ro-mark__face {
+    animation: ro-mark-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) 1.25s both;
+  }
+  .ro-mark__halo {
+    animation:
+      ro-mark-halo 1.6s ease-out 0.9s both,
+      ro-mark-breathe 6s ease-in-out 2.6s infinite alternate;
+  }
+  .ro-mark__ring {
+    animation: ro-mark-ring 1.5s cubic-bezier(0.16, 1, 0.3, 1) 1.35s both;
+  }
+  .ro-mark__sheen {
+    animation: ro-mark-sheen 6.5s ease-in-out 1.9s infinite;
+  }
+}
+@keyframes ro-mark-in {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+}
+@keyframes ro-mark-halo {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+@keyframes ro-mark-breathe {
+  to {
+    opacity: 0.65;
+    transform: scale(1.08);
+  }
+}
+@keyframes ro-mark-ring {
+  from {
+    opacity: 0.9;
+    transform: scale(0.45);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+@keyframes ro-mark-sheen {
+  0% {
+    transform: translateX(-160%) rotate(18deg);
+  }
+  24%,
+  100% {
+    transform: translateX(360%) rotate(18deg);
+  }
+}
+
+@media (max-width: 899px) {
+  /* a live drop-shadow would be re-rasterised on every carved hole */
+  .ro-story-rose {
+    filter: none;
+  }
+  [data-story-live] .ro-scene__rose [data-rose-roll]::before {
+    content: "";
+    position: absolute;
+    inset: -28%;
+    z-index: -1;
+    background: radial-gradient(circle, color-mix(in srgb, var(--plum-700) 70%, transparent) 38%, transparent 70%);
+  }
+}
+@media (min-width: 900px) {
+  .ro-ph-br {
+    display: none;
+  }
+}
+/* Tablets keep the two-column opening */
+@media (min-width: 768px) and (max-width: 899px) {
+  .ro-ov .ro-story-display {
+    font-size: 3.6rem;
+  }
+}
+/* Short phones */
+@media (max-width: 767px) and (max-height: 700px) {
+  .ro-ov .ro-story-display {
+    font-size: clamp(2.4rem, 12vw, 3rem);
+  }
+  .ro-ov__logo {
+    block-size: 27svh;
+  }
+  .ro-ov .ro-story-lede {
+    font-size: 0.92rem;
+    line-height: 1.6;
+  }
+}
+/* Landscape phones: words beside the object */
+@media (max-width: 899px) and (max-height: 500px) {
+  [data-story-live] .ro-scene {
+    min-block-size: 0;
+  }
+  [data-story-live] .ro-scene__copy {
+    inset-inline-end: 48%;
+    padding-block-end: 1rem;
+  }
+  [data-story-live] .ro-scene__stage,
+  [data-story-live] .ro-scene__rose {
+    inset-inline-start: 50%;
+  }
+  [data-story-live] .ro-scene__rose [data-rose-roll] {
+    --rose: 66svh;
+    top: calc(56% - var(--rose) / 2);
+  }
+  [data-story-live] .ro-story-bowl-line {
+    inset-inline: 1.25rem 52%;
+    inset-block: auto 36%;
+  }
+  [data-story-live] .ro-story-rose-line {
+    /* sits in the words' half, outside the rose's column */
+    inset-inline: calc(-100% + 1.25rem) 104%;
+    inset-block: auto 36%;
+  }
 }

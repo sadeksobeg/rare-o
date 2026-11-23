@@ -3,71 +3,8 @@
 import { useMemo, useRef } from "react";
 import type { StoryCopy } from "@/lib/storefront/story-copy";
 import { stickyScene, useStoryGsap } from "@/components/storefront/story/use-story-gsap";
+import { buildHoles, polar } from "@/components/storefront/story/rose-geometry";
 import { ChapterMark, Words } from "@/components/storefront/story/story-bits";
-
-type Hole = { d: string; ring: number };
-
-const P = (x: number, y: number) => `${x.toFixed(2)},${y.toFixed(2)}`;
-const polar = (r: number, a: number) => [r * Math.cos(a - Math.PI / 2), r * Math.sin(a - Math.PI / 2)] as const;
-
-/** Lens/teardrop between radii r1→r2 at angle a, with half-width bulge. */
-function lens(a: number, r1: number, r2: number, bulge: number) {
-  const [x1, y1] = polar(r1, a);
-  const [x2, y2] = polar(r2, a);
-  const mid = (r1 + r2) / 2;
-  const da = bulge / mid;
-  const [lx, ly] = polar(mid, a - da);
-  const [rx, ry] = polar(mid, a + da);
-  return `M${P(x1, y1)}Q${P(lx * 1.04, ly * 1.04)} ${P(x2, y2)}Q${P(rx * 1.04, ry * 1.04)} ${P(x1, y1)}Z`;
-}
-
-/** Arc band slot between radii at angles a0→a1. */
-function slot(r1: number, r2: number, a0: number, a1: number) {
-  const [ax, ay] = polar(r2, a0);
-  const [bx, by] = polar(r2, a1);
-  const [cx, cy] = polar(r1, a1);
-  const [dx, dy] = polar(r1, a0);
-  return `M${P(ax, ay)}A${r2},${r2} 0 0 1 ${P(bx, by)}L${P(cx, cy)}A${r1},${r1} 0 0 0 ${P(dx, dy)}Z`;
-}
-
-function kite(a: number, r1: number, r2: number, w: number) {
-  const [x1, y1] = polar(r1, a);
-  const [x2, y2] = polar(r2, a);
-  const rm = r1 + (r2 - r1) * 0.62;
-  const [lx, ly] = polar(rm, a - w / rm);
-  const [rx, ry] = polar(rm, a + w / rm);
-  return `M${P(x1, y1)}L${P(lx, ly)}L${P(x2, y2)}L${P(rx, ry)}Z`;
-}
-
-function circle(cx: number, cy: number, r: number) {
-  return `M${P(cx - r, cy)}a${r},${r} 0 1 0 ${r * 2},0a${r},${r} 0 1 0 ${-r * 2},0Z`;
-}
-
-function buildHoles(): Hole[] {
-  const h: Hole[] = [];
-  const TAU = Math.PI * 2;
-  for (let i = 0; i < 36; i++) {
-    const a = (i / 36) * TAU;
-    h.push({ d: slot(84.5, 90, a + 0.035, a + TAU / 36 - 0.035), ring: 0 });
-  }
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * TAU;
-    h.push({ d: lens(a, 57, 81, 7.5), ring: 1 });
-    const [ex, ey] = polar(78, a + TAU / 24);
-    h.push({ d: circle(ex, ey, 2.6), ring: 1 });
-    h.push({ d: kite(a + TAU / 24, 59, 71, 3.2), ring: 1 });
-  }
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * TAU + TAU / 24;
-    h.push({ d: kite(a, 35, 52, 6), ring: 2 });
-    h.push({ d: lens(a + TAU / 24, 40, 50, 2.6), ring: 2 });
-  }
-  for (let i = 0; i < 8; i++) {
-    h.push({ d: lens((i / 8) * TAU, 9, 29, 6.2), ring: 3 });
-  }
-  h.push({ d: circle(0, 0, 5.5), ring: 3 });
-  return h;
-}
 
 export function ChapterRose({ copy }: { copy: StoryCopy }) {
   const ref = useRef<HTMLElement>(null);
@@ -82,24 +19,41 @@ export function ChapterRose({ copy }: { copy: StoryCopy }) {
     const night = root.querySelector<HTMLElement>("[data-bloom-night]");
     // Geometry (recomputed on refresh): where the rose starts, how far it rolls,
     // and where it ends — the light opens from that final centre.
-    const geo = { cx: 0, cy: 0, shift: 0, d: 1 };
+    const geo = { cx: 0, cy: 0, shift: 0, lift: 0, d: 1 };
     const place = () => {
       const pin = root.querySelector<HTMLElement>("[data-pin]");
       const svg = root.querySelector<SVGSVGElement>("[data-rose-svg]");
       const copy = root.querySelector<HTMLElement>("[data-rose-copy]");
       if (!pin || !svg || !copy) return;
+      // measure the resting place, not a mid-scroll one
+      const roll = root.querySelector<HTMLElement>("[data-rose-roll]");
+      const keep = roll?.style.transform ?? "";
+      if (roll) roll.style.transform = "none";
       const a = pin.getBoundingClientRect();
       const b = svg.getBoundingClientRect();
       const t = copy.getBoundingClientRect();
+      if (roll) roll.style.transform = keep;
       geo.cx = b.left + b.width / 2 - a.left;
       geo.cy = b.top + b.height / 2 - a.top;
       geo.d = b.width;
-      geo.shift = t.left + t.width / 2 - (b.left + b.width / 2);
+      // Phones: the rose stays on the axis and rises to the middle of the screen.
+      // Wider screens: it rolls into the place of the words.
+      const narrow = window.matchMedia("(max-width: 899px)").matches;
+      geo.shift = narrow ? 0 : t.left + t.width / 2 - (b.left + b.width / 2);
+      geo.lift = narrow && a.height > 500 ? a.height * 0.46 - geo.cy : 0;
       root.style.setProperty("--rose-x", `${(geo.cx + geo.shift).toFixed(0)}px`);
-      root.style.setProperty("--rose-y", `${geo.cy.toFixed(0)}px`);
+      root.style.setProperty("--rose-y", `${(geo.cy + geo.lift).toFixed(0)}px`);
     };
     place();
-    const iris = (r: number) => `circle(${r}% at ${(geo.cx + geo.shift).toFixed(0)}px ${geo.cy.toFixed(0)}px)`;
+    const phone = window.matchMedia("(max-width: 899px)").matches;
+    // The scene opens on bare wood: nothing is cut or engraved until the scroll
+    // gets there. (Staggered fromTo tweens later in a timeline do not paint
+    // their "from" state by themselves.)
+    gsap.set(root.querySelectorAll("[data-hole]"), { scale: 0 });
+    gsap.set(root.querySelectorAll("[data-engrave]"), { strokeDashoffset: 1 });
+    gsap.set(root.querySelector("[data-inlay]"), { opacity: 0 });
+    gsap.set(root.querySelector("[data-glow]"), { opacity: 0.15 });
+    const iris = (r: number) => `circle(${r}% at ${(geo.cx + geo.shift).toFixed(0)}px ${(geo.cy + geo.lift).toFixed(0)}px)`;
     const tl = gsap.timeline({
       scrollTrigger: {
         trigger: root,
@@ -118,7 +72,8 @@ export function ChapterRose({ copy }: { copy: StoryCopy }) {
         0
       )
       .fromTo(root.querySelectorAll("[data-rose-copy] [data-word]"), { opacity: 0.4 }, { opacity: 1, stagger: 0.03, duration: 0.2 }, 0.1)
-      .fromTo(root.querySelector("[data-glow]"), { opacity: 0.15 }, { opacity: 1, duration: 1.2, ease: "none" }, 0.3);
+      .fromTo(root.querySelector("[data-glow]"), { opacity: 0.15 }, { opacity: 1, duration: 1.2, ease: "none" }, 0.3)
+      .to(root.querySelector("[data-inlay]"), { opacity: 1, duration: 0.3 }, 0.18);
 
     // Carve ring by ring, outer → inner, the ember riding each ring.
     const radii = [87, 70, 44, 18];
@@ -155,6 +110,8 @@ export function ChapterRose({ copy }: { copy: StoryCopy }) {
         root.querySelector("[data-rose-roll]"),
         {
           x: () => geo.shift,
+          y: () => geo.lift,
+          scale: phone ? 1.06 : 1,
           // a true roll: rotation equals distance over circumference
           rotate: () => (geo.shift / (Math.PI * geo.d)) * 360,
           duration: 0.7,
@@ -179,15 +136,15 @@ export function ChapterRose({ copy }: { copy: StoryCopy }) {
 
   return (
     <section ref={ref} aria-labelledby="story-rose" className="ro-story-dark relative">
-      <div data-pin className="relative flex min-h-[100svh] items-center overflow-hidden">
-        <div className="mx-auto grid w-full max-w-[1440px] items-center gap-8 px-5 py-24 md:grid-cols-12 md:px-10">
-          <div data-rose-copy className="relative z-10 md:col-span-5">
+      <div data-pin className="ro-scene relative flex min-h-[100svh] items-center overflow-hidden">
+        <div className="ro-scene__grid mx-auto grid w-full max-w-[1440px] items-center gap-8 px-5 py-24 md:grid-cols-12 md:px-10">
+          <div data-rose-copy className="ro-scene__copy relative z-10 md:col-span-5">
             <ChapterMark n={c.n} label={c.label} id="story-rose" />
             <p className="ro-story-statement ro-story-statement--md mt-8">
               <Words text={c.line} />
             </p>
           </div>
-          <div className="relative flex flex-col items-center justify-center md:col-span-7">
+          <div className="ro-scene__rose relative flex flex-col items-center justify-center md:col-span-7">
             <p data-rose-line className="ro-story-rose-line">
               <Words text={c.closing} />
             </p>
@@ -236,7 +193,7 @@ export function ChapterRose({ copy }: { copy: StoryCopy }) {
               {[95, 93.2, 83.2, 55.5, 33.5].map((r) => (
                 <circle key={r} data-engrave r={r} pathLength={1} className="ro-story-rose__engrave" />
               ))}
-              <circle r="94.1" className="ro-story-rose__inlay" />
+              <circle r="94.1" data-inlay className="ro-story-rose__inlay" />
 
               {/* ember */}
               <g data-ember opacity="0">
