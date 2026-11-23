@@ -11,6 +11,7 @@ const STATIC_PATHS = [
   "/",
   "/catalog",
   "/offers",
+  "/shipping",
   "/contact",
   "/privacy",
   "/terms",
