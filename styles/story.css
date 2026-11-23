@@ -969,13 +969,6 @@ html:not([data-motion="full"]) .ro-story-rose-line {
   .ro-story-rose {
     filter: none;
   }
-  [data-story-live] .ro-scene__rose [data-rose-roll]::before {
-    content: "";
-    position: absolute;
-    inset: -28%;
-    z-index: -1;
-    background: radial-gradient(circle, color-mix(in srgb, var(--plum-700) 70%, transparent) 38%, transparent 70%);
-  }
 }
 @media (min-width: 900px) {
   .ro-ph-br {
@@ -1064,5 +1057,63 @@ html:not([data-motion="full"]) .ro-story-rose-line {
   from {
     opacity: 0.25;
     transform: scaleX(0.5);
+  }
+}
+
+/* Rose on phones: canvas face, pre-painted lights (see rose-canvas.ts) */
+.ro-ph-light,
+.ro-ph-rose,
+.ro-ph-ending {
+  display: none;
+}
+@media (max-width: 899px) {
+  [data-story-live] .ro-ph-light,
+  [data-story-live] .ro-ph-rose,
+  [data-story-live] .ro-ph-ending {
+    display: block;
+    position: absolute;
+    pointer-events: none;
+  }
+  [data-story-live] [data-rose-svg] {
+    visibility: hidden;
+  }
+  [data-story-live] .ro-ph-rose {
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    will-change: transform;
+  }
+  [data-story-live] .ro-ph-light {
+    inset: -42%;
+    inline-size: 184%;
+    block-size: 184%;
+    will-change: transform, opacity;
+  }
+  [data-story-live] [data-rose-roll] {
+    will-change: transform;
+  }
+  [data-story-live] .ro-ph-ending {
+    inset: 0;
+    z-index: 20;
+    overflow: hidden;
+  }
+  .ro-ph-burst {
+    position: absolute;
+    left: var(--rose-x, 50%);
+    top: var(--rose-y, 50%);
+    inline-size: 150vmax;
+    block-size: 150vmax;
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+  .ro-ph-night {
+    position: absolute;
+    inset: 0;
+    background: var(--ink-950);
+    opacity: 0;
+  }
+  .ro-story-bloom,
+  .ro-story-bloom-night {
+    display: none;
   }
 }

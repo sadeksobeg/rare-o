@@ -97,6 +97,14 @@ const nextConfig: NextConfig = {
             },
           ]
         : []),
+      // Story media: long-lived so browsers and a CDN can keep it. Rename a file
+      // when its content changes.
+      ...["/story/:path*", "/audio/:path*"].map((source) => ({
+        source,
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" },
+        ],
+      })),
       {
         source: "/brand/:path*",
         headers: [

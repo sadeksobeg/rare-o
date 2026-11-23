@@ -4,6 +4,7 @@ import { useMemo, useRef } from "react";
 import type { StoryCopy } from "@/lib/storefront/story-copy";
 import { stickyScene, useStoryGsap } from "@/components/storefront/story/use-story-gsap";
 import { buildHoles, polar } from "@/components/storefront/story/rose-geometry";
+import { createRose, lightPalette, paintLight } from "@/components/storefront/story/rose-canvas";
 import { ChapterMark, Words } from "@/components/storefront/story/story-bits";
 
 export function ChapterRose({ copy }: { copy: StoryCopy }) {
@@ -46,6 +47,21 @@ export function ChapterRose({ copy }: { copy: StoryCopy }) {
     };
     place();
     const phone = window.matchMedia("(max-width: 899px)").matches;
+    // Phones: one canvas for the rose, and lights painted once.
+    const q = (sel: string) => root.querySelector<HTMLCanvasElement>(sel);
+    const face = q("[data-ph-rose]");
+    const rose = phone && face ? createRose(face, () => {}) : null;
+    if (rose) {
+      const p = lightPalette();
+      const aura = q("[data-ph-aura]");
+      const gold = q("[data-ph-gold]");
+      const bloom = q("[data-ph-bloom]");
+      const beams = q("[data-ph-beams]");
+      if (aura) paintLight(aura, [[0, p.violet, 0.95], [0.45, p.plum, 0.75], [1, p.plum, 0]]);
+      if (gold) paintLight(gold, [[0, p.white, 0.9], [0.5, p.gold, 0.85], [1, p.violet, 0]]);
+      if (bloom) paintLight(bloom, [[0, p.white, 1], [0.12, p.white, 1], [0.45, p.cream, 1], [0.75, p.gold, 0.9], [1, p.violet, 0.5]]);
+      if (beams) paintLight(beams, [[0, p.white, 0], [0.25, p.white, 0.4], [1, p.white, 0]], 14);
+    }
     // The scene opens on bare wood: nothing is cut or engraved until the scroll
     // gets there. (Staggered fromTo tweens later in a timeline do not paint
     // their "from" state by themselves.)
@@ -63,27 +79,51 @@ export function ChapterRose({ copy }: { copy: StoryCopy }) {
         onRefreshInit: place,
         invalidateOnRefresh: true,
       },
+      onUpdate: () => rose?.draw(),
     });
-    tl.fromTo(root.querySelector("[data-rose-svg]"), { rotate: -18, scale: 0.9 }, { rotate: 0, scale: 1, duration: 1.7, ease: "none" }, 0)
+    tl.fromTo(rose ? face : root.querySelector("[data-rose-svg]"), { rotate: -18, scale: 0.9 }, { rotate: 0, scale: 1, duration: 1.7, ease: "none" }, 0)
       .fromTo(
-        root.querySelectorAll("[data-engrave]"),
-        { strokeDashoffset: 1 },
-        { strokeDashoffset: 0, stagger: 0.06, duration: 0.35, ease: "none" },
+        rose ? rose.state : root.querySelectorAll("[data-engrave]"),
+        rose ? { engrave: 0 } : { strokeDashoffset: 1 },
+        rose
+          ? { engrave: 1, duration: 0.6, ease: "none" }
+          : { strokeDashoffset: 0, stagger: 0.06, duration: 0.35, ease: "none" },
         0
       )
       .fromTo(root.querySelectorAll("[data-rose-copy] [data-word]"), { opacity: 0.4 }, { opacity: 1, stagger: 0.03, duration: 0.2 }, 0.1)
-      .fromTo(root.querySelector("[data-glow]"), { opacity: 0.15 }, { opacity: 1, duration: 1.2, ease: "none" }, 0.3)
-      .to(root.querySelector("[data-inlay]"), { opacity: 1, duration: 0.3 }, 0.18);
+      .fromTo(
+        rose ? rose.state : root.querySelector("[data-glow]"),
+        rose ? { glow: 0.15 } : { opacity: 0.15 },
+        rose ? { glow: 1, duration: 1.2, ease: "none" } : { opacity: 1, duration: 1.2, ease: "none" },
+        0.3
+      )
+      .to(
+        rose ? rose.state : root.querySelector("[data-inlay]"),
+        rose ? { inlay: 1, duration: 0.3 } : { opacity: 1, duration: 0.3 },
+        0.18
+      );
+    if (rose) {
+      // the light behind warms from plum to gold as the wood opens
+      tl.fromTo(q("[data-ph-aura]"), { opacity: 0.55, scale: 0.9 }, { opacity: 1, scale: 1.08, duration: 2.1, ease: "none" }, 0)
+        .fromTo(q("[data-ph-gold]"), { opacity: 0, scale: 0.82 }, { opacity: 0.85, scale: 1.1, duration: 1.5, ease: "none" }, 0.6);
+    }
 
     // Carve ring by ring, outer → inner, the ember riding each ring.
     const radii = [87, 70, 44, 18];
     [0, 1, 2, 3].forEach((ring, k) => {
       const at = 0.3 + k * 0.32;
-      const els = root.querySelectorAll(`[data-hole="${ring}"]`);
+      const els = rose
+        ? rose.state.holes.filter((h) => h.ring === ring)
+        : Array.from(root.querySelectorAll(`[data-hole="${ring}"]`));
       tl.fromTo(
         els,
-        { scale: 0 },
-        { scale: 1, stagger: { each: 0.3 / els.length, from: "start" }, duration: 0.12, ease: "back.out(2)" },
+        rose ? { s: 0 } : { scale: 0 },
+        {
+          ...(rose ? { s: 1 } : { scale: 1 }),
+          stagger: { each: 0.3 / els.length, from: "start" },
+          duration: 0.12,
+          ease: "back.out(2)",
+        },
         at
       );
       const orbit = { a: 0 };
@@ -95,6 +135,10 @@ export function ChapterRose({ copy }: { copy: StoryCopy }) {
           duration: 0.42,
           ease: "none",
           onUpdate: () => {
+            if (rose) {
+              rose.setEmber(radii[ring], orbit.a);
+              return;
+            }
             const [x, y] = polar(radii[ring], orbit.a);
             ember?.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)})`);
           },
@@ -102,8 +146,9 @@ export function ChapterRose({ copy }: { copy: StoryCopy }) {
         at
       );
     });
-    tl.fromTo(ember, { opacity: 0 }, { opacity: 1, duration: 0.05 }, 0.3)
-      .to(ember, { opacity: 0, duration: 0.05 }, 1.6)
+    const spark = rose ? rose.state.ember : ember;
+    tl.fromTo(spark, rose ? { o: 0 } : { opacity: 0 }, rose ? { o: 1, duration: 0.05 } : { opacity: 1, duration: 0.05 }, 0.3)
+      .to(spark, rose ? { o: 0, duration: 0.05 } : { opacity: 0, duration: 0.05 }, 1.6)
       // Ending 1: the words step back; the finished rose rolls into their place.
       .to(root.querySelector("[data-rose-copy]"), { opacity: 0, y: -30, duration: 0.25 }, 1.68)
       .to(
@@ -126,9 +171,31 @@ export function ChapterRose({ copy }: { copy: StoryCopy }) {
         { opacity: 1, y: 0, filter: "blur(0px)", stagger: 0.05, duration: 0.3 },
         2.05
       )
-      .to(root.querySelector("[data-glow]"), { opacity: 1.4, duration: 0.4 }, 2.2)
-      // Ending 3: light pours out of the rose, then night closes into the strings.
-      .fromTo(light, { clipPath: () => iris(0) }, { clipPath: () => iris(160), duration: 0.55, ease: "power2.in" }, 2.6)
+      .to(rose ? q("[data-ph-gold]") : root.querySelector("[data-glow]"), rose ? { opacity: 1, duration: 0.4 } : { opacity: 1.4, duration: 0.4 }, 2.2);
+    // Ending 3: light pours out of the rose, then night closes into the strings.
+    if (rose) {
+      // scaled and faded bitmaps only: nothing is repainted while it moves
+      tl.fromTo(
+        q("[data-ph-bloom]"),
+        { xPercent: -50, yPercent: -50, scale: 0.05, opacity: 0 },
+        { scale: 1.5, duration: 0.6, ease: "power2.in" },
+        2.6
+      )
+        .to(q("[data-ph-bloom]"), { opacity: 1, duration: 0.14, ease: "none" }, 2.6)
+        .fromTo(
+          q("[data-ph-beams]"),
+          { xPercent: -50, yPercent: -50, scale: 0.5, rotate: -14, opacity: 0 },
+          { scale: 1.5, rotate: 16, duration: 0.9, ease: "none" },
+          2.6
+        )
+        .to(q("[data-ph-beams]"), { opacity: 0.6, duration: 0.35, ease: "none" }, 2.72)
+        .fromTo(root.querySelector("[data-ph-night]"), { opacity: 0 }, { opacity: 1, duration: 0.36, ease: "power1.inOut" }, 3.14);
+      return () => {
+        rose.dispose();
+        scene.release();
+      };
+    }
+    tl.fromTo(light, { clipPath: () => iris(0) }, { clipPath: () => iris(160), duration: 0.55, ease: "power2.in" }, 2.6)
       .fromTo(rays, { rotate: -20, opacity: 0 }, { rotate: 25, opacity: 1, duration: 0.9, ease: "none" }, 2.6)
       .fromTo(night, { clipPath: () => iris(0) }, { clipPath: () => iris(160), duration: 0.38, ease: "power2.inOut" }, 3.12);
     return scene.release;
@@ -149,6 +216,9 @@ export function ChapterRose({ copy }: { copy: StoryCopy }) {
               <Words text={c.closing} />
             </p>
             <div data-rose-roll className="relative">
+            <canvas data-ph-aura className="ro-ph-light" aria-hidden />
+            <canvas data-ph-gold className="ro-ph-light" aria-hidden />
+            <canvas data-ph-rose className="ro-ph-rose" aria-hidden />
             <svg
               data-rose-svg
               viewBox="-100 -100 200 200"
@@ -206,6 +276,11 @@ export function ChapterRose({ copy }: { copy: StoryCopy }) {
         </div>
 
         {/* ending layers (cinematic mode only; hidden until the timeline opens them) */}
+        <div className="ro-ph-ending" aria-hidden>
+          <canvas data-ph-bloom className="ro-ph-burst" />
+          <canvas data-ph-beams className="ro-ph-burst" />
+          <div data-ph-night className="ro-ph-night" />
+        </div>
         <div data-bloom-light className="ro-story-bloom pointer-events-none absolute inset-0 z-20" aria-hidden>
           <div data-bloom-rays className="ro-story-bloom__rays absolute inset-0" />
         </div>
