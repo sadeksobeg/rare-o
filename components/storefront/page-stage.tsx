@@ -1,6 +1,8 @@
+import Image from "next/image";
 import type { ReactNode } from "react";
 import type { Locale } from "@/lib/i18n/config";
 import { cn } from "@/lib/utils";
+import { StageFx } from "@/components/storefront/stage-fx";
 
 export type StageMark =
   | "layers"
@@ -11,91 +13,21 @@ export type StageMark =
   | "tune"
   | "offer";
 
-function StageGlyph({ mark }: { mark: StageMark }) {
-  const stroke = "currentColor";
-  switch (mark) {
-    case "layers":
-      return (
-        <svg viewBox="0 0 160 160" className="size-full" aria-hidden>
-          <g fill="none" stroke={stroke} strokeWidth="1.4">
-            <path d="M20 118h120" opacity="0.35" />
-            <path d="M28 94h104" opacity="0.55" />
-            <path d="M36 70h88" opacity="0.75" />
-            <path d="M48 46h64" />
-            <circle cx="80" cy="28" r="4" fill={stroke} stroke="none" />
-          </g>
-        </svg>
-      );
-    case "rose":
-      return (
-        <svg viewBox="0 0 160 160" className="size-full" aria-hidden>
-          <g fill="none" stroke={stroke} strokeWidth="1.3">
-            <circle cx="80" cy="80" r="54" opacity="0.35" />
-            <circle cx="80" cy="80" r="34" opacity="0.55" />
-            <path d="M80 26 L92 68 L134 68 L100 92 L112 134 L80 108 L48 134 L60 92 L26 68 L68 68 Z" />
-          </g>
-        </svg>
-      );
-    case "voyage":
-      return (
-        <svg viewBox="0 0 160 160" className="size-full" aria-hidden>
-          <g fill="none" stroke={stroke} strokeWidth="1.4">
-            <path d="M80 18c22 18 38 42 38 70 0 28-17 52-38 54-21-2-38-26-38-54 0-28 16-52 38-70Z" />
-            <path d="M52 78c10 8 20 12 28 12s18-4 28-12" opacity="0.55" />
-            <path d="M18 132h124" opacity="0.3" strokeDasharray="3 6" />
-          </g>
-        </svg>
-      );
-    case "ear":
-      return (
-        <svg viewBox="0 0 160 160" className="size-full" aria-hidden>
-          <g fill="none" stroke={stroke} strokeWidth="1.35">
-            <path d="M48 40c28-18 64-10 78 18 12 24 6 54-16 72" opacity="0.4" />
-            <path d="M56 52c20-12 46-8 56 12 10 18 6 40-12 52" opacity="0.65" />
-            <path d="M66 66c12-8 28-6 34 8 6 12 4 26-8 34" />
-            <circle cx="92" cy="88" r="3.5" fill={stroke} stroke="none" />
-          </g>
-        </svg>
-      );
-    case "knot":
-      return (
-        <svg viewBox="0 0 160 160" className="size-full" aria-hidden>
-          <g fill="none" stroke={stroke} strokeWidth="1.3">
-            <path d="M28 70h104" />
-            <path d="M28 80h104" opacity="0.75" />
-            <path d="M28 90h104" opacity="0.55" />
-            <path d="M28 100h104" opacity="0.4" />
-            <rect x="58" y="62" width="44" height="46" rx="3" opacity="0.85" />
-            <path d="M66 108v18M80 108v18M94 108v18" opacity="0.5" />
-          </g>
-        </svg>
-      );
-    case "tune":
-      return (
-        <svg viewBox="0 0 160 160" className="size-full" aria-hidden>
-          <g fill="none" stroke={stroke} strokeWidth="1.35">
-            <path d="M72 148V72c0-18 10-30 28-38 8-4 14-12 14-22" />
-            <circle cx="114" cy="18" r="6" />
-            <circle cx="96" cy="48" r="4.5" opacity="0.7" />
-            <circle cx="88" cy="68" r="4.5" opacity="0.5" />
-            <path d="M48 148h48" opacity="0.35" />
-          </g>
-        </svg>
-      );
-    case "offer":
-      return (
-        <svg viewBox="0 0 160 160" className="size-full" aria-hidden>
-          <g fill="none" stroke={stroke} strokeWidth="1.3">
-            <circle cx="80" cy="80" r="48" opacity="0.35" />
-            <path d="M80 40l10 28h30l-24 18 9 28-25-18-25 18 9-28-24-18h30z" />
-          </g>
-        </svg>
-      );
-  }
-}
+/** Licensed photograph for each page opening (docs/storefront/STORY-CREDITS.md). */
+const STAGE_IMAGE: Record<StageMark, string> = {
+  layers: "/story/photos/ouds-hanging.webp",
+  rose: "/story/photos/ney-oud-still.webp",
+  offer: "/story/photos/oud-dark-wall.webp",
+  voyage: "/story/photos/map-light.webp",
+  ear: "/story/photos/seal-envelopes.webp",
+  knot: "/story/photos/letter-pen.webp",
+  tune: "/story/photos/oud-pegbox.webp",
+};
 
 /**
- * Page opening without a stacked photo: ink stage + large type + SVG mark.
+ * Cinematic page opening shared by the storefront pages: full-bleed licensed
+ * photograph with a slow drift and parallax, rising title, and the house
+ * signature — a playable string across the bottom.
  */
 export function PageStage({
   locale,
@@ -106,6 +38,8 @@ export function PageStage({
   level = 1,
   children,
   className,
+  image,
+  index,
 }: {
   locale: Locale;
   eyebrow?: string;
@@ -115,64 +49,62 @@ export function PageStage({
   level?: 1 | 2;
   children?: ReactNode;
   className?: string;
+  /** Override the photograph for this page. */
+  image?: string;
+  /** Optional chapter numeral shown before the eyebrow ("02"). */
+  index?: string;
 }) {
-  const isAr = locale === "ar";
   const Heading = level === 1 ? "h1" : "h2";
+  const words = title.split(" ");
 
   return (
-    <section
-      data-folio-band
-      className={cn(
-        "relative -mx-4 -mt-10 mb-10 overflow-hidden bg-[#0B080D] text-[var(--ro-sand-100)] md:mb-14",
-        className
-      )}
-    >
-      <div
-        className="pointer-events-none absolute inset-0"
-        aria-hidden
-        style={{
-          background:
-            "radial-gradient(ellipse 55% 70% at 12% 20%, color-mix(in srgb, var(--ro-plum-300) 22%, transparent), transparent 60%), linear-gradient(180deg, transparent 70%, color-mix(in srgb, #0B080D 88%, black))",
-        }}
-      />
-      <div className="relative mx-auto grid max-w-6xl gap-10 px-6 py-14 md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] md:items-end md:gap-12 md:px-8 md:py-20">
-        <div>
-          {eyebrow ? (
-            <p className="ro-type-overline text-[var(--ro-plum-300)]">{eyebrow}</p>
-          ) : null}
-          <Heading
-            className={cn(
-              "max-w-[13ch] font-display leading-[1.08]",
-              eyebrow ? "mt-4" : null,
-              "text-[clamp(2.4rem,6.5vw,4.75rem)]"
-            )}
-          >
-            {title}
-          </Heading>
-          <p className="mt-5 max-w-[42ch] text-base leading-relaxed text-[color-mix(in_srgb,var(--ro-sand-100)_78%,transparent)] md:text-lg">
-            {body}
-          </p>
-          {children ? <div className="mt-8">{children}</div> : null}
-        </div>
-        <div className="relative mx-auto flex w-full max-w-[18rem] items-center justify-center md:ms-auto md:me-0 md:max-w-[22rem]">
-          <div
-            className="absolute inset-6 rounded-full opacity-40 blur-2xl"
-            style={{
-              background:
-                "radial-gradient(circle, color-mix(in srgb, var(--ro-plum-300) 45%, transparent), transparent 70%)",
-            }}
-            aria-hidden
-          />
-          <div
-            className={cn(
-              "relative aspect-square w-full text-[color-mix(in_srgb,var(--ro-sand-100)_72%,transparent)]",
-              isAr ? null : null
-            )}
-          >
-            <StageGlyph mark={mark} />
-          </div>
-        </div>
+    <section data-folio-band className={cn("ro-stage ro-story-dark", className)}>
+      <div data-stage-media className="ro-stage__media" aria-hidden>
+        <Image
+          src={image ?? STAGE_IMAGE[mark]}
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="ro-stage__img object-cover"
+        />
       </div>
+      <div className="ro-stage__veil" aria-hidden />
+
+      <div data-stage-copy className="ro-stage__inner">
+        {eyebrow ? (
+          <div className="ro-story-mark ro-story-rise" style={{ ["--d" as string]: "0.05s" }}>
+            {index ? (
+              <span className="ro-story-mark__n" aria-hidden>
+                <bdi dir="ltr">{index}</bdi>
+              </span>
+            ) : null}
+            <span className="ro-story-mark__rule" aria-hidden />
+            <p className="ro-story-mark__label">{eyebrow}</p>
+          </div>
+        ) : null}
+        <Heading className="ro-stage__title">
+          {words.map((w, i) => (
+            <span key={`${w}-${i}`} className="ro-story-line ro-stage__line">
+              <span className="ro-story-word" style={{ ["--d" as string]: `${0.12 + i * 0.07}s` }}>
+                {w}
+                {i < words.length - 1 ? " " : ""}
+              </span>
+            </span>
+          ))}
+        </Heading>
+        <p className="ro-stage__body ro-story-rise" style={{ ["--d" as string]: "0.5s" }}>
+          {body}
+        </p>
+        {children ? (
+          <div className="ro-story-rise mt-8" style={{ ["--d" as string]: "0.65s" }}>
+            {children}
+          </div>
+        ) : null}
+      </div>
+
+      <StageFx rtl={locale === "ar"} />
+      <span className="ro-stage__cue" aria-hidden />
     </section>
   );
 }

@@ -24,6 +24,7 @@ export default async function CookiesPage() {
   if (!doc) {
     return (
       <LegalDocumentView
+        locale={locale}
         doc={{
           title:
             locale === "ar"
@@ -45,6 +46,7 @@ export default async function CookiesPage() {
 
   return (
     <LegalDocumentView
+        locale={locale}
       doc={doc}
       dict={dict}
       placeholderBanner={dict.privacy.placeholderBanner}

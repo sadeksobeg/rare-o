@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { getRequestDictionary } from "@/lib/i18n/server";
 import { storefrontMetadata } from "@/lib/seo";
 import { whatsAppGreetingLinkAsync } from "@/lib/config/contact";
-import { PageBody, PageStage } from "@/components/storefront/page-stage";
+import { PageStage } from "@/components/storefront/page-stage";
+import { ContactEnvelope } from "@/components/storefront/pages/contact-envelope";
 import { ButtonLink } from "@/components/ui/button";
-import { Banner } from "@/components/ui/banner";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale, dict } = await getRequestDictionary();
@@ -30,11 +30,11 @@ export default async function ContactPage() {
         locale={locale}
         mark="ear"
         eyebrow={dict.contact.title}
-        title={locale === "ar" ? "الصوت يحتاج أذناً." : "Sound needs an ear."}
+        title={locale === "ar" ? "نُصغي قبل أن نقترح." : "We listen before we suggest."}
         body={
           locale === "ar"
-            ? "اكتب ما تبحث عنه. المحادثة تكتمل على واتساب، بهدوء ومن غير عجلة."
-            : "Tell us what you are looking for. The conversation continues on WhatsApp, quietly and without hurry."
+            ? "أخبرنا عن الصوت الذي تبحث عنه، أو القطعة التي لفتت نظرك؛ نرشدك بصدق ونكمل معك على واتساب."
+            : "Tell us about the sound you are after, or the piece that caught your eye; we guide you honestly and continue on WhatsApp."
         }
       >
         {wa ? (
@@ -44,20 +44,21 @@ export default async function ContactPage() {
         ) : null}
       </PageStage>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <PageBody>
-          <p className="ro-type-overline text-ro-plum">{locale === "ar" ? "الوقت" : "Hours"}</p>
-          <p className="mt-3 font-display text-2xl text-ro-ink md:text-3xl">{dict.contact.hours}</p>
-        </PageBody>
-        <PageBody>
-          <p className="ro-type-overline text-ro-plum">{locale === "ar" ? "المكان" : "Place"}</p>
-          <p className="mt-3 font-display text-2xl text-ro-ink md:text-3xl">{dict.contact.location}</p>
-        </PageBody>
-      </div>
-
-      {!wa ? (
-        <Banner tone="attention">{dict.contact.missingNumber}</Banner>
-      ) : null}
+      <ContactEnvelope
+        title={locale === "ar" ? "رسالة إلى البيت" : "A letter to the house"}
+        letter={
+          locale === "ar"
+            ? "اكتب لنا ما تبحث عنه — قطعة بعينها، أو صوتاً في بالك. نقرأ بعناية ونردّ على واتساب."
+            : "Tell us what you are looking for — a particular piece, or a sound you have in mind. We read carefully and reply on WhatsApp."
+        }
+        cta={dict.contact.whatsapp}
+        waHref={wa}
+        missing={dict.contact.missingNumber}
+        facts={[
+          { k: locale === "ar" ? "الوقت" : "Hours", v: dict.contact.hours },
+          { k: locale === "ar" ? "المكان" : "Place", v: dict.contact.location },
+        ]}
+      />
     </div>
   );
 }

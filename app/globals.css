@@ -2,6 +2,11 @@
 @import "../styles/admin-dashboard.css";
 @import "../styles/admin-inbox.css";
 @import "../styles/ui-kit.css";
+@import "../styles/story.css";
+@import "../styles/story-sections.css";
+@import "../styles/story-pages.css";
+@import "../styles/story-catalog.css";
+@import "../styles/story-offers.css";
 @import "tailwindcss";
 
 :root {

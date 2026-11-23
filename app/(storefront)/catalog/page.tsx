@@ -23,8 +23,9 @@ import {
 } from "@/components/storefront/catalog/catalog-filters";
 import { parseBadges } from "@/lib/catalog/badges";
 import { LoadMore } from "@/components/storefront/catalog/load-more";
-import { ProductGrid } from "@/components/storefront/catalog/product-grid";
-import { PageBody, PageStage } from "@/components/storefront/page-stage";
+import { CatalogHero } from "@/components/storefront/pages/catalog-hero";
+import { SalonGrid } from "@/components/storefront/pages/salon-grid";
+import { TierPanels } from "@/components/storefront/pages/tier-panels";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale, dict } = await getRequestDictionary();
@@ -130,35 +131,47 @@ export default async function CatalogPage({
     badges,
   };
 
-  const tiers =
-    locale === "ar"
-      ? ["اقتصادي", "متوسط", "احترافي", "VIP"]
-      : ["Economy", "Mid", "Pro", "VIP"];
+  // Plain, client-safe product rows (Prisma Decimals → strings) for the salon cards.
+  const cards = products.map((p) => ({
+    ...p,
+    retailPrice: p.retailPrice != null ? p.retailPrice.toString() : null,
+    compareAtPrice: p.compareAtPrice != null ? p.compareAtPrice.toString() : null,
+  }));
+  const wallImages = cards
+    .flatMap((p) => p.images.filter((m) => (m.kind ?? "image") === "image").map((m) => m.path))
+    .filter((pth) => !pth.startsWith("/brand/instruments/"))
+    .slice(0, 16);
 
   return (
     <div className="space-y-8 md:space-y-12">
-      <PageStage
+      <CatalogHero
         locale={locale}
-        mark="layers"
-        eyebrow={locale === "ar" ? "الكتالوج" : "Catalog"}
-        title={locale === "ar" ? "أربع طبقات للصوت." : "Four layers of sound."}
+        eyebrow={locale === "ar" ? "المجموعة" : "The collection"}
+        title={locale === "ar" ? "قطعٌ تُقتنى بالأذن قبل العين." : "Pieces chosen by ear before the eye."}
         body={
           locale === "ar"
-            ? "اقتصادي، متوسط، احترافي، وVIP، مع إكسسوارات مختارة. ما يلفت نظرك ينضم إلى القائمة، والرسالة تكمل الطريق."
-            : "Economy, mid, professional, and VIP, with a few chosen accessories. What catches your eye joins the list. A message finishes the rest."
+            ? "عود اقتصادي ومتوسط واحترافي وVIP، وإكسسوارات منتقاة. ما يلفت نظرك ينضم إلى قائمة طلبك، ونكمل معك على واتساب."
+            : "Economy, mid, professional and VIP ouds, with chosen accessories. What catches your eye joins your request list; we finish with you on WhatsApp."
         }
-      >
-        <ul className="flex flex-wrap gap-2">
-          {tiers.map((t) => (
-            <li
-              key={t}
-              className="border border-[color-mix(in_srgb,var(--ro-sand-100)_28%,transparent)] px-3 py-1.5 text-xs text-[color-mix(in_srgb,var(--ro-sand-100)_82%,transparent)]"
-            >
-              {t}
-            </li>
-          ))}
-        </ul>
-      </PageStage>
+        images={wallImages}
+      />
+
+      <TierPanels
+        rtl={locale === "ar"}
+        title={locale === "ar" ? "اختر طبقتك" : "Choose your layer"}
+        panels={facetCategories
+          .filter((c) => c.count > 0)
+          .map((c) => ({
+            slug: c.slug,
+            name: c.name,
+            countText:
+              locale === "ar"
+                ? `${formatNumber(c.count, locale)} ${c.count === 1 ? "قطعة" : "قطع"}`
+                : `${formatNumber(c.count, locale)} ${c.count === 1 ? "piece" : "pieces"}`,
+            href: `${catalogHref}?type=${encodeURIComponent(c.slug)}#catalog-list`,
+            active: c.slug === type,
+          }))}
+      />
 
       {catalogTotal === 0 ? (
         <EmptyState
@@ -168,8 +181,8 @@ export default async function CatalogPage({
           actionLabel={dict.product.contactUs}
         />
       ) : (
-        <PageBody>
-          <div className="grid items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-10">
+        <section className="ro-bleed ro-story-dark ro-salon" aria-label={dict.catalog.title}>
+          <div id="catalog-list" className="grid scroll-mt-28 items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-10">
             <CatalogFilters
               locale={locale}
               basePath={catalogHref}
@@ -197,13 +210,7 @@ export default async function CatalogPage({
                 />
               ) : (
                 <>
-                  <ProductGrid
-                    products={products}
-                    locale={locale}
-                    dict={dict}
-                    className="lg:grid-cols-2 xl:grid-cols-3"
-                    reveal={false}
-                  />
+                  <SalonGrid products={cards} locale={locale} dict={dict} />
                   <LoadMore
                     href={`${catalogHref}?${nextParams.toString()}`}
                     shown={products.length}
@@ -217,7 +224,7 @@ export default async function CatalogPage({
               )}
             </section>
           </div>
-        </PageBody>
+        </section>
       )}
 
       <HandoffExplainer dict={dict} compact />

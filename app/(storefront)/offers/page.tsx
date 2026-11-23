@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { OfferCard } from "@/components/storefront/offer-card";
-import { PageBody, PageStage } from "@/components/storefront/page-stage";
+import { PageStage } from "@/components/storefront/page-stage";
+import { OffersShowcase } from "@/components/storefront/pages/offers-showcase";
+import { storyCopy } from "@/lib/storefront/story-copy";
 import { EmptyState } from "@/components/ui/empty-state";
 import { listPublishedPublicOffers } from "@/lib/offers/service";
 import { getRequestDictionary } from "@/lib/i18n/server";
 import { storefrontMetadata } from "@/lib/seo";
-import { localizedName } from "@/lib/utils";
 import { href } from "@/lib/href";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -21,7 +21,6 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function PublicOffersPage() {
   const offers = await listPublishedPublicOffers();
   const { locale, dict } = await getRequestDictionary();
-  const [lead, ...rest] = offers;
 
   return (
     <div className="relative space-y-8 md:space-y-12">
@@ -42,52 +41,27 @@ export default async function PublicOffersPage() {
           actionLabel={dict.nav.catalog}
         />
       ) : (
-        <div className="space-y-8 md:space-y-10">
-          {lead ? (
-            <PageBody className="overflow-hidden !p-0 md:!p-0">
-              <OfferCard
-                featured
-                tone="dark"
-                href={href(`/offers/${lead.slug}`, locale)}
-                title={localizedName(
-                  locale,
-                  lead.titleAr,
-                  lead.titleEn,
-                  lead.slug
-                )}
-                summary={localizedName(locale, lead.summaryAr, lead.summaryEn)}
-                imagePath={lead.imagePath || lead.product?.images?.[0]?.path || null}
-                eyebrow={dict.home.featuredOfferEyebrow}
-                ctaLabel={dict.offers.viewOffer}
-              />
-            </PageBody>
-          ) : null}
-          {rest.length > 0 ? (
-            <ul className="grid gap-5 sm:grid-cols-2 md:gap-7">
-              {rest.map((o) => (
-                <li key={o.id}>
-                  <OfferCard
-                    href={href(`/offers/${o.slug}`, locale)}
-                    title={localizedName(
-                      locale,
-                      o.titleAr,
-                      o.titleEn,
-                      o.slug
-                    )}
-                    summary={localizedName(
-                      locale,
-                      o.summaryAr,
-                      o.summaryEn
-                    )}
-                    imagePath={o.imagePath || o.product?.images?.[0]?.path || null}
-                    eyebrow={dict.offers.eyebrow}
-                    ctaLabel={dict.offers.viewOffer}
-                  />
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
+        <OffersShowcase
+          locale={locale}
+          seal={storyCopy(locale).offers.seal}
+          cta={dict.offers.viewOffer}
+          aside={{
+            title: locale === "ar" ? "اختيار البيت" : "The house selection",
+            body:
+              locale === "ar"
+                ? "قطع منتقاة بعناية، يُستكمل طلب كل منها معك مباشرة على واتساب."
+                : "Carefully selected pieces; each request is completed with you directly on WhatsApp.",
+          }}
+          offers={offers.map((o) => ({
+            id: o.id,
+            slug: o.slug,
+            titleAr: o.titleAr,
+            titleEn: o.titleEn,
+            summaryAr: o.summaryAr,
+            summaryEn: o.summaryEn,
+            imagePath: o.imagePath || o.product?.images?.[0]?.path || null,
+          }))}
+        />
       )}
     </div>
   );

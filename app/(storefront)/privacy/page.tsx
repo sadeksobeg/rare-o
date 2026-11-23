@@ -22,6 +22,7 @@ export default async function PrivacyPage() {
   if (doc) {
     return (
       <LegalDocumentView
+        locale={locale}
         doc={doc}
         dict={dict}
         placeholderBanner={dict.privacy.placeholderBanner}
@@ -37,6 +38,7 @@ export default async function PrivacyPage() {
 
   return (
     <LegalDocumentView
+        locale={locale}
       doc={{
         title: dict.privacy.title,
         lastUpdated: dict.privacy.updated,

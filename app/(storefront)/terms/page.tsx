@@ -24,6 +24,7 @@ export default async function TermsPage() {
   if (!doc) {
     return (
       <LegalDocumentView
+        locale={locale}
         doc={{
           title: dict.terms.title,
           lastUpdated: "",
@@ -39,6 +40,7 @@ export default async function TermsPage() {
 
   return (
     <LegalDocumentView
+        locale={locale}
       doc={doc}
       dict={dict}
       placeholderBanner={dict.privacy.placeholderBanner}

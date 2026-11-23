@@ -120,6 +120,7 @@ export function ProductBadges({
       {badges.map((b, i) => (
         <m.li
           key={b.key}
+          data-badge={b.key}
           initial={reduce ? false : { opacity: 0, scale: 0.6, y: -4 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{

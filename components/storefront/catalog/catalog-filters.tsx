@@ -120,7 +120,7 @@ export function CatalogFilters(props: Props) {
         title={L(locale, "تصفية", "Filters")}
         size="md"
       >
-        <div className="max-h-[68vh] space-y-6 overflow-y-auto pb-1">
+        <div className="ro-flt ro-flt--sheet max-h-[68vh] space-y-6 overflow-y-auto pb-1">
           <Facets {...props} navigate={navigate} idPrefix="m" />
         </div>
         <button
@@ -137,9 +137,9 @@ export function CatalogFilters(props: Props) {
         aria-label={L(locale, "تصفية الكتالوج", "Catalog filters")}
         className="hidden lg:sticky lg:top-24 lg:block lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pe-1 [scrollbar-width:thin]"
       >
-        <div className="rounded-[var(--ro-r-md)] border border-ro-line bg-ro-paper/90 p-5 shadow-[var(--ro-e1)] backdrop-blur-sm">
+        <div className="ro-flt rounded-[var(--ro-r-md)] border border-ro-line bg-ro-paper/90 p-5 shadow-[var(--ro-e1)] backdrop-blur-sm">
           <div className="mb-5 flex items-center justify-between gap-3">
-            <h2 className="text-sm font-semibold tracking-wide text-ro-ink">
+            <h2 className="ro-flt__title text-sm font-semibold tracking-wide text-ro-ink">
               {L(locale, "تصفية", "Filters")}
             </h2>
             {activeCount > 0 ? (
@@ -290,7 +290,7 @@ function Facets({
 function FacetGroup({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <fieldset className="min-w-0 space-y-2.5 border-0 p-0">
-      <legend className="mb-1 text-[13px] font-semibold text-ro-ink">{title}</legend>
+      <legend className="ro-flt__legend mb-1 text-[13px] font-semibold text-ro-ink">{title}</legend>
       {children}
     </fieldset>
   );
@@ -319,7 +319,7 @@ function CategoryRow({
         disabled={disabled}
         aria-pressed={active}
         className={cn(
-          "flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--ro-r-sm)] px-3 text-start text-sm transition-colors",
+          "ro-flt__cat flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--ro-r-sm)] px-3 text-start text-sm transition-colors",
           active
             ? "bg-ro-ink font-semibold text-ro-canvas"
             : "text-ro-text-2 hover:bg-ro-sunken",
@@ -355,7 +355,7 @@ function CheckRow({
   return (
     <label
       className={cn(
-        "flex min-h-11 cursor-pointer items-center gap-3 rounded-[var(--ro-r-sm)] px-1 text-sm text-ro-text-2",
+        "ro-flt__check flex min-h-11 cursor-pointer items-center gap-3 rounded-[var(--ro-r-sm)] px-1 text-sm text-ro-text-2",
         disabled && "cursor-not-allowed opacity-40"
       )}
     >
@@ -364,8 +364,9 @@ function CheckRow({
         checked={checked}
         disabled={disabled}
         onChange={onChange}
-        className="size-5 shrink-0 accent-[var(--ro-plum-900)]"
+        className="ro-flt__box size-5 shrink-0 accent-[var(--ro-plum-900)]"
       />
+      <span className="ro-flt__switch" aria-hidden />
       <span className="flex-1">{label}</span>
       <span className="text-xs tabular-nums text-ro-muted">{formatNumber(count, locale)}</span>
     </label>

@@ -13,6 +13,16 @@ import Link from "next/link";
 /** Scroll distance (px) after which the over-hero header turns solid. */
 const SCROLL_THRESHOLD = 80;
 
+/** Routes whose first screen is a dark band (story home, PageStage heads). */
+function opensOnDarkBand(path: string) {
+  return (
+    path === "/" ||
+    ["/cart", "/catalog", "/contact", "/offers", "/request", "/shipping", "/privacy", "/terms"].some(
+      (p) => path === p || path.startsWith(`${p}/`)
+    )
+  );
+}
+
 export function StorefrontHeader({
   dict,
   locale,
@@ -23,34 +33,66 @@ export function StorefrontHeader({
   const nextLocale: Locale = locale === "ar" ? "en" : "ar";
   const { items } = useCart();
   const cartCount = items.reduce((n, i) => n + i.quantity, 0);
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [overDark, setOverDark] = useState(true);
+  // Start in the right mode on the server: no dark→light flash before hydration.
+  const [overDark, setOverDark] = useState(() =>
+    opensOnDarkBand(stripLocalePrefix(pathname || "/").path)
+  );
   const [cartPulse, setCartPulse] = useState(false);
   const prevCount = useRef(cartCount);
-  const pathname = usePathname();
   const { path: barePath } = stripLocalePrefix(pathname || "/");
   const isHome = barePath === "/";
   const localeSwitchHref = href(barePath, nextLocale);
 
+  // Storytelling home: the browser reports which chapter crosses a 1px line
+  // under the header (no layout reads on scroll).
+  useEffect(() => {
+    if (!isHome) return;
+    const chapters = Array.from(document.querySelectorAll(".ro-story-dark, .ro-story-light"));
+    if (chapters.length === 0) return;
+    let io: IntersectionObserver | null = null;
+    const watch = () => {
+      io?.disconnect();
+      const below = Math.max(0, window.innerHeight - 74);
+      io = new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) {
+            if (e.isIntersecting) setOverDark(e.target.classList.contains("ro-story-dark"));
+          }
+        },
+        { rootMargin: `-72px 0px -${below}px 0px`, threshold: 0 }
+      );
+      chapters.forEach((c) => io!.observe(c));
+    };
+    watch();
+    window.addEventListener("resize", watch);
+    return () => {
+      window.removeEventListener("resize", watch);
+      io?.disconnect();
+    };
+  }, [isHome, pathname]);
+
   useEffect(() => {
     const onScroll = () => {
       setScrolled(window.scrollY > SCROLL_THRESHOLD);
-      if (isHome) {
-        const light = document.querySelector("[data-home-light]");
-        setOverDark(
-          light
-            ? light.getBoundingClientRect().top > 72
-            : window.scrollY < SCROLL_THRESHOLD
-        );
-        return;
-      }
+      if (isHome) return;
       const band = document.querySelector("[data-folio-band]");
       setOverDark(band ? band.getBoundingClientRect().bottom > 64 : false);
     };
+    let queued = false;
+    const onScrollThrottled = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        onScroll();
+      });
+    };
     onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("scroll", onScrollThrottled, { passive: true });
+    return () => window.removeEventListener("scroll", onScrollThrottled);
   }, [isHome, pathname]);
 
   useEffect(() => {
@@ -112,16 +154,16 @@ export function StorefrontHeader({
     <header
       data-over-hero={onInk ? "true" : "false"}
       className={cn(
-        "z-50 transition-[background-color,border-color,color,backdrop-filter] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+        "z-50 transition-[background-color,border-color,color,backdrop-filter] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
         /* Home: transparent only at the top. Solid ink while the dark story is underneath, cream once the light catalogue begins. */
         isHome
           ? cn(
               "fixed inset-x-0 top-0",
               onInk
                 ? scrolled
-                  ? "border-b border-transparent bg-[#0B080D] text-ro-cream"
+                  ? "border-b border-[color-mix(in_srgb,var(--sand-200)_10%,transparent)] bg-[color-mix(in_srgb,var(--ink-950)_86%,transparent)] text-ro-cream"
                   : "border-b border-transparent bg-transparent text-ro-cream"
-                : "border-b border-ro-line bg-[var(--ro-sand-100)] text-ro-black"
+                : "border-b border-ro-line bg-[color-mix(in_srgb,var(--sand-100)_94%,transparent)] text-ro-black"
             )
           : cn(
               "sticky top-0",
@@ -153,7 +195,7 @@ export function StorefrontHeader({
           />
           <span
             className={cn(
-              "font-display text-[1.15rem] transition-colors duration-500 md:text-[1.4rem]",
+              "font-display text-[1.15rem] transition-colors duration-500 motion-reduce:transition-none md:text-[1.4rem]",
               isAr ? "tracking-normal" : "tracking-[0.28em]"
             )}
           >
