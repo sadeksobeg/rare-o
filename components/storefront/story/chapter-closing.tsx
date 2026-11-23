@@ -159,7 +159,6 @@ export function ChapterTraders({ copy, locale }: { copy: StoryCopy; locale: Loca
     const lanes = Array.from(root.querySelectorAll<HTMLElement>("[data-lane]"));
     const xs = lanes.map((l) => gsap.quickTo(l, "xPercent", { duration: 0.6, ease: "power3.out" }));
     const ks = lanes.map((l) => gsap.quickTo(l, "skewX", { duration: 0.5, ease: "power3.out" }));
-    const scene = wide ? stickyScene(ScrollTrigger, root, (vh) => vh * 2.2) : null;
     const st = ScrollTrigger.create({
       trigger: root,
       start: "top bottom",
