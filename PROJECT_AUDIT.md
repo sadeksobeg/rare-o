@@ -654,3 +654,8 @@ Open (awaiting owner direction):
 - Web only, worker unchanged, no new migrations. Dump `rareoud-pre-release-20261123-124915.dump`, image `rare-oud-web:pre-release-20261123-124915`, source `src-pre-47acdd0.tgz`.
 - Phone logo is compositor-only; bowl centred at full sharpness and turns to the oud's face; rose starts uncarved; dark loading stage. Live check: no page errors, CLS 0.015.
 - Open: slow first paint from outside (see live FCP measurement); not tested on real phones / Safari.
+
+### 2026-11-23 — Release cafbec4 + Cloudflare preparation (owner: «الإعداد ونشر الإصلاح»)
+- Rose and light drawn as one surface on phones; loader holds its place. Web only, worker unchanged, no migrations. Source backup `src-pre-cafbec4.tgz`.
+- nginx (rareoud.com site only): real visitor address from Cloudflare networks; X-Forwarded-For is now a single trusted address (was client-spoofable). Script `deploy/apply-cloudflare-realip.sh`, backup `nginx-rareoud.com-20261123-144040.conf`.
+- DNS on Cloudflare (aria/arvind), records still DNS-only. Pending: proxy on, privacy-policy mention.
