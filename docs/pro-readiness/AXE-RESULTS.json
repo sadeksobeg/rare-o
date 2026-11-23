@@ -1,5 +1,5 @@
 {
-  "at": "2026-11-23T12:44:36.669Z",
+  "at": "2026-11-23T14:07:45.657Z",
   "base": "http://localhost:3177",
   "gate": "critical|serious → exit 1",
   "widths": [
