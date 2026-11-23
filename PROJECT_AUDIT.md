@@ -603,3 +603,42 @@ Open (awaiting owner direction):
 2. `lib/offers/service.ts` hides storefront offers by content heuristics (title contains «تجريب», summary contains "must publish", …) — could hide a real offer; safer to clean the fixture rows and keep only slug prefixes.
 3. `docs/storefront/HOME-STORYBOARD.md` says "no code before owner approval" while story-chapters code exists (unused).
 4. Production may be running code that is not in git until this work is committed.
+
+### 2026-11-22 — Support engineer package (uncommitted, branch `storefront/storytelling`)
+- **Schema (additive only):** migration `20261122120000_staff_roles_pay_channel`, which adds:
+  - `AdminUser.role` (`owner`/`admin`/`support`, default `admin`; the earliest admin becomes the owner);
+  - `StaffSubscription`, `StaffPayment` (unique per month), `StaffMessage`, `StaffChannelRead`.
+- **Admin pages:**
+  - `/admin/team`: role column and an owner-only role switch. The last owner cannot be demoted. Owner-only "new staff account" with a one-time temporary password; the new user must change the password at first sign-in.
+  - `/admin/team/staff` (owner-only, checked server-side): retainer (default 125 USD/month), month status (paid/due/overdue/upcoming), payment record and history. Record-keeping only — no online payment.
+  - `/admin/channel`: team thread with note/issue/done types, unread badge in the sidebar, refresh every 20 s.
+  - All changes write audit rows: `staff.create`, `staff.role`, `staff.subscription`, `staff.payment`.
+- **Recovery tool:** `scripts/admin-reset-password.ts`. It issues a temporary password, signs the account out everywhere and writes an audit row. Before this, a locked-out admin had no path back in.
+- **SEO:** optional `GOOGLE_SITE_VERIFICATION` / `BING_SITE_VERIFICATION` meta tags; `/shipping` added to the sitemap.
+- **Docs:** `docs/support/` (Arabic handbook: role and access, routines, platform map, scenario playbooks, SEO, reply templates).
+- **Checks:**
+  - tsc OK; lint OK on changed files;
+  - week3 63/63; wholesale-security OK; security-storage OK;
+  - new `test:staff` 22/22;
+  - d1-axe 104/104 with admin login (new pages added to the run).
+- **Open gaps:**
+  - `check:i18n` ternary ratchet already fails before this work (≈189 > baseline 53, mostly storefront/admin code from earlier rounds). Impact: low. Effort: medium (move strings to the dictionary).
+  - No customer-data export button for privacy requests. Impact: medium. Effort: small.
+  - Support copy lives in `lib/staff/copy.ts`, not in `dictionaries.ts`.
+
+### 2026-11-22 (later) — Role model reversed: the developer company manages accounts; client presence
+- **Role model:** `support` = the developer company. Only support creates accounts, changes roles, manages the support plan and opens the support console. `owner`/`admin` = the client, who runs every store page and cannot create or change accounts. The rule is enforced in server actions, not only hidden in the UI.
+- **Guards:** no self role change; the last owner and the last support account cannot be demoted.
+- **Bootstrap:** the first support account is created on the server with `scripts/create-support-account.ts`.
+- **Support plan:** moved to `/admin/support-plan`. Support records payments; the client sees it read-only, with a disclosure that support can see presence.
+- **Presence:**
+  - additive migration `20261122150000_admin_presence` adds `AdminUser.lastSeenAt/lastSeenPath/lastSeenIp/lastUserAgent/lastLoginAt` and the `AdminPresenceEvent` table;
+  - `POST /api/admin/presence` heartbeat runs every 45 s, and every 20 s for support;
+  - sign-in records a `login` event; coming back after 5 minutes idle records an `online` event;
+  - support gets an in-app toast, plus a browser notification if permission is granted.
+- **Console:** `/admin/support` shows presence, system health (env names only, never values), security, operations and catalog/search readiness.
+- **Checks:**
+  - `test:staff` 34/34; week3 63/63; wholesale-security OK; security-storage OK; tsc OK; lint OK;
+  - d1-axe 108/108;
+  - support-role axe on console, plan, team and channel: 16/16.
+- **Open gap:** alerts only reach support while an admin tab is open. Push alerts with the browser closed need an external channel (Telegram bot, email or Web Push). Impact: medium. Effort: small for Telegram.
