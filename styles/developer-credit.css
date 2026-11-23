@@ -1,0 +1,149 @@
+/* Footer base row and the studio's signature */
+.ro-footbase {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 2rem;
+  padding-block: 2.5rem 2.25rem;
+}
+@media (min-width: 768px) {
+  .ro-footbase {
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 2rem;
+    padding-block: 2rem;
+  }
+}
+.ro-credit {
+  --c-gold: var(--amber-400);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.5rem 0.75rem;
+  color: var(--c-gold);
+}
+.ro-credit:focus-visible {
+  outline: 2px solid var(--c-gold);
+  outline-offset: 4px;
+}
+@media (min-width: 768px) {
+  .ro-credit {
+    flex-direction: row;
+    gap: 1.4rem;
+    padding-inline-end: 0;
+  }
+}
+.ro-credit__label {
+  font-size: 0.8rem;
+  color: var(--ro-ink-200);
+}
+.ro-credit__mark {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-block-end: 0.7rem;
+}
+.ro-credit__word {
+  display: inline-flex;
+  font-family: var(--font-source), "Segoe UI", system-ui, sans-serif;
+  font-size: 1.15rem;
+  line-height: 1;
+  letter-spacing: 0;
+}
+.ro-credit__cell {
+  display: inline-flex;
+  align-items: baseline;
+}
+.ro-credit__cell b {
+  display: inline-block;
+  font-weight: 600;
+  color: var(--c-gold);
+}
+.ro-credit__cell i {
+  inline-size: 3px;
+  block-size: 3px;
+  margin-inline: 0.34em;
+  border-radius: 50%;
+  background: var(--c-gold);
+}
+.ro-credit__arrow {
+  inline-size: 1rem;
+  block-size: 1rem;
+  opacity: 0.75;
+}
+/* the string */
+.ro-credit__string {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  block-size: 1px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--c-gold) 30%, transparent);
+}
+.ro-credit__string > span {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  inline-size: 40%;
+  background: linear-gradient(90deg, transparent, var(--sand-50), transparent);
+  transform: translateX(-110%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ro-credit__cell b {
+    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: calc(var(--i) * 35ms);
+    animation: ro-credit-lit 5.6s linear infinite;
+    animation-delay: calc(var(--i) * 0.16s);
+  }
+  .ro-credit__cell i {
+    animation: ro-credit-dot 5.6s linear infinite;
+    animation-delay: calc(var(--i) * 0.16s + 0.08s);
+  }
+  .ro-credit__string > span {
+    animation: ro-credit-run 5.6s linear infinite;
+  }
+  .ro-credit__arrow {
+    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .ro-credit:hover .ro-credit__cell b,
+  .ro-credit:focus-visible .ro-credit__cell b {
+    transform: translateY(-4px);
+  }
+  .ro-credit:hover .ro-credit__arrow,
+  .ro-credit:focus-visible .ro-credit__arrow {
+    transform: translate(3px, -3px);
+  }
+}
+/* the light on the string and the letters above it move together */
+@keyframes ro-credit-run {
+  0% {
+    transform: translateX(-110%);
+  }
+  26%,
+  100% {
+    transform: translateX(260%);
+  }
+}
+@keyframes ro-credit-lit {
+  0%,
+  14%,
+  100% {
+    opacity: 0.82;
+  }
+  4% {
+    opacity: 1;
+  }
+}
+@keyframes ro-credit-dot {
+  0%,
+  16%,
+  100% {
+    transform: scale(1);
+  }
+  5% {
+    transform: scale(1.9);
+  }
+}
