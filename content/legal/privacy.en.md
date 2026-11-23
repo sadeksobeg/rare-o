@@ -45,6 +45,7 @@ We share the minimum necessary with:
 • Shipping carriers: name, contact number and address, to deliver the piece.
 • The WhatsApp messaging service: when we talk with you there.
 • Our hosting provider, which runs the platform's servers.
+• Our protection and delivery provider (Cloudflare): browsing requests pass through it, including your connection address.
 • Public authorities: when a law or a valid legal request requires it.
 
 Those we work with may use the data only for that purpose.

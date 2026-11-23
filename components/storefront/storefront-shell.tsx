@@ -5,6 +5,7 @@ import { StorefrontProviders } from "@/components/storefront/providers";
 import { StorefrontMotionRoot } from "@/components/storefront/motion/storefront-motion-root";
 import { StorefrontViewTransition } from "@/components/storefront/motion/storefront-view-transition";
 import { GlobalSearchMount } from "@/components/storefront/discovery/global-search-mount";
+import { NavPing } from "@/components/storefront/nav-ping";
 import { LocaleSync } from "@/components/storefront/locale-switch";
 import { fontClass } from "@/app/fonts";
 import { dirForLocale } from "@/lib/i18n/config";
@@ -38,6 +39,7 @@ export async function StorefrontShell({
           </div>
           <div className="relative z-10 flex min-h-screen flex-col">
             <OfflineBanner />
+            <NavPing />
             <LocaleSync
               locale={locale}
               dir={dirForLocale(locale)}
