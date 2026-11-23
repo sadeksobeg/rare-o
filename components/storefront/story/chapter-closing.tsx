@@ -8,7 +8,7 @@ import type { Locale } from "@/lib/i18n/config";
 import type { HomepageProduct } from "@/lib/catalog/homepage-types";
 import type { StoryCopy } from "@/lib/storefront/story-copy";
 import { href } from "@/lib/href";
-import { useStoryGsap } from "@/components/storefront/story/use-story-gsap";
+import { stickyScene, useStoryGsap } from "@/components/storefront/story/use-story-gsap";
 import { ChapterMark } from "@/components/storefront/story/story-bits";
 import { StringField, type StringFieldHandle } from "@/components/storefront/story/string-field";
 import { Magnetic } from "@/components/storefront/story/magnetic";
@@ -39,11 +39,11 @@ export function ChapterRitual({
     // Desktop: pin and play. Phones: the phone sits below the steps, so play
     // the conversation as the section scrolls by instead of pinning.
     const wide = window.matchMedia("(min-width: 900px)").matches;
+    const scene = wide ? stickyScene(ScrollTrigger, root, (vh) => vh * 2.2) : null;
     const st = ScrollTrigger.create({
       trigger: root,
       start: wide ? "top top" : "top 70%",
-      end: wide ? "+=220%" : "bottom 80%",
-      pin: wide ? root.querySelector("[data-pin]") : false,
+      end: scene ? scene.end : "bottom 80%",
       onUpdate: (self: { progress: number }) => {
         const s = self.progress < 0.08 ? 0 : self.progress < 0.38 ? 1 : self.progress < 0.68 ? 2 : 3;
         setStep((cur) => (cur === s ? cur : s));
@@ -51,6 +51,7 @@ export function ChapterRitual({
     });
     return () => {
       st.kill();
+      scene?.release();
       setStep(3);
     };
   });
@@ -158,6 +159,7 @@ export function ChapterTraders({ copy, locale }: { copy: StoryCopy; locale: Loca
     const lanes = Array.from(root.querySelectorAll<HTMLElement>("[data-lane]"));
     const xs = lanes.map((l) => gsap.quickTo(l, "xPercent", { duration: 0.6, ease: "power3.out" }));
     const ks = lanes.map((l) => gsap.quickTo(l, "skewX", { duration: 0.5, ease: "power3.out" }));
+    const scene = wide ? stickyScene(ScrollTrigger, root, (vh) => vh * 2.2) : null;
     const st = ScrollTrigger.create({
       trigger: root,
       start: "top bottom",

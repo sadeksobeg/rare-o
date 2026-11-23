@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import type { StoryCopy } from "@/lib/storefront/story-copy";
-import { useStoryGsap } from "@/components/storefront/story/use-story-gsap";
+import { stickyScene, useStoryGsap } from "@/components/storefront/story/use-story-gsap";
 import { ChapterMark, Words } from "@/components/storefront/story/story-bits";
 import { BowlGL, type BowlGLHandle } from "@/components/storefront/story/bowl-gl";
 
@@ -21,7 +21,8 @@ export function ChapterBowl({ copy }: { copy: StoryCopy }) {
   const bowl = useRef<BowlGLHandle>(null);
   const c = copy.chapters.bowl;
 
-  useStoryGsap(ref, ({ gsap }, root) => {
+  useStoryGsap(ref, ({ gsap, ScrollTrigger }, root) => {
+    const scene = stickyScene(ScrollTrigger, root, (vh) => vh * 3);
     const counter = root.querySelector<HTMLElement>("[data-rib-count]");
     const state = { p: 0 };
     const turn = { t: 0 };
@@ -29,9 +30,8 @@ export function ChapterBowl({ copy }: { copy: StoryCopy }) {
       scrollTrigger: {
         trigger: root,
         start: "top top",
-        end: "+=300%",
+        end: scene.end,
         invalidateOnRefresh: true,
-        pin: root.querySelector("[data-pin]"),
         scrub: 0.8,
       },
     });
@@ -72,6 +72,7 @@ export function ChapterBowl({ copy }: { copy: StoryCopy }) {
         { opacity: 1, y: 0, filter: "blur(0px)", stagger: 0.05, duration: 0.3 },
         1.3
       );
+    return scene.release;
   });
 
   return (

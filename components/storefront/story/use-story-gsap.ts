@@ -7,6 +7,39 @@ import { useStorefrontMotion } from "@/components/storefront/motion/storefront-m
 export type StoryGsap = { gsap: any; ScrollTrigger: any };
 
 /**
+ * Pins the chapter's [data-pin] scene with native `position: sticky` instead of
+ * ScrollTrigger's fixed-position swap: no layout shift at either edge and no
+ * jump on touch, where scrolling runs ahead of the main thread.
+ * Returns the matching ScrollTrigger `end` and a cleanup.
+ */
+export function stickyScene(ScrollTrigger: any, root: HTMLElement, length: (viewport: number) => number) {
+  const scene = root.querySelector<HTMLElement>("[data-pin]");
+  // clientHeight of the document, not innerHeight: steady while a phone's
+  // address bar slides in and out.
+  const run = () => Math.round(length(document.documentElement.clientHeight));
+  const apply = () => {
+    if (scene) root.style.height = `${scene.offsetHeight + run()}px`;
+  };
+  if (scene) {
+    scene.style.position = "sticky";
+    scene.style.top = "0px";
+  }
+  apply();
+  ScrollTrigger.addEventListener("refreshInit", apply);
+  return {
+    end: () => `+=${run()}`,
+    release: () => {
+      ScrollTrigger.removeEventListener("refreshInit", apply);
+      root.style.height = "";
+      if (scene) {
+        scene.style.position = "";
+        scene.style.top = "";
+      }
+    },
+  };
+}
+
+/**
  * Runs a GSAP setup scoped to `ref` only in cinematic mode (no reduced motion,
  * no Save-Data). Everything created inside is reverted on unmount.
  */

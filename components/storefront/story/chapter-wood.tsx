@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import type { StoryCopy } from "@/lib/storefront/story-copy";
-import { useStoryGsap } from "@/components/storefront/story/use-story-gsap";
+import { stickyScene, useStoryGsap } from "@/components/storefront/story/use-story-gsap";
 import { ChapterMark, Words } from "@/components/storefront/story/story-bits";
 import { WoodGL, type WoodGLHandle, type WoodSpecies } from "@/components/storefront/story/wood-gl";
 
@@ -24,7 +24,8 @@ export function ChapterWood({ copy }: { copy: StoryCopy }) {
   const [active, setActive] = useState(0);
   const c = copy.chapters.wood;
 
-  const cinematic = useStoryGsap(ref, ({ gsap }, root) => {
+  const cinematic = useStoryGsap(ref, ({ gsap, ScrollTrigger }, root) => {
+    const scene = stickyScene(ScrollTrigger, root, (vh) => vh * 3.8);
     const state = { reveal: 0, zoom: 1, species: 0 };
     const push = () => {
       gl.current?.setReveal(state.reveal);
@@ -38,8 +39,7 @@ export function ChapterWood({ copy }: { copy: StoryCopy }) {
       scrollTrigger: {
         trigger: root,
         start: "top top",
-        end: "+=380%",
-        pin: root.querySelector("[data-pin]"),
+        end: scene.end,
         scrub: 0.9,
         onRefresh: (self: { start: number; end: number }) => {
           trigger.current = { start: self.start, end: self.end };
@@ -60,6 +60,7 @@ export function ChapterWood({ copy }: { copy: StoryCopy }) {
       tl.to(state, { species: i + 1, duration: 0.1, ease: "power1.inOut" }, stop - 0.1);
     });
     push();
+    return scene.release;
   });
 
   const jump = (i: number) => {

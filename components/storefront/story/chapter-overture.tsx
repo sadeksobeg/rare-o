@@ -105,7 +105,7 @@ export function ChapterOverture({ copy, locale }: { copy: StoryCopy; locale: Loc
         </div>
       </div>
 
-      <div data-ov-field className="relative -mt-[14vh] h-[24vh] min-h-40 w-full origin-center">
+      <div data-ov-field className="relative mt-2 h-[20vh] md:-mt-[14vh] md:h-[24vh] min-h-40 w-full origin-center">
         <StringField
           strings={strings}
           rtl={rtl}

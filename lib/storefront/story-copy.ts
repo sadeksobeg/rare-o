@@ -4,7 +4,7 @@ import type { Locale } from "@/lib/i18n/config";
 const ar = {
   soundOn: "الصوت يعمل",
   soundOff: "تشغيل الصوت",
-  soundHint: "مرّر المؤشر على الوتر — أو فعّل الصوت لتسمعه",
+  soundHint: "المس الوتر — وفعّل الصوت لتسمعه",
   scroll: "مرّر لتبدأ الحكاية",
   overture: {
     kicker: "RARE OUD · بيت العود النادر",
@@ -111,7 +111,7 @@ const ar = {
 const en: typeof ar = {
   soundOn: "Sound on",
   soundOff: "Turn sound on",
-  soundHint: "Sweep across the string — or turn sound on to hear it",
+  soundHint: "Touch the string — turn sound on to hear it",
   scroll: "Scroll to begin",
   overture: {
     kicker: "RARE OUD · House of the rare oud",

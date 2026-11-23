@@ -2,7 +2,7 @@
 
 import { useMemo, useRef } from "react";
 import type { StoryCopy } from "@/lib/storefront/story-copy";
-import { useStoryGsap } from "@/components/storefront/story/use-story-gsap";
+import { stickyScene, useStoryGsap } from "@/components/storefront/story/use-story-gsap";
 import { ChapterMark, Words } from "@/components/storefront/story/story-bits";
 
 type Hole = { d: string; ring: number };
@@ -74,7 +74,8 @@ export function ChapterRose({ copy }: { copy: StoryCopy }) {
   const c = copy.chapters.rose;
   const holes = useMemo(buildHoles, []);
 
-  useStoryGsap(ref, ({ gsap }, root) => {
+  useStoryGsap(ref, ({ gsap, ScrollTrigger }, root) => {
+    const scene = stickyScene(ScrollTrigger, root, (vh) => vh * 3.6);
     const ember = root.querySelector<SVGGElement>("[data-ember]");
     const light = root.querySelector<HTMLElement>("[data-bloom-light]");
     const rays = root.querySelector<HTMLElement>("[data-bloom-rays]");
@@ -103,8 +104,7 @@ export function ChapterRose({ copy }: { copy: StoryCopy }) {
       scrollTrigger: {
         trigger: root,
         start: "top top",
-        end: "+=360%",
-        pin: root.querySelector("[data-pin]"),
+        end: scene.end,
         scrub: 0.8,
         onRefreshInit: place,
         invalidateOnRefresh: true,
@@ -174,6 +174,7 @@ export function ChapterRose({ copy }: { copy: StoryCopy }) {
       .fromTo(light, { clipPath: () => iris(0) }, { clipPath: () => iris(160), duration: 0.55, ease: "power2.in" }, 2.6)
       .fromTo(rays, { rotate: -20, opacity: 0 }, { rotate: 25, opacity: 1, duration: 0.9, ease: "none" }, 2.6)
       .fromTo(night, { clipPath: () => iris(0) }, { clipPath: () => iris(160), duration: 0.38, ease: "power2.inOut" }, 3.12);
+    return scene.release;
   });
 
   return (

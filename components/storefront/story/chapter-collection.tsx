@@ -10,7 +10,7 @@ import { RoImage } from "@/components/ui/ro-image";
 import { formatCurrency } from "@/lib/i18n/format";
 import { href } from "@/lib/href";
 import { localizedName } from "@/lib/utils";
-import { useStoryGsap } from "@/components/storefront/story/use-story-gsap";
+import { stickyScene, useStoryGsap } from "@/components/storefront/story/use-story-gsap";
 import { ChapterMark, RosetteMark } from "@/components/storefront/story/story-bits";
 
 /** Seed stock mislabelled as oud (docs/storefront/FLAGSHIP-ASSET-MANIFEST.md) — never shown as a product photo. */
@@ -93,7 +93,7 @@ export function ChapterCollection({
 
   useStoryGsap(
     ref,
-    ({ gsap }, root) => {
+    ({ gsap, ScrollTrigger }, root) => {
       const mm = gsap.matchMedia();
       mm.add("(min-width: 900px)", () => {
         const track = root.querySelector<HTMLElement>("[data-track]");
@@ -101,6 +101,7 @@ export function ChapterCollection({
         if (!track || !viewport) return;
         const distance = () => Math.max(0, track.scrollWidth - viewport.clientWidth);
         measure();
+        const scene = stickyScene(ScrollTrigger, root, (vh) => distance() + vh * 0.5);
         let tween: { progress: () => number; scrollTrigger?: { kill: () => void } } | null = null;
         tween = gsap.to(track, {
           x: () => (rtl ? distance() : -distance()),
@@ -108,8 +109,7 @@ export function ChapterCollection({
           scrollTrigger: {
             trigger: root,
             start: "top top",
-            end: () => `+=${distance() + window.innerHeight * 0.5}`,
-            pin: root.querySelector("[data-pin]"),
+            end: scene.end,
             scrub: 0.7,
             invalidateOnRefresh: true,
             onRefresh: () => measure(),
@@ -122,7 +122,10 @@ export function ChapterCollection({
           },
         });
         focusRef.current(0);
-        return () => tween?.scrollTrigger?.kill();
+        return () => {
+          tween?.scrollTrigger?.kill();
+          scene.release();
+        };
         gsap.fromTo(
           root.querySelector("[data-ghost-word]"),
           { xPercent: rtl ? -10 : 10 },
