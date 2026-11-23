@@ -81,7 +81,7 @@ export function StorefrontHeader({
       // Dark whenever a dark section (page head, salon, footer) is under the header.
       const dark = Array.from(document.querySelectorAll("[data-folio-band], main .ro-story-dark, footer")).some((el) => {
         const r = el.getBoundingClientRect();
-        return r.top <= 80 && r.bottom > 72;
+        return r.top <= 140 && r.bottom > 72;
       });
       setOverDark(dark);
     };
