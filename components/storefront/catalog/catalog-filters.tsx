@@ -59,8 +59,10 @@ export function CatalogFilters(props: Props) {
       wasPending.current = true;
     } else if (wasPending.current) {
       wasPending.current = false;
-      // New results start at the top of the list, not mid-way down the old one.
-      if (el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start", behavior: "instant" });
+      // Show the results from the top of the list. (The router may have jumped to
+      // the top of the page despite scroll: false, when the page got shorter.)
+      const top = el.getBoundingClientRect().top;
+      if (top < 0 || top > window.innerHeight * 0.4) el.scrollIntoView({ block: "start", behavior: "instant" });
     }
   }, [pending]);
 
