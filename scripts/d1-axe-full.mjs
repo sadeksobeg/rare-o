@@ -40,6 +40,9 @@ const ADMIN = [
   "/admin/notifications",
   "/admin/settings",
   "/admin/team",
+  "/admin/support-plan",
+  "/admin/support",
+  "/admin/channel",
   "/admin/profile",
 ];
 const TRADER = [
@@ -132,6 +135,7 @@ async function runAxeOnPage(page, entry) {
       impact: v.impact,
       help: v.help,
       nodes: v.nodes.length,
+      targets: v.nodes.slice(0, 3).map((n) => `${n.target.join(" ")} | ${(n.failureSummary || "").split(String.fromCharCode(10))[1] || ""}`),
     })),
   };
 }

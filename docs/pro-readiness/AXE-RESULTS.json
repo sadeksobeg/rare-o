@@ -1,5 +1,5 @@
 {
-  "at": "2026-11-21T21:12:44.783Z",
+  "at": "2026-11-22T13:22:36.340Z",
   "base": "http://127.0.0.1:3000",
   "gate": "critical|serious → exit 1",
   "widths": [
@@ -10,9 +10,9 @@
     "ar",
     "en"
   ],
-  "routeCount": 31,
-  "pageCount": 40,
-  "failed": true,
+  "routeCount": 34,
+  "pageCount": 108,
+  "failed": false,
   "results": [
     {
       "route": "/",
@@ -105,6 +105,176 @@
       "seriousOrCritical": []
     },
     {
+      "route": "/admin",
+      "locale": "ar",
+      "width": 390,
+      "url": "http://127.0.0.1:3000/admin?lang=ar",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/requests",
+      "locale": "ar",
+      "width": 390,
+      "url": "http://127.0.0.1:3000/admin/requests?lang=ar",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/deals",
+      "locale": "ar",
+      "width": 390,
+      "url": "http://127.0.0.1:3000/admin/deals?lang=ar",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/wholesale",
+      "locale": "ar",
+      "width": 390,
+      "url": "http://127.0.0.1:3000/admin/wholesale?lang=ar",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/customers",
+      "locale": "ar",
+      "width": 390,
+      "url": "http://127.0.0.1:3000/admin/customers?lang=ar",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/inbox",
+      "locale": "ar",
+      "width": 390,
+      "url": "http://127.0.0.1:3000/admin/inbox?lang=ar",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/traders",
+      "locale": "ar",
+      "width": 390,
+      "url": "http://127.0.0.1:3000/admin/traders?lang=ar",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/products",
+      "locale": "ar",
+      "width": 390,
+      "url": "http://127.0.0.1:3000/admin/products?lang=ar",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/categories",
+      "locale": "ar",
+      "width": 390,
+      "url": "http://127.0.0.1:3000/admin/categories?lang=ar",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/brokerage",
+      "locale": "ar",
+      "width": 390,
+      "url": "http://127.0.0.1:3000/admin/brokerage?lang=ar",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/notifications",
+      "locale": "ar",
+      "width": 390,
+      "url": "http://127.0.0.1:3000/admin/notifications?lang=ar",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/settings",
+      "locale": "ar",
+      "width": 390,
+      "url": "http://127.0.0.1:3000/admin/settings?lang=ar",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/team",
+      "locale": "ar",
+      "width": 390,
+      "url": "http://127.0.0.1:3000/admin/team?lang=ar",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/support-plan",
+      "locale": "ar",
+      "width": 390,
+      "url": "http://127.0.0.1:3000/admin/support-plan?lang=ar",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/support",
+      "locale": "ar",
+      "width": 390,
+      "url": "http://127.0.0.1:3000/admin/support?lang=ar",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/channel",
+      "locale": "ar",
+      "width": 390,
+      "url": "http://127.0.0.1:3000/admin/channel?lang=ar",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/profile",
+      "locale": "ar",
+      "width": 390,
+      "url": "http://127.0.0.1:3000/admin/profile?lang=ar",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
       "route": "/trader/login",
       "locale": "ar",
       "width": 390,
@@ -205,6 +375,176 @@
       "seriousOrCritical": []
     },
     {
+      "route": "/admin",
+      "locale": "ar",
+      "width": 1440,
+      "url": "http://127.0.0.1:3000/admin?lang=ar",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/requests",
+      "locale": "ar",
+      "width": 1440,
+      "url": "http://127.0.0.1:3000/admin/requests?lang=ar",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/deals",
+      "locale": "ar",
+      "width": 1440,
+      "url": "http://127.0.0.1:3000/admin/deals?lang=ar",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/wholesale",
+      "locale": "ar",
+      "width": 1440,
+      "url": "http://127.0.0.1:3000/admin/wholesale?lang=ar",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/customers",
+      "locale": "ar",
+      "width": 1440,
+      "url": "http://127.0.0.1:3000/admin/customers?lang=ar",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/inbox",
+      "locale": "ar",
+      "width": 1440,
+      "url": "http://127.0.0.1:3000/admin/inbox?lang=ar",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/traders",
+      "locale": "ar",
+      "width": 1440,
+      "url": "http://127.0.0.1:3000/admin/traders?lang=ar",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/products",
+      "locale": "ar",
+      "width": 1440,
+      "url": "http://127.0.0.1:3000/admin/products?lang=ar",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/categories",
+      "locale": "ar",
+      "width": 1440,
+      "url": "http://127.0.0.1:3000/admin/categories?lang=ar",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/brokerage",
+      "locale": "ar",
+      "width": 1440,
+      "url": "http://127.0.0.1:3000/admin/brokerage?lang=ar",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/notifications",
+      "locale": "ar",
+      "width": 1440,
+      "url": "http://127.0.0.1:3000/admin/notifications?lang=ar",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/settings",
+      "locale": "ar",
+      "width": 1440,
+      "url": "http://127.0.0.1:3000/admin/settings?lang=ar",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/team",
+      "locale": "ar",
+      "width": 1440,
+      "url": "http://127.0.0.1:3000/admin/team?lang=ar",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/support-plan",
+      "locale": "ar",
+      "width": 1440,
+      "url": "http://127.0.0.1:3000/admin/support-plan?lang=ar",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/support",
+      "locale": "ar",
+      "width": 1440,
+      "url": "http://127.0.0.1:3000/admin/support?lang=ar",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/channel",
+      "locale": "ar",
+      "width": 1440,
+      "url": "http://127.0.0.1:3000/admin/channel?lang=ar",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/profile",
+      "locale": "ar",
+      "width": 1440,
+      "url": "http://127.0.0.1:3000/admin/profile?lang=ar",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
       "route": "/trader/login",
       "locale": "ar",
       "width": 1440,
@@ -290,22 +630,185 @@
       "width": 390,
       "url": "http://127.0.0.1:3000/en/privacy?lang=en",
       "status": 200,
-      "violationCount": 1,
-      "failed": true,
-      "seriousOrCritical": [
-        {
-          "id": "color-contrast",
-          "impact": "serious",
-          "help": "Elements must meet minimum color contrast ratio thresholds",
-          "nodes": 1
-        }
-      ]
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
     },
     {
       "route": "/admin/login",
       "locale": "en",
       "width": 390,
       "url": "http://127.0.0.1:3000/e/<ADMIN_LOGIN_KEY>?lang=en",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin",
+      "locale": "en",
+      "width": 390,
+      "url": "http://127.0.0.1:3000/admin?lang=en",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/requests",
+      "locale": "en",
+      "width": 390,
+      "url": "http://127.0.0.1:3000/admin/requests?lang=en",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/deals",
+      "locale": "en",
+      "width": 390,
+      "url": "http://127.0.0.1:3000/admin/deals?lang=en",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/wholesale",
+      "locale": "en",
+      "width": 390,
+      "url": "http://127.0.0.1:3000/admin/wholesale?lang=en",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/customers",
+      "locale": "en",
+      "width": 390,
+      "url": "http://127.0.0.1:3000/admin/customers?lang=en",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/inbox",
+      "locale": "en",
+      "width": 390,
+      "url": "http://127.0.0.1:3000/admin/inbox?lang=en",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/traders",
+      "locale": "en",
+      "width": 390,
+      "url": "http://127.0.0.1:3000/admin/traders?lang=en",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/products",
+      "locale": "en",
+      "width": 390,
+      "url": "http://127.0.0.1:3000/admin/products?lang=en",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/categories",
+      "locale": "en",
+      "width": 390,
+      "url": "http://127.0.0.1:3000/admin/categories?lang=en",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/brokerage",
+      "locale": "en",
+      "width": 390,
+      "url": "http://127.0.0.1:3000/admin/brokerage?lang=en",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/notifications",
+      "locale": "en",
+      "width": 390,
+      "url": "http://127.0.0.1:3000/admin/notifications?lang=en",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/settings",
+      "locale": "en",
+      "width": 390,
+      "url": "http://127.0.0.1:3000/admin/settings?lang=en",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/team",
+      "locale": "en",
+      "width": 390,
+      "url": "http://127.0.0.1:3000/admin/team?lang=en",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/support-plan",
+      "locale": "en",
+      "width": 390,
+      "url": "http://127.0.0.1:3000/admin/support-plan?lang=en",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/support",
+      "locale": "en",
+      "width": 390,
+      "url": "http://127.0.0.1:3000/admin/support?lang=en",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/channel",
+      "locale": "en",
+      "width": 390,
+      "url": "http://127.0.0.1:3000/admin/channel?lang=en",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/profile",
+      "locale": "en",
+      "width": 390,
+      "url": "http://127.0.0.1:3000/admin/profile?lang=en",
       "status": 200,
       "violationCount": 0,
       "failed": false,
@@ -397,22 +900,185 @@
       "width": 1440,
       "url": "http://127.0.0.1:3000/en/privacy?lang=en",
       "status": 200,
-      "violationCount": 1,
-      "failed": true,
-      "seriousOrCritical": [
-        {
-          "id": "color-contrast",
-          "impact": "serious",
-          "help": "Elements must meet minimum color contrast ratio thresholds",
-          "nodes": 9
-        }
-      ]
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
     },
     {
       "route": "/admin/login",
       "locale": "en",
       "width": 1440,
       "url": "http://127.0.0.1:3000/e/<ADMIN_LOGIN_KEY>?lang=en",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin",
+      "locale": "en",
+      "width": 1440,
+      "url": "http://127.0.0.1:3000/admin?lang=en",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/requests",
+      "locale": "en",
+      "width": 1440,
+      "url": "http://127.0.0.1:3000/admin/requests?lang=en",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/deals",
+      "locale": "en",
+      "width": 1440,
+      "url": "http://127.0.0.1:3000/admin/deals?lang=en",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/wholesale",
+      "locale": "en",
+      "width": 1440,
+      "url": "http://127.0.0.1:3000/admin/wholesale?lang=en",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/customers",
+      "locale": "en",
+      "width": 1440,
+      "url": "http://127.0.0.1:3000/admin/customers?lang=en",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/inbox",
+      "locale": "en",
+      "width": 1440,
+      "url": "http://127.0.0.1:3000/admin/inbox?lang=en",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/traders",
+      "locale": "en",
+      "width": 1440,
+      "url": "http://127.0.0.1:3000/admin/traders?lang=en",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/products",
+      "locale": "en",
+      "width": 1440,
+      "url": "http://127.0.0.1:3000/admin/products?lang=en",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/categories",
+      "locale": "en",
+      "width": 1440,
+      "url": "http://127.0.0.1:3000/admin/categories?lang=en",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/brokerage",
+      "locale": "en",
+      "width": 1440,
+      "url": "http://127.0.0.1:3000/admin/brokerage?lang=en",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/notifications",
+      "locale": "en",
+      "width": 1440,
+      "url": "http://127.0.0.1:3000/admin/notifications?lang=en",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/settings",
+      "locale": "en",
+      "width": 1440,
+      "url": "http://127.0.0.1:3000/admin/settings?lang=en",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/team",
+      "locale": "en",
+      "width": 1440,
+      "url": "http://127.0.0.1:3000/admin/team?lang=en",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/support-plan",
+      "locale": "en",
+      "width": 1440,
+      "url": "http://127.0.0.1:3000/admin/support-plan?lang=en",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/support",
+      "locale": "en",
+      "width": 1440,
+      "url": "http://127.0.0.1:3000/admin/support?lang=en",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/channel",
+      "locale": "en",
+      "width": 1440,
+      "url": "http://127.0.0.1:3000/admin/channel?lang=en",
+      "status": 200,
+      "violationCount": 0,
+      "failed": false,
+      "seriousOrCritical": []
+    },
+    {
+      "route": "/admin/profile",
+      "locale": "en",
+      "width": 1440,
+      "url": "http://127.0.0.1:3000/admin/profile?lang=en",
       "status": 200,
       "violationCount": 0,
       "failed": false,
