@@ -2719,11 +2719,11 @@ const ar: Dict = {
     settings2faOffShort: "غير مفعّل",
     teamTitle: "الفريق والأمان",
     teamLead:
-      "حسابات الإدارة الحقيقية — لا أدوار مالك/مدير/موظف في المخطط بعد. التحقق بخطوتين من صفحة الأمان.",
+      "حسابات الإدارة وأدوارها: مالك، مدير، دعم فني. التحقق بخطوتين من صفحة الأمان.",
     teamTabTeam: "الفريق",
     teamTabAudit: "سجل الأمان",
     teamInviteNote:
-      "دعوة أعضاء جدد ومصفوفة الصلاحيات تتطلب حقول أدوار في قاعدة البيانات — غير مُنفَّذة في هذه المرحلة. أنشئ الحساب عبر التشغيل/البذرة.",
+      "إنشاء الحسابات وتغيير الأدوار وخطة الدعم من صلاحية الدعم الفني (الشركة المطوّرة). المالك والمدير يملكان باقي صفحات الإدارة كاملة.",
     teamAuditFilter: "تصفية حسب الإجراء…",
     teamAuditExport: "تصدير CSV",
     teamAuditCount: "{n} حدثاً",
@@ -4639,11 +4639,11 @@ const en: Dict = {
     settings2faOff: "Two-factor is off",
     teamTitle: "Team & security",
     teamLead:
-      "Live admin accounts — Owner/Manager/Staff roles are not in the schema yet. Manage 2FA on the security page.",
+      "Admin accounts and their roles: owner, admin, support. Manage 2FA on the security page.",
     teamTabTeam: "Team",
     teamTabAudit: "Audit log",
     teamInviteNote:
-      "Invites and a permission matrix need role fields in the database — not built in this phase. Provision accounts via ops/seed.",
+      "Accounts, roles and the support plan are managed by Support (the developer). Owner and admin have every other admin page.",
     teamAuditFilter: "Filter by action…",
     teamAuditExport: "Export CSV",
     teamAuditCount: "{n} events",

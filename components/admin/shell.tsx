@@ -9,6 +9,10 @@ import { adminLoginPath } from "@/lib/auth/admin-gate";
 import { isPromoFeaturesEnabled } from "@/lib/config/feature-flags";
 import { prisma } from "@/lib/db/prisma";
 import { getRequestDictionary } from "@/lib/i18n/server";
+import { staffCopy } from "@/lib/staff/copy";
+import { getAdminRole } from "@/lib/staff/roles";
+import { PresenceBeacon } from "@/components/admin/staff/presence-beacon";
+import { ONLINE_WINDOW_MS } from "@/lib/staff/presence";
 import { countActiveBrokerage } from "@/lib/brokerage/service";
 import { dealNextActor, statusesAwaitingAdmin } from "@/lib/ui/status";
 import {
@@ -24,6 +28,26 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
   const a = dict.admin;
   const ad2 = dict.ad2;
   const promoFeatures = isPromoFeaturesEnabled();
+  const sc = staffCopy(locale);
+  const [role, channelRead] = await Promise.all([
+    getAdminRole(session.sub),
+    prisma.staffChannelRead.findUnique({ where: { adminId: session.sub } }),
+  ]);
+  const isSupport = role === "support";
+  const onlineOthers = isSupport
+    ? await prisma.adminUser.count({
+        where: {
+          id: { not: session.sub },
+          lastSeenAt: { gt: new Date(Date.now() - ONLINE_WINDOW_MS) },
+        },
+      })
+    : 0;
+  const channelUnread = await prisma.staffMessage.count({
+    where: {
+      authorId: { not: session.sub },
+      ...(channelRead ? { createdAt: { gt: channelRead.lastReadAt } } : {}),
+    },
+  });
 
   const [unreadInbox, retailAwaiting, dealCandidates, wholesaleAwaiting, activeBrokerage, opsAlerts] =
     await Promise.all([
@@ -92,11 +116,14 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
         { href: "/admin/customers", label: a.customers },
         { href: "/admin/traders", label: a.traders },
         { href: "/admin/team", label: a.team },
+        { href: "/admin/channel", label: sc.channelTitle, badge: channelUnread },
+        { href: "/admin/support-plan", label: sc.staffPayLink },
       ],
     },
     {
       title: dict.common.navSystem,
       items: [
+        ...(isSupport ? [{ href: "/admin/support", label: sc.consoleTitle, badge: onlineOthers }] : []),
         { href: "/admin/shipping", label: a.shipping },
         { href: "/admin/notifications", label: dict.adminUi.notificationsTitle },
         { href: "/admin/settings", label: dict.adminUi.settingsHubTitle },
@@ -117,6 +144,9 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
     "/admin/customers": a.customers,
     "/admin/traders": a.traders,
     "/admin/team": a.team,
+    "/admin/channel": sc.channelTitle,
+    "/admin/support-plan": sc.staffPayLink,
+    "/admin/support": sc.consoleTitle,
     "/admin/shipping": a.shipping,
     "/admin/settings": dict.adminUi.settingsHubTitle,
     "/admin/notifications": dict.adminUi.notificationsTitle,
@@ -131,12 +161,16 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
   return (
     <PortalThemeProvider defaultTheme="dark" dataPortal="admin" className="contents ro-portal">
       <SonnerToaster />
+      <PresenceBeacon
+        isSupport={isSupport}
+        labels={{ cameOnline: sc.cameOnline, signedIn: sc.signedIn, roles: sc.roles, open: sc.openConsole }}
+      />
       <RadShellClient
         groups={groups}
         brand="RARE OUD"
         brandSub={dict.common.adminBrandSub}
         userName={session.name}
-        userRole={ad2.userRole}
+        userRole={sc.roles[role]}
         navLabel={dict.common.navLabelAdmin}
         collapseLabel={ad2.collapseMenu}
         expandLabel={ad2.expandMenu}

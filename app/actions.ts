@@ -155,6 +155,8 @@ export async function adminLoginAction(
     adminId: admin.id,
     action: "admin.login",
   });
+  const { recordAdminLogin } = await import("@/lib/staff/presence");
+  await recordAdminLogin(admin.id);
   const token = await createAdminSessionToken({
     sub: admin.id,
     email: admin.email,

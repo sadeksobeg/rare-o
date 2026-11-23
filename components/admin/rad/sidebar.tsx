@@ -23,6 +23,9 @@ import {
   Truck,
   UserCog,
   Users,
+  Wallet,
+  LifeBuoy,
+  MessagesSquare,
   type LucideProps,
 } from "lucide-react";
 import { usePathname } from "next/navigation";
@@ -47,6 +50,9 @@ const NAV_ICONS: Record<string, IconComp> = {
   "/admin/customers": Users,
   "/admin/traders": Store,
   "/admin/team": UserCog,
+  "/admin/channel": MessagesSquare,
+  "/admin/support-plan": Wallet,
+  "/admin/support": LifeBuoy,
   "/admin/shipping": Truck,
   "/admin/notifications": BellRing,
   "/admin/settings": Settings,

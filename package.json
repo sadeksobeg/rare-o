@@ -39,6 +39,7 @@
     "test:slice-a-kpi": "node node_modules/tsx/dist/cli.mjs scripts/slice-a-kpi-retail.ts",
     "test:admin-dashboard-kpi": "node node_modules/tsx/dist/cli.mjs scripts/admin-dashboard-kpi-checks.ts",
     "test:week3": "node node_modules/tsx/dist/cli.mjs scripts/week3-regression.ts",
+    "test:staff": "node node_modules/tsx/dist/cli.mjs scripts/staff-checks.ts",
     "test:wholesale-security": "node node_modules/tsx/dist/cli.mjs scripts/wholesale-security-checks.ts",
     "test:brokerage-media-security": "node node_modules/tsx/dist/cli.mjs scripts/brokerage-media-security-checks.ts",
     "test:session-invalidation": "node node_modules/tsx/dist/cli.mjs scripts/session-invalidation-checks.ts",

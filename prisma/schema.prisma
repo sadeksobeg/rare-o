@@ -231,7 +231,91 @@ model AdminUser {
   /// Forces the change-password screen on next sign-in (e.g. after a reset)
   mustChangePassword Boolean   @default(false)
   passwordChangedAt  DateTime?
+  /// owner (the client) | admin (client staff) | support (the developer
+  /// company). Only "support" manages accounts, roles and the support plan;
+  /// every other admin page is open to all three.
+  role               String    @default("admin")
+  /// Presence — refreshed by the admin shell heartbeat
+  lastSeenAt         DateTime?
+  lastSeenPath       String    @default("")
+  lastSeenIp         String    @default("")
+  lastUserAgent      String    @default("")
+  lastLoginAt        DateTime?
   createdAt          DateTime  @default(now())
+}
+
+/// Admin presence timeline: "login" on sign-in, "online" when an account
+/// comes back after being idle. Read by the support console and alerts.
+model AdminPresenceEvent {
+  id        String   @id @default(cuid())
+  adminId   String
+  kind      String
+  path      String   @default("")
+  ip        String   @default("")
+  userAgent String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([adminId, createdAt])
+}
+
+/// Monthly support plan billed to the client (e.g. 125 USD). Managed by support,
+/// read-only for the owner.
+model StaffSubscription {
+  id         String         @id @default(cuid())
+  adminId    String         @unique
+  title      String         @default("")
+  /// Stored as a decimal string-safe amount in the given currency
+  monthlyFee Decimal        @db.Decimal(10, 2)
+  currency   String         @default("USD")
+  /// First billed month (day 1 of that month, UTC)
+  startDate  DateTime
+  /// Day of month the payment is due (1–28)
+  dueDay     Int            @default(1)
+  active     Boolean        @default(true)
+  endedAt    DateTime?
+  note       String         @default("")
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+  payments   StaffPayment[]
+}
+
+/// One recorded payment for one month of a StaffSubscription. Append-mostly.
+model StaffPayment {
+  id                String            @id @default(cuid())
+  subscriptionId    String
+  subscription      StaffSubscription @relation(fields: [subscriptionId], references: [id])
+  /// YYYY-MM the payment covers
+  periodMonth       String
+  amount            Decimal           @db.Decimal(10, 2)
+  currency          String            @default("USD")
+  paidAt            DateTime
+  method            String            @default("")
+  reference         String            @default("")
+  note              String            @default("")
+  recordedByAdminId String?
+  createdAt         DateTime          @default(now())
+
+  @@unique([subscriptionId, periodMonth])
+  @@index([paidAt])
+}
+
+/// Internal team channel between admins and staff (one shared thread).
+model StaffMessage {
+  id         String   @id @default(cuid())
+  authorId   String
+  body       String
+  /// note | issue | done — lets support flag what needs the owner's eyes
+  kind       String   @default("note")
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+/// Last time each admin read the team channel (for the unread badge).
+model StaffChannelRead {
+  adminId    String   @id
+  lastReadAt DateTime @default(now())
 }
 
 /// Append-only admin audit trail (F3)
