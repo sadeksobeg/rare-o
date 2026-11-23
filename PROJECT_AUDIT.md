@@ -649,3 +649,8 @@ Open (awaiting owner direction):
 - **Finding:** production has `WHATSAPP_OUTBOUND_ENABLED=true` and a connected session, which contradicts CLAUDE.md. Not changed. Needs owner decision.
 - **Finding:** live LCP on a 4x-throttled phone profile is 2.5–4.3 s warm (local build 0.4–1.2 s): network/server distance and TTFB ~0.87 s. Impact medium.
 - Not tested: iPhone/Safari engine (WebKit not installed), real devices. GitHub repo is public; nothing pushed.
+
+### 2026-11-23 (later) — Mobile scenes release 47acdd0 (owner: «نعم، انشر الآن»)
+- Web only, worker unchanged, no new migrations. Dump `rareoud-pre-release-20261123-124915.dump`, image `rare-oud-web:pre-release-20261123-124915`, source `src-pre-47acdd0.tgz`.
+- Phone logo is compositor-only; bowl centred at full sharpness and turns to the oud's face; rose starts uncarved; dark loading stage. Live check: no page errors, CLS 0.015.
+- Open: slow first paint from outside (see live FCP measurement); not tested on real phones / Safari.
