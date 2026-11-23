@@ -436,7 +436,7 @@ export default async function SupportConsolePage() {
               <li><Link href="/admin/support-plan" style={{ color: "var(--rad-ac)" }}>{t.links.plan}</Link></li>
               <li><Link href="/admin/channel" style={{ color: "var(--rad-ac)" }}>{t.links.channel}</Link></li>
               <li><Link href="/admin/team" style={{ color: "var(--rad-ac)" }}>{t.links.team}</Link></li>
-              <li><a href="/api/admin/audit-export" style={{ color: "var(--rad-ac)" }}>{t.links.audit}</a></li>
+              <li><a href="/api/admin/audit-export" download style={{ color: "var(--rad-ac)" }}>{t.links.audit}</a></li>
               <li style={{ color: "var(--rad-tx3)" }}>{t.links.handbook}</li>
             </ul>
           </Card>

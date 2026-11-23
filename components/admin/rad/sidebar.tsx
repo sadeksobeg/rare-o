@@ -28,6 +28,7 @@ import {
   MessagesSquare,
   type LucideProps,
 } from "lucide-react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PendingNavLink } from "@/components/ui/pending-nav-link";
 import { cn } from "@/lib/utils";
@@ -143,7 +144,7 @@ export function RadSidebar({
         ))}
       </nav>
       <div className="rad-side-foot">
-        <a href="/admin/profile" className="rad-me">
+        <Link href="/admin/profile" className="rad-me">
           <span className="rad-av" aria-hidden>
             {initial}
           </span>
@@ -151,7 +152,7 @@ export function RadSidebar({
             <b>{userName}</b>
             <span>{userRole}</span>
           </span>
-        </a>
+        </Link>
         <button
           type="button"
           className="rad-colbtn"
