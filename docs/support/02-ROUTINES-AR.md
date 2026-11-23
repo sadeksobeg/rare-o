@@ -1,7 +1,7 @@
 # المهام الدورية
 
-> الأوامر التي تبدأ بـ `docker compose` تُنفَّذ على الخادم من مجلد `/opt/rare-oud-platform`. اختصار المستخدَم في هذا الملف:
-> `dc = docker compose -f docker-compose.prod.yml --env-file .env.production`
+> الأوامر التي تبدأ بـ `docker compose` تُنفَّذ على الخادم من مجلد `/srv/rareoud`. اختصار المستخدَم في هذا الملف:
+> `dc = docker compose -p rare-oud-prod -f docker-compose.prod.yml --env-file .env.production`
 > و `$DOMAIN` هو نطاق الموقع.
 
 ## يومياً (15–20 دقيقة، صباحاً)
@@ -35,7 +35,7 @@
 2. **تقرير البحث:** روتين `05-SEO-AR.md` الشهري كاملاً.
 3. **الأداء:** Lighthouse على الرئيسية والكتالوج وصفحة منتج، جوالاً وحاسوباً (`npm run test:lh-budget` أو PageSpeed Insights). سجّل الأرقام.
 4. **الاعتماديات:** `npm audit --omit=dev`. الثغرات العالية والحرجة تُعالج في فرع وتُختبر ثم تُنشر.
-5. **شهادة SSL:** تاريخ الانتهاء (`echo \| openssl s_client -connect $DOMAIN:443 2>/dev/null \| openssl x509 -noout -enddate`). Caddy يجدّدها تلقائياً، والمطلوب التأكد فقط.
+5. **شهادة SSL:** تاريخ الانتهاء (`echo \| openssl s_client -connect $DOMAIN:443 2>/dev/null \| openssl x509 -noout -enddate`). certbot يجدّدها تلقائياً، والمطلوب التأكد فقط.
 6. **مراجعة الصلاحيات:** من يملك SSH، ومن في GitHub، ومن في Search Console. أزل كل من لم يعد يعمل.
 7. **سجل الأمان:** صدّر CSV الشهر واحفظه في مكان آمن خارج الخادم.
 8. **التقرير الشهري** في قناة الفريق، برسالة من نوع «أُنجز».
