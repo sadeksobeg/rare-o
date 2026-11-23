@@ -3,6 +3,33 @@
 import { useEffect, type RefObject } from "react";
 import { useStorefrontMotion } from "@/components/storefront/motion/storefront-motion-context";
 
+/**
+ * Resolves when heavy scene set-up may run without disturbing the opening:
+ * after `delay` ms and an idle moment, or at once when `host` is about to be seen.
+ */
+export function whenCalm(host: HTMLElement, delay: number, isCancelled: () => boolean) {
+  return new Promise<void>((resolve) => {
+    let done = false;
+    const go = () => {
+      if (done) return;
+      done = true;
+      io.disconnect();
+      window.clearTimeout(timer);
+      resolve();
+    };
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && go(), { rootMargin: "60% 0px" });
+    const timer = window.setTimeout(() => {
+      if (isCancelled() || !("requestIdleCallback" in window)) return go();
+      window.requestIdleCallback(go, { timeout: 2500 });
+    }, delay);
+    // The first scene is within that margin from the start: look only once the
+    // opening has played.
+    window.setTimeout(() => {
+      if (!done) io.observe(host);
+    }, 1800);
+  });
+}
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type StoryGsap = { gsap: any; ScrollTrigger: any };
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { whenCalm } from "@/components/storefront/story/use-story-gsap";
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 
 export type WoodSpecies = {
@@ -90,10 +91,12 @@ export const WoodGL = forwardRef<WoodGLHandle, { species: WoodSpecies[]; classNa
     const hostRef = useRef<HTMLDivElement>(null);
     const api = useRef<WoodGLHandle>({ setSpecies() {}, setZoom() {}, setReveal() {} });
 
+    // The board may be built after the scroll has already moved: keep the last values.
+    const stored = useRef<{ s?: number; z?: number; r?: number }>({});
     useImperativeHandle(ref, () => ({
-      setSpecies: (f) => api.current.setSpecies(f),
-      setZoom: (z) => api.current.setZoom(z),
-      setReveal: (r) => api.current.setReveal(r),
+      setSpecies: (f) => api.current.setSpecies((stored.current.s = f)),
+      setZoom: (z) => api.current.setZoom((stored.current.z = z)),
+      setReveal: (r) => api.current.setReveal((stored.current.r = r)),
     }));
 
     useEffect(() => {
@@ -104,6 +107,8 @@ export const WoodGL = forwardRef<WoodGLHandle, { species: WoodSpecies[]; classNa
       let cleanup = () => {};
 
       (async () => {
+        await whenCalm(host, 1900, () => disposed);
+        if (disposed) return;
         const THREE = await import("three");
         if (disposed) return;
         let renderer: InstanceType<typeof THREE.WebGLRenderer>;
@@ -114,7 +119,7 @@ export const WoodGL = forwardRef<WoodGLHandle, { species: WoodSpecies[]; classNa
           return;
         }
         const small = window.matchMedia("(max-width: 900px)").matches;
-        renderer.setPixelRatio(Math.min(small ? 1.75 : 1.25, window.devicePixelRatio || 1));
+        renderer.setPixelRatio(Math.min(small ? 1.5 : 1.25, window.devicePixelRatio || 1));
         renderer.domElement.style.width = "100%";
         renderer.domElement.style.height = "100%";
         renderer.domElement.setAttribute("aria-hidden", "true");
@@ -251,6 +256,10 @@ export const WoodGL = forwardRef<WoodGLHandle, { species: WoodSpecies[]; classNa
           raf = requestAnimationFrame(tick);
         };
         loop();
+        const l = stored.current;
+        if (l.s !== undefined) api.current.setSpecies(l.s);
+        if (l.z !== undefined) api.current.setZoom(l.z);
+        if (l.r !== undefined) api.current.setReveal(l.r);
         host.dataset.glReady = "1";
 
         cleanup = () => {

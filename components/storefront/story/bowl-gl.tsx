@@ -1,6 +1,7 @@
 "use client";
 
 import { buildHoles } from "@/components/storefront/story/rose-geometry";
+import { whenCalm } from "@/components/storefront/story/use-story-gsap";
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 
 export type BowlGLHandle = { setProgress: (p: number) => void; setTurn: (t: number) => void; setFrame: (f: number) => void };
@@ -29,10 +30,12 @@ function halfWidth(t: number) {
 export const BowlGL = forwardRef<BowlGLHandle, { className?: string }>(function BowlGL({ className }, ref) {
   const hostRef = useRef<HTMLDivElement>(null);
   const api = useRef<BowlGLHandle>({ setProgress() {}, setTurn() {}, setFrame() {} });
+  // The bowl may be built after the scroll has already moved: keep the last values.
+  const last = useRef({ p: 0, t: 0, f: 0 });
   useImperativeHandle(ref, () => ({
-    setProgress: (p) => api.current.setProgress(p),
-    setTurn: (t) => api.current.setTurn(t),
-    setFrame: (f) => api.current.setFrame(f),
+    setProgress: (p) => api.current.setProgress((last.current.p = p)),
+    setTurn: (t) => api.current.setTurn((last.current.t = t)),
+    setFrame: (f) => api.current.setFrame((last.current.f = f)),
   }));
 
   useEffect(() => {
@@ -42,6 +45,8 @@ export const BowlGL = forwardRef<BowlGLHandle, { className?: string }>(function 
     let cleanup = () => {};
 
     (async () => {
+      await whenCalm(host, 3200, () => disposed);
+      if (disposed) return;
       const THREE = await import("three");
       const { RoomEnvironment } = await import("three/examples/jsm/environments/RoomEnvironment.js");
       if (disposed) return;
@@ -98,17 +103,19 @@ export const BowlGL = forwardRef<BowlGLHandle, { className?: string }>(function 
       const rose = tex("/story/wood/rosewood-1k.webp");
       const roseN = tex("/story/wood/rosewood-normal.webp", false);
 
-      const lacquer = (map: typeof maple, nmap: typeof maple, tint: number) =>
-        new THREE.MeshPhysicalMaterial({
+      const lacquer = (map: typeof maple, nmap: typeof maple, tint: number) => {
+        const base = {
           map,
           normalMap: nmap,
           normalScale: new THREE.Vector2(0.35, 0.35),
           color: tint,
-          roughness: 0.38,
-          clearcoat: 1,
-          clearcoatRoughness: 0.12,
           side: THREE.DoubleSide,
-        });
+        };
+        // Phones: one glossy layer instead of wood + clearcoat (half the shading cost).
+        return small
+          ? new THREE.MeshStandardMaterial({ ...base, roughness: 0.24 })
+          : new THREE.MeshPhysicalMaterial({ ...base, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.12 });
+      };
       const matLight = lacquer(maple, mapleN, 0xd9b68a);
       const matDark = lacquer(rose, roseN, 0xb06a48);
 
@@ -124,11 +131,10 @@ export const BowlGL = forwardRef<BowlGLHandle, { className?: string }>(function 
       const faceTex = new THREE.CanvasTexture(paintFace(null));
       faceTex.colorSpace = THREE.SRGBColorSpace;
       faceTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-      const faceMat = new THREE.MeshPhysicalMaterial({
+      const faceMat = new THREE.MeshStandardMaterial({
         map: faceTex,
         color: 0xc4a988,
         roughness: 0.85,
-        specularIntensity: 0.25,
         envMapIntensity: 0.3,
         side: THREE.DoubleSide,
       });
@@ -279,6 +285,9 @@ export const BowlGL = forwardRef<BowlGLHandle, { className?: string }>(function 
         raf = requestAnimationFrame(tick);
       };
       loop();
+      if (!reduce) api.current.setProgress(last.current.p);
+      api.current.setTurn(last.current.t);
+      api.current.setFrame(last.current.f);
       host.dataset.glReady = "1";
 
       cleanup = () => {

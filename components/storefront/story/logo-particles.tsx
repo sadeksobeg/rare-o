@@ -25,6 +25,8 @@ export function LogoParticles({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    // Phones show the compositor-driven mark (.ro-mark) instead: no canvas work.
+    if (window.matchMedia("(max-width: 899px)").matches) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -64,7 +66,7 @@ export function LogoParticles({
       if (!img.complete || !img.naturalWidth || W < 10) return;
 
       // Rasterise the mark and sample its alpha on a grid.
-      const side = Math.min(W, H) * (window.innerWidth < 900 ? 0.92 : 0.98);
+      const side = Math.min(W, H) * 0.98;
       const off = document.createElement("canvas");
       const res = 300;
       off.width = res;
@@ -79,7 +81,7 @@ export function LogoParticles({
         }
       }
       const weak = (navigator.hardwareConcurrency || 8) <= 4;
-      const budget = Math.min(pts.length / 2, W < 600 ? 5200 : weak ? 5000 : 8000);
+      const budget = Math.min(pts.length / 2, W < 600 ? 2600 : weak ? 5000 : 8000);
       const step = pts.length / 2 / budget;
       n = Math.floor(budget);
       tx = new Float32Array(n);
@@ -126,62 +128,7 @@ export function LogoParticles({
     let lastDraw = 0;
     let lastMove = 0;
     let lastScatter = -1;
-    // Phones: a closed-form path (no springs), so it plays identically at 60 or
-    // 120 Hz and never stutters. The dust then hands over to the crisp mark.
-    const phone = !reduce && window.matchMedia("(max-width: 899px)").matches;
-    const drawPhone = (now: number) => {
-      const t = (now - t0) / 1000;
-      const sc = scatter.current;
-      const cx = W / 2;
-      const cy = H / 2;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, W, H);
-      // visible while gathering, gone once the mark is solid, back as dust on scroll
-      const fade = t < 1.45 ? Math.min(1, t / 0.35) : Math.max(0, 1 - (t - 1.45) / 0.5);
-      const dust = sc > 0.01 ? Math.min(1, sc * 5) * Math.max(0, 1 - sc * 1.5) : 0;
-      const alpha = Math.max(fade, dust);
-      if (alpha > 0) {
-        ctx.globalCompositeOperation = "lighter";
-        const cols = [colors.cream, colors.glint, colors.plum];
-        for (let c = 0; c < 3; c++) {
-          ctx.fillStyle = `rgba(${cols[c]},${(0.8 * alpha).toFixed(3)})`;
-          ctx.beginPath();
-          for (let i = 0; i < n; i++) {
-            const h = hue[i];
-            if ((h < 0.5 ? 0 : h < 0.62 ? 1 : 2) !== c) continue;
-            const r01 = (seed[i] % 100) / 100;
-            const k = Math.min(1, Math.max(0, (t - r01 * 0.45) / 1.15));
-            const e = 1 - Math.pow(1 - k, 4);
-            const dx = tx[i] - cx;
-            const dy = ty[i] - cy;
-            // unwinding spiral: the radius closes while the angle catches up
-            const swirl = (1 - e) * (1.6 + r01 * 1.1);
-            const grow = 1 + (1 - e) * (1.1 + r01 * 1.6);
-            const cs = Math.cos(swirl);
-            const sn = Math.sin(swirl);
-            let x = cx + (dx * cs - dy * sn) * grow;
-            let y = cy + (dx * sn + dy * cs) * grow;
-            if (sc > 0) {
-              x += Math.sin(seed[i] + sc * 3) * sc * 90 + dx * sc * 0.9;
-              y += dy * sc * 0.6 - sc * (70 + r01 * 220);
-            }
-            const s = (0.8 + r01 * 0.9) * (1 - sc * 0.4);
-            ctx.rect(x - s / 2, y - s / 2, s, s);
-          }
-          ctx.fill();
-        }
-        ctx.globalCompositeOperation = "source-over";
-      }
-      // Nothing moves once the mark is solid: stop until the scroll wakes it.
-      const moving = t < 2.05 || sc !== lastScatter;
-      lastScatter = sc;
-      raf = visible && moving ? requestAnimationFrame(draw) : 0;
-    };
     const draw = (now: number) => {
-      if (phone) {
-        drawPhone(now);
-        return;
-      }
       // Once assembled and nobody is interacting, 30 fps is enough for the shimmer.
       const idle =
         now - t0 > 3200 && now - lastMove > 1500 && ripples.length === 0 && scatter.current === lastScatter;
@@ -326,7 +273,6 @@ export function LogoParticles({
     };
     const onScatter = (e: Event) => {
       scatter.current = (e as CustomEvent<number>).detail ?? 0;
-      if (phone && !raf && visible) raf = requestAnimationFrame(draw);
     };
     const onTheme = () => {
       colors = css();

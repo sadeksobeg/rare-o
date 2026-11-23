@@ -118,12 +118,21 @@ export function ChapterOverture({ copy, locale }: { copy: StoryCopy; locale: Loc
             label="RARE OUD"
             className="ro-story-logo absolute inset-0 h-full w-full"
           />
-          {/* Phones: the dust settles into the crisp mark (transform/opacity only). */}
+          {/* Phones: the wood half and the sound half meet, then ring. Transform and
+              opacity only, so loading work can never stall it. */}
           <div className="ro-mark" aria-hidden>
             <span className="ro-mark__halo" />
             <span className="ro-mark__ring" />
+            <span className="ro-mark__ring" />
+            <span className="ro-mark__ring" />
+            {["wood", "stem", "sound"].map((part) => (
+              <span key={part} className={`ro-mark__part ro-mark__part--${part}`}>
+                <span className="ro-mark__face">
+                  <span className="ro-mark__metal" />
+                </span>
+              </span>
+            ))}
             <span className="ro-mark__face">
-              <span className="ro-mark__metal" />
               <span className="ro-mark__sheen" />
             </span>
           </div>
