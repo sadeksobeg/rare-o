@@ -659,3 +659,11 @@ Open (awaiting owner direction):
 - Rose and light drawn as one surface on phones; loader holds its place. Web only, worker unchanged, no migrations. Source backup `src-pre-cafbec4.tgz`.
 - nginx (rareoud.com site only): real visitor address from Cloudflare networks; X-Forwarded-For is now a single trusted address (was client-spoofable). Script `deploy/apply-cloudflare-realip.sh`, backup `nginx-rareoud.com-20261123-144040.conf`.
 - DNS on Cloudflare (aria/arvind), records still DNS-only. Pending: proxy on, privacy-policy mention.
+
+### 2026-11-23 (night) — Release 1f591b0 (owner: fix list + «وبعدها انشر»)
+- Language is now a route segment (`app/(storefront)/[lang]`, middleware rewrite, public URLs unchanged). Switch 31–120 ms on live; header, footer and <html> follow. Root causes: `/shipping` missing from the middleware matcher (also had no CSP); prefetches of the other language's link were writing `ro_locale`.
+- Shipping: "Another country" was undone by restoring the remembered governorate. Calculator no longer asks for address/email it never used.
+- New phone menu (strings) and phone filters. `NavPing` works around a lost wake-up in soft navigation (filters could hang; present before, masked by slow images).
+- Terms and cookies: public PLACEHOLDER text replaced (needs the client's legal review); Cloudflare named in privacy. TENEGTA signature live.
+- Checks: live flow all pass via Cloudflare; 48-page sweep clean; axe 108/108; week3 63, staff 34, deals 20, fulfilment 35, wholesale, storage, shipping rates. Backups: `src-pre-1f591b0.tgz`, dump and `rare-oud-web:pre-release-*`.
+- Open: unknown product slug answers 200 (soft 404, pre-existing). Real devices and Safari untested.
