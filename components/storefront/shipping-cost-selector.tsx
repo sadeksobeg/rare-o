@@ -66,6 +66,7 @@ export function ShippingCostSelector({
   onChange,
   showStickyHint = false,
   compact = false,
+  estimateOnly = false,
   onInquiryChange,
 }: {
   locale: Locale;
@@ -76,6 +77,8 @@ export function ShippingCostSelector({
   onChange?: (selection: ShippingSelection | null) => void;
   showStickyHint?: boolean;
   compact?: boolean;
+  /** Calculator use: there is no order form below to fill in. */
+  estimateOnly?: boolean;
   onInquiryChange?: (state: {
     inquiry: boolean;
     reason: string | null;
@@ -279,14 +282,22 @@ export function ShippingCostSelector({
         {isSyria
           ? t(
               locale,
-              "داخل سوريا يُحسب الشحن لكل قطعة حسب الطريقة المتاحة في المحافظة. حدّد المنطقة داخل المحافظة لإكمال الطلب.",
-              "Inside Syria, shipping is priced per piece by the methods available in the governorate. Add the area within the governorate to complete the request."
+              estimateOnly
+                ? "داخل سوريا يُحسب الشحن لكل قطعة حسب الطريقة المتاحة في المحافظة."
+                : "داخل سوريا يُحسب الشحن لكل قطعة حسب الطريقة المتاحة في المحافظة. حدّد المنطقة داخل المحافظة لإكمال الطلب.",
+              estimateOnly
+                ? "Inside Syria, shipping is priced per piece by the methods available in the governorate."
+                : "Inside Syria, shipping is priced per piece by the methods available in the governorate. Add the area within the governorate to complete the request."
             )
           : isIntl
             ? t(
                 locale,
-                "للشحن الدولي يُحسب التقدير حسب الوزن الحجمي للصناديق. الرمز البريدي والبريد الإلكتروني والعنوان التفصيلي مطلوبة.",
-                "International shipping is estimated by volumetric case weight. Postal code, email, and a detailed address are required."
+                estimateOnly
+                  ? "للشحن الدولي يُحسب التقدير حسب الوزن الحجمي للصناديق."
+                  : "للشحن الدولي يُحسب التقدير حسب الوزن الحجمي للصناديق. الرمز البريدي والبريد الإلكتروني والعنوان التفصيلي مطلوبة.",
+                estimateOnly
+                  ? "International shipping is estimated by volumetric case weight."
+                  : "International shipping is estimated by volumetric case weight. Postal code, email, and a detailed address are required."
               )
             : t(
                 locale,
@@ -394,7 +405,9 @@ export function ShippingCostSelector({
               : inquiryReasonLabel(inquiryReason, locale)}
           </p>
           <p className="text-xs text-ro-muted">
-            {t(
+            {estimateOnly
+              ? t(locale, "تواصل معنا وسنجهّز لك عرض سعر لهذه الوجهة.", "Contact us and we will prepare a quote for this destination.")
+              : t(
               locale,
               "أكمل الاسم والهاتف أدناه ثم أرسل الطلب — سنراجع العرض في صندوق الاستفسارات ونعود إليك.",
               "Complete your name and phone below, then submit — we’ll review it in Inquiries and follow up."
@@ -457,7 +470,7 @@ export function ShippingCostSelector({
             {selectedOption.amount} {selectedOption.currency}
           </bdi>
         </p>
-      ) : quoteableCode && !loading && options.length === 0 ? (
+      ) : quoteableCode && !loading && options.length === 0 && !estimateOnly ? (
         <p className="text-sm text-ro-muted">
           {t(
             locale,
@@ -467,7 +480,7 @@ export function ShippingCostSelector({
         </p>
       ) : null}
 
-      {isSyria ? (
+      {isSyria && !estimateOnly ? (
         <label className="block space-y-1.5 text-sm">
           <span className="font-medium text-ro-ink">
             {t(locale, "المنطقة داخل المحافظة", "Area inside the governorate")}
@@ -488,7 +501,7 @@ export function ShippingCostSelector({
         </label>
       ) : null}
 
-      {isIntl ? (
+      {isIntl && !estimateOnly ? (
         <div className="space-y-3 rounded-[var(--ro-r-md)] border border-[var(--ro-border-control)] bg-ro-sunken/40 p-3.5">
           <p className="text-xs font-medium text-ro-ink">
             {t(

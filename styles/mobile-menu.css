@@ -90,7 +90,7 @@
   inset: 0;
 }
 .ro-menu__scene img {
-  opacity: 0.5;
+  opacity: 0.85;
 }
 .ro-menu__veil {
   position: absolute;
@@ -100,7 +100,7 @@
     linear-gradient(
       180deg,
       color-mix(in srgb, var(--ink-950) 92%, transparent),
-      color-mix(in srgb, var(--ink-950) 72%, transparent) 45%,
+      color-mix(in srgb, var(--ink-950) 62%, transparent) 45%,
       color-mix(in srgb, var(--ink-950) 94%, transparent)
     );
 }

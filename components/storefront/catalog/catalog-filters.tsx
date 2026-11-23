@@ -49,11 +49,19 @@ export function CatalogFilters(props: Props) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [pending, start] = useTransition();
+  const wasPending = useRef(false);
 
   useEffect(() => {
     const el = document.getElementById("catalog-list");
     if (!el) return;
     el.toggleAttribute("data-catalog-pending", pending);
+    if (pending) {
+      wasPending.current = true;
+    } else if (wasPending.current) {
+      wasPending.current = false;
+      // New results start at the top of the list, not mid-way down the old one.
+      if (el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start", behavior: "instant" });
+    }
   }, [pending]);
 
   const navigate = (patch: Record<string, string | null>) => {

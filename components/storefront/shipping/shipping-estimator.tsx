@@ -46,7 +46,7 @@ export function ShippingEstimator({
     <div
       data-testid="ro-shipping-estimator"
       className={cn(
-        "rounded-[var(--ro-r-md)] border border-[var(--ro-border-control)] bg-ro-paper",
+        mode === "pdp" && "rounded-[var(--ro-r-md)] border border-[var(--ro-border-control)] bg-ro-paper",
         className
       )}
     >
@@ -73,14 +73,14 @@ export function ShippingEstimator({
           />
         </button>
       ) : (
-        <div className="border-b border-[var(--ro-border-control)] px-4 py-3.5">
+        <div className="pb-3">
           <h2 className="text-sm font-semibold text-ro-ink">{title}</h2>
           <p className="mt-0.5 text-xs text-ro-muted">{lead}</p>
         </div>
       )}
 
       {open || mode === "page" ? (
-        <div className="space-y-3 px-4 pb-4 pt-1">
+        <div className={cn("space-y-3", mode === "pdp" && "px-4 pb-4 pt-1")}>
           {mode === "page" ? (
             <div className="space-y-2">
               <span className="block text-sm font-medium text-ro-ink">
@@ -134,6 +134,7 @@ export function ShippingEstimator({
             weightKind={weightOverride != null ? "generic" : "oud-box"}
             onChange={setSelection}
             compact={mode === "pdp"}
+            estimateOnly
           />
 
           {selection?.inquiry ? (

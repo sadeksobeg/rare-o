@@ -78,8 +78,12 @@ export function StorefrontHeader({
     const onScroll = () => {
       setScrolled(window.scrollY > SCROLL_THRESHOLD);
       if (isHome) return;
-      const band = document.querySelector("[data-folio-band]");
-      setOverDark(band ? band.getBoundingClientRect().bottom > 64 : false);
+      // Dark whenever a dark section (page head, salon, footer) is under the header.
+      const dark = Array.from(document.querySelectorAll("[data-folio-band], main .ro-story-dark, footer")).some((el) => {
+        const r = el.getBoundingClientRect();
+        return r.top <= 72 && r.bottom > 64;
+      });
+      setOverDark(dark);
     };
     let queued = false;
     const onScrollThrottled = () => {
