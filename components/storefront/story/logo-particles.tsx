@@ -99,10 +99,16 @@ export function LogoParticles({
       hue = new Float32Array(n);
       seed = new Float32Array(n);
       free = new Float32Array(n);
+      // Any share of the grains covers the whole mark, so a slow machine can drop some.
+      const order = Uint32Array.from({ length: n }, (_, i) => i);
+      for (let i = n - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [order[i], order[j]] = [order[j], order[i]];
+      }
       const ox = (W - side) / 2;
       const oy = (H - side) / 2;
       for (let i = 0; i < n; i++) {
-        const k = Math.min(pts.length / 2 - 1, Math.floor((i + Math.random()) * step)) * 2;
+        const k = Math.min(pts.length / 2 - 1, Math.floor((order[i] + Math.random()) * step)) * 2;
         const jx = (Math.random() - 0.5) * (side / res);
         const jy = (Math.random() - 0.5) * (side / res);
         tx[i] = ox + (pts[k] / res) * side + jx;
@@ -134,6 +140,7 @@ export function LogoParticles({
     };
     let colors = css();
 
+    let cost = 0; // recent milliseconds per frame
     let lastDraw = 0;
     let lastMove = 0;
     let lastScatter = -1;
@@ -149,6 +156,7 @@ export function LogoParticles({
       lastDraw = now;
       const t = (now - t0) / 1000;
       if (!buf) return;
+      const began = performance.now();
       const px8 = buf.data;
       const bw = buf.width;
       const bh = buf.height;
@@ -250,6 +258,11 @@ export function LogoParticles({
         }
       }
       ctx.putImageData(buf, 0, 0);
+      cost += (performance.now() - began - cost) * 0.08;
+      if (cost > 6.5 && n > 12000) {
+        n = Math.floor(n * 0.85);
+        cost = 5;
+      }
       while (ripples.length && (now - ripples[0].t) / 1000 > 1.4) ripples.shift();
 
       if (!reduce && visible) raf = requestAnimationFrame(draw);

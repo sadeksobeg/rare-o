@@ -674,3 +674,7 @@ Open (awaiting owner direction):
 - Signature: 'Site by' / Arabic equivalent, quiet lockup.
 - Checks: week3 63, staff 34, deals 20, fulfilment 35, wholesale, storage, shipping; axe 108/108; live flow 21/21 via Cloudflare.
 - Open: server disk 77% (Docker build cache 20.8 GB, 5 rollback images); the release script refuses at 82%. Owner permission needed to prune.
+
+## 2026-11-24 — سطح المكتب: الشعار والخشب والأوتار
+- شعار سطح المكتب ذرات كثيفة (بكسل مباشر، تخفيف ذاتي للأجهزة البطيئة)؛ الجوال كما هو. إعادة تركيب المشاهد عند عبور 900px (كان الشعار يختفي). الخشب 1k أولاً ثم الدقة العالية للمعروض فقط؛ تعافٍ من فقد WebGL وصور بديلة. الأوتار أوضح وتهتز صامتة. التوقيع: هندسة البرمجيات / Engineered by. سكربت النشر ينظف صور التراجع القديمة (يبقي اثنتين) وكاش البناء (6GB).
+- غير منشور بعد. دراسة قسم الورشة التفاعلي (585$) خارج النطاق الحالي (V3) وبانتظار العميل.
