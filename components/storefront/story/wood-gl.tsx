@@ -1,7 +1,7 @@
 "use client";
 
 import { whenCalm } from "@/components/storefront/story/use-story-gsap";
-import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 
 export type WoodSpecies = {
   key: string;
@@ -89,6 +89,7 @@ void main(){
 export const WoodGL = forwardRef<WoodGLHandle, { species: WoodSpecies[]; className?: string }>(
   function WoodGL({ species, className }, ref) {
     const hostRef = useRef<HTMLDivElement>(null);
+    const [epoch, setEpoch] = useState(0); // a new start after the graphics driver resets
     const api = useRef<WoodGLHandle>({ setSpecies() {}, setZoom() {}, setReveal() {} });
 
     // The board may be built after the scroll has already moved: keep the last values.
@@ -124,27 +125,68 @@ export const WoodGL = forwardRef<WoodGLHandle, { species: WoodSpecies[]; classNa
         renderer.domElement.style.height = "100%";
         renderer.domElement.setAttribute("aria-hidden", "true");
         host.appendChild(renderer.domElement);
+        const onLost = (e: Event) => {
+          e.preventDefault();
+          delete host.dataset.glReady; // the still board shows meanwhile
+        };
+        const onRestored = () => setEpoch((n) => n + 1);
+        renderer.domElement.addEventListener("webglcontextlost", onLost);
+        renderer.domElement.addEventListener("webglcontextrestored", onRestored);
 
         // Decode off the main thread (ImageBitmap) so textures never stall scrolling.
         const bitmaps = new THREE.ImageBitmapLoader();
         bitmaps.setOptions({ imageOrientation: "flipY" });
-        const load = (url: string) => {
+        const load = (url: string, onReady?: () => void) => {
           const t = new THREE.Texture();
           t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping;
           t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
           bitmaps.load(url, (bmp) => {
+            if (disposed) return bmp.close();
             t.image = bmp;
+            // The pixels live on the GPU from here: free the decoded copy.
+            t.onUpdate = () => bmp.close();
             t.needsUpdate = true;
             dirty = true;
+            onReady?.();
           });
           return t;
         };
-        const pick = (url: string) => (small ? url.replace(/(\.webp)$/, "-1k$1").replace("-normal-1k", "-normal") : url);
-        const maps = species.map((s) => ({ tex: load(pick(s.tex)), nor: load(s.normal), s }));
+        // Light boards first, so the wood is there at once; desktop then sharpens
+        // only the one or two boards in view (each full board is ~35 MB of memory).
+        type Tex = ReturnType<typeof load>;
+        const maps = species.map((s, i) => ({
+          lo: load(s.tex.replace(/\.webp$/, "-1k.webp"), () => {
+            if (i === 0) host.dataset.glReady = "1";
+          }),
+          hi: null as Tex | null,
+          sharp: false,
+          nor: load(s.normal),
+          s,
+        }));
+        const board = (i: number) => {
+          const m = maps[i];
+          return m.sharp && m.hi ? m.hi : m.lo;
+        };
+        let seen = false;
+        const sharpen = (a: number, b: number) => {
+          if (small || !seen) return;
+          maps.forEach((m, i) => {
+            if (i === a || i === b) {
+              m.hi ??= load(m.s.tex, () => {
+                m.sharp = true;
+                applySpecies(current);
+              });
+            } else if (m.hi && m.sharp) {
+              m.hi.dispose();
+              m.hi = null;
+              m.sharp = false;
+            }
+          });
+        };
 
         const uniforms = {
-          uTexA: { value: maps[0].tex },
-          uTexB: { value: maps[Math.min(1, maps.length - 1)].tex },
+          uTexA: { value: maps[0].lo },
+          uTexB: { value: maps[Math.min(1, maps.length - 1)].lo },
           uNorA: { value: maps[0].nor },
           uNorB: { value: maps[Math.min(1, maps.length - 1)].nor },
           uGradeA: { value: new THREE.Vector4() },
@@ -171,15 +213,18 @@ export const WoodGL = forwardRef<WoodGLHandle, { species: WoodSpecies[]; classNa
           ? { x: 0.2, y: 0.16, tx: 0.2, ty: 0.16, touch: 0 }
           : { x: 0.7, y: 0.35, tx: 0.7, ty: 0.35, touch: 0 };
 
+        let current = 0;
         const applySpecies = (f: number) => {
+          current = f;
           const max = maps.length - 1;
           const c = Math.max(0, Math.min(max, f));
           const a = Math.floor(c);
           const b = Math.min(max, a + 1);
           const t = c - a;
-          uniforms.uTexA.value = maps[a].tex;
+          sharpen(a, t > 0 ? b : a);
+          uniforms.uTexA.value = board(a);
           uniforms.uNorA.value = maps[a].nor;
-          uniforms.uTexB.value = maps[b].tex;
+          uniforms.uTexB.value = board(b);
           uniforms.uNorB.value = maps[b].nor;
           setGrade(uniforms.uGradeA.value, maps[a].s);
           setGrade(uniforms.uGradeB.value, maps[b].s);
@@ -224,7 +269,11 @@ export const WoodGL = forwardRef<WoodGLHandle, { species: WoodSpecies[]; classNa
         let visible = true;
         const io = new IntersectionObserver(([e]) => {
           visible = e.isIntersecting;
-          if (visible) loop();
+          if (visible) {
+            seen = true;
+            applySpecies(current);
+            loop();
+          }
         });
         io.observe(host);
 
@@ -260,7 +309,6 @@ export const WoodGL = forwardRef<WoodGLHandle, { species: WoodSpecies[]; classNa
         if (l.s !== undefined) api.current.setSpecies(l.s);
         if (l.z !== undefined) api.current.setZoom(l.z);
         if (l.r !== undefined) api.current.setReveal(l.r);
-        host.dataset.glReady = "1";
 
         cleanup = () => {
           cancelAnimationFrame(raf);
@@ -268,13 +316,16 @@ export const WoodGL = forwardRef<WoodGLHandle, { species: WoodSpecies[]; classNa
           io.disconnect();
           window.removeEventListener("pointermove", onMove);
           maps.forEach((m) => {
-            (m.tex.image as ImageBitmap | undefined)?.close?.();
-            (m.nor.image as ImageBitmap | undefined)?.close?.();
-            m.tex.dispose();
+            m.lo.dispose();
+            m.hi?.dispose();
             m.nor.dispose();
           });
           mat.dispose();
+          renderer.domElement.removeEventListener("webglcontextlost", onLost);
+          renderer.domElement.removeEventListener("webglcontextrestored", onRestored);
+          delete host.dataset.glReady;
           renderer.dispose();
+          renderer.forceContextLoss(); // give the memory back now, not at some later collection
           renderer.domElement.remove();
         };
       })();
@@ -283,7 +334,7 @@ export const WoodGL = forwardRef<WoodGLHandle, { species: WoodSpecies[]; classNa
         disposed = true;
         cleanup();
       };
-    }, [species]);
+    }, [species, epoch]);
 
     return <div ref={hostRef} className={className} />;
   }

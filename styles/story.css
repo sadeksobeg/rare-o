@@ -180,7 +180,7 @@
 
 /* strings canvas */
 .ro-story-strings {
-  --sf-string: var(--sand-300);
+  --sf-string: var(--sand-100);
   --sf-glow: var(--plum-300);
 }
 
@@ -245,6 +245,10 @@
 /* wood */
 .ro-story-wood canvas {
   display: block;
+  transition: opacity 0.6s ease;
+}
+.ro-story-wood:not([data-gl-ready]) canvas {
+  opacity: 0;
 }
 .ro-story-wood:not([data-gl-ready]) {
   background: center / cover no-repeat url(/story/wood/rosewood-1k.webp);
@@ -743,10 +747,79 @@ html:not([data-motion="full"]) .ro-story-rose-line {
   opacity: 0;
 }
 
-/* ================= Phones: scenes composed for one screen ================= */
+/* ================= The mark: solid at every width ================= */
 .ro-mark {
-  display: none;
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  display: block;
+  block-size: 92%;
+  aspect-ratio: 1;
+  max-inline-size: 100%;
 }
+.ro-mark > span,
+.ro-mark__metal,
+.ro-mark__sheen {
+  position: absolute;
+  inset: 0;
+}
+.ro-mark > .ro-mark__halo {
+  inset: -22%;
+  background: radial-gradient(circle closest-side, color-mix(in srgb, var(--plum-500) 46%, transparent), transparent 92%);
+}
+.ro-mark__ring {
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--sand-200) 55%, transparent);
+  opacity: 0;
+}
+.ro-mark__face {
+  overflow: hidden;
+  -webkit-mask: url(/brand/logo-mark.svg) center / contain no-repeat;
+  mask: url(/brand/logo-mark.svg) center / contain no-repeat;
+}
+.ro-mark__part {
+  will-change: transform, opacity;
+}
+.ro-mark__face {
+  position: absolute;
+  inset: 0;
+}
+/* the mark's three parts: wood grain, stem, sound waves */
+.ro-mark__part--wood > .ro-mark__face {
+  clip-path: inset(0 51.4% 0 0);
+}
+.ro-mark__part--stem > .ro-mark__face {
+  clip-path: inset(0 43% 0 48.5%);
+}
+.ro-mark__part--sound > .ro-mark__face {
+  clip-path: inset(0 0 0 56.9%);
+}
+.ro-mark__metal {
+  background: linear-gradient(155deg, var(--sand-50) 8%, var(--sand-200) 34%, var(--plum-300) 66%, var(--plum-400) 92%);
+}
+.ro-mark__sheen {
+  inset-block: -30%;
+  inline-size: 42%;
+  left: 0;
+  right: auto;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, white 88%, transparent), transparent);
+  transform: translateX(-160%) rotate(18deg);
+}
+@media (min-width: 900px) {
+  .ro-ov__logo {
+    container-type: size;
+  }
+  /* exactly under the particles, which draw at 98% of the smaller side */
+  .ro-mark {
+    inline-size: 98cqmin;
+    block-size: 98cqmin;
+  }
+  .ro-story-logo {
+    z-index: 1;
+  }
+}
+
+/* ================= Phones: scenes composed for one screen ================= */
 @media (max-width: 899px) {
   /* Opening */
   .ro-ov [data-ov-title] {
@@ -762,64 +835,6 @@ html:not([data-motion="full"]) .ro-story-rose-line {
     max-inline-size: 30ch;
     font-size: 1rem;
   }
-  .ro-mark {
-    position: absolute;
-    inset: 0;
-    margin: auto;
-    display: block;
-    block-size: 92%;
-    aspect-ratio: 1;
-    max-inline-size: 100%;
-  }
-  .ro-mark > span,
-  .ro-mark__metal,
-  .ro-mark__sheen {
-    position: absolute;
-    inset: 0;
-  }
-  .ro-mark > .ro-mark__halo {
-    inset: -22%;
-    background: radial-gradient(circle closest-side, color-mix(in srgb, var(--plum-500) 46%, transparent), transparent 92%);
-  }
-  .ro-mark__ring {
-    border-radius: 50%;
-    border: 1px solid color-mix(in srgb, var(--sand-200) 55%, transparent);
-    opacity: 0;
-  }
-  .ro-mark__face {
-    overflow: hidden;
-    -webkit-mask: url(/brand/logo-mark.svg) center / contain no-repeat;
-    mask: url(/brand/logo-mark.svg) center / contain no-repeat;
-  }
-  .ro-mark__part {
-    will-change: transform, opacity;
-  }
-  .ro-mark__face {
-    position: absolute;
-    inset: 0;
-  }
-  /* the mark's three parts: wood grain, stem, sound waves */
-  .ro-mark__part--wood > .ro-mark__face {
-    clip-path: inset(0 51.4% 0 0);
-  }
-  .ro-mark__part--stem > .ro-mark__face {
-    clip-path: inset(0 43% 0 48.5%);
-  }
-  .ro-mark__part--sound > .ro-mark__face {
-    clip-path: inset(0 0 0 56.9%);
-  }
-  .ro-mark__metal {
-    background: linear-gradient(155deg, var(--sand-50) 8%, var(--sand-200) 34%, var(--plum-300) 66%, var(--plum-400) 92%);
-  }
-  .ro-mark__sheen {
-    inset-block: -30%;
-    inline-size: 42%;
-    left: 0;
-    right: auto;
-    background: linear-gradient(90deg, transparent, color-mix(in srgb, white 88%, transparent), transparent);
-    transform: translateX(-160%) rotate(18deg);
-  }
-
   /* Bowl and rose: words on top, the object on the screen's axis */
   [data-story-live] .ro-scene {
     block-size: 100svh;
@@ -883,7 +898,7 @@ html:not([data-motion="full"]) .ro-story-rose-line {
     background: radial-gradient(ellipse 85% 42% at 50% 54%, color-mix(in srgb, var(--plum-700) 55%, transparent), transparent 72%);
   }
 }
-@media (max-width: 899px) and (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) {
   .ro-mark__part--wood {
     animation: ro-mark-wood 1.5s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
   }

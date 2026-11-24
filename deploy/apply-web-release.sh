@@ -47,3 +47,18 @@ for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:3010/api/ready >/dev/null 2>
 echo "$SHA" > DEPLOY_SHA.txt
 curl -fsS https://rareoud.com/api/health; echo
 echo "DONE sha=$SHA worker=unchanged"
+
+# Housekeeping, only after a healthy release: the two newest rollback images and
+# a bounded build cache stay. Database dumps, volumes and other images are never
+# touched, and nothing here can fail a release that is already live.
+cleanup() {
+  local tag
+  docker image ls rare-oud-web --format '{{.Tag}}' | { grep -E '^pre-release-[0-9]{8}-[0-9]{6}$' || true; } | sort -r | tail -n +3 |
+    while read -r tag; do
+      if docker rmi "rare-oud-web:$tag" >/dev/null 2>&1; then echo "cleanup: removed $tag"; else echo "cleanup: kept $tag (in use)"; fi
+    done
+  # Flag renamed in newer Docker; both keep the most recent 6 GB.
+  docker builder prune -f --keep-storage 6GB 2>/dev/null | tail -1 || docker builder prune -f --reserved-space 6GB 2>/dev/null | tail -1
+  echo "cleanup: disk $(df / | awk 'NR==2 {print $5}')"
+}
+cleanup || echo "cleanup: skipped (release is live and unaffected)"

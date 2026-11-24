@@ -2,7 +2,7 @@
 
 import { buildHoles } from "@/components/storefront/story/rose-geometry";
 import { whenCalm } from "@/components/storefront/story/use-story-gsap";
-import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 
 export type BowlGLHandle = { setProgress: (p: number) => void; setTurn: (t: number) => void; setFrame: (f: number) => void };
 
@@ -29,6 +29,7 @@ function halfWidth(t: number) {
  */
 export const BowlGL = forwardRef<BowlGLHandle, { className?: string }>(function BowlGL({ className }, ref) {
   const hostRef = useRef<HTMLDivElement>(null);
+  const [epoch, setEpoch] = useState(0); // a new start after the graphics driver resets
   const api = useRef<BowlGLHandle>({ setProgress() {}, setTurn() {}, setFrame() {} });
   // The bowl may be built after the scroll has already moved: keep the last values.
   const last = useRef({ p: 0, t: 0, f: 0 });
@@ -68,6 +69,10 @@ export const BowlGL = forwardRef<BowlGLHandle, { className?: string }>(function 
       renderer.domElement.style.height = "100%";
       renderer.domElement.setAttribute("aria-hidden", "true");
       host.appendChild(renderer.domElement);
+      const onLost = (e: Event) => e.preventDefault();
+      const onRestored = () => setEpoch((n) => n + 1);
+      renderer.domElement.addEventListener("webglcontextlost", onLost);
+      renderer.domElement.addEventListener("webglcontextrestored", onRestored);
 
       const scene = new THREE.Scene();
       const pmrem = new THREE.PMREMGenerator(renderer);
@@ -92,7 +97,9 @@ export const BowlGL = forwardRef<BowlGLHandle, { className?: string }>(function 
         if (srgb) t.colorSpace = THREE.SRGBColorSpace;
         t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
         bitmaps.load(url, (bmp) => {
+          if (disposed) return bmp.close();
           t.image = bmp;
+          t.onUpdate = () => bmp.close();
           t.needsUpdate = true;
           dirty = true;
         });
@@ -300,7 +307,10 @@ export const BowlGL = forwardRef<BowlGLHandle, { className?: string }>(function 
         });
         [matLight, matDark, faceMat, faceTex, maple, mapleN, rose, roseN].forEach((x) => x.dispose());
         pmrem.dispose();
+        renderer.domElement.removeEventListener("webglcontextlost", onLost);
+        renderer.domElement.removeEventListener("webglcontextrestored", onRestored);
         renderer.dispose();
+        renderer.forceContextLoss();
         renderer.domElement.remove();
       };
     })();
@@ -309,7 +319,7 @@ export const BowlGL = forwardRef<BowlGLHandle, { className?: string }>(function 
       disposed = true;
       cleanup();
     };
-  }, []);
+  }, [epoch]);
 
   return <div ref={hostRef} className={className} />;
 });

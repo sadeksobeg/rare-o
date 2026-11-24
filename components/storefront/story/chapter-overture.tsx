@@ -114,11 +114,12 @@ export function ChapterOverture({ copy, locale }: { copy: StoryCopy; locale: Loc
           data-ov-logo
           className="ro-ov__logo relative order-first h-[34svh] md:order-none md:col-span-6 md:col-start-7 md:h-[80vh]"
         >
+          {/* Desktop: dust around the solid mark (nothing is drawn on phones) */}
           <LogoParticles
             label="RARE OUD"
             className="ro-story-logo absolute inset-0 h-full w-full"
           />
-          {/* Phones: the wood half and the sound half meet, then ring. Transform and
+          {/* The wood half and the sound half meet, then ring. Transform and
               opacity only, so loading work can never stall it. */}
           <div className="ro-mark" aria-hidden>
             <span className="ro-mark__halo" />

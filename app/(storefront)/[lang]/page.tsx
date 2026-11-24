@@ -10,6 +10,7 @@ import { HomepageShell } from "@/components/storefront/discovery/homepage-shell"
 import { getHomepageDiscoveryData } from "@/lib/catalog/homepage";
 import { getRequestDictionary } from "@/lib/i18n/server";
 import { storyCopy } from "@/lib/storefront/story-copy";
+import { StoryFrame } from "@/components/storefront/story/story-frame";
 import { ChapterOverture } from "@/components/storefront/story/chapter-overture";
 import { ChapterWood } from "@/components/storefront/story/chapter-wood";
 import { ChapterBowl } from "@/components/storefront/story/chapter-bowl";
@@ -63,6 +64,7 @@ export default async function HomePage() {
         dangerouslySetInnerHTML={{ __html: jsonLdString(websiteJsonLd()) }}
       />
       <div data-page="home" data-skin="story" className="ro-story">
+        <StoryFrame>
         <ChapterOverture copy={copy} locale={locale} />
         <ChapterWood copy={copy} />
         <ChapterBowl copy={copy} />
@@ -73,6 +75,7 @@ export default async function HomePage() {
         <ChapterRitual copy={copy} locale={locale} piece={pieces[0] ?? null} />
         <ChapterTraders copy={copy} locale={locale} />
         <ChapterFinale copy={copy} locale={locale} />
+        </StoryFrame>
         <StoryCursor labels={copy.cursor} />
       </div>
     </HomepageShell>

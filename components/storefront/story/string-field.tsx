@@ -112,11 +112,11 @@ export const StringField = forwardRef<
         if (k === 0) g.moveTo(px, py);
         else g.lineTo(px, py);
       }
-      g.lineWidth = s.width;
+      g.lineWidth = Math.max(1.3, s.width);
       g.strokeStyle = base;
       g.shadowColor = glow;
       g.shadowBlur = 4 + energy * 22;
-      g.globalAlpha = 0.55 + energy * 0.45;
+      g.globalAlpha = 0.82 + energy * 0.18;
       g.stroke();
       g.globalAlpha = 1;
       g.shadowBlur = 0;
@@ -170,20 +170,52 @@ export const StringField = forwardRef<
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(c);
+    // After a graphics reset the canvas comes back empty.
+    c.addEventListener("contextrestored", fit);
+
+    // The strings breathe while in view: a silent strum on arrival, then a soft
+    // touch now and then. Never over a real hand.
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let timer = 0;
+    const touch = (i: number, share: number) => {
+      const now = performance.now();
+      const v = vib.current[i];
+      if (bend.current || (v && now - v.t0 < DECAY_MS)) return;
+      vib.current[i] = { amp: maxAmp * share * (Math.random() > 0.5 ? 1 : -1), t0: now, at: 0.25 + Math.random() * 0.5, freq: 9 + i * 1.6 };
+      kick();
+    };
+    const breathe = () => {
+      window.clearTimeout(timer);
+      if (calm || !visible.current) return;
+      timer = window.setTimeout(() => {
+        if (!visible.current) return;
+        touch(Math.floor(Math.random() * stringsRef.current.length), 0.3);
+        breathe();
+      }, 3600);
+    };
+    const arrive = () => {
+      if (calm) return;
+      stringsRef.current.forEach((_, i) => window.setTimeout(() => visible.current && touch(i, 0.6), 250 + i * 110));
+      breathe();
+    };
     const io = new IntersectionObserver(([e]) => {
       visible.current = e.isIntersecting;
       if (e.isIntersecting) {
         prepareSound();
         kick();
+        arrive();
       }
     });
     io.observe(c);
     return () => {
+      visible.current = false;
+      window.clearTimeout(timer);
+      c.removeEventListener("contextrestored", fit);
       ro.disconnect();
       io.disconnect();
       if (raf.current != null) cancelAnimationFrame(raf.current);
     };
-  }, [draw, kick]);
+  }, [draw, kick, maxAmp]);
 
   const localPoint = (e: React.PointerEvent) => {
     const r = canvasRef.current!.getBoundingClientRect();
