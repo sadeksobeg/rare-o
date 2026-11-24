@@ -1,4 +1,4 @@
-# PROJECT_AUDIT — RARE OUD platform
+﻿# PROJECT_AUDIT — RARE OUD platform
 
 Tracking doc for the comprehensive audit/repair mission. This project already
 carries an extensive internal QA history — see `docs/pro-readiness/FINAL-REPORT.md`
@@ -677,4 +677,4 @@ Open (awaiting owner direction):
 
 ## 2026-11-24 — سطح المكتب: الشعار والخشب والأوتار
 - شعار سطح المكتب ذرات كثيفة (بكسل مباشر، تخفيف ذاتي للأجهزة البطيئة)؛ الجوال كما هو. إعادة تركيب المشاهد عند عبور 900px (كان الشعار يختفي). الخشب 1k أولاً ثم الدقة العالية للمعروض فقط؛ تعافٍ من فقد WebGL وصور بديلة. الأوتار أوضح وتهتز صامتة. التوقيع: اسم TENEGTA فقط. سكربت النشر ينظف صور التراجع القديمة (يبقي اثنتين) وكاش البناء (6GB).
-- غير منشور بعد.
+- **نُشر 2026-11-24:** d04c74e، العامل لم يُمس، التنظيف أزال أربع نسخ تراجع قديمة (القرص 56%).
