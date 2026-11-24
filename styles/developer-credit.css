@@ -121,7 +121,7 @@
   justify-items: center;
   gap: 1rem;
   min-block-size: 78svh;
-  margin-block-start: -2.5rem;
+  margin-block: -2.5rem;
   padding: 4rem 1.5rem;
   text-align: center;
   background: radial-gradient(ellipse 60% 55% at 50% 45%, color-mix(in srgb, var(--plum-800) 85%, transparent), var(--ink-950) 74%);
