@@ -814,8 +814,15 @@ html:not([data-motion="full"]) .ro-story-rose-line {
     inline-size: 98cqmin;
     block-size: 98cqmin;
   }
-  .ro-story-logo {
+  /* wider than its box, with a soft rim: scattered dust never meets a straight edge */
+  .ro-story-logo.ro-story-logo {
     z-index: 1;
+    inset: -20%;
+    inline-size: 140%;
+    block-size: 140%;
+    pointer-events: none;
+    -webkit-mask-image: radial-gradient(closest-side, black 74%, transparent);
+    mask-image: radial-gradient(closest-side, black 74%, transparent);
   }
   /* here the mark itself is the dust; the light and the rings stay behind it */
   .ro-mark__part,

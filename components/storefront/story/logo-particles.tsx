@@ -2,6 +2,9 @@
 
 import { useEffect, useRef } from "react";
 
+/** The canvas is this much larger than the mark's box (styles/story.css). */
+const SPREAD = 1.4;
+
 /**
  * The house mark as fine sawdust: tens of thousands of soft grains, written
  * straight into the pixel buffer (no per-grain canvas calls).
@@ -68,7 +71,7 @@ export function LogoParticles({
       if (!img.complete || !img.naturalWidth || W < 10) return;
 
       // Rasterise the mark and sample its alpha on a grid.
-      const side = Math.min(W, H) * 0.98;
+      const side = (Math.min(W, H) / SPREAD) * 0.98;
       const off = document.createElement("canvas");
       const res = 720;
       off.width = res;
