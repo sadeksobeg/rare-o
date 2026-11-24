@@ -80,7 +80,6 @@ type Dict = {
     viewProduct: string;
     footerTagline: string;
     footerRights: string;
-    footerBuiltBy: string;
     footerNewTab: string;
     footerExplore: string;
     search: string;
@@ -1854,7 +1853,6 @@ const ar: Dict = {
     viewProduct: "عرض المنتج",
     footerTagline: "عود وخشب نادر بذوق ثقافي معاصر.",
     footerRights: "جميع الحقوق محفوظة.",
-    footerBuiltBy: "هندسة البرمجيات",
     footerNewTab: "يفتح في نافذة جديدة",
     footerExplore: "استكشف",
     search: "بحث",
@@ -3775,7 +3773,6 @@ const en: Dict = {
     viewProduct: "View product",
     footerTagline: "Oud and rare wood with contemporary cultural taste.",
     footerRights: "All rights reserved.",
-    footerBuiltBy: "Engineered by",
     footerNewTab: "opens in a new tab",
     footerExplore: "Explore",
     search: "Search",

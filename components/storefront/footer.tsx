@@ -108,7 +108,7 @@ export function StorefrontFooter({
           <p>
             © {year} {dict.brand}. {dict.home.footerRights}
           </p>
-          <DeveloperCredit label={dict.home.footerBuiltBy} newTab={dict.home.footerNewTab} />
+          <DeveloperCredit newTab={dict.home.footerNewTab} />
         </div>
       </div>
     </footer>

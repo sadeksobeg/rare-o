@@ -19,36 +19,12 @@
   --c-rest: var(--sand-200);
   display: inline-flex;
   align-items: center;
-  gap: 1.1rem;
   min-block-size: 2.75rem;
   color: var(--c-rest);
 }
 .ro-credit:focus-visible {
   outline: 1px solid var(--c-gold);
   outline-offset: 8px;
-}
-/* label ⇄ address, one line high */
-.ro-credit__roll {
-  display: grid;
-  block-size: 1.7rem;
-  overflow: hidden;
-  font-size: 0.82rem;
-  line-height: 1.7rem;
-  color: color-mix(in srgb, var(--sand-200) 74%, transparent);
-  text-align: end;
-}
-:lang(en) .ro-credit__roll > :first-child {
-  font-size: 0.66rem;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-}
-.ro-credit__roll > :last-child {
-  font-size: 0.82rem;
-}
-.ro-credit__rule {
-  inline-size: 1px;
-  block-size: 1.5rem;
-  background: color-mix(in srgb, var(--sand-200) 34%, transparent);
 }
 .ro-credit__mark {
   display: inline-flex;
@@ -77,34 +53,11 @@
   color: var(--c-gold);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .ro-credit__roll > span {
-    transition:
-      transform 0.6s cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 0.4s ease;
-  }
-  .ro-credit__roll > :last-child {
-    opacity: 0;
-  }
-  .ro-credit__rule {
-    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-  }
   .ro-credit__mark > span {
     transition: color 0.45s ease calc(var(--i) * 45ms);
   }
   .ro-credit__mark i {
     transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i) * 45ms);
-  }
-  .ro-credit:is(:hover, :focus-visible) .ro-credit__roll > span {
-    transform: translateY(-1.7rem);
-  }
-  .ro-credit:is(:hover, :focus-visible) .ro-credit__roll > :first-child {
-    opacity: 0;
-  }
-  .ro-credit:is(:hover, :focus-visible) .ro-credit__roll > :last-child {
-    opacity: 1;
-  }
-  .ro-credit:is(:hover, :focus-visible) .ro-credit__rule {
-    transform: scaleY(1.3);
   }
   .ro-credit:is(:hover, :focus-visible) .ro-credit__mark > span {
     color: var(--c-gold);
