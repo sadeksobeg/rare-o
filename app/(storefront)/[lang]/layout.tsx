@@ -1,3 +1,4 @@
+import "../../storefront.css";
 import { notFound } from "next/navigation";
 import { StorefrontShell } from "@/components/storefront/storefront-shell";
 import { isLocale } from "@/lib/i18n/config";

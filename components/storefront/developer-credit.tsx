@@ -1,11 +1,11 @@
 import type { CSSProperties } from "react";
-import { ArrowUpRight } from "lucide-react";
 
 const LETTERS = ["T", "E", "N", "E", "G", "T", "A"];
 
 /**
- * The studio's signature: the dotted wordmark strung on a line that carries a
- * light from letter to letter. Transform and opacity only.
+ * The studio's signature. Quiet at rest: a hairline, a small label and the
+ * dotted wordmark. On hover or focus the mark takes the studio's gold letter by
+ * letter and the label turns over to the address.
  */
 export function DeveloperCredit({ label, newTab }: { label: string; newTab: string }) {
   return (
@@ -16,22 +16,18 @@ export function DeveloperCredit({ label, newTab }: { label: string; newTab: stri
       className="ro-credit"
       aria-label={`${label} TENEGTA (${newTab})`}
     >
-      <span className="ro-credit__label" aria-hidden>
-        {label}
+      <span className="ro-credit__roll" aria-hidden>
+        <span>{label}</span>
+        <span dir="ltr">tenegta.com</span>
       </span>
+      <span className="ro-credit__rule" aria-hidden />
       <span className="ro-credit__mark" dir="ltr" aria-hidden>
-        <span className="ro-credit__word">
-          {LETTERS.map((l, i) => (
-            <span key={i} className="ro-credit__cell" style={{ "--i": i } as CSSProperties}>
-              <b>{l}</b>
-              {i < LETTERS.length - 1 ? <i /> : null}
-            </span>
-          ))}
-        </span>
-        <ArrowUpRight className="ro-credit__arrow" strokeWidth={1.5} />
-        <span className="ro-credit__string">
-          <span />
-        </span>
+        {LETTERS.map((l, i) => (
+          <span key={i} style={{ "--i": i } as CSSProperties}>
+            {l}
+            {i < LETTERS.length - 1 ? <i /> : null}
+          </span>
+        ))}
       </span>
     </a>
   );

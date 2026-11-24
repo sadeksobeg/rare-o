@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useReducer } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 
 const EVERY_MS = 90;
 const FOR_MS = 5000;
@@ -13,6 +14,35 @@ const FOR_MS = 5000;
  */
 export function NavPing() {
   const [, ping] = useReducer((n: number) => n + 1, 0);
+  const pathname = usePathname();
+  const search = useSearchParams().toString();
+
+  // Thin bar while the next page is on its way (pages arrive whole, no loading screen).
+  useEffect(() => {
+    delete document.documentElement.dataset.navPending;
+  }, [pathname, search]);
+  useEffect(() => {
+    let timer = 0;
+    const onClick = (e: MouseEvent) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.("a");
+      if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
+      const url = new URL(a.href, window.location.href);
+      if (url.origin !== window.location.origin) return;
+      if (url.pathname === window.location.pathname && url.search === window.location.search) return;
+      document.documentElement.dataset.navPending = "1";
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        delete document.documentElement.dataset.navPending;
+      }, 8000);
+    };
+    window.addEventListener("click", onClick, { capture: true, passive: true });
+    return () => {
+      delete document.documentElement.dataset.navPending;
+      window.clearTimeout(timer);
+      window.removeEventListener("click", onClick, { capture: true });
+    };
+  }, []);
   useEffect(() => {
     let timer = 0;
     let until = 0;

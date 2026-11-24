@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { fontClass } from "@/app/fonts";
-import "./globals.css";
 import { getRequestLocale } from "@/lib/i18n/server";
 import { dirForLocale } from "@/lib/i18n/config";
 import { MotionProvider } from "@/components/motion/provider";
