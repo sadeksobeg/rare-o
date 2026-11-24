@@ -747,7 +747,7 @@ html:not([data-motion="full"]) .ro-story-rose-line {
   opacity: 0;
 }
 
-/* ================= The mark: solid at every width ================= */
+/* ================= The mark: dust on desktop, solid on phones ================= */
 .ro-mark {
   position: absolute;
   inset: 0;
@@ -816,6 +816,11 @@ html:not([data-motion="full"]) .ro-story-rose-line {
   }
   .ro-story-logo {
     z-index: 1;
+  }
+  /* here the mark itself is the dust; the light and the rings stay behind it */
+  .ro-mark__part,
+  .ro-mark > .ro-mark__face {
+    display: none;
   }
 }
 

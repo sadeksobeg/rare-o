@@ -3,7 +3,8 @@
 import { useEffect, useRef } from "react";
 
 /**
- * The house mark assembled from thousands of "sawdust" particles.
+ * The house mark as fine sawdust: tens of thousands of soft grains, written
+ * straight into the pixel buffer (no per-grain canvas calls).
  * - assembles from a slow vortex on load
  * - the cursor parts the particles; they spring back
  * - a `ro-story:pluck` window event sends a ripple through the mark
@@ -44,8 +45,8 @@ export function LogoParticles({
     let sz = new Float32Array(0);
     let hue = new Float32Array(0); // 0 cream → 1 plum
     let seed = new Float32Array(0);
-    let bucket: Float32Array[] = [];
-    const bucketLen = new Int32Array(12);
+    let free = new Float32Array(0); // how far a grain wanders off the mark
+    let buf: ImageData | null = null;
     let raf = 0;
     let visible = true;
     const t0 = performance.now();
@@ -58,17 +59,18 @@ export function LogoParticles({
 
     const build = () => {
       const r = canvas.getBoundingClientRect();
-      dpr = Math.min(2, window.devicePixelRatio || 1);
+      dpr = Math.min(1.5, window.devicePixelRatio || 1);
       W = r.width;
       H = r.height;
       canvas.width = Math.round(W * dpr);
       canvas.height = Math.round(H * dpr);
+      buf = canvas.width && canvas.height ? ctx.createImageData(canvas.width, canvas.height) : null;
       if (!img.complete || !img.naturalWidth || W < 10) return;
 
       // Rasterise the mark and sample its alpha on a grid.
       const side = Math.min(W, H) * 0.98;
       const off = document.createElement("canvas");
-      const res = 300;
+      const res = 720;
       off.width = res;
       off.height = res;
       const o = off.getContext("2d", { willReadFrequently: true })!;
@@ -77,11 +79,11 @@ export function LogoParticles({
       const pts: number[] = [];
       for (let y = 0; y < res; y++) {
         for (let x = 0; x < res; x++) {
-          if (data[(y * res + x) * 4 + 3] > 110) pts.push(x, y);
+          if (data[(y * res + x) * 4 + 3] > 128) pts.push(x, y);
         }
       }
       const weak = (navigator.hardwareConcurrency || 8) <= 4;
-      const budget = Math.min(pts.length / 2, W < 600 ? 2600 : weak ? 5000 : 8000);
+      const budget = Math.min(pts.length / 2, weak ? 15000 : 32000);
       const step = pts.length / 2 / budget;
       n = Math.floor(budget);
       tx = new Float32Array(n);
@@ -93,12 +95,13 @@ export function LogoParticles({
       sz = new Float32Array(n);
       hue = new Float32Array(n);
       seed = new Float32Array(n);
+      free = new Float32Array(n);
       const ox = (W - side) / 2;
       const oy = (H - side) / 2;
       for (let i = 0; i < n; i++) {
-        const k = Math.floor(i * step) * 2;
-        const jx = (Math.random() - 0.5) * (side / res) * 1.1;
-        const jy = (Math.random() - 0.5) * (side / res) * 1.1;
+        const k = Math.min(pts.length / 2 - 1, Math.floor((i + Math.random()) * step)) * 2;
+        const jx = (Math.random() - 0.5) * (side / res);
+        const jy = (Math.random() - 0.5) * (side / res);
         tx[i] = ox + (pts[k] / res) * side + jx;
         ty[i] = oy + (pts[k + 1] / res) * side + jy;
         // Start on a wide vortex ring around the centre.
@@ -108,19 +111,22 @@ export function LogoParticles({
         py[i] = reduce ? ty[i] : H / 2 + Math.sin(a) * rad;
         vx[i] = 0;
         vy[i] = 0;
-        sz[i] = 0.9 + Math.random() * 1.3;
+        // Mostly fine grain, a few bright ones.
+        sz[i] = 0.62 + Math.pow(Math.random(), 3) * 0.75;
+        // A small share floats off the edges like dust in light.
+        free[i] = Math.random() < 0.035 ? 4 + Math.random() * 26 : 0;
         // Diagonal gradient across the mark: cream top-start → plum bottom-end.
-        hue[i] = Math.min(1, Math.max(0, ((pts[k] * 0.4 + pts[k + 1]) / (1.4 * res)) * 1.15 + (Math.random() - 0.5) * 0.35));
+        hue[i] = Math.min(1, Math.max(0, ((pts[k] * 0.4 + pts[k + 1]) / (1.4 * res)) * 1.2 + (Math.random() - 0.5) * 0.16));
         seed[i] = Math.random() * 1000;
       }
     };
 
     const css = () => {
       const s = getComputedStyle(canvas);
+      const rgb = (v: string) => v.split(",").map(Number);
       return {
-        cream: s.getPropertyValue("--lp-a").trim() || "244,231,216",
-        plum: s.getPropertyValue("--lp-b").trim() || "183,148,212",
-        glint: s.getPropertyValue("--lp-c").trim() || "212,192,166",
+        cream: rgb(s.getPropertyValue("--lp-a").trim() || "244,231,216"),
+        plum: rgb(s.getPropertyValue("--lp-b").trim() || "183,148,212"),
       };
     };
     let colors = css();
@@ -139,22 +145,28 @@ export function LogoParticles({
       }
       lastDraw = now;
       const t = (now - t0) / 1000;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, W, H);
+      if (!buf) return;
+      const px8 = buf.data;
+      const bw = buf.width;
+      const bh = buf.height;
+      px8.fill(0);
       const assemble = reduce ? 1 : Math.min(1, t / 2.6);
       const ease = 1 - Math.pow(1 - assemble, 3);
       const sc = scatter.current;
-      ctx.globalCompositeOperation = "lighter";
       const cx = W / 2;
       const cy = H / 2;
 
-      if (bucket.length !== 12 || bucket[0].length < n * 3) {
-        bucket = Array.from({ length: 12 }, () => new Float32Array(n * 3));
-      }
+      const base = (0.45 + 0.55 * ease) * (1 - sc * 0.85);
+      const [cr, cg, cb] = colors.cream;
+      const [pr, pg, pb] = colors.plum;
       for (let i = 0; i < n; i++) {
         // Target with breathing shimmer and scroll scatter.
         let gx = tx[i] + Math.sin(t * 1.3 + seed[i]) * 0.35;
         let gy = ty[i] + Math.cos(t * 1.1 + seed[i]) * 0.35;
+        if (free[i]) {
+          gx += Math.sin(t * 0.32 + seed[i]) * free[i];
+          gy += Math.cos(t * 0.27 + seed[i] * 1.7) * free[i];
+        }
         if (sc > 0) {
           const dx = tx[i] - cx;
           const dy = ty[i] - cy;
@@ -204,33 +216,37 @@ export function LogoParticles({
         px[i] += vx[i];
         py[i] += vy[i];
 
-        // Batch into 3 colours × 4 brightness levels: one fill per bucket.
+        // One soft grain: coverage falls off with the distance to each pixel's centre.
         const speed = Math.min(1, Math.abs(vx[i]) + Math.abs(vy[i]));
+        const twinkle = seed[i] % 1 < 0.06 ? 0.75 + 0.5 * Math.sin(t * 2.2 + seed[i]) : 1;
+        const a = 255 * base * twinkle * (0.82 + speed * 0.18);
+        const rad = sz[i] * dpr * (1 + speed * 0.35) + 0.5;
+        const X = px[i] * dpr;
+        const Y = py[i] * dpr;
+        const x0 = Math.max(0, Math.floor(X - rad));
+        const x1 = Math.min(bw - 1, Math.floor(X + rad));
+        const y0 = Math.max(0, Math.floor(Y - rad));
+        const y1 = Math.min(bh - 1, Math.floor(Y + rad));
+        if (x0 > x1 || y0 > y1) continue;
         const h = hue[i];
-        const ci = h < 0.5 ? 0 : h < 0.62 ? 1 : 2;
-        const level = Math.min(3, Math.floor(speed * 6 + (seed[i] % 2)));
-        const b = ci * 4 + level;
-        const s = sz[i] * (1 + speed * 0.8);
-        const o = bucketLen[b] * 3;
-        bucket[b][o] = px[i] - s / 2;
-        bucket[b][o + 1] = py[i] - s / 2;
-        bucket[b][o + 2] = s;
-        bucketLen[b]++;
+        const R = cr + (pr - cr) * h;
+        const G = cg + (pg - cg) * h;
+        const B = cb + (pb - cb) * h;
+        for (let y = y0; y <= y1; y++) {
+          const ey = y + 0.5 - Y;
+          for (let x = x0; x <= x1; x++) {
+            const ex = x + 0.5 - X;
+            const c = rad - Math.sqrt(ex * ex + ey * ey);
+            if (c <= 0) continue;
+            const o = (y * bw + x) * 4;
+            px8[o] = R;
+            px8[o + 1] = G;
+            px8[o + 2] = B;
+            px8[o + 3] += c < 1 ? a * c : a;
+          }
+        }
       }
-      const base = (0.5 + 0.45 * ease) * (1 - sc * 0.85);
-      const cols = [colors.cream, colors.glint, colors.plum];
-      for (let b = 0; b < 12; b++) {
-        const len = bucketLen[b];
-        if (!len) continue;
-        const alpha = Math.min(1, base * (0.75 + (b % 4) * 0.12) + (b % 4) * 0.05);
-        ctx.fillStyle = `rgba(${cols[Math.floor(b / 4)]},${alpha.toFixed(3)})`;
-        ctx.beginPath();
-        const arr = bucket[b];
-        for (let k = 0; k < len; k++) ctx.rect(arr[k * 3], arr[k * 3 + 1], arr[k * 3 + 2], arr[k * 3 + 2]);
-        ctx.fill();
-        bucketLen[b] = 0;
-      }
-      ctx.globalCompositeOperation = "source-over";
+      ctx.putImageData(buf, 0, 0);
       while (ripples.length && (now - ripples[0].t) / 1000 > 1.4) ripples.shift();
 
       if (!reduce && visible) raf = requestAnimationFrame(draw);
