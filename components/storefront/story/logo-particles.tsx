@@ -140,6 +140,7 @@ export function LogoParticles({
     };
     let colors = css();
 
+    let grow = 1;
     let cost = 0; // recent milliseconds per frame
     let lastDraw = 0;
     let lastMove = 0;
@@ -231,7 +232,7 @@ export function LogoParticles({
         const speed = Math.min(1, Math.abs(vx[i]) + Math.abs(vy[i]));
         const twinkle = seed[i] % 1 < 0.06 ? 0.75 + 0.5 * Math.sin(t * 2.2 + seed[i]) : 1;
         const a = 255 * base * twinkle * (0.82 + speed * 0.18);
-        const rad = sz[i] * dpr * (1 + speed * 0.35) + 0.5;
+        const rad = sz[i] * grow * dpr * (1 + speed * 0.35) + 0.5;
         const X = px[i] * dpr;
         const Y = py[i] * dpr;
         const x0 = Math.max(0, Math.floor(X - rad));
@@ -258,8 +259,10 @@ export function LogoParticles({
         }
       }
       ctx.putImageData(buf, 0, 0);
-      cost += (performance.now() - began - cost) * 0.08;
-      if (cost > 6.5 && n > 12000) {
+      // Judged once the opening is over; what is left grows a little to keep the body.
+      if (t > 4) cost += (performance.now() - began - cost) * 0.05;
+      if (cost > 8 && n > 12000) {
+        grow *= 1.07;
         n = Math.floor(n * 0.85);
         cost = 5;
       }
