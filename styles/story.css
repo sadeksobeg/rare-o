@@ -1106,3 +1106,13 @@ html:not([data-motion="full"]) .ro-story-rose-line {
     display: none;
   }
 }
+
+/* No WebGL on this machine: a photograph of the finished back stands in. */
+[data-gl-failed].ro-story-bowl {
+  background: url(/story/photos/oud-back-wall.webp) center / cover no-repeat;
+  -webkit-mask-image: radial-gradient(ellipse 46% 56% at 50% 50%, black 45%, transparent 100%);
+  mask-image: radial-gradient(ellipse 46% 56% at 50% 50%, black 45%, transparent 100%);
+}
+.ro-story-wood[data-gl-failed] {
+  filter: brightness(0.85);
+}

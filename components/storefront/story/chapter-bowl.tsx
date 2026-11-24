@@ -104,7 +104,7 @@ export function ChapterBowl({ copy }: { copy: StoryCopy }) {
 
           <div data-bowl-stage className="ro-scene__stage relative h-[62vh] md:col-span-7 md:h-[78vh]">
             <div data-bowl-gl className="absolute inset-0">
-              <BowlGL ref={bowl} className="absolute inset-0" />
+              <BowlGL ref={bowl} className="ro-story-bowl absolute inset-0" />
             </div>
           </div>
         </div>
