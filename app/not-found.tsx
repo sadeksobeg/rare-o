@@ -22,6 +22,7 @@ export default async function NotFound() {
       id="main-content"
       style={{
         minHeight: "100dvh",
+        boxSizing: "border-box",
         display: "grid",
         placeContent: "center",
         justifyItems: "center",
