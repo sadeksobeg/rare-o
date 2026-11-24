@@ -667,3 +667,10 @@ Open (awaiting owner direction):
 - Terms and cookies: public PLACEHOLDER text replaced (needs the client's legal review); Cloudflare named in privacy. TENEGTA signature live.
 - Checks: live flow all pass via Cloudflare; 48-page sweep clean; axe 108/108; week3 63, staff 34, deals 20, fulfilment 35, wholesale, storage, shipping rates. Backups: `src-pre-1f591b0.tgz`, dump and `rare-oud-web:pre-release-*`.
 - Open: unknown product slug answers 200 (soft 404, pre-existing). Real devices and Safari untested.
+
+### 2026-11-24 - Release 0a84773 (owner: speed, 404, signature, publish)
+- Storefront has its own stylesheet (app/storefront.css trimmed by scripts/postcss-storefront.cjs): 656 KB to 245 KB, 95 to 40 KB gzipped. Pixel comparison of 58 page captures and 7 states: identical except the intended signature and 404 changes. First paint on live from here: 1.6-2.8 s (was 2.2-4.3 s).
+- Real 404 for unknown products and offers (loading boundary removed; thin progress bar instead). New 404 pages.
+- Signature: 'Site by' / Arabic equivalent, quiet lockup.
+- Checks: week3 63, staff 34, deals 20, fulfilment 35, wholesale, storage, shipping; axe 108/108; live flow 21/21 via Cloudflare.
+- Open: server disk 77% (Docker build cache 20.8 GB, 5 rollback images); the release script refuses at 82%. Owner permission needed to prune.
