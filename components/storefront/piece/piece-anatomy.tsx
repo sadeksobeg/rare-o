@@ -132,10 +132,10 @@ export function PieceAnatomy({ piece, copy }: { piece: Piece; copy: PieceCopy })
             <ChevronRight className="size-4" strokeWidth={1.75} aria-hidden />
           </button>
         </div>
-        <p className="ro-pc-anat__hint">{copy.anatomyHint}</p>
       </div>
 
       <div className="ro-pc-anat__copy">
+        <div className="ro-pc-anat__list">
         {groups.map((g) => (
           <div key={g.title} className="ro-pc-anat__group">
             <h3>{g.title}</h3>
@@ -151,6 +151,7 @@ export function PieceAnatomy({ piece, copy }: { piece: Piece; copy: PieceCopy })
             </ul>
           </div>
         ))}
+        </div>
         <div className="ro-pc-anat__opts">
           {dims.length ? (
             <label>

@@ -17,7 +17,7 @@ export const U = 0.01;
 export const RIBS = 19;
 
 const TEX: Record<OudWood, { file: string; tint: number; hex: string }> = {
-  rosewood: { file: "rosewood", tint: 0x8c4f3a, hex: "#7a3f2a" },
+  rosewood: { file: "rosewood", tint: 0xbd765a, hex: "#7a3f2a" },
   walnut: { file: "walnut", tint: 0x9a7350, hex: "#6f4e34" },
   mahogany: { file: "mahogany", tint: 0xb8724c, hex: "#8a4c30" },
   ebony: { file: "ebony", tint: 0x4b403c, hex: "#1d1714" },

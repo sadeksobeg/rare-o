@@ -689,7 +689,7 @@
   position: relative;
 }
 .ro-pc-anat__stage .ro-oud3 {
-  block-size: min(78svh, 46rem);
+  block-size: min(56svh, 34rem);
 }
 .ro-oud3 {
   position: relative;
@@ -735,6 +735,7 @@
   font-weight: 600;
   text-anchor: middle;
   dominant-baseline: central;
+  unicode-bidi: plaintext;
 }
 .ro-oud3__dims .on .l {
   stroke-width: 2.6;
@@ -786,12 +787,6 @@
   color: var(--ink-950);
   font-weight: 600;
 }
-.ro-pc-anat__hint {
-  margin-block-start: 0.7rem;
-  text-align: center;
-  font-size: 0.85rem;
-  color: color-mix(in srgb, var(--sand-200) 78%, transparent);
-}
 .ro-pc-anat__group h3 {
   margin-block: 1.4rem 0.3rem;
   font-size: 0.9rem;
@@ -842,6 +837,68 @@
   font-size: 0.82rem;
   line-height: 1.7;
   color: color-mix(in srgb, var(--sand-200) 74%, transparent);
+}
+[dir="rtl"] .ro-pc-anat__poses .turn:first-child {
+  order: 1;
+}
+[dir="rtl"] .ro-pc-anat__poses .turn:last-child {
+  order: -1;
+}
+/* drawn flat: there is nothing to turn */
+.ro-pc-anat__stage:has(.ro-oud3__flat) .ro-pc-anat__poses {
+  display: none;
+}
+/* phone: the figures run in a strip under the model, both in view at once */
+@media (max-width: 899px) {
+  .ro-pc-anat {
+    gap: 0.9rem;
+  }
+  .ro-pc-anat__copy {
+    min-inline-size: 0;
+    padding-inline: 0;
+  }
+  .ro-pc-anat__list {
+    display: flex;
+    gap: 0.5rem;
+    overflow-x: auto;
+    padding: 0.2rem var(--pc-gutter) 0.6rem;
+    scroll-padding-inline: var(--pc-gutter);
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+  .ro-pc-anat__group,
+  .ro-pc-anat__group ul {
+    display: flex;
+    flex: none;
+    gap: 0.5rem;
+  }
+  .ro-pc-anat__group h3 {
+    display: none;
+  }
+  .ro-pc-anat__group li {
+    flex: none;
+    scroll-snap-align: start;
+  }
+  .ro-pc-anat__group button {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0.1rem;
+    min-inline-size: 7rem;
+    min-block-size: 4rem;
+    padding-inline: 1rem;
+    border: 1px solid color-mix(in srgb, var(--sand-200) 22%, transparent);
+    border-radius: 1rem;
+  }
+  .ro-pc-anat__group button span {
+    font-size: 0.82rem;
+    opacity: 0.85;
+  }
+  .ro-pc-anat__opts,
+  .ro-pc-anat__note {
+    padding-inline: var(--pc-gutter);
+    margin-block-start: 0.5rem;
+  }
 }
 @media (min-width: 900px) {
   .ro-pc-anat {
