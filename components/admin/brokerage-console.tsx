@@ -30,6 +30,7 @@ const ERR: Record<string, string> = {
   PURCHASE_REQUIRED: "سجّل شراء القطعة أولاً",
   CARRIER_REQUIRED: "اسم شركة الشحن مطلوب",
   INVOICE_REQUIRED: "أرسل الفاتورة للتاجر أولاً",
+  ALREADY_PURCHASED: "اشتُريت القطعة، فلا يمكن إلغاء الطلب",
   NOTE_REQUIRED: "اكتب ما تحتاجه من التاجر",
   PHOTOS_NOT_ALLOWED: "لا يمكن طلب صور في هذه المرحلة",
   NOT_FOUND: "الطلب غير موجود",
@@ -122,11 +123,11 @@ export function BrokerageConsole({
   );
 
   const declineBtn = (label = "رفض الطلب") =>
-    canAdminTransition(status, "DECLINED")
-      ? btn(label, () => setConfirm({ to: "DECLINED", title: "رفض هذا الطلب؟", body: "سيُبلَّغ التاجر بالرفض. اكتب السبب (اختياري).", label: "رفض", destructive: true, needsReason: true }), "gh")
+    canAdminTransition(status, "DECLINED") && !hasPurchased
+      ? btn(label, () => setConfirm({ to: "DECLINED", title: "رفض هذا الطلب؟", body: paymentConfirmed ? "سيُبلَّغ التاجر، ويُسجَّل المبلغ المستلم واجب الإعادة." : "سيُبلَّغ التاجر بالرفض. اكتب السبب (اختياري).", label: "رفض", destructive: true, needsReason: true }), "gh")
       : null;
-  const cancelBtn = canAdminTransition(status, "CANCELLED")
-    ? btn("إلغاء الطلب", () => setConfirm({ to: "CANCELLED", title: "إلغاء هذا الطلب؟", body: "سيُبلَّغ التاجر بالإلغاء.", label: "إلغاء الطلب", destructive: true }), "gh")
+  const cancelBtn = canAdminTransition(status, "CANCELLED") && !hasPurchased
+    ? btn("إلغاء الطلب", () => setConfirm({ to: "CANCELLED", title: "إلغاء هذا الطلب؟", body: paymentConfirmed ? "سيُبلَّغ التاجر، ويُسجَّل المبلغ المستلم واجب الإعادة." : "سيُبلَّغ التاجر بالإلغاء.", needsReason: true, label: "إلغاء الطلب", destructive: true }), "gh")
     : null;
 
   return (
@@ -232,7 +233,7 @@ export function BrokerageConsole({
               className="rounded-lg border border-[color:var(--rad-bd)] p-3 text-sm"
               style={{ background: "color-mix(in srgb, var(--rad-ok, #2e9d6a) 12%, transparent)" }}
             >
-              <CheckIcon className="me-1 inline size-4 align-text-bottom" aria-hidden />التاجر أبلغ بالدفع {paidClaimed.via === "whatsapp" ? "(عبر واتساب)" : "(عبر المنصة)"} — تحقق من الاستلام ثم أكّد.
+              <CheckIcon className="me-1 inline size-4 align-text-bottom" aria-hidden />التاجر طلب مناقشة الدفع {paidClaimed.via === "whatsapp" ? "(عبر واتساب)" : "(عبر المنصة)"} — أكّد الاستلام عند وصول التحويل فقط.
             </p>
           ) : null}
           <div className="flex flex-wrap gap-2">
@@ -365,8 +366,8 @@ export function BrokerageConsole({
             run(() => adminConfirmBrokeragePaymentAction(null, fd), "تم تأكيد استلام الدفعة");
           } else if (c.to === "NEEDS_INFO") {
             move("NEEDS_INFO", "طُلبت معلومات إضافية", { messageAr: reason });
-          } else if (c.to === "DECLINED") {
-            move("DECLINED", "رُفض الطلب", { declineReason: reason, messageAr: reason });
+          } else if (c.to === "DECLINED" || c.to === "CANCELLED") {
+            move(c.to, c.to === "DECLINED" ? "رُفض الطلب" : "أُلغي الطلب", { declineReason: reason, messageAr: reason });
           } else {
             move(c.to, "تم");
           }

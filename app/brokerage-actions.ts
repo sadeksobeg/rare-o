@@ -191,7 +191,9 @@ export async function traderResubmitBrokerageAction(
       id,
       traderId: session.sub,
       toStatus: "SUBMITTED",
-      messageAr: "أعاد التاجر التقديم بعد طلب معلومات",
+      messageAr: `أعاد التاجر التقديم بعد طلب معلومات${
+        String(formData.get("note") ?? "").trim() ? `: ${String(formData.get("note")).trim().slice(0, 1000)}` : ""
+      }`,
       messageEn: "Trader resubmitted after needs-info",
     });
   } catch (e) {
@@ -518,6 +520,34 @@ export async function traderApproveBrokerageInspectionAction(formData: FormData)
   const via = String(formData.get("via") ?? "") === "whatsapp" ? "whatsapp" : "platform";
   try {
     await traderApproveBrokerageInspection({ requestId: id, traderId: session.sub, via });
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "ERROR" };
+  }
+  revalidateBrokerage(id);
+  return { ok: true };
+}
+
+/** Trader: end the request, or say the piece arrived. */
+export async function traderBrokerageDecisionAction(formData: FormData): Promise<ActionResult> {
+  let session;
+  try {
+    session = await requireTraderSession();
+  } catch (e) {
+    return handleTraderSessionError(e);
+  }
+  const id = String(formData.get("id") ?? "");
+  const decision = String(formData.get("decision") ?? "");
+  if (!id || (decision !== "cancel" && decision !== "received")) return { ok: false, error: "VALIDATION" };
+  const reason = String(formData.get("reason") ?? "").trim().slice(0, 500);
+  try {
+    await traderTransitionBrokerage({
+      id,
+      traderId: session.sub,
+      toStatus: decision === "cancel" ? "CANCELLED" : "DELIVERED",
+      messageAr:
+        decision === "cancel" ? `ألغى التاجر الطلب${reason ? `: ${reason}` : ""}` : "أكّد التاجر استلام القطعة",
+      messageEn: decision === "cancel" ? "Trader cancelled the request" : "Trader confirmed receipt",
+    });
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "ERROR" };
   }

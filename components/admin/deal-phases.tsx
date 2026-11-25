@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
+  adminCancelDealAction,
   adminCompleteDealAction,
   adminConfirmDealPaymentAction,
   adminSendDealInvoiceAction,
@@ -45,6 +46,7 @@ export function AdminDealPhases({
   phase,
   invoiceUrl,
   paidClaim,
+  paidReported,
   shipping,
   chat,
 }: {
@@ -52,6 +54,7 @@ export function AdminDealPhases({
   phase: DealPhase;
   invoiceUrl: string | null;
   paidClaim: { via: string | null } | null;
+  paidReported: boolean;
   shipping: { carrier: string | null; tracking: string | null } | null;
   chat: TraderChatLinks | null;
 }) {
@@ -60,6 +63,8 @@ export function AdminDealPhases({
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmPay, setConfirmPay] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [reason, setReason] = useState("");
 
   function report(res: { ok: boolean; error?: string; data?: unknown }, okText: string) {
     if (!res.ok) {
@@ -144,7 +149,9 @@ export function AdminDealPhases({
               className="rounded-lg border border-[color:var(--rad-bd)] p-3 text-sm"
               style={{ background: "color-mix(in srgb, var(--rad-ok, #2e9d6a) 12%, transparent)" }}
             >
-              <CheckIcon className="me-1 inline size-4 align-text-bottom" aria-hidden />التاجر أفاد بأنه دفع {paidClaim.via === "whatsapp" ? "(أبلغ عبر واتساب)" : "(أبلغ عبر المنصة)"} — تحقق من الاستلام ثم أكّد.
+              <CheckIcon className="me-1 inline size-4 align-text-bottom" aria-hidden />{paidReported
+                ? "التاجر أفاد بأنه أرسل الدفعة — تحقق من وصولها ثم أكّد."
+                : `التاجر طلب مناقشة الدفع ${paidClaim.via === "whatsapp" ? "(عبر واتساب)" : "(عبر المنصة)"} — أكّد الاستلام عند وصول التحويل فقط.`}
             </p>
           ) : null}
           <div className="flex flex-wrap gap-2">
@@ -239,6 +246,38 @@ export function AdminDealPhases({
           >
             إغلاق الصفقة
           </button>
+        </div>
+      ) : null}
+
+      {phase === "payment" || phase === "shipping" ? (
+        <div className="border-t border-[color:var(--rad-bd)] pt-4">
+          <button type="button" className="rad-btn rad-gh rad-sm" disabled={pending} onClick={() => setCancelOpen(true)}>
+            إلغاء الصفقة
+          </button>
+          <ConfirmDialog
+            open={cancelOpen}
+            onClose={() => setCancelOpen(false)}
+            onConfirm={() => {
+              setCancelOpen(false);
+              run(() => adminCancelDealAction(fdOf({ reason })), "أُلغيت الصفقة");
+            }}
+            title="إلغاء الصفقة بعد الاتفاق؟"
+            body={phase === "shipping" ? "سيُبلَّغ التاجر، ويُسجَّل المبلغ المستلم واجب الإعادة." : "سيُبلَّغ التاجر وتُغلق الصفقة."}
+            confirmLabel="إلغاء الصفقة"
+            cancelLabel="رجوع"
+            pending={pending}
+            destructive
+          >
+            <textarea
+              rows={3}
+              value={reason}
+              maxLength={500}
+              onChange={(e) => setReason(e.target.value)}
+              aria-label="السبب"
+              placeholder="السبب — يصل للتاجر"
+              className="mt-3 w-full rounded-[10px] border border-[color:var(--rad-bd2)] bg-[color:var(--rad-surface)] px-3 py-2.5 text-sm"
+            />
+          </ConfirmDialog>
         </div>
       ) : null}
 

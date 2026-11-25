@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 import { adminCreateOfferDraftFromDealAction } from "@/app/deal-actions";
 import { TraderChatCard, loadTraderChatLinks } from "@/components/admin/trader-chat-card";
+import { RefundCard } from "@/components/admin/refund-card";
+import { DEAL_PAID_REPORT } from "@/lib/deals/service";
 import { AdminDealPhases } from "@/components/admin/deal-phases";
 import { dealPhase } from "@/lib/deals/constants";
 import { NegotiationThread } from "@/components/deals/negotiation-thread";
@@ -144,6 +146,8 @@ export default async function AdminDealDetailPage({
               <DetailStepper steps={steps} aria-label={d.stepperLabel} />
             </Card>
 
+            <RefundCard kind="deal" id={deal.id} due={Boolean(deal.refundDueAt)} refunded={Boolean(deal.refundedAt)} note={deal.refundNote} />
+
             {(() => {
               const phase = dealPhase(deal);
               if (phase === "negotiating" || phase === "rejected" || phase === "closed") return null;
@@ -156,6 +160,7 @@ export default async function AdminDealDetailPage({
                       phase={phase}
                       invoiceUrl={deal.invoiceToken ? `/deal-invoice/${deal.invoiceToken}` : null}
                       paidClaim={deal.paymentClaimedAt ? { via: deal.paymentClaimedVia } : null}
+                      paidReported={deal.entries.some((e) => e.message === DEAL_PAID_REPORT)}
                       shipping={deal.shippedAt ? { carrier: deal.carrier, tracking: deal.trackingReference } : null}
                       chat={chat}
                     />

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { TraderWholesalePhaseCard } from "@/components/trader/wholesale-phase-card";
+import { RefundNotice } from "@/components/trader/refund-notice";
 import { wholesalePhase } from "@/lib/wholesale/constants";
 import { QuoteCard } from "@/components/trader/quote-card";
 import { TraderWholesaleActions } from "@/components/trader/wholesale-actions";
@@ -181,10 +182,13 @@ export default async function TraderWholesaleDetailPage({
           whatsAppDeepLink={request.whatsAppDeepLink}
           invoiceUrl={request.invoiceToken ? `/wholesale-invoice/${request.invoiceToken}` : null}
           paidClaimed={request.events.some((e) => e.eventType === "trader_paid_claim")}
+          received={Boolean(request.receivedAt)}
           carrier={request.carrier}
           tracking={request.trackingReference}
         />
       ) : null}
+
+      <RefundNotice due={Boolean(request.refundDueAt)} refunded={Boolean(request.refundedAt)} note={request.refundNote} />
 
       {summaryItems.length > 0 ? (
         <Card padded={false}>

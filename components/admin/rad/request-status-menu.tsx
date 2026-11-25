@@ -95,7 +95,13 @@ export function RequestStatusMenu({
       setMessage(null);
       const res = await adminTransitionRetailRequestAction(fd);
       if (!res.ok) {
-        setError(res.error);
+        setError(
+          res.error === "SHIPMENT_OPEN"
+            ? "شحنة هذا الطلب ما زالت مفتوحة. سجّل تسليمها أو إرجاعها أو ألغها أولاً."
+            : res.error === "PAYMENT_NOT_CONFIRMED"
+              ? "أكّد استلام المبلغ من قسم «الدفع والشحن» قبل إتمام الطلب."
+              : res.error
+        );
         return;
       }
       setPendingStatus(null);

@@ -16,6 +16,10 @@ import { ScoreVerdict } from "@/components/brokerage/score-verdict";
 import { checklistScore, parseChecklist } from "@/lib/brokerage/inspection";
 import { BrokerageApprovalCard } from "@/components/trader/brokerage-approval-card";
 import { BrokeragePaymentCard } from "@/components/trader/brokerage-payment-card";
+import { traderBrokerageDecisionAction } from "@/app/brokerage-actions";
+import { DecisionButton } from "@/components/trader/decision-button";
+import { RefundNotice } from "@/components/trader/refund-notice";
+import { canTraderTransition } from "@/lib/brokerage/status";
 import { resolveBusinessE164OrNull } from "@/lib/whatsapp/business-number";
 import { BrokeragePhotoRequests } from "@/components/trader/brokerage-photo-requests";
 import { getBrokerageForTrader, listBrokeragePhotoRequests } from "@/lib/brokerage/service";
@@ -171,6 +175,44 @@ export default async function TraderBrokerageDetailPage({
         />
       ) : null}
 
+      <RefundNotice due={Boolean(row.refundDueAt)} refunded={Boolean(row.refundedAt)} note={row.refundNote} />
+
+      {row.status === "SHIPPED" ? (
+        <div className="rad-card flex flex-wrap items-center justify-between gap-3 p-5">
+          <p className="text-sm text-[color:var(--rad-tx2)]">
+            {row.carrier ? `الناقل: ${row.carrier}` : "قطعتك في الطريق"}
+            {row.trackingRef ? (
+              <>
+                {" · "}رقم التتبع: <bdi dir="ltr">{row.trackingRef}</bdi>
+              </>
+            ) : null}
+          </p>
+          <DecisionButton
+            action={traderBrokerageDecisionAction}
+            fields={{ id: row.id, decision: "received" }}
+            label="استلمت القطعة"
+            title="تأكيد استلام القطعة؟"
+            body="أكّد بعد وصول القطعة إليك وتفقّدها."
+            confirmLabel="نعم، استلمتها"
+          />
+        </div>
+      ) : null}
+
+      {canTraderTransition(row.status, "CANCELLED") && !row.purchasedAt ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <DecisionButton
+            action={traderBrokerageDecisionAction}
+            fields={{ id: row.id, decision: "cancel" }}
+            label={row.status === "INSPECTED" ? "لا أوافق على النتيجة — إلغاء الطلب" : "إلغاء الطلب"}
+            title="إلغاء طلب الوساطة؟"
+            body={row.paymentConfirmedAt ? "يتوقف الطلب ولا تُشترى القطعة، ويُسجَّل مبلغك للإعادة." : "يتوقف الطلب ولا يمكن إعادة فتحه."}
+            confirmLabel="إلغاء الطلب"
+            destructive
+            withReason
+          />
+        </div>
+      ) : null}
+
       <BrokeragePhotoRequests
         requestId={row.id}
         canSend={!["DELIVERED", "CLOSED", "DECLINED", "REJECTED", "CANCELLED"].includes(row.status)}
@@ -196,6 +238,12 @@ export default async function TraderBrokerageDetailPage({
           <h2 className="mb-3 text-lg font-semibold text-[color:var(--rad-tx)]">
             {t.brokerageInfoNeeded}
           </h2>
+          {(() => {
+            const ask = [...row.events].reverse().find((e) => e.toStatus === "NEEDS_INFO")?.messageAr;
+            return ask && !ask.startsWith("الحالة") ? (
+              <p className="mb-3 whitespace-pre-line text-sm text-[color:var(--rad-tx)]">«{ask}»</p>
+            ) : null;
+          })()}
           <BrokerageNeedsInfoActions
             requestId={row.id}
             locale={locale}

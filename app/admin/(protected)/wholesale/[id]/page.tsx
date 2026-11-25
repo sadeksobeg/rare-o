@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, Package, Store } from "lucide-react";
 import { TraderChatCard, loadTraderChatLinks } from "@/components/admin/trader-chat-card";
+import { RefundCard } from "@/components/admin/refund-card";
 import { AdminWholesaleControls } from "@/components/admin/wholesale-controls";
 import { RevealPhone } from "@/components/admin/reveal-phone";
 import {
@@ -75,6 +76,8 @@ export default async function AdminWholesaleDetailPage({
   const EXTRA_EVENT_AR: Record<string, string> = {
     trader_confirmed: "أكّد التاجر الطلب نهائياً",
     invoice_sent: "أُرسلت الفاتورة للتاجر",
+    trader_received: "أكّد التاجر استلام الطلب",
+    refunded: "سُجّلت إعادة المبلغ",
     payment_confirmed: "تم تأكيد استلام الدفعة",
     trader_paid_claim: "التاجر أفاد بأنه أرسل الدفعة",
   };
@@ -133,6 +136,8 @@ export default async function AdminWholesaleDetailPage({
               </Card>
             ) : null}
 
+            <RefundCard kind="wholesale" id={request.id} due={Boolean(request.refundDueAt)} refunded={Boolean(request.refundedAt)} note={request.refundNote} />
+
             <Card padded={false}>
               <CardHeader title={u.form.operations} />
               <div className="rad-cb2">
@@ -154,6 +159,7 @@ export default async function AdminWholesaleDetailPage({
                   traderConfirmedVia={request.traderConfirmedVia}
                   invoiceUrl={request.invoiceToken ? `/wholesale-invoice/${request.invoiceToken}` : null}
                   paidClaimed={paidClaimed}
+                  received={Boolean(request.receivedAt)}
                   shipping={request.shippedAt ? { carrier: request.carrier, tracking: request.trackingReference } : null}
                   chat={chat}
                 />

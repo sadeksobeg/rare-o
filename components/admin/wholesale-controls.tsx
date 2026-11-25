@@ -50,6 +50,7 @@ export function AdminWholesaleControls({
   traderConfirmedVia,
   invoiceUrl,
   paidClaimed,
+  received,
   shipping,
   chat,
 }: {
@@ -67,6 +68,7 @@ export function AdminWholesaleControls({
   /** Set once the invoice was issued (relative path of the printable invoice). */
   invoiceUrl: string | null;
   paidClaimed: boolean;
+  received: boolean;
   shipping: { carrier: string | null; tracking: string | null } | null;
   chat: TraderChatLinks | null;
 }) {
@@ -235,7 +237,7 @@ export function AdminWholesaleControls({
       className="rad-btn rad-gh rad-sm"
       disabled={pending}
       onClick={() => {
-        if (window.confirm("إلغاء هذا الطلب؟")) move("cancelled", "أُلغي الطلب");
+        if (window.confirm(phase === "shipping" || phase === "ready_to_complete" ? "استُلمت دفعة على هذا الطلب. عند الإلغاء تُسجَّل واجبة الإعادة. إلغاء؟" : "إلغاء هذا الطلب؟")) move("cancelled", "أُلغي الطلب");
       }}
     >
       إلغاء الطلب
@@ -450,7 +452,7 @@ export function AdminWholesaleControls({
               <p className="text-sm">
                 <b>شُحن الطلب</b>
                 {shipping?.carrier ? ` عبر ${shipping.carrier}` : ""}
-                {shipping?.tracking ? ` — رقم التتبع ${shipping.tracking}` : ""}. أتمم الطلب عند تأكيد التسليم.
+                {shipping?.tracking ? ` — رقم التتبع ${shipping.tracking}` : ""}. {received ? "أكّد التاجر الاستلام — أتمم الطلب." : "أتمم الطلب عند تأكيد التسليم."}
               </p>
               <div className="flex flex-wrap gap-2">
                 <button type="button" className="rad-btn rad-pri rad-sm" disabled={pending} onClick={() => move("completed", "اكتمل الطلب")}>

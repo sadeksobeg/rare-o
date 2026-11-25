@@ -73,7 +73,7 @@ export function RetailFulfillmentPanel(p: Props) {
   const [notify, setNotify] = useState(p.optedIn && p.canNotify);
   const [notifyPay, setNotifyPay] = useState(true);
 
-  const paymentDirty = mode !== p.paymentMode || (mode === "prepaid" && paid !== p.paymentConfirmed);
+  const paymentDirty = mode !== p.paymentMode || paid !== p.paymentConfirmed;
 
   function savePayment() {
     if (!mode) return;
@@ -171,10 +171,10 @@ export function RetailFulfillmentPanel(p: Props) {
           {radio("cod", "عند الاستلام", "يدفع العميل للمندوب عند التسليم")}
           {radio("prepaid", "دفع مسبق", "تؤكد استلام الدفعة قبل الشحن")}
         </div>
-        {mode === "prepaid" ? (
+        {mode ? (
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={paid} disabled={p.closed} onChange={(e) => setPaid(e.target.checked)} className="size-4" />
-            تم استلام الدفعة
+            {mode === "cod" ? "تم تحصيل المبلغ من المندوب" : "تم استلام الدفعة"}
           </label>
         ) : null}
         {paymentDirty && mode ? (

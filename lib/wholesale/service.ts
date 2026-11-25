@@ -1,3 +1,4 @@
+import { refundOwed } from "@/lib/refunds";
 import { randomBytes, randomInt } from "node:crypto";
 import { releaseStock, reserveStock } from "@/lib/inventory/stock";
 import { uiVisibleWholesaleWhere } from "@/lib/admin/ui-hidden";
@@ -470,6 +471,15 @@ export async function adminTransitionWholesaleStatus(input: {
   if (input.toStatus === "completed") data.completedAt = now;
   if (input.toStatus === "cancelled") data.cancelledAt = now;
 
+  if (input.toStatus === "cancelled") {
+    Object.assign(data, refundOwed(request));
+    // Claimed first, so stock is given back once however many times it is pressed.
+    const claimed = await prisma.wholesaleRequest.updateMany({
+      where: { id: request.id, status: request.status },
+      data: { status: "cancelled" },
+    });
+    if (claimed.count !== 1) throw new Error("INVALID_TRANSITION");
+  }
   const updated = await prisma.wholesaleRequest.update({
     where: { id: request.id },
     data: {
@@ -676,7 +686,9 @@ export async function traderCancelWholesaleRequest(input: {
   });
   if (!request) throw new Error("REQUEST_NOT_FOUND");
   if (!isWholesaleStatus(request.status)) throw new Error("INVALID_STATUS");
-  if (request.status !== "submitted" && request.status !== "under_review") {
+  const phase = wholesalePhase(request);
+  // Until money has arrived the trader can step back.
+  if (!["new", "review", "quoted", "awaiting_trader", "payment"].includes(phase)) {
     throw new Error("CANCEL_NOT_ALLOWED");
   }
   if (!isOpenWholesaleStatus(request.status)) {
@@ -684,7 +696,18 @@ export async function traderCancelWholesaleRequest(input: {
   }
 
   const now = new Date();
+  const claimed = await prisma.wholesaleRequest.updateMany({
+    where: { id: request.id, status: request.status, paymentConfirmedAt: null },
+    data: { status: "cancelled", cancelledAt: now },
+  });
+  if (claimed.count !== 1) throw new Error("CANCEL_NOT_ALLOWED");
   await releaseWholesaleStock(request.id);
+  void publishInboxEvent("conversation.updated", {
+    kind: "wholesale_cancelled",
+    domain: "wholesale",
+    requestId: request.id,
+    title: request.reference,
+  });
   return prisma.wholesaleRequest.update({
     where: { id: request.id },
     data: {
@@ -903,6 +926,38 @@ export async function traderClaimWholesalePayment(input: { requestId: string; tr
     title: request.reference,
   });
   return request;
+}
+
+/** The trader says the goods arrived; the admin then completes the request. Idempotent. */
+export async function traderConfirmWholesaleReceipt(input: { requestId: string; traderId: string }) {
+  const request = await prisma.wholesaleRequest.findFirst({
+    where: { id: input.requestId, traderId: input.traderId },
+  });
+  if (!request) throw new Error("REQUEST_NOT_FOUND");
+  if (wholesalePhase(request) !== "ready_to_complete") throw new Error("RESPONSE_NOT_ALLOWED");
+  if (request.receivedAt) return request;
+  const updated = await prisma.wholesaleRequest.update({
+    where: { id: request.id },
+    data: {
+      receivedAt: new Date(),
+      events: {
+        create: {
+          eventType: "trader_received",
+          fromStatus: request.status,
+          toStatus: request.status,
+          actorRole: "trader",
+          actorTraderId: input.traderId,
+        },
+      },
+    },
+  });
+  void publishInboxEvent("conversation.updated", {
+    kind: "wholesale_received",
+    domain: "wholesale",
+    requestId: request.id,
+    title: request.reference,
+  });
+  return updated;
 }
 
 /** Public invoice view model, keyed by the unguessable token. */

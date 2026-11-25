@@ -32,7 +32,7 @@ import {
 import { checkNewPassword } from "@/lib/auth/password-policy";
 import { safePortalReturnTo } from "@/lib/auth/return-to";
 import { prisma } from "@/lib/db/prisma";
-import { composeMessage } from "@/lib/messaging/compose";
+import { bothTexts } from "@/lib/messaging/compose";
 import { notifyTraderChannels, traderPortalUrl } from "@/lib/trader/notify-channels";
 import { siteBaseUrl } from "@/lib/retail-request/order-page";
 import {
@@ -832,7 +832,7 @@ async function tellTrader(
   const res = await notifyTraderChannels({
     traderId: deal.traderId,
     adminId,
-    text: composeMessage({
+    ...bothTexts({
       ar: true,
       trader: true,
       name: tr?.displayName,
@@ -910,7 +910,7 @@ export async function traderClaimDealPaymentAction(formData: FormData): Promise<
   }
 }
 
-/** Trader confirms payment receipt after agreeing with admin in chat. */
+/** Trader says the transfer was sent; the admin confirms that it arrived. */
 export async function traderConfirmDealPaymentAction(formData: FormData): Promise<ActionResult> {
   let session;
   try {
@@ -921,7 +921,8 @@ export async function traderConfirmDealPaymentAction(formData: FormData): Promis
   const dealId = String(formData.get("dealId") ?? "");
   if (!dealId) return { ok: false, error: "Missing deal" };
   try {
-    await confirmDealPayment({ dealId, traderId: session.sub });
+    const { traderReportDealPayment } = await import("@/lib/deals/service");
+    await traderReportDealPayment({ dealId, traderId: session.sub });
     revalidatePath(`/admin/deals/${dealId}`);
     revalidatePath(`/trader/deals/${dealId}`);
     revalidatePath("/admin/deals");
@@ -997,6 +998,56 @@ export async function traderCompleteDealAction(formData: FormData): Promise<Acti
   const dealId = String(formData.get("dealId") ?? "");
   try {
     await adminCompleteDeal({ dealId, traderId: session.sub });
+    revalidatePath(`/admin/deals/${dealId}`);
+    revalidatePath(`/trader/deals/${dealId}`);
+    revalidatePath("/admin/deals");
+    revalidatePath("/trader/deals");
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: dealMsg(e, "Failed") };
+  }
+}
+
+/** Admin or trader: end a deal after agreement (before shipping). */
+export async function adminCancelDealAction(formData: FormData): Promise<ActionResult & { data?: { notified: string } }> {
+  let session;
+  try {
+    session = await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
+  const dealId = String(formData.get("dealId") ?? "");
+  const reason = String(formData.get("reason") ?? "");
+  try {
+    const { cancelAgreedDeal } = await import("@/lib/deals/service");
+    const d = await cancelAgreedDeal({ dealId, adminId: session.sub, reason });
+    const notified = await tellTrader(
+      d,
+      session.sub,
+      "أُلغيت صفقتك",
+      [reason.trim(), d.refund ? "المبلغ الذي دفعته سيُعاد إليك." : ""].filter(Boolean).join("\n") || undefined
+    );
+    revalidatePath(`/admin/deals/${dealId}`);
+    revalidatePath(`/trader/deals/${dealId}`);
+    revalidatePath("/admin/deals");
+    revalidatePath("/trader/deals");
+    return { ok: true, data: { notified } };
+  } catch (e) {
+    return { ok: false, error: dealMsg(e, "Failed") };
+  }
+}
+
+export async function traderCancelDealAction(formData: FormData): Promise<ActionResult> {
+  let session;
+  try {
+    session = await requireTraderSession();
+  } catch (e) {
+    return handleTraderSessionError(e);
+  }
+  const dealId = String(formData.get("dealId") ?? "");
+  try {
+    const { cancelAgreedDeal } = await import("@/lib/deals/service");
+    await cancelAgreedDeal({ dealId, traderId: session.sub, reason: String(formData.get("reason") ?? "") });
     revalidatePath(`/admin/deals/${dealId}`);
     revalidatePath(`/trader/deals/${dealId}`);
     revalidatePath("/admin/deals");

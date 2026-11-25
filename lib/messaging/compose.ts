@@ -47,3 +47,8 @@ export function composeMessage(m: ComposeInput): string {
   blocks.push("RARE OUD");
   return blocks.join("\n\n");
 }
+
+/** WhatsApp text, plus the platform text that also carries the link (shown there as a card). */
+export function bothTexts(m: ComposeInput): { text: string; platformText: string } {
+  return { text: composeMessage(m), platformText: composeMessage({ ...m, includePortalLink: true }) };
+}

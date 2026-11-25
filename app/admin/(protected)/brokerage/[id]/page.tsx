@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { MapPin, Package, User } from "lucide-react";
 import { TraderChatCard, loadTraderChatLinks } from "@/components/admin/trader-chat-card";
+import { RefundCard } from "@/components/admin/refund-card";
 import { BrokerageConsole } from "@/components/admin/brokerage-console";
 import { InspectionTable } from "@/components/brokerage/inspection-table";
 import { ScoreVerdict } from "@/components/brokerage/score-verdict";
@@ -70,6 +71,8 @@ export default async function AdminBrokerageDetailPage({
           audience="admin"
         />
       </div>
+
+      <RefundCard kind="brokerage" id={row.id} due={Boolean(row.refundDueAt)} refunded={Boolean(row.refundedAt)} note={row.refundNote} />
 
       {row.inspectionAt ? (
         <div className="mb-4">

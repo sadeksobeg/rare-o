@@ -51,7 +51,7 @@ export async function adminSetRetailPaymentAction(
       where: { id: r.id },
       data: {
         paymentMode: mode,
-        paymentConfirmedAt: mode === "prepaid" && confirmed ? (r.paymentConfirmedAt ?? new Date()) : null,
+        paymentConfirmedAt: confirmed ? (r.paymentConfirmedAt ?? new Date()) : null,
       },
     }),
     prisma.retailHandoffEvent.create({
@@ -62,7 +62,9 @@ export async function adminSetRetailPaymentAction(
         actorAdminId: session.sub,
         note:
           mode === "cod"
-            ? "الدفع عند الاستلام"
+            ? confirmed
+              ? "الدفع عند الاستلام — تم التحصيل"
+              : "الدفع عند الاستلام"
             : confirmed
               ? "دفع مسبق — تم استلام الدفعة"
               : "دفع مسبق — بانتظار استلام الدفعة",
@@ -72,7 +74,7 @@ export async function adminSetRetailPaymentAction(
   bump(r.id);
 
   let notified = "skipped";
-  const changed = r.paymentMode !== mode || Boolean(r.paymentConfirmedAt) !== (mode === "prepaid" && confirmed);
+  const changed = r.paymentMode !== mode || (mode === "prepaid" && Boolean(r.paymentConfirmedAt) !== confirmed);
   if (String(formData.get("notifyCustomer") || "") === "1" && changed) {
     const token = await ensureOrderToken(r.id);
     if (token) {

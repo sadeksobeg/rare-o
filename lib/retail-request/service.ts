@@ -1,3 +1,4 @@
+import { refundOwed } from "@/lib/refunds";
 import { releaseStock, reserveStock } from "@/lib/inventory/stock";
 import { randomInt } from "node:crypto";
 import { prisma } from "@/lib/db/prisma";
@@ -461,6 +462,23 @@ export async function transitionRetailRequestStatus(input: {
   if (!canTransitionRetailRequest(from, input.toStatus)) {
     throw new Error("INVALID_TRANSITION");
   }
+
+  // The shipment and the money must agree with how the request ends.
+  if (input.toStatus === "completed" || input.toStatus === "cancelled") {
+    const open = await prisma.shipment.findFirst({
+      where: { retailRequestId: request.id, status: { notIn: ["DELIVERED", "RETURNED", "CANCELLED", "FAILED"] } },
+      select: { id: true },
+    });
+    if (open) throw new Error("SHIPMENT_OPEN");
+  }
+  if (input.toStatus === "completed" && request.paymentMode && !request.paymentConfirmedAt) {
+    throw new Error("PAYMENT_NOT_CONFIRMED");
+  }
+  const moved = await prisma.retailRequest.updateMany({
+    where: { id: request.id, status: from },
+    data: { status: input.toStatus, ...(input.toStatus === "cancelled" ? refundOwed(request) : {}) },
+  });
+  if (moved.count !== 1) throw new Error("INVALID_TRANSITION");
 
   // A cancelled request gives its reserved pieces back to stock.
   if (input.toStatus === "cancelled") {

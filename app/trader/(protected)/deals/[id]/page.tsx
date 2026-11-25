@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { NegotiationThread } from "@/components/deals/negotiation-thread";
 import { TraderDealPhaseCard } from "@/components/trader/deal-phase-card";
+import { RefundNotice } from "@/components/trader/refund-notice";
+import { DEAL_PAID_REPORT } from "@/lib/deals/service";
 import { dealPhase } from "@/lib/deals/constants";
 import { Banner } from "@/components/ui/banner";
 import { Card, CardHeader } from "@/components/ui-kit/card";
@@ -193,11 +195,14 @@ export default async function TraderDealDetailPage({
             whatsAppDeepLink={deal.whatsAppDeepLink}
             claimed={Boolean(deal.paymentClaimedAt)}
             paymentConfirmed={Boolean(deal.paymentConfirmedAt)}
+            paidReported={deal.entries.some((e) => e.message === DEAL_PAID_REPORT)}
             carrier={deal.carrier}
             tracking={deal.trackingReference}
           />
         );
       })()}
+
+      <RefundNotice due={Boolean(deal.refundDueAt)} refunded={Boolean(deal.refundedAt)} note={deal.refundNote} />
 
       <NegotiationThread
         entries={deal.entries}

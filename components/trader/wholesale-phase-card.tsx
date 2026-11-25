@@ -3,10 +3,14 @@
 import { Check as CheckIcon } from "lucide-react";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, CreditCard, FileText, MessageCircle, Package, ShieldCheck, Truck } from "lucide-react";
+import { DecisionButton } from "@/components/trader/decision-button";
+import { CheckCircle2, CreditCard, FileText, MessageCircle, MessagesSquare, Package, ShieldCheck, Truck } from "lucide-react";
 import {
+  traderCancelWholesaleRequestAction,
   traderClaimWholesalePaymentAction,
+  traderConfirmWholesaleReceiptAction,
   traderConfirmWholesaleAction,
 } from "@/app/wholesale-actions";
 import type { WholesalePhase } from "@/lib/wholesale/constants";
@@ -30,6 +34,7 @@ export function TraderWholesalePhaseCard({
   whatsAppDeepLink,
   invoiceUrl,
   paidClaimed,
+  received,
   carrier,
   tracking,
 }: {
@@ -38,6 +43,7 @@ export function TraderWholesalePhaseCard({
   whatsAppDeepLink: string | null;
   invoiceUrl: string | null;
   paidClaimed: boolean;
+  received: boolean;
   carrier: string | null;
   tracking: string | null;
 }) {
@@ -195,11 +201,45 @@ export function TraderWholesalePhaseCard({
             {carrier ? `الناقل: ${carrier}` : ""}
             {tracking ? ` · رقم التتبع: ${tracking}` : ""}
           </p>
+          {received ? (
+            <p role="status" className="mt-2 text-sm font-medium text-[#2e9d6a]">
+              <CheckIcon className="me-1 inline size-4 align-text-bottom" aria-hidden />أكّدت استلام الطلب، وستغلقه الإدارة.
+            </p>
+          ) : (
+            <div className="mt-3">
+              <DecisionButton
+                action={traderConfirmWholesaleReceiptAction}
+                fields={{ requestId }}
+                label="استلمت الطلب"
+                title="تأكيد استلام الطلب؟"
+                body="أكّد بعد وصول البضاعة ومطابقتها للفاتورة."
+                confirmLabel="نعم، استلمته"
+              />
+            </div>
+          )}
           {invoiceUrl ? (
             <a className="rad-btn rad-gh mt-3 inline-flex" href={invoiceUrl} target="_blank" rel="noopener noreferrer">
               <FileText className="size-4" aria-hidden /> الفاتورة
             </a>
           ) : null}
+        </div>
+      ) : null}
+
+      {phase === "awaiting_trader" || phase === "payment" ? (
+        <div className="mt-4 flex flex-wrap gap-2 border-t border-[color:var(--rad-bd)] pt-4">
+          <Link href="/trader/messages" className="rad-btn rad-gh rad-sm inline-flex min-h-11 items-center gap-2">
+            <MessagesSquare className="size-4" aria-hidden /> محادثة الفريق
+          </Link>
+          <DecisionButton
+            action={traderCancelWholesaleRequestAction}
+            fields={{ requestId }}
+            label="إلغاء الطلب"
+            title="إلغاء طلب الجملة؟"
+            body="يُغلق الطلب قبل الدفع وتعود القطع المحجوزة إلى المخزون."
+            confirmLabel="إلغاء الطلب"
+            destructive
+            withReason
+          />
         </div>
       ) : null}
 

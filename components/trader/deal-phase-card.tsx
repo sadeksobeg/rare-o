@@ -14,11 +14,13 @@ import {
   Truck,
 } from "lucide-react";
 import {
+  traderCancelDealAction,
   traderClaimDealPaymentAction,
   traderConfirmDealPaymentAction,
   traderCompleteDealAction,
 } from "@/app/deal-actions";
 import type { DealPhase } from "@/lib/deals/constants";
+import { DecisionButton } from "@/components/trader/decision-button";
 import { DiscussLinks } from "@/components/trader/discuss-links";
 import { cn } from "@/lib/utils";
 
@@ -46,6 +48,7 @@ export function TraderDealPhaseCard({
   whatsAppDeepLink,
   claimed,
   paymentConfirmed,
+  paidReported,
   carrier,
   tracking,
 }: {
@@ -55,6 +58,7 @@ export function TraderDealPhaseCard({
   whatsAppDeepLink: string | null;
   claimed: boolean;
   paymentConfirmed: boolean;
+  paidReported: boolean;
   carrier: string | null;
   tracking: string | null;
 }) {
@@ -81,7 +85,7 @@ export function TraderDealPhaseCard({
     start(async () => {
       setError(null);
       const res = await traderConfirmDealPaymentAction(fd);
-      if (!res.ok) return void setError("تعذّر تأكيد الاستلام، أعد المحاولة");
+      if (!res.ok) return void setError("تعذّر الإرسال، أعد المحاولة");
       router.refresh();
     });
   }
@@ -203,19 +207,31 @@ export function TraderDealPhaseCard({
             <div className="space-y-3">
               <p role="status" className="text-sm font-medium text-[#2e9d6a]">
                 <CheckIcon className="me-1 inline size-4 align-text-bottom" aria-hidden />
-                وصلنا طلبك لمناقشة الدفع — الفريق يتابع معك.
+                {paidReported ? "وصلنا إشعارك بالدفع — بانتظار تأكيد الإدارة لاستلامه." : "وصلنا طلبك لمناقشة الدفع — الفريق يتابع معك."}
               </p>
               <DiscussLinks whatsAppDeepLink={whatsAppDeepLink} />
-              <button
-                type="button"
-                disabled={pending}
-                onClick={confirmReceipt}
-                className="rad-btn rad-gh"
-              >
-                أكّد استلام الإدارة للدفعة (بعد الاتفاق)
-              </button>
+              {paidReported ? null : (
+                <button type="button" disabled={pending} onClick={confirmReceipt} className="rad-btn rad-gh">
+                  أرسلتُ الدفعة
+                </button>
+              )}
             </div>
           ) : null}
+        </div>
+      ) : null}
+
+      {phase === "payment" ? (
+        <div className="mt-4 flex flex-wrap border-t border-[color:var(--rad-bd)] pt-4">
+          <DecisionButton
+            action={traderCancelDealAction}
+            fields={{ dealId }}
+            label="إلغاء الصفقة"
+            title="إلغاء الصفقة؟"
+            body="تُغلق الصفقة قبل الدفع ولا يمكن إعادة فتحها."
+            confirmLabel="إلغاء الصفقة"
+            destructive
+            withReason
+          />
         </div>
       ) : null}
 

@@ -10,6 +10,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { RevealPhone } from "@/components/admin/reveal-phone";
+import { RefundCard } from "@/components/admin/refund-card";
 import { RequestStatusMenu } from "@/components/admin/rad/request-status-menu";
 import { RetailConfirmationPanel } from "@/components/admin/rad/retail-confirmation-panel";
 import { RetailFulfillmentPanel } from "@/components/admin/rad/retail-fulfillment-panel";
@@ -59,6 +60,7 @@ const EXTRA_EVENT_TITLES: Record<string, [string, string]> = {
   confirmation_opened: ["فُتحت رسالة التأكيد في واتساب", "Confirmation opened in WhatsApp"],
   status_notified: ["أُرسل تحديث الحالة للعميل", "Status update sent to customer"],
   edited: ["عُدّلت بيانات العميل", "Customer data edited"],
+  refunded: ["سُجّلت إعادة المبلغ", "Refund recorded"],
   payment_set: ["حُدّدت طريقة الدفع", "Payment method set"],
   sent_to_shipping: ["أُرسل الطلب للشحن", "Sent to shipping"],
   shipment_update: ["تحديث الشحنة", "Shipment update"],
@@ -363,6 +365,8 @@ export default async function AdminRequestDetailPage({
                 />
               </div>
             </Card>
+
+            <RefundCard kind="retail" id={request.id} due={Boolean(request.refundDueAt)} refunded={Boolean(request.refundedAt)} note={request.refundNote} />
 
             {isClosed ? null : isConfirmed ? (
               <Card padded={false} className="rad-rise" style={{ ["--rad-s" as string]: "3" }}>

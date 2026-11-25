@@ -1,9 +1,10 @@
 import { randomBytes, randomInt } from "node:crypto";
-import { composeMessage } from "@/lib/messaging/compose";
+import { bothTexts } from "@/lib/messaging/compose";
 import { publishInboxEvent } from "@/lib/whatsapp/messaging/inbox-events";
 import { notifyTraderChannels, traderPortalUrl } from "@/lib/trader/notify-channels";
 import { uiVisibleDealWhere } from "@/lib/admin/ui-hidden";
 import { prisma } from "@/lib/db/prisma";
+import { refundOwed } from "@/lib/refunds";
 import { findCatalogDealConflicts } from "@/lib/deals/conflict";
 import {
   DEAL_KINDS,
@@ -415,7 +416,7 @@ export async function addNegotiationEntry(input: AddNegotiationInput) {
       await notifyTraderChannels({
         traderId: updated.traderId,
         adminId: input.actorAdminId,
-text: composeMessage({
+        ...bothTexts({
           ar: true,
           trader: true,
           name: tr?.displayName,
@@ -431,6 +432,9 @@ text: composeMessage({
 
   return { deal: updated, conflictWarnings };
 }
+
+/** Timeline text of the trader's "transfer sent" report (also how it is recognised). */
+export const DEAL_PAID_REPORT = "أبلغ التاجر بإرسال الدفعة";
 
 /** Confirm offline payment — admin or trader (after chat agreement). */
 export async function confirmDealPayment(input: {
@@ -484,7 +488,7 @@ export async function confirmDealPayment(input: {
     await notifyTraderChannels({
       traderId: deal.traderId,
       adminId: input.adminId,
-      text: composeMessage({
+      ...bothTexts({
         ar: true,
         trader: true,
         name: dealTrader?.displayName,
@@ -666,6 +670,69 @@ export async function traderClaimDealPayment(input: {
     title: updated.reference,
   });
   return updated;
+}
+
+/** The trader says the transfer was sent. Only an admin confirms that money arrived. */
+export async function traderReportDealPayment(input: { dealId: string; traderId: string }) {
+  const deal = await prisma.dealProposal.findFirst({ where: { id: input.dealId, traderId: input.traderId } });
+  if (!deal) throw new Error("DEAL_NOT_FOUND");
+  if (dealPhase(deal) !== "payment" || !deal.invoiceIssuedAt) throw new Error("RESPONSE_NOT_ALLOWED");
+  const dup = await prisma.negotiationEntry.findFirst({
+    where: { dealId: deal.id, message: DEAL_PAID_REPORT },
+    select: { id: true },
+  });
+  if (dup) return deal;
+  await prisma.negotiationEntry.create({
+    data: {
+      dealId: deal.id,
+      action: "continue",
+      actorRole: "trader",
+      actorTraderId: input.traderId,
+      message: DEAL_PAID_REPORT,
+    },
+  });
+  void publishInboxEvent("conversation.updated", {
+    kind: "deal_payment_confirmed_trader",
+    domain: "deal",
+    requestId: deal.id,
+    title: deal.reference,
+  });
+  return deal;
+}
+
+/** Ends an agreed deal before it ships: the admin any time, the trader while nothing is paid. */
+export async function cancelAgreedDeal(input: { dealId: string; adminId?: string; traderId?: string; reason: string }) {
+  const deal = await prisma.dealProposal.findUnique({ where: { id: input.dealId } });
+  if (!deal) throw new Error("DEAL_NOT_FOUND");
+  if (!input.adminId && !input.traderId) throw new Error("ACTOR_REQUIRED");
+  if (input.traderId && input.traderId !== deal.traderId) throw new Error("FORBIDDEN");
+  const phase = dealPhase(deal);
+  if (phase !== "payment" && !(phase === "shipping" && input.adminId)) throw new Error(`NOT_READY:${phase}`);
+  const reason = input.reason.trim().slice(0, 500);
+  const moved = await prisma.dealProposal.updateMany({
+    where: { id: deal.id, status: deal.status, shippedAt: null },
+    data: { status: "closed", ...refundOwed(deal) },
+  });
+  if (moved.count !== 1) throw new Error("INVALID_STATUS");
+  await prisma.negotiationEntry.create({
+    data: {
+      dealId: deal.id,
+      action: "close",
+      actorRole: input.adminId ? "admin" : "trader",
+      actorAdminId: input.adminId ?? null,
+      actorTraderId: input.adminId ? null : input.traderId,
+      message: `أُلغيت الصفقة بعد الاتفاق${reason ? `: ${reason}` : ""}`,
+    },
+  });
+  if (!input.adminId) {
+    void publishInboxEvent("conversation.updated", {
+      kind: "deal_trader_closed",
+      domain: "deal",
+      requestId: deal.id,
+      title: deal.reference,
+    });
+  }
+  return { id: deal.id, reference: deal.reference, traderId: deal.traderId, title: deal.title, refund: Boolean(deal.paymentConfirmedAt) };
 }
 
 /** Records the shipment (carrier required, tracking optional). Needs the payment confirmed. */

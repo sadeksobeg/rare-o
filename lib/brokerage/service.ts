@@ -9,6 +9,7 @@ import { publishInboxEvent } from "@/lib/whatsapp/messaging/inbox-events";
 import { randomBytes, randomInt } from "node:crypto";
 import { composeMessage } from "@/lib/messaging/compose";
 import { notifyTraderChannels, traderPortalUrl } from "@/lib/trader/notify-channels";
+import { refundOwed } from "@/lib/refunds";
 import { buysAtScore, checklistScore, parseChecklist } from "@/lib/brokerage/inspection";
 
 const REFERENCE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -220,14 +221,16 @@ export async function confirmBrokeragePayment(input: {
     throw new Error("INVALID_TRANSITION");
   }
   if (!row.invoiceIssuedAt) throw new Error("INVOICE_REQUIRED");
-  const updated = await prisma.brokerageRequest.update({
-    where: { id: input.id },
+  const moved = await prisma.brokerageRequest.updateMany({
+    where: { id: input.id, status: "AWAITING_PAYMENT" },
     data: {
       status: "PAYMENT_CONFIRMED",
       paymentConfirmedAt: new Date(),
       paymentConfirmedByAdminId: input.adminId,
     },
   });
+  if (moved.count !== 1) throw new Error("INVALID_TRANSITION");
+  const updated = await prisma.brokerageRequest.findUniqueOrThrow({ where: { id: input.id } });
   await appendEvent({
     requestId: input.id,
     actor: "admin",
@@ -380,6 +383,8 @@ export async function adminTransitionBrokerage(input: {
     if (!buysAtScore(score)) throw new Error("SCORE_BELOW_BUY");
     if (!row.inspectionApprovedAt) throw new Error("TRADER_APPROVAL_REQUIRED");
   }
+  // Once the piece is bought there is something to deliver, not a request to drop.
+  if (["DECLINED", "CANCELLED"].includes(input.toStatus) && row.purchasedAt) throw new Error("ALREADY_PURCHASED");
   if (input.toStatus === "ACCEPTED" && row.status === "PAYMENT_CONFIRMED" && row.purchasedAt) {
     throw new Error("INVALID_TRANSITION");
   }
@@ -395,11 +400,12 @@ export async function adminTransitionBrokerage(input: {
   if (input.toStatus === "PURCHASED") data.purchasedAt = new Date();
   if (input.toStatus === "SHIPPED") data.shippedAt = new Date();
   if (input.toStatus === "DELIVERED") data.deliveredAt = new Date();
+  if (["DECLINED", "CANCELLED"].includes(input.toStatus)) Object.assign(data, refundOwed(row));
 
-  const updated = await prisma.brokerageRequest.update({
-    where: { id: input.id },
-    data,
-  });
+  // Two people acting at once: only the first one moves it.
+  const moved = await prisma.brokerageRequest.updateMany({ where: { id: input.id, status: row.status }, data });
+  if (moved.count !== 1) throw new Error("INVALID_TRANSITION");
+  const updated = await prisma.brokerageRequest.findUniqueOrThrow({ where: { id: input.id } });
   await appendEvent({
     requestId: input.id,
     actor: "admin",
@@ -452,7 +458,11 @@ export async function adminTransitionBrokerage(input: {
         { id: row.id, reference: row.reference, traderId: row.traderId },
         input.adminId,
         copy.headline,
-        input.toStatus === "DECLINED" ? input.declineReason || undefined : copy.note,
+        ["DECLINED", "CANCELLED"].includes(input.toStatus)
+          ? [input.declineReason, updated.refundDueAt ? "المبلغ الذي دفعته سيُعاد إليك." : ""].filter(Boolean).join("\n") || undefined
+          : input.toStatus === "NEEDS_INFO" && input.messageAr
+            ? `${input.messageAr}\n\n${copy.note ?? ""}`
+            : copy.note,
         input.toStatus === "INSPECTION_SCHEDULED"
           ? [
               when ? `الموعد: ${when}` : null,
@@ -486,10 +496,18 @@ export async function traderTransitionBrokerage(input: {
   if (!canTraderTransition(row.status, input.toStatus)) {
     throw new Error("INVALID_TRANSITION");
   }
-  const updated = await prisma.brokerageRequest.update({
-    where: { id: input.id },
-    data: { status: input.toStatus },
+  const ends = input.toStatus === "CANCELLED";
+  if (ends && row.purchasedAt) throw new Error("ALREADY_PURCHASED");
+  const moved = await prisma.brokerageRequest.updateMany({
+    where: { id: input.id, status: row.status },
+    data: {
+      status: input.toStatus,
+      ...(ends ? refundOwed(row) : {}),
+      ...(input.toStatus === "DELIVERED" ? { deliveredAt: new Date() } : {}),
+    },
   });
+  if (moved.count !== 1) throw new Error("INVALID_TRANSITION");
+  const updated = await prisma.brokerageRequest.findUniqueOrThrow({ where: { id: input.id } });
   await appendEvent({
     requestId: input.id,
     actor: "trader",
@@ -499,7 +517,12 @@ export async function traderTransitionBrokerage(input: {
     messageEn: input.messageEn ?? "",
   });
   void publishInboxEvent("conversation.updated", {
-    kind: input.toStatus === "CANCELLED" ? "brokerage_cancelled" : "brokerage_resubmitted",
+    kind:
+      input.toStatus === "CANCELLED"
+        ? "brokerage_cancelled"
+        : input.toStatus === "DELIVERED"
+          ? "brokerage_received"
+          : "brokerage_resubmitted",
     domain: "brokerage",
     requestId: row.id,
     title: row.reference,

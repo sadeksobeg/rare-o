@@ -36,12 +36,9 @@ import { composeMessage } from "@/lib/messaging/compose";
 import { notifyTraderChannels } from "@/lib/trader/notify-channels";
 import { siteBaseUrl } from "@/lib/retail-request/order-page";
 import {
-  ensureTraderConversation,
-  sendAdminPlatformMessage,
 } from "@/lib/whatsapp/messaging/trader-channel";
 import {
   buildWholesaleTraderMessage,
-  sendWholesaleTraderWhatsApp,
   traderRequestUrl,
   type WholesaleWaEvent,
 } from "@/lib/wholesale/trader-wa";
@@ -60,25 +57,20 @@ async function maybeNotifyTrader(
     select: { reference: true, traderId: true, trader: { select: { displayName: true } } },
   });
   if (!r) return "skipped";
-  const text = buildWholesaleTraderMessage({
+  const message = {
     event,
     name: r.trader.displayName,
     reference: r.reference,
     link: traderRequestUrl(requestId),
     shipping,
+  };
+  const out = await notifyTraderChannels({
+    traderId: r.traderId,
+    adminId,
+    text: buildWholesaleTraderMessage(message),
+    platformText: buildWholesaleTraderMessage({ ...message, includePortalLink: true }),
   });
-  // Platform message first: it always works, so a WhatsApp outage never leaves the trader unnotified.
-  let platform = false;
-  try {
-    const conv = await ensureTraderConversation(r.traderId);
-    const sent = await sendAdminPlatformMessage({ conversationId: conv.id, adminId, text });
-    platform = sent.ok;
-  } catch {
-    platform = false;
-  }
-  const res = await sendWholesaleTraderWhatsApp({ traderId: r.traderId, adminId, text });
-  const wa = res.ok ? "sent" : res.error;
-  return `${platform ? "platform" : "noplatform"}:${wa}`;
+  return `${out.platform ? "platform" : "noplatform"}:${out.whatsapp}`;
 }
 
 /** Same channels as maybeNotifyTrader, for the phase events that have their own wording. */
@@ -94,7 +86,6 @@ async function maybeNotifyTraderText(
     select: { reference: true, traderId: true, trader: { select: { displayName: true } } },
   });
   if (!r) return "skipped";
-  const first = r.trader.displayName.trim().split(/\s+/)[0];
   const text =
     kind === "payment"
       ? composeMessage({
@@ -262,7 +253,7 @@ export async function traderCancelWholesaleRequestAction(
     const updated = await traderCancelWholesaleRequest({
       requestId: parsed.data.requestId,
       traderId: session.sub,
-      note: String(formData.get("note") || "") || undefined,
+      note: String(formData.get("note") || formData.get("reason") || "") || undefined,
     });
     revalidateWholesaleSurfaces(updated.id);
     return { ok: true };
@@ -522,6 +513,25 @@ export async function adminConfirmWholesalePaymentAction(
     const notified = await maybeNotifyTraderText(formData, u.id, session.sub, "payment");
     revalidateWholesaleSurfaces(requestId);
     return { ok: true, data: { notified } };
+  } catch (e) {
+    return { ok: false, error: failMessage(e, "Failed") };
+  }
+}
+
+/** Trader: the goods arrived. */
+export async function traderConfirmWholesaleReceiptAction(formData: FormData): Promise<ActionResult> {
+  let session;
+  try {
+    session = await requireTraderSession();
+  } catch (e) {
+    return handleTraderSessionError(e);
+  }
+  const requestId = String(formData.get("requestId") ?? "");
+  try {
+    const { traderConfirmWholesaleReceipt } = await import("@/lib/wholesale/service");
+    await traderConfirmWholesaleReceipt({ requestId, traderId: session.sub });
+    revalidateWholesaleSurfaces(requestId);
+    return { ok: true };
   } catch (e) {
     return { ok: false, error: failMessage(e, "Failed") };
   }
