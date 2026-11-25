@@ -36,8 +36,6 @@ const AR = {
   related: "قطع قريبة منها",
   view: "عرض القطعة",
   listen: "استمع إليها",
-  left: (n: number) => (n === 1 ? "القطعة الأخيرة" : `متبقّي ${n} قطع فقط`),
-  asking: (name: string, url: string) => `مرحباً، أودّ السؤال عن «${name}».\n${url}`,
 };
 export type PieceCopy = typeof AR;
 const EN: PieceCopy = {
@@ -76,7 +74,12 @@ const EN: PieceCopy = {
   related: "Close to it",
   view: "View piece",
   listen: "Hear it",
-  left: (n) => (n === 1 ? "The last one" : `Only ${n} left`),
-  asking: (name, url) => `Hello, I would like to ask about “${name}”.\n${url}`,
 };
 export const pieceCopy = (l: Locale): PieceCopy => (l === "ar" ? AR : EN);
+
+export const pieceLeft = (l: Locale, n: number) =>
+  l === "ar" ? (n === 1 ? "القطعة الأخيرة" : `متبقّي ${n} قطع فقط`) : n === 1 ? "The last one" : `Only ${n} left`;
+export const pieceQuestion = (l: Locale, name: string, url: string) =>
+  l === "ar" ? `مرحباً، أودّ السؤال عن «${name}».
+${url}` : `Hello, I would like to ask about “${name}”.
+${url}`;

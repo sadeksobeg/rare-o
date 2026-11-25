@@ -15,7 +15,7 @@ import { ProductBadges } from "@/components/storefront/catalog/product-badges";
 import { PieceBuy, PieceShare } from "@/components/storefront/piece/piece-buy";
 import { PieceRelated } from "@/components/storefront/piece/piece-related";
 import { PieceStage } from "@/components/storefront/piece/piece-stage";
-import { pieceCopy } from "@/lib/storefront/piece-copy";
+import { pieceCopy, pieceLeft, pieceQuestion } from "@/lib/storefront/piece-copy";
 import { resolveBusinessE164OrNull } from "@/lib/whatsapp/business-number";
 import { href } from "@/lib/href";
 import { localizedName } from "@/lib/utils";
@@ -123,7 +123,7 @@ export default async function ProductPage({
   ]);
   const path = href(`/product/${product.slug}`, locale);
   const askHref = wa
-    ? `https://wa.me/${wa}?text=${encodeURIComponent(copy.asking(displayName, absoluteUrl(path)))}`
+    ? `https://wa.me/${wa}?text=${encodeURIComponent(pieceQuestion(locale, displayName, absoluteUrl(path)))}`
     : null;
   const stock = product.stockQuantity ?? null;
   const low = stock != null && stock > 0 && stock <= product.lowStockThreshold;
@@ -209,7 +209,7 @@ export default async function ProductPage({
           <>
             <div className="ro-pc-priceline">
               {price}
-              {!available ? <p className="ro-pc-state">{dict.product.unavailable}</p> : low ? <p className="ro-pc-state">{copy.left(stock)}</p> : null}
+              {!available ? <p className="ro-pc-state">{dict.product.unavailable}</p> : low ? <p className="ro-pc-state">{pieceLeft(locale, stock)}</p> : null}
             </div>
             <div id="pdp-cta">
               {available ? (
