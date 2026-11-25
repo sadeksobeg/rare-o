@@ -1,0 +1,38 @@
+/** The drawn oud keeps the measures that were entered. */
+import { bowlDepth, bridgeY, halfWidth, oudParams, tailDepth, woodFromText } from "../lib/catalog/oud-geometry";
+
+let n = 0;
+let bad = 0;
+const ok = (v: boolean, name: string) => {
+  n++;
+  if (!v) {
+    bad++;
+    console.log("FAIL", name);
+  }
+};
+const near = (a: number, b: number) => Math.abs(a - b) < 0.5;
+
+for (const [W, D, L, N, S] of [
+  [360, 185, 480, 195, 585],
+  [400, 220, 500, 210, 630],
+  [300, 150, 430, 170, 530],
+] as const) {
+  const p = oudParams({
+    measures: { faceWidthMm: W, faceDepthMm: D, faceLengthMm: L, neckLengthMm: N, stringLengthMm: S },
+  });
+  const widest = p.L - tailDepth(p);
+  ok(p.given.length === 5, "all given");
+  ok(near(halfWidth(p, widest) * 2, W), "width");
+  ok(near(bowlDepth(p, widest), D), "depth");
+  ok(near(halfWidth(p, 0), 28) && near(halfWidth(p, L), 0), "closes at joint and tail");
+  ok(near(bridgeY(p) + p.N, S), "string length");
+  let max = 0;
+  for (let y = 0; y <= L; y++) max = Math.max(max, halfWidth(p, y));
+  ok(max * 2 <= W + 0.5, "never wider than entered");
+}
+ok(oudParams(null).given.length === 0, "no measures: common size");
+ok(oudParams({ measures: { faceWidthMm: 36 } }).W === 360, "centimetres read as such");
+ok(!oudParams({ measures: { faceWidthMm: 9000 } }).given.includes("W"), "impossible measure not drawn");
+ok(woodFromText("خشب الورد", "maple") === "rosewood" && woodFromText("", "maple") === "maple", "woods");
+console.log(`oud-geometry: ${n - bad}/${n}`);
+process.exit(bad ? 1 : 0);

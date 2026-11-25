@@ -687,3 +687,8 @@ Open (awaiting owner direction):
 ## 2026-11-25 — صفحة المنتج (غير منشور)
 - خطأ حذف الفيديو: صفحة مفتوحة قبل النشر. الآن تتعافى وحدها + تنبيه نسخة أحدث.
 - مسرح القطعة (متجر + تاجر)، استوديو وسائط، ختم الشعار على الصور (الأصل محفوظ خارج العام)، حد رفع الأكشن 50MB.
+
+## 2026-11-25 — Product anatomy in 3D and house watermark (local, not published)
+- `lib/catalog/oud-geometry.ts` derives the oud from the entered measures; `components/oud3d/*` draws it (three.js), flat SVG without WebGL. The product form shows it live. Measures outside an oud's range are listed but not drawn.
+- Watermark is now a corner lockup plus a faint tiled field and EXIF copyright (`lib/catalog/watermark.ts`). Images stamped earlier keep their old seal until re-stamped.
+- New check: `npm run test:oud-geometry`.
