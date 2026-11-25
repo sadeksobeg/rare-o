@@ -8,7 +8,7 @@ export type ImageTone = {
   height: number;
   /** Colour of the picture's rim: the stage continues it, so no seam shows. */
   edge: string;
-  /** A bright backdrop is shown as a lit plate, a dark one bleeds into the stage. */
+  /** Only a truly dark backdrop can be the room; anything brighter hangs as a lit plate. */
   light: boolean;
 };
 
@@ -48,14 +48,14 @@ async function measure(publicPath: string): Promise<ImageTone> {
     width: turned ? h : w,
     height: turned ? w : h,
     edge: `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`,
-    light: lum > 96,
+    light: lum > 46,
   };
 }
 
 /** Measured once per file (files are never rewritten in place). */
 export async function imageTone(publicPath: string): Promise<ImageTone> {
   try {
-    return await unstable_cache(() => measure(publicPath), ["image-tone-v1", publicPath], { revalidate: false })();
+    return await unstable_cache(() => measure(publicPath), ["image-tone-v2", publicPath], { revalidate: false })();
   } catch {
     return FALLBACK;
   }
