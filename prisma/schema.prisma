@@ -171,6 +171,10 @@ model RetailRequest {
   /// prepaid | cod (cash on delivery) — set by the team once agreed with the customer
   paymentMode          String?
   paymentConfirmedAt   DateTime?
+  /// Money received on a request that then ended: refund owed / given back
+  refundDueAt               DateTime?
+  refundedAt                DateTime?
+  refundNote                String               @default("")
   /// Expected delivery window in days, copied from the chosen shipping method (editable)
   etaMinDays           Int?
   etaMaxDays           Int?
@@ -340,6 +344,12 @@ model TraderAccount {
   displayName           String
   companyName           String                 @default("")
   phone                 String                 @default("")
+  /// auto | platform | whatsapp - how the team should reach this trader
+  contactPreference     String                 @default("auto")
+  /// Number the trader typed in the portal; becomes `phone` only once an admin approves it
+  phoneSubmitted        String?
+  phoneSubmittedAt      DateTime?
+  phoneRequestedAt      DateTime?
   /// active | disabled
   status                String                 @default("active")
   adminNotes            String                 @default("")
@@ -419,6 +429,10 @@ model DealProposal {
   carrier                   String?
   trackingReference         String?
   completedAt               DateTime?
+  /// Money received on a request that then ended: refund owed / given back
+  refundDueAt               DateTime?
+  refundedAt                DateTime?
+  refundNote                String               @default("")
   /// Estimate-only in v1 (no Shipment row until deal converts)
   shippingQuoteSnapshot     Json?
   entries                   NegotiationEntry[]
@@ -532,6 +546,12 @@ model WholesaleRequest {
   invoiceIssuedAt      DateTime?
   paymentConfirmedAt   DateTime?
   paymentConfirmedByAdminId String?
+  /// Money received on a request that then ended: refund owed / given back
+  refundDueAt               DateTime?
+  refundedAt                DateTime?
+  refundNote                String               @default("")
+  /// The trader says the goods arrived (admin still completes the request)
+  receivedAt           DateTime?
   lines                WholesaleRequestLine[]
   events               WholesaleRequestEvent[]
   shipments            Shipment[]
@@ -894,6 +914,10 @@ model BrokerageRequest {
   /// platform | whatsapp
   paymentClaimedVia         String?
   purchasedAt               DateTime?
+  /// Money received on a request that then ended: refund owed / given back
+  refundDueAt               DateTime?
+  refundedAt                DateTime?
+  refundNote                String               @default("")
   /// The trader accepts the inspection result before the purchase goes ahead
   inspectionApprovedAt      DateTime?
   /// platform | whatsapp
@@ -1181,4 +1205,22 @@ model BrokeragePhotoRequest {
   fulfilledAt        DateTime?
 
   @@index([requestId, createdAt])
+}
+
+/// What an invoice says, per request. `draft` = being edited by an admin; `issued` = the
+/// frozen copy the customer/trader sees. Money truth stays on the request itself.
+model InvoiceDocument {
+  id          String    @id @default(cuid())
+  /// retail | wholesale | deal | brokerage
+  kind        String
+  recordId    String
+  draft       Json?
+  issued      Json?
+  issuedAt    DateTime?
+  revision    Int       @default(0)
+  updatedById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([kind, recordId])
 }

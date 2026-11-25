@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Bell, BellOff, Check, CheckCheck, CircleAlert, LoaderCircle, Search } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { AppWindow, Bell, BellOff, Check, CheckCheck, CircleAlert, LoaderCircle, Search } from "lucide-react";
 import type { InboxConversationListItem } from "@/lib/whatsapp/messaging/inbox";
 import type { InboxHealthView } from "@/lib/whatsapp/messaging/inbox";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
@@ -23,6 +23,7 @@ import {
 import { cn } from "@/lib/utils";
 
 type FilterKey = "all" | "un" | "lk" | "nl";
+type ChannelKey = "all" | "platform" | "whatsapp";
 
 export function RadConversationList({
   rows,
@@ -40,21 +41,36 @@ export function RadConversationList({
   const { searchRef } = useInboxUi();
   const pathname = usePathname();
   const activeId = pathname.match(/\/admin\/inbox\/([^/]+)/)?.[1] ?? null;
+  const router = useRouter();
+  const chParam = useSearchParams().get("ch");
+  const channel: ChannelKey = chParam === "platform" || chParam === "whatsapp" ? chParam : "all";
+  const suffix = channel === "all" ? "" : `?ch=${channel}`;
+  const ar = locale === "ar";
+  const scoped = useMemo(
+    () => rows.filter((r) => (channel === "platform" ? r.onPlatform : channel === "whatsapp" ? r.onWhatsApp : true)),
+    [rows, channel]
+  );
+  const unreadOf = (list: InboxConversationListItem[]) => list.filter((r) => r.hasUnread).length;
+  const channels: { key: ChannelKey; label: string; unread: number }[] = [
+    { key: "all", label: ar ? "الكل" : "All", unread: unreadOf(rows) },
+    { key: "platform", label: ar ? "المنصة" : "Platform", unread: unreadOf(rows.filter((r) => r.onPlatform)) },
+    { key: "whatsapp", label: ar ? "واتساب" : "WhatsApp", unread: unreadOf(rows.filter((r) => r.onWhatsApp)) },
+  ];
   const [filter, setFilter] = useState<FilterKey>("all");
   const [q, setQ] = useState("");
   const [muted, setMuted] = useState(false);
   useEffect(() => setMuted(isInboxSoundMuted()), []);
 
   const filters: { key: FilterKey; label: string; count: number }[] = [
-    { key: "all", label: ib.filterAll, count: rows.length },
-    { key: "un", label: ib.filterUnread, count: rows.filter((r) => r.hasUnread).length },
-    { key: "lk", label: ib.filterLinked, count: rows.filter((r) => r.link.linked).length },
-    { key: "nl", label: ib.filterUnlinked, count: rows.filter((r) => !r.link.linked).length },
+    { key: "all", label: ib.filterAll, count: scoped.length },
+    { key: "un", label: ib.filterUnread, count: scoped.filter((r) => r.hasUnread).length },
+    { key: "lk", label: ib.filterLinked, count: scoped.filter((r) => r.link.linked).length },
+    { key: "nl", label: ib.filterUnlinked, count: scoped.filter((r) => !r.link.linked).length },
   ];
 
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    const sorted = [...rows].sort(
+    const sorted = [...scoped].sort(
       (a, b) =>
         (b.lastMessageAt ? Date.parse(b.lastMessageAt) : 0) -
         (a.lastMessageAt ? Date.parse(a.lastMessageAt) : 0)
@@ -70,7 +86,7 @@ export function RadConversationList({
       }
       return true;
     });
-  }, [rows, filter, q, previewLabels]);
+  }, [scoped, filter, q, previewLabels]);
 
   return (
     <section className="rad-lc" aria-label={ib.searchLabel}>
@@ -114,6 +130,19 @@ export function RadConversationList({
           </button>
           <RadConnectionSheet health={health} ib={ib} locale={locale} />
         </div>
+        <div className="rad-chtabs" role="group" aria-label={ar ? "قناة المحادثات" : "Conversation channel"}>
+          {channels.map((c) => (
+            <button
+              key={c.key}
+              type="button"
+              aria-pressed={channel === c.key}
+              onClick={() => router.replace(`${pathname}${c.key === "all" ? "" : `?ch=${c.key}`}`, { scroll: false })}
+            >
+              {c.label}
+              {c.unread > 0 ? <em className="rad-num">{c.unread}</em> : null}
+            </button>
+          ))}
+        </div>
         <label className="rad-sb2">
           <Search width={16} height={16} strokeWidth={1.5} aria-hidden />
           <input
@@ -148,7 +177,7 @@ export function RadConversationList({
         {filtered.length === 0 ? (
           <div className="rad-ept" style={{ padding: "50px 20px", minHeight: 260 }}>
             <div>
-              <b>{rows.length === 0 ? ib.emptyListTitle : ib.noResultsTitle}</b>
+              <b>{scoped.length === 0 && rows.length > 0 ? (ar ? "لا محادثات في هذا التبويب" : "No conversations in this tab") : rows.length === 0 ? ib.emptyListTitle : ib.noResultsTitle}</b>
               <p>{rows.length === 0 ? ib.emptyListBody : ib.noResultsBody}</p>
             </div>
           </div>
@@ -166,7 +195,7 @@ export function RadConversationList({
             return (
               <Link
                 key={r.id}
-                href={`/admin/inbox/${r.id}`}
+                href={`/admin/inbox/${r.id}${suffix}`}
                 role="option"
                 aria-selected={r.id === activeId}
                 className={cn("rad-cv", r.id === activeId && "rad-sel", r.hasUnread && "rad-un")}
@@ -206,6 +235,9 @@ export function RadConversationList({
                           <LoaderCircle width={14} height={14} strokeWidth={1.75} />
                         )}
                       </span>
+                    ) : null}
+                    {r.lastMessageChannel === "platform" ? (
+                      <AppWindow width={13} height={13} strokeWidth={1.75} className="rad-cp-plat" aria-label={ar ? "عبر المنصة" : "Platform"} />
                     ) : null}
                     <span className={cn(!hasPreview && "rad-cp-empty")}>{preview}</span>
                     {r.muted ? (

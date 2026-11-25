@@ -7,6 +7,7 @@ import {
   type ComponentType,
 } from "react";
 import {
+  AppWindow,
   BadgePercent,
   BellRing,
   Compass,
@@ -29,7 +30,7 @@ import {
   type LucideProps,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { PendingNavLink } from "@/components/ui/pending-nav-link";
 import { cn } from "@/lib/utils";
 
@@ -41,6 +42,7 @@ type IconComp = ComponentType<LucideProps>;
 const NAV_ICONS: Record<string, IconComp> = {
   "/admin": LayoutDashboard,
   "/admin/inbox": MessageSquareText,
+  "/admin/inbox?ch=platform": AppWindow,
   "/admin/requests": ShoppingBag,
   "/admin/deals": Handshake,
   "/admin/wholesale": Package,
@@ -59,7 +61,10 @@ const NAV_ICONS: Record<string, IconComp> = {
   "/admin/settings": Settings,
 };
 
-function itemActive(pathname: string, href: string) {
+function itemActive(pathname: string, href: string, ch: string | null) {
+  if (href.startsWith("/admin/inbox") && pathname.startsWith("/admin/inbox")) {
+    return href.endsWith("ch=platform") === (ch === "platform");
+  }
   if (href === "/admin") return pathname === "/admin";
   return pathname === href || pathname.startsWith(`${href}/`);
 }
@@ -92,6 +97,7 @@ export function RadSidebar({
   mobileOpen?: boolean;
 }) {
   const pathname = usePathname();
+  const ch = useSearchParams().get("ch");
   const initial = userName.trim().slice(0, 1) || "?";
 
   return (
@@ -122,7 +128,7 @@ export function RadSidebar({
           <div key={group.title}>
             <div className="rad-ngl">{group.title}</div>
             {group.items.map((item) => {
-              const active = itemActive(pathname, item.href);
+              const active = itemActive(pathname, item.href, ch);
               const Icon = NAV_ICONS[item.href] ?? LayoutDashboard;
               return (
                 <PendingNavLink

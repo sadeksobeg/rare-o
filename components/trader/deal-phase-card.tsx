@@ -19,6 +19,7 @@ import {
   traderCompleteDealAction,
 } from "@/app/deal-actions";
 import type { DealPhase } from "@/lib/deals/constants";
+import { DiscussLinks } from "@/components/trader/discuss-links";
 import { cn } from "@/lib/utils";
 
 const STEPS: { key: DealPhase; label: string; Icon: typeof ShieldCheck }[] = [
@@ -69,6 +70,7 @@ export function TraderDealPhaseCard({
       setError(null);
       const res = await traderClaimDealPaymentAction(fd);
       if (!res.ok) return void setError("تعذّر الإرسال، أعد المحاولة");
+      if (via === "platform") return void router.push("/trader/messages");
       router.refresh();
     });
   }
@@ -203,6 +205,7 @@ export function TraderDealPhaseCard({
                 <CheckIcon className="me-1 inline size-4 align-text-bottom" aria-hidden />
                 وصلنا طلبك لمناقشة الدفع — الفريق يتابع معك.
               </p>
+              <DiscussLinks whatsAppDeepLink={whatsAppDeepLink} />
               <button
                 type="button"
                 disabled={pending}

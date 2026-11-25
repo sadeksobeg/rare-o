@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { InboxConversationListItem } from "@/lib/whatsapp/messaging/inbox";
 import { InboxOverlayProvider } from "@/components/admin/rad/inbox/overlay-root";
 import { useInboxEvents } from "@/components/admin/rad/inbox/use-inbox-events";
@@ -42,6 +42,8 @@ export function RadInboxShell({
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const ch = useSearchParams().get("ch");
+  const suffix = ch === "platform" || ch === "whatsapp" ? `?ch=${ch}` : "";
   const router = useRouter();
   const [ctxOpen, setCtxOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -105,21 +107,22 @@ export function RadInboxShell({
           return;
         }
         if (threadVisible) {
-          router.push("/admin/inbox");
+          router.push(`/admin/inbox${suffix}`);
         }
         return;
       }
       if (e.key === "j" || e.key === "k") {
         if (rows.length === 0) return;
-        const i = rows.findIndex((r) => r.id === activeId);
-        const nextIndex = Math.max(0, Math.min(rows.length - 1, i + (e.key === "j" ? 1 : -1)));
-        const next = rows[nextIndex];
-        if (next && next.id !== activeId) router.push(`/admin/inbox/${next.id}`);
+        const shown = rows.filter((r) => (ch === "platform" ? r.onPlatform : ch === "whatsapp" ? r.onWhatsApp : true));
+        const i = shown.findIndex((r) => r.id === activeId);
+        const nextIndex = Math.max(0, Math.min(shown.length - 1, i + (e.key === "j" ? 1 : -1)));
+        const next = shown[nextIndex];
+        if (next && next.id !== activeId) router.push(`/admin/inbox/${next.id}${suffix}`);
       }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [rows, activeId, threadVisible, ctxOpen, router]);
+  }, [rows, activeId, threadVisible, ctxOpen, router, ch, suffix]);
 
   return (
     <InboxOverlayProvider>

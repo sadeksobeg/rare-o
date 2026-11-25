@@ -40,6 +40,7 @@ export async function notifyTraderChannels(input: {
       traderId: input.traderId,
       adminId: input.adminId,
       text: input.text,
+      mirror: platform,
     });
     whatsapp = res.ok ? "sent" : res.error;
   } catch {

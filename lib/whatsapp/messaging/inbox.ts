@@ -56,6 +56,11 @@ export type InboxConversationListItem = {
   link: InboxLinkSummary;
   /** CHAT-F1: same-phone ownership conflict — desk badge only */
   phoneConflict: boolean;
+  /** Owned by a trader who reads the portal */
+  onPlatform: boolean;
+  /** Has a WhatsApp address (not a portal-only thread) */
+  onWhatsApp: boolean;
+  lastMessageChannel: string | null;
 };
 
 export type InboxMessageItem = {
@@ -98,6 +103,9 @@ export type InboxCrmParty = {
     companyName: string;
     /** active | … — only an active account can read platform replies */
     status: string;
+    contactPreference: string;
+    phoneSubmitted: string | null;
+    phoneRequestedAt: string | null;
   } | null;
 };
 
@@ -122,6 +130,10 @@ export type InboxConversationDetail = {
   blocked: boolean;
   link: InboxLinkSummary;
   crm: InboxCrmParty;
+  /** Real WhatsApp traffic exists here */
+  waReachable: boolean;
+  /** Where replies go unless the admin chooses */
+  preferredChannel: "platform" | "whatsapp";
   messages: InboxMessageItem[];
   notes: InboxNoteItem[];
   tags: string[];
@@ -240,6 +252,7 @@ async function listInboxConversationsImpl(
       linkType: true,
       linkId: true,
       tags: true,
+      traderId: true,
       // Fallback when denormalized preview/time are empty — latest message only.
       messages: {
         where: { hiddenAt: null },
@@ -253,6 +266,7 @@ async function listInboxConversationsImpl(
           createdAt: true,
           direction: true,
           status: true,
+          channel: true,
         },
       },
     },
@@ -306,6 +320,9 @@ async function listInboxConversationsImpl(
         blocked: Boolean(r.blockedAt),
         link: toLinkSummary(r),
         phoneConflict: r.tags.includes("phone-conflict"),
+        onPlatform: Boolean(r.traderId) || r.waChatId.endsWith("@platform.local"),
+        onWhatsApp: !r.waChatId.endsWith("@platform.local"),
+        lastMessageChannel: latest?.channel ?? null,
       };
     });
 }
@@ -337,7 +354,16 @@ export async function getInboxConversation(
     include: {
       customer: { select: { id: true, name: true, phone: true } },
       trader: {
-        select: { id: true, displayName: true, phone: true, companyName: true, status: true },
+        select: {
+          id: true,
+          displayName: true,
+          phone: true,
+          companyName: true,
+          status: true,
+          contactPreference: true,
+          phoneSubmitted: true,
+          phoneRequestedAt: true,
+        },
       },
       messages: {
         where: { hiddenAt: null },
@@ -364,6 +390,8 @@ export async function getInboxConversation(
   if (!row) return null;
 
   const now = new Date();
+  const { conversationReach } = await import("@/lib/trader/contact");
+  const reach = await conversationReach(row.id);
   const phoneDigits = resolveConversationPhoneDigits({
     participantE164: row.participantE164,
     waChatId: row.waChatId,
@@ -386,8 +414,12 @@ export async function getInboxConversation(
     link: toLinkSummary(row),
     crm: {
       customer: row.customer,
-      trader: row.trader,
+      trader: row.trader
+        ? { ...row.trader, phoneRequestedAt: row.trader.phoneRequestedAt?.toISOString() ?? null }
+        : null,
     },
+    waReachable: reach.waReachable,
+    preferredChannel: reach.preferred,
     messages: row.messages.map((m) => {
       const parsed = m.storageKey ? parseStorageKey(m.storageKey) : null;
       const thumb = m.thumbnailKey ? parseStorageKey(m.thumbnailKey) : null;

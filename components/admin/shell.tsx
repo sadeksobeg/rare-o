@@ -42,6 +42,13 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
         },
       })
     : 0;
+  const unreadPlatform = await prisma.whatsAppConversation.count({
+    where: {
+      unreadCount: { gt: 0 },
+      archivedAt: null,
+      OR: [{ traderId: { not: null } }, { waChatId: { endsWith: "@platform.local" } }],
+    },
+  });
   const channelUnread = await prisma.staffMessage.count({
     where: {
       authorId: { not: session.sub },
@@ -95,6 +102,11 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
       items: [
         { href: "/admin", label: a.dashboard },
         { href: "/admin/inbox", label: a.inbox, badge: unreadInbox },
+        {
+          href: "/admin/inbox?ch=platform",
+          label: locale === "ar" ? "محادثات المنصة" : "Platform chats",
+          badge: unreadPlatform,
+        },
         { href: "/admin/requests", label: a.requests, badge: retailAwaiting },
         { href: "/admin/deals", label: a.deals, badge: dealsAwaiting },
         { href: "/admin/wholesale", label: a.wholesale, badge: wholesaleAwaiting },

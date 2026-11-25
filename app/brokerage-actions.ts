@@ -485,7 +485,19 @@ export async function traderClaimBrokeragePaymentAction(formData: FormData): Pro
   const id = String(formData.get("id") ?? "");
   const via = String(formData.get("via") ?? "") === "whatsapp" ? "whatsapp" : "platform";
   try {
+    const before = await prisma.brokerageRequest.findFirst({
+      where: { id, traderId: session.sub },
+      select: { reference: true, paymentClaimedAt: true },
+    });
     await traderClaimBrokeragePayment({ requestId: id, traderId: session.sub, via });
+    if (via === "platform" && before && !before.paymentClaimedAt) {
+      const { openPlatformDiscussion } = await import("@/lib/trader/contact");
+      await openPlatformDiscussion({
+        traderId: session.sub,
+        text: `أودّ مناقشة آلية الدفع لطلب الوساطة ${before.reference}.`,
+        path: `/trader/brokerage/${id}`,
+      });
+    }
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "ERROR" };
   }

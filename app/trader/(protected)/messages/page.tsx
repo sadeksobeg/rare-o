@@ -1,4 +1,6 @@
 import { TraderMessageThread } from "@/components/trader/message-thread";
+import { TraderContactCard } from "@/components/trader/contact-card";
+import { prisma } from "@/lib/db/prisma";
 import { requireTraderSession } from "@/lib/auth/trader-session";
 import { getRequestDictionary } from "@/lib/i18n/server";
 import {
@@ -15,6 +17,10 @@ export default async function TraderMessagesPage() {
 
   // Mark read first so this render (and the nav badge after refresh) see cleared state.
   await markTraderMessagesRead(session.sub);
+  const me = await prisma.traderAccount.findUnique({
+    where: { id: session.sub },
+    select: { phone: true, phoneSubmitted: true, phoneRequestedAt: true, contactPreference: true },
+  });
   const conversation = await getTraderConversationCached(session.sub);
 
   return (
@@ -29,6 +35,17 @@ export default async function TraderMessagesPage() {
           </p>
         </div>
       </header>
+
+      {me ? (
+        <TraderContactCard
+          key={`${me.phone}-${me.phoneSubmitted ?? ""}-${me.phoneRequestedAt?.getTime() ?? ""}`}
+          phone={me.phone}
+          submitted={me.phoneSubmitted}
+          requested={Boolean(me.phoneRequestedAt)}
+          preference={me.contactPreference}
+          locale={locale}
+        />
+      ) : null}
 
       <TraderMessageThread
         messages={conversation?.messages ?? []}

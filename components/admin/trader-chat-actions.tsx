@@ -1,11 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { MessageCircle, MessageSquare } from "lucide-react";
+import { useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { MessageCircle, MessageSquare, Smartphone } from "lucide-react";
+import { toast } from "sonner";
+import { adminRequestTraderPhoneAction } from "@/app/trader-contact-actions";
 
 export type TraderChatLinks = {
   platformHref: string | null;
   waHref: string | null;
+  traderId?: string;
+  /** Without a number: has the trader given one (awaiting approval), or been asked? */
+  phoneState?: "none" | "requested" | "submitted";
 };
 
 /**
@@ -19,6 +26,8 @@ export function TraderChatActions({
   links: TraderChatLinks;
   lead?: string;
 }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
   if (!links.platformHref && !links.waHref) {
     return <p className="text-sm opacity-70">لا توجد محادثة أو رقم هاتف لفتح واتساب مع هذا التاجر.</p>;
   }
@@ -39,7 +48,32 @@ export function TraderChatActions({
             <MessageCircle className="size-4" aria-hidden /> واتساب بالمعرّف
           </a>
         ) : (
-          <span className="text-xs opacity-60">لا يوجد رقم هاتف (من ملف التاجر أو محادثة واتساب مربوطة) لفتح واتساب.</span>
+          <>
+            {links.phoneState === "submitted" && links.platformHref ? (
+              <Link href={links.platformHref} className="rad-btn rad-gh rad-sm inline-flex items-center gap-2">
+                <Smartphone className="size-4" aria-hidden /> زوّدنا برقمه — راجعه واعتمده
+              </Link>
+            ) : links.traderId ? (
+              <button
+                type="button"
+                className="rad-btn rad-gh rad-sm inline-flex items-center gap-2"
+                disabled={pending}
+                onClick={() => {
+                  const fd = new FormData();
+                  fd.set("traderId", links.traderId!);
+                  start(async () => {
+                    const res = await adminRequestTraderPhoneAction(fd);
+                    if (res.ok) toast.success("أُرسل للتاجر طلب إضافة رقمه");
+                    else toast.error(res.error === "ALREADY_REQUESTED" ? "طلبنا رقمه قبل قليل" : "تعذّر الإرسال");
+                    router.refresh();
+                  });
+                }}
+              >
+                <Smartphone className="size-4" aria-hidden /> {links.phoneState === "requested" ? "ذكّره بإضافة رقمه" : "اطلب رقم واتساب"}
+              </button>
+            ) : null}
+            <span className="w-full text-xs opacity-60">لا رقم معتمد لهذا التاجر — التواصل عبر المنصة.</span>
+          </>
         )}
       </div>
     </div>

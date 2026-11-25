@@ -889,7 +889,19 @@ export async function traderClaimDealPaymentAction(formData: FormData): Promise<
   const dealId = String(formData.get("dealId") ?? "");
   const via = String(formData.get("via") ?? "") === "whatsapp" ? "whatsapp" : "platform";
   try {
+    const before = await prisma.dealProposal.findFirst({
+      where: { id: dealId, traderId: session.sub },
+      select: { reference: true, paymentClaimedAt: true },
+    });
     await traderClaimDealPayment({ dealId, traderId: session.sub, via });
+    if (via === "platform" && before && !before.paymentClaimedAt) {
+      const { openPlatformDiscussion } = await import("@/lib/trader/contact");
+      await openPlatformDiscussion({
+        traderId: session.sub,
+        text: `أودّ مناقشة آلية الدفع للصفقة ${before.reference}.`,
+        path: `/trader/deals/${dealId}`,
+      });
+    }
     revalidatePath(`/admin/deals/${dealId}`);
     revalidatePath(`/trader/deals/${dealId}`);
     return { ok: true };

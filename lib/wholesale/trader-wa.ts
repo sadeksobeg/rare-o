@@ -15,7 +15,7 @@ import { isWhatsAppLive } from "@/lib/whatsapp/messaging/reply-route";
 
 export type TraderWaResult =
   | { ok: true }
-  | { ok: false; error: "NO_CONVERSATION" | "WHATSAPP_DOWN" | "BLOCKED" | "RATE_LIMITED" | "FAILED" };
+  | { ok: false; error: "NO_CONVERSATION" | "PLATFORM_ONLY" | "WHATSAPP_DOWN" | "BLOCKED" | "RATE_LIMITED" | "FAILED" };
 
 export function traderRequestUrl(requestId: string): string {
   return `${siteBaseUrl()}/trader/wholesale/${requestId}`;
@@ -87,20 +87,27 @@ export async function sendWholesaleTraderWhatsApp(input: {
   traderId: string;
   text: string;
   adminId: string;
+  /** A copy of a platform message: hidden from the trader's portal view. */
+  mirror?: boolean;
 }): Promise<TraderWaResult> {
   const trader = await prisma.traderAccount.findUnique({
     where: { id: input.traderId },
-    select: { id: true, phone: true },
+    select: { id: true, phone: true, contactPreference: true },
   });
   if (!trader) return { ok: false, error: "NO_CONVERSATION" };
   const chat = await findTraderChat(trader);
   if (!chat) return { ok: false, error: "NO_CONVERSATION" };
+  // A number never seen on WhatsApp, or a trader who asked for the platform only:
+  // queueing here would leave a message waiting forever.
+  if (trader.contactPreference === "platform") return { ok: false, error: "PLATFORM_ONLY" };
+  const { conversationReach } = await import("@/lib/trader/contact");
+  if (!(await conversationReach(chat.id)).waReachable) return { ok: false, error: "NO_CONVERSATION" };
   if (chat.blockedAt) return { ok: false, error: "BLOCKED" };
   if (!isWhatsAppLive(await getInboxHealthView())) return { ok: false, error: "WHATSAPP_DOWN" };
   const res = await enqueueOutboundText({
     waChatId: chat.waChatId,
     text: input.text.slice(0, 3500),
-    clientRequestId: randomUUID(),
+    clientRequestId: `${input.mirror ? "mirror-" : ""}${randomUUID()}`,
     adminId: input.adminId,
     allowCreateConversation: false,
   });

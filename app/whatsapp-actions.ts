@@ -21,10 +21,12 @@ import {
   enqueueOutboundMedia,
   enqueueOutboundText,
 } from "@/lib/whatsapp/messaging/service";
+import { conversationReach } from "@/lib/trader/contact";
 import { sendAdminPlatformMessage } from "@/lib/whatsapp/messaging/trader-channel";
 import {
   isPlatformOnlyChatId,
   isWhatsAppLive,
+  parseReplyChannel,
   resolveReplyRoute,
 } from "@/lib/whatsapp/messaging/reply-route";
 import { previewManualTraderLink } from "@/lib/whatsapp/messaging/trader-unify";
@@ -198,6 +200,8 @@ export async function adminSendWhatsAppTextAction(
     whatsappLive: isWhatsAppLive(await getInboxHealthView()),
     hasPlatformAccount,
     platformOnly: isPlatformOnlyChatId(conversation.waChatId),
+    requested: parseReplyChannel(formData.get("channel")),
+    preferred: (await conversationReach(conversation.id)).preferred,
   });
 
   const sendViaPlatform = async () => {

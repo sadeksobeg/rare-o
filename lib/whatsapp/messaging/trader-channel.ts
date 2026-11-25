@@ -109,7 +109,11 @@ export async function getTraderConversation(
     where: { traderId },
     include: {
       messages: {
-        where: { hiddenAt: null },
+        // The WhatsApp copy of a platform message would show the same text twice.
+        where: {
+          hiddenAt: null,
+          OR: [{ clientRequestId: null }, { NOT: { clientRequestId: { startsWith: "mirror-" } } }],
+        },
         orderBy: [{ waTimestamp: "asc" }, { createdAt: "asc" }, { id: "asc" }],
       },
     },

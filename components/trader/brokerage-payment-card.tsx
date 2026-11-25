@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, CreditCard, FileText, MessageCircle, ShieldCheck } from "lucide-react";
+import { DiscussLinks } from "@/components/trader/discuss-links";
 import { traderClaimBrokeragePaymentAction } from "@/app/brokerage-actions";
 
 /**
@@ -32,6 +33,7 @@ export function BrokeragePaymentCard({
       setError(null);
       const res = await traderClaimBrokeragePaymentAction(fd);
       if (!res.ok) return void setError("تعذّر الإرسال، أعد المحاولة");
+      if (via === "platform") return void router.push("/trader/messages");
       router.refresh();
     });
   }
@@ -105,9 +107,12 @@ export function BrokeragePaymentCard({
         </div>
       ) : null}
       {claimed ? (
-        <p role="status" className="mt-4 flex items-center gap-2 text-sm font-medium text-[#2e9d6a]">
-          <CheckCircle2 className="size-4" aria-hidden /> وصلنا طلبك لمناقشة الدفع — الفريق يتابع معك.
-        </p>
+        <>
+          <p role="status" className="mt-4 flex items-center gap-2 text-sm font-medium text-[#2e9d6a]">
+            <CheckCircle2 className="size-4" aria-hidden /> وصلنا طلبك لمناقشة الدفع — الفريق يتابع معك.
+          </p>
+          <DiscussLinks whatsAppDeepLink={whatsAppDeepLink} />
+        </>
       ) : null}
       {error ? (
         <p role="alert" className="mt-3 text-sm font-medium text-[color:var(--ro-danger-700)]">
