@@ -6,26 +6,17 @@ import {
   getPublishedProductBySlug,
   listRelatedPublishedProducts,
 } from "@/lib/catalog/service";
+import { buildPiece } from "@/lib/catalog/piece";
 import { getRequestDictionary } from "@/lib/i18n/server";
-import { AddToCartButton } from "@/components/storefront/add-to-cart-button";
 import { HandoffExplainer } from "@/components/storefront/handoff-explainer";
-import { ProductAPlus } from "@/components/storefront/product-a-plus";
-import { ProductBuyBox } from "@/components/storefront/product-buy-box";
-import {
-  parseFeatureLines,
-  ProductFeatureBullets,
-} from "@/components/storefront/product-feature-bullets";
-import { ProductGallery } from "@/components/storefront/product-gallery";
-import { RouteScrollStory } from "@/components/storefront/motion/stories/route-scroll-story";
-import { StickyCtaBar } from "@/components/storefront/sticky-cta-bar";
 import { ShippingEstimator } from "@/components/storefront/shipping/shipping-estimator";
-import { AvailabilityChip } from "@/components/storefront/catalog/availability-chip";
 import { PriceBlock } from "@/components/storefront/catalog/price-block";
 import { ProductBadges } from "@/components/storefront/catalog/product-badges";
-import { ProductGrid } from "@/components/storefront/catalog/product-grid";
-import { OudSpecGallery } from "@/components/storefront/catalog/oud-spec-gallery";
-import { SpecTable } from "@/components/storefront/catalog/spec-table";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { PieceBuy, PieceShare } from "@/components/storefront/piece/piece-buy";
+import { PieceRelated } from "@/components/storefront/piece/piece-related";
+import { PieceStage } from "@/components/storefront/piece/piece-stage";
+import { pieceCopy } from "@/lib/storefront/piece-copy";
+import { resolveBusinessE164OrNull } from "@/lib/whatsapp/business-number";
 import { href } from "@/lib/href";
 import { localizedName } from "@/lib/utils";
 import {
@@ -35,8 +26,6 @@ import {
   productJsonLd,
   storefrontMetadata,
 } from "@/lib/seo";
-
-const SHORT_DESCRIPTOR_MAX = 160;
 
 function pickDescription(
   locale: "ar" | "en",
@@ -102,21 +91,7 @@ export default async function ProductPage({
       ? product.nameAr || product.nameEn
       : product.nameEn || product.nameAr;
   const description = pickDescription(locale, product);
-  const specs =
-    locale === "ar"
-      ? product.specsTextAr || product.specsTextEn
-      : product.specsTextEn || product.specsTextAr;
-
   const available = product.availability === "available";
-
-  const images = product.images.map((img) => ({
-    path: img.path,
-    kind: img.kind,
-    alt:
-      localizedName(locale, img.altAr, img.altEn) ||
-      name ||
-      product.slug,
-  }));
 
   const priceNumber = Number(product.retailPrice);
   const compareAtPriceNumber =
@@ -140,110 +115,84 @@ export default async function ProductPage({
   const categoryName = product.category
     ? localizedName(locale, product.category.nameAr, product.category.nameEn)
     : "";
-  const descriptionText = description?.trim() ?? "";
-  const longDescription = descriptionText.length > SHORT_DESCRIPTOR_MAX;
-  const related = await listRelatedPublishedProducts(
-    product.categoryId,
-    product.id
+  const copy = pieceCopy(locale);
+  const [piece, related, wa] = await Promise.all([
+    buildPiece(product, locale, dict),
+    listRelatedPublishedProducts(product.categoryId, product.id),
+    resolveBusinessE164OrNull(),
+  ]);
+  const path = href(`/product/${product.slug}`, locale);
+  const askHref = wa
+    ? `https://wa.me/${wa}?text=${encodeURIComponent(copy.asking(displayName, absoluteUrl(path)))}`
+    : null;
+  const stock = product.stockQuantity ?? null;
+  const low = stock != null && stock > 0 && stock <= product.lowStockThreshold;
+  const item = {
+    productId: product.id,
+    slug: product.slug,
+    name: displayName,
+    price: priceNumber,
+    currency: product.currency ?? "",
+    imagePath: piece.views[0]?.path ?? null,
+  };
+  const labels = {
+    add: dict.product.addToCart,
+    added: dict.product.added,
+    cart: dict.product.viewCart,
+    cartHref: href("/cart", locale),
+    limit:
+      stock == null
+        ? undefined
+        : locale === "ar"
+          ? `الحد الأقصى المتاح ${stock} قطعة`
+          : `Maximum available is ${stock}`,
+  };
+  const price = (
+    <PriceBlock
+      size="pdp"
+      className="ro-pc-price"
+      price={priceNumber}
+      compareAtPrice={compareAtPriceNumber}
+      currency={product.currency}
+      locale={locale}
+      onRequestLabel={dict.product.priceOnRequest}
+      wasLabel={dict.product.priceWas}
+      nowLabel={dict.product.priceNow}
+      onSaleLabel={dict.product.onSale}
+    />
   );
-
-  // Specs only — merging description caused the short descriptor to repeat as a bullet.
-  const featureItems = parseFeatureLines(specs).filter(
-    (v, i, arr) =>
-      arr.findIndex((x) => x.replace(/\s+/g, " ").trim() === v.replace(/\s+/g, " ").trim()) ===
-      i
-  );
-
-  const aPlusBlocks = [
-    {
-      title: dict.product.craftStory,
-      body: dict.product.craftStoryBody,
-      imageSrc: "/brand/instruments/oud-workshop.jpg",
-      imageAlt: dict.product.craftStory,
-    },
-    {
-      title: dict.product.soundStory,
-      body: dict.product.soundStoryBody,
-      imageSrc: "/brand/instruments/oud-strings-close.jpg",
-      imageAlt: dict.product.soundStory,
-    },
+  const trail = [
+    { name: dict.nav.home, path: href("/", locale) },
+    { name: dict.nav.catalog, path: href("/catalog", locale) },
+    ...(categoryName && product.category?.slug
+      ? [{ name: categoryName, path: href(`/catalog?category=${product.category.slug}`, locale) }]
+      : []),
   ];
 
   return (
-    <RouteScrollStory story="product">
-    <div
-      data-story="product"
-      className={`space-y-12 md:space-y-16${available ? " pb-20 md:pb-0" : ""}`}
-    >
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(jsonLd) }} />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLdString(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdString(breadcrumbJsonLd([...trail, { name: displayName, path }])) }}
       />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: jsonLdString(
-            breadcrumbJsonLd([
-              { name: dict.nav.home, path: href("/", locale) },
-              { name: dict.nav.catalog, path: href("/catalog", locale) },
-              ...(categoryName && product.category?.slug
-                ? [
-                    {
-                      name: categoryName,
-                      path: href(
-                        `/catalog?category=${product.category.slug}`,
-                        locale
-                      ),
-                    },
-                  ]
-                : []),
-              {
-                name: displayName,
-                path: href(`/product/${product.slug}`, locale),
-              },
-            ])
-          ),
-        }}
-      />
-
-      <nav aria-label={dict.product.breadcrumb}>
-        <ol className="flex flex-wrap items-center gap-1.5 text-sm text-ro-muted">
-          <li>
-            <Link href={href("/", locale)} className="hover:text-ro-ink">
-              {dict.nav.home}
-            </Link>
-          </li>
-          <ChevronRight className="size-3.5 rtl:rotate-180" aria-hidden />
-          <li>
-            <Link href={href("/catalog", locale)} className="hover:text-ro-ink">
-              {dict.nav.catalog}
-            </Link>
-          </li>
-          {categoryName && product.category?.slug ? (
-            <>
-              <ChevronRight className="size-3.5 rtl:rotate-180" aria-hidden />
-              <li>
-                <Link
-                  href={href(`/catalog?category=${product.category.slug}`, locale)}
-                  className="hover:text-ro-ink"
-                >
-                  {categoryName}
-                </Link>
-              </li>
-            </>
-          ) : null}
-          <ChevronRight className="size-3.5 rtl:rotate-180" aria-hidden />
-          <li aria-current="page" className="max-w-[14rem] truncate text-ro-ink">
-            {displayName}
-          </li>
-        </ol>
-      </nav>
-
-      <section className="grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-10">
-        <div
-          data-story-route-media
-          className="relative min-w-0 will-change-transform lg:col-span-7"
-        >
+      <PieceStage
+        piece={piece}
+        locale={locale}
+        crumbs={
+          <nav aria-label={dict.product.breadcrumb} className="ro-pc-crumbs">
+            <ol>
+              {trail.map((c) => (
+                <li key={c.path}>
+                  <Link href={c.path}>{c.name}</Link>
+                  <ChevronRight className="size-3.5 rtl:rotate-180" aria-hidden />
+                </li>
+              ))}
+              <li aria-current="page">{displayName}</li>
+            </ol>
+          </nav>
+        }
+        badges={
           <ProductBadges
             product={{
               badgeNew: product.badgeNew,
@@ -251,225 +200,59 @@ export default async function ProductPage({
               badgeSale: product.badgeSale,
               retailPrice: priceNumber,
               compareAtPrice: compareAtPriceNumber,
-              categorySlug: product.category?.slug,
             }}
             locale={locale}
-            className="z-20"
+            className="ro-pc-badges"
           />
-          <ProductGallery
-            images={images}
-            plateCaption={dict.catalog.photoCaption}
-            priority
-            labels={{
-              gallery: dict.product.galleryLabel,
-              showImage: dict.product.galleryShowImage,
-              enlarge: dict.product.galleryEnlarge,
-              prev: dict.product.galleryPrev,
-              next: dict.product.galleryNext,
-              close: dict.common.close,
-              counter: dict.product.galleryCounter,
-              photo: dict.product.galleryPhoto,
-              video: dict.product.galleryVideo,
-              audio: dict.product.galleryAudio,
-              playVideo: dict.product.galleryPlayVideo,
-              pauseVideo: dict.product.galleryPauseVideo,
-              listen: dict.product.galleryListen,
-            }}
-          />
-        </div>
-
-        <div
-          data-story-route-head
-          className="space-y-5 will-change-transform lg:col-span-5 lg:sticky lg:top-24 lg:self-start"
-        >
-          {categoryName ? (
-            <p className="ro-type-overline text-ro-plum">{categoryName}</p>
-          ) : null}
-          <h1 className="ro-type-h1 leading-tight">{displayName}</h1>
-
-          <ProductBuyBox
-            trust={[
-              { icon: "shield", label: dict.product.trustNoPayment },
-              { icon: "package", label: dict.product.trustHandoff },
-              { icon: "truck", label: dict.product.trustUnique },
-              { icon: "whatsapp", label: dict.product.trustWhatsApp },
-            ]}
-          >
-            <div className="flex flex-wrap items-center gap-3">
-              <PriceBlock
-                size="pdp"
-                price={priceNumber}
-                compareAtPrice={
-                  product.compareAtPrice != null
-                    ? Number(product.compareAtPrice)
-                    : null
-                }
-                currency={product.currency}
-                locale={locale}
-                onRequestLabel={dict.product.priceOnRequest}
-                wasLabel={dict.product.priceWas}
-                nowLabel={dict.product.priceNow}
-                onSaleLabel={dict.product.onSale}
-              />
-              <AvailabilityChip
-                size="md"
-                availability={product.availability}
-                label={dict.product.unavailable}
-              />
-              {product.stockQuantity != null &&
-              product.stockQuantity > 0 &&
-              product.stockQuantity <= product.lowStockThreshold ? (
-                <p className="mt-1 text-sm font-semibold" style={{ color: "var(--ro-warn, #b8741a)" }}>
-                  {locale === "ar"
-                    ? `متبقّي ${product.stockQuantity} ${product.stockQuantity === 1 ? "قطعة" : "قطع"} فقط`
-                    : `Only ${product.stockQuantity} left`}
-                </p>
-              ) : null}
+        }
+        buy={
+          <>
+            <div className="ro-pc-priceline">
+              {price}
+              {!available ? <p className="ro-pc-state">{dict.product.unavailable}</p> : low ? <p className="ro-pc-state">{copy.left(stock)}</p> : null}
             </div>
-
-            {descriptionText ? (
-              <p className="text-sm leading-relaxed text-ro-text-2">
-                {longDescription
-                  ? `${descriptionText.slice(0, SHORT_DESCRIPTOR_MAX).trimEnd()}…`
-                  : descriptionText}
-              </p>
-            ) : null}
-
-            <ProductFeatureBullets
-              title={dict.product.featureBullets}
-              items={featureItems}
-            />
-
-            {available ? (
-              <div id="pdp-cta" className="space-y-3">
-                <AddToCartButton
-                  variant="pdp"
-                  productId={product.id}
-                  slug={product.slug}
-                  name={displayName}
-                  price={priceNumber}
-                  currency={product.currency ?? ""}
-                  imagePath={images[0]?.path ?? null}
-                  maxQuantity={product.stockQuantity ?? null}
-                  label={dict.product.addToCart}
-                  addedLabel={dict.product.added}
-                  stockLimitLabel={
-                    locale === "ar"
-                      ? product.stockQuantity != null
-                        ? `الحد الأقصى المتاح ${product.stockQuantity} قطعة`
-                        : undefined
-                      : product.stockQuantity != null
-                        ? `Maximum available is ${product.stockQuantity}`
-                        : undefined
-                  }
-                />
-                <ButtonLink
-                  href={href("/cart", locale)}
-                  variant="secondary"
-                  size="lg"
-                  className="w-full"
-                >
-                  {dict.product.viewCart}
-                </ButtonLink>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                <Button size="lg" className="w-full" disabled>
-                  {dict.product.addToCart}
-                </Button>
-                <p className="text-sm text-ro-text-2">
-                  {dict.product.unavailableReason}
-                </p>
-                <ButtonLink
-                  href={href("/contact", locale)}
-                  variant="secondary"
-                  size="lg"
-                  className="w-full"
-                >
-                  {dict.product.contactUs}
-                </ButtonLink>
-              </div>
-            )}
-
+            <div id="pdp-cta">
+              {available ? (
+                <PieceBuy item={item} stock={stock} labels={labels} copy={copy} />
+              ) : (
+                <p className="ro-pc-unavailable">{dict.product.unavailableReason}</p>
+              )}
+            </div>
+            <PieceShare name={displayName} askHref={askHref} copy={copy} />
+          </>
+        }
+        dock={
+          available ? (
+            <>
+              {price}
+              <PieceBuy compact item={item} stock={stock} labels={labels} copy={copy} />
+            </>
+          ) : undefined
+        }
+      >
+        <section className="ro-pc-order ro-story-light" aria-labelledby="piece-order">
+          <div className="ro-pc-order__in">
+            <div>
+              <h2 id="piece-order" className="ro-pc-h2">
+                {copy.order}
+              </h2>
+              <HandoffExplainer dict={dict} compact />
+              <ul className="ro-pc-trust">
+                {[dict.product.trustNoPayment, dict.product.trustHandoff, dict.product.trustWhatsApp].map((x) => (
+                  <li key={x}>{x}</li>
+                ))}
+              </ul>
+            </div>
             <ShippingEstimator
               locale={locale}
               mode="pdp"
-              initialWeightKg={
-                product.weightKg != null ? Number(product.weightKg) : null
-              }
+              initialWeightKg={product.weightKg != null ? Number(product.weightKg) : null}
               oudUnitCount={1}
             />
-          </ProductBuyBox>
-
-          <HandoffExplainer dict={dict} compact />
-        </div>
-      </section>
-
-      {longDescription ? (
-        <section className="max-w-[720px] space-y-4">
-          <h2 className="ro-type-h2">{dict.product.description}</h2>
-          <p className="whitespace-pre-line leading-relaxed text-ro-text-2">
-            {descriptionText}
-          </p>
-        </section>
-      ) : null}
-
-      <OudSpecGallery specs={product.oudSpecs} locale={locale} dict={dict} />
-
-      <SpecTable text={specs} heading={dict.product.extras} />
-
-      <ProductAPlus heading={dict.product.aboutThisPiece} blocks={aPlusBlocks} />
-
-      {related.length > 0 ? (
-        <section className="space-y-6">
-          <h2 className="ro-type-h2">{dict.product.related}</h2>
-          <ProductGrid products={related} locale={locale} dict={dict} />
-        </section>
-      ) : null}
-
-      {available ? (
-        <StickyCtaBar watchId="pdp-cta">
-          <PriceBlock
-            size="pdp"
-            className="text-xl md:text-xl"
-            price={priceNumber}
-            compareAtPrice={
-              product.compareAtPrice != null
-                ? Number(product.compareAtPrice)
-                : null
-            }
-            currency={product.currency}
-            locale={locale}
-            onRequestLabel={dict.product.priceOnRequest}
-            wasLabel={dict.product.priceWas}
-            nowLabel={dict.product.priceNow}
-          />
-          <div className="min-w-0 flex-1 max-w-[14rem]">
-            <AddToCartButton
-              variant="pdp"
-              productId={product.id}
-              slug={product.slug}
-              name={displayName}
-              price={priceNumber}
-              currency={product.currency ?? ""}
-              imagePath={images[0]?.path ?? null}
-              maxQuantity={product.stockQuantity ?? null}
-              label={dict.product.addToCart}
-              addedLabel={dict.product.added}
-              stockLimitLabel={
-                locale === "ar"
-                  ? product.stockQuantity != null
-                    ? `الحد الأقصى المتاح ${product.stockQuantity} قطعة`
-                    : undefined
-                  : product.stockQuantity != null
-                    ? `Maximum available is ${product.stockQuantity}`
-                    : undefined
-              }
-            />
           </div>
-        </StickyCtaBar>
-      ) : null}
-    </div>
-    </RouteScrollStory>
+        </section>
+        <PieceRelated products={related} locale={locale} title={copy.related} onRequestLabel={dict.product.priceOnRequest} />
+      </PieceStage>
+    </>
   );
 }

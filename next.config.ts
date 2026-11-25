@@ -43,9 +43,9 @@ const nextConfig: NextConfig = {
   // Tree-shake lucide icon imports (material LH unused-JS win on portal shells).
   experimental: {
     optimizePackageImports: ["lucide-react"],
-    // WA-W2 outbound media (images ≤10MB, docs ≤25MB) via server actions.
+    // Product videos (≤48MB) and WhatsApp media go through server actions.
     serverActions: {
-      bodySizeLimit: "25mb",
+      bodySizeLimit: "50mb",
     },
   },
   // Standalone Next does not serve runtime files under public/uploads reliably.

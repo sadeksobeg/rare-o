@@ -132,7 +132,7 @@ export function WholesaleRequestForm({
   useEffect(() => {
     function onClick(e: MouseEvent) {
       const a = (e.target as HTMLElement | null)?.closest?.("a[href]");
-      if (!a || !isDirty(draft) || navigating) return;
+      if (!a || a.hasAttribute("data-keep-draft") || !isDirty(draft) || navigating) return;
       if (!window.confirm(t.wizardLeaveConfirm)) {
         e.preventDefault();
         e.stopPropagation();

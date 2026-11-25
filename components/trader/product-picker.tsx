@@ -9,6 +9,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { cn } from "@/lib/utils";
 import { stockShortMessage } from "@/lib/inventory/stock-copy";
 import { ImageOff, X } from "lucide-react";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 
 export type PickerProduct = {
@@ -224,7 +225,7 @@ export function ProductPicker({
       ) : null}
 
       {compactList ? (
-        <ul className="max-h-[min(320px,46vh)] space-y-1 overflow-y-auto overscroll-contain rounded-[10px] border border-[color:var(--rad-bd)] bg-[color:var(--rad-surface)] p-1.5">
+        <ul className={variant === "single" ? "max-h-[min(320px,46vh)] space-y-1 overflow-y-auto overscroll-contain rounded-[10px] border border-[color:var(--rad-bd)] bg-[color:var(--rad-surface)] p-1.5" : "grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3"}>
           {visible.map((p) => {
             const name =
               locale === "ar" ? p.nameAr || p.nameEn : p.nameEn || p.nameAr;
@@ -269,12 +270,31 @@ export function ProductPicker({
               <li
                 key={p.id}
                 className={cn(
-                  "flex min-w-0 items-center gap-3 rounded-[8px] px-2 py-2",
-                  on && "bg-[color:var(--rad-acs)]"
+                  "flex min-w-0 flex-col gap-3 overflow-hidden rounded-[18px] border border-[color:var(--rad-bd)] bg-[color:var(--rad-surface)] pb-3",
+                  on && "border-[color:var(--rad-ac)] shadow-[0_0_0_1px_var(--rad-ac)]"
                 )}
               >
-                <Thumb path={p.imagePath} compact />
-                <span className="min-w-0 flex-1">
+                <Link
+                  href={`/trader/wholesale/product/${p.slug}`}
+                  data-keep-draft=""
+                  className="group relative block aspect-[4/5] overflow-hidden bg-[#0d0910]"
+                  aria-label={`${locale === "ar" ? "عرض القطعة" : "View piece"}: ${name}`}
+                >
+                  {p.imagePath ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={p.imagePath}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 motion-reduce:transition-none"
+                    />
+                  ) : null}
+                  <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-3 pb-2.5 pt-8 text-xs font-semibold text-white">
+                    {locale === "ar" ? "عرض القطعة" : "View piece"}
+                  </span>
+                </Link>
+                <span className="min-w-0 flex-1 px-3">
                   <span className="block truncate text-sm font-semibold text-[color:var(--rad-tx)]">
                     {name}
                   </span>
@@ -308,12 +328,12 @@ export function ProductPicker({
                     type="button"
                     onClick={() => setQty(p.id, 1)}
                     disabled={p.stock != null && p.stock <= 0}
-                    className="rad-btn rad-gh rad-sm shrink-0"
+                    className="rad-btn rad-gh rad-sm mx-3 min-h-11 shrink-0"
                   >
                     {t.wsAddPiece}
                   </button>
                 ) : (
-                  <div className="shrink-0 space-y-1">
+                  <div className="shrink-0 space-y-1 px-3">
                     <QtyStepper
                       value={qty}
                       onChange={(n) => setQty(p.id, n)}
@@ -322,7 +342,7 @@ export function ProductPicker({
                       label={fmt(t.wsQtyFor, { name })}
                       increaseLabel={t.wsQtyIncrease}
                       decreaseLabel={t.wsQtyDecrease}
-                      className="justify-end"
+                      className="justify-center"
                     />
                     {qtyErrors[p.id] ? (
                       <p

@@ -19,7 +19,7 @@ const SCROLL_THRESHOLD = 80;
 function opensOnDarkBand(path: string) {
   return (
     path === "/" ||
-    ["/cart", "/catalog", "/contact", "/offers", "/request", "/shipping", "/privacy", "/terms"].some(
+    ["/cart", "/catalog", "/contact", "/offers", "/request", "/shipping", "/privacy", "/terms", "/product"].some(
       (p) => path === p || path.startsWith(`${p}/`)
     )
   );

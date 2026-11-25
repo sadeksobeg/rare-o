@@ -630,6 +630,8 @@ export async function attachProductImageAction(
     altAr: String(formData.get("altAr") || ""),
     altEn: String(formData.get("altEn") || ""),
     slot: String(formData.get("slot") || ""),
+    replaceId: String(formData.get("replaceId") || "") || undefined,
+    watermark: formData.get("watermark") !== "0",
   });
 
   if (!result.ok) {
@@ -644,14 +646,46 @@ export async function attachProductImageAction(
 
 export async function removeProductImageAction(
   formData: FormData
-): Promise<void> {
-  await requireAdminSession();
+): Promise<ActionResult> {
+  try {
+    await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
   const imageId = String(formData.get("imageId") || "");
   const productId = String(formData.get("productId") || "");
-  await removeProductImage(imageId);
+  const res = await removeProductImage(imageId);
+  // Already gone is what was asked for.
+  if (!res.ok && res.error !== "NOT_FOUND") return { ok: false, error: imageErrorMessage(res.error) };
   revalidatePath(`/admin/products/${productId}`);
   revalidatePath("/admin/products");
   revalidateProductStorefront();
+  return { ok: true };
+}
+
+/** One picture (imageId) or every picture of the product. */
+export async function setProductWatermarkAction(formData: FormData): Promise<ActionResult> {
+  try {
+    await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
+  const productId = String(formData.get("productId") || "");
+  const imageId = String(formData.get("imageId") || "");
+  const on = formData.get("on") === "1";
+  try {
+    const { setProductImageWatermark } = await import("@/lib/catalog/images");
+    const ids = imageId
+      ? [imageId]
+      : (await prisma.productImage.findMany({ where: { productId, kind: "image" }, select: { id: true } })).map((r) => r.id);
+    for (const id of ids) await setProductImageWatermark(id, on);
+  } catch {
+    return { ok: false, error: "GENERIC" };
+  }
+  revalidatePath(`/admin/products/${productId}`);
+  revalidatePath("/admin/products");
+  revalidateProductStorefront();
+  return { ok: true };
 }
 
 export async function reorderProductImageAction(

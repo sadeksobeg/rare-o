@@ -2,6 +2,7 @@ import { mkdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
 import sharp from "sharp";
+import { applyWatermark, keepOriginal, setWatermark } from "@/lib/catalog/watermark";
 
 import { prisma } from "@/lib/db/prisma";
 import { probeImageDimensions } from "@/lib/catalog/image-dimensions";
@@ -120,6 +121,9 @@ export async function attachProductImage(input: {
   altEn?: string;
   /** Named studio slot — replaces any existing row in the same slot. */
   slot?: string;
+  /** The row shown in that slot (older products have rows without a slot name). */
+  replaceId?: string;
+  watermark?: boolean;
 }): Promise<{ ok: true; path: string } | { ok: false; error: ImageActionError }> {
   const product = await prisma.product.findUnique({
     where: { id: input.productId },
@@ -132,9 +136,14 @@ export async function attachProductImage(input: {
   const meta = slot ? slotMeta(slot) : null;
 
   const existingInSlot = slot
-    ? await prisma.productImage.findFirst({
+    ? ((await prisma.productImage.findFirst({
         where: { productId: input.productId, slot },
-      })
+      })) ??
+      (input.replaceId
+        ? await prisma.productImage.findFirst({
+            where: { id: input.replaceId, productId: input.productId, kind: meta?.kind },
+          })
+        : null))
     : null;
 
   if (!existingInSlot && product._count.images >= MAX_MEDIA) {
@@ -198,7 +207,17 @@ export async function attachProductImage(input: {
     }
   }
 
-  const name = `${Date.now()}-${randomBytes(6).toString("hex")}.${outExt}`;
+  const stem = `${Date.now()}-${randomBytes(6).toString("hex")}`;
+  let suffix = "";
+  if (isImage && input.watermark !== false) {
+    const marked = await applyWatermark(outBuf);
+    if (marked !== outBuf) {
+      await keepOriginal(input.productId, stem, outBuf);
+      outBuf = Buffer.from(marked);
+      suffix = "-wm";
+    }
+  }
+  const name = `${stem}${suffix}.${outExt}`;
   const dir = path.join(uploadsRoot(), input.productId);
   await mkdir(dir, { recursive: true });
   await writeFile(path.join(dir, name), outBuf);
@@ -273,6 +292,15 @@ export async function removeProductImage(
   }
 
   return { ok: true };
+}
+
+/** Adds or takes off the house seal on one picture. */
+export async function setProductImageWatermark(imageId: string, on: boolean): Promise<string | null> {
+  const row = await prisma.productImage.findUnique({ where: { id: imageId } });
+  if (!row || row.kind !== "image" || !row.path.startsWith("/uploads/")) return null;
+  const next = await setWatermark(row.productId, row.path, on);
+  if (next !== row.path) await prisma.productImage.update({ where: { id: row.id }, data: { path: next } });
+  return next;
 }
 
 export async function reorderProductImage(

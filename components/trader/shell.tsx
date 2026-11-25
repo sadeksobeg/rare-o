@@ -1,3 +1,4 @@
+import { VersionWatch } from "@/components/system/version-watch";
 import { NavPing } from "@/components/storefront/nav-ping";
 import { Suspense } from "react";
 import Link from "next/link";
@@ -74,6 +75,7 @@ export async function TraderShell({ children }: { children: React.ReactNode }) {
   return (
     <>
       <SonnerToaster />
+      <VersionWatch locale={locale} />
       <TraderLiveAlerts initialMessages={unreadMessages} initialNotifications={unreadNotifications} locale={locale} />
       <PortalShellFrame
         surface="trader"

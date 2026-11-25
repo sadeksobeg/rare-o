@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { VersionWatch } from "@/components/system/version-watch";
 import { NavPing } from "@/components/storefront/nav-ping";
 import { RadShellClient } from "@/components/admin/rad/shell-client";
 import type { RadNavGroup } from "@/components/admin/rad/sidebar";
@@ -176,6 +177,7 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
   return (
     <PortalThemeProvider defaultTheme="dark" dataPortal="admin" className="contents ro-portal">
       <SonnerToaster />
+      <VersionWatch locale={locale} />
       <Suspense fallback={null}>
         <NavPing />
       </Suspense>

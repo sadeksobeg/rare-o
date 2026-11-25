@@ -1,0 +1,95 @@
+/** Everything the product stage shows, for the store and for the trader portal. */
+import { imageTone, type ImageTone } from "@/lib/catalog/image-tone";
+import { slotMeta } from "@/lib/catalog/media-slots";
+import { collectOudSpecItems, parseOudSpecs, type OudSpecItem } from "@/lib/catalog/oud-specs";
+import type { Locale } from "@/lib/i18n/config";
+import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { localizedName } from "@/lib/utils";
+
+export type PieceView = { path: string; alt: string; label: string; note: string | null; tone: ImageTone };
+
+export type Piece = {
+  id: string;
+  slug: string;
+  name: string;
+  category: string;
+  categorySlug: string | null;
+  isOud: boolean;
+  views: PieceView[];
+  video: string | null;
+  audio: string | null;
+  description: string;
+  extras: string[];
+  specs: (OudSpecItem & { label: string })[];
+};
+
+/** Filled-in-for-now texts are not content. */
+const PLACEHOLDER = /^(فارغ|غير موجود|لا يوجد|لا شيء|بدون|تجربة|تجريبي|test|none|n\/?a|empty|-+|\.+|—)$/i;
+export function meaningful(text: string | null | undefined): string {
+  const t = (text ?? "").trim();
+  return PLACEHOLDER.test(t) ? "" : t;
+}
+
+type Row = {
+  id: string;
+  slug: string;
+  nameAr: string;
+  nameEn: string;
+  descriptionAr: string;
+  descriptionEn: string;
+  specsTextAr: string;
+  specsTextEn: string;
+  oudSpecs: unknown;
+  category: { nameAr: string; nameEn: string; slug: string } | null;
+  images: { path: string; altAr: string; altEn: string; kind: string; slot: string }[];
+};
+
+/** Which wood a view is about, so the caption says something true of that picture. */
+const VIEW_SPEC: Record<string, OudSpecItem["key"][]> = {
+  hero: ["face"],
+  back: ["back"],
+  side: ["faceDepth", "finish"],
+  detail: ["fingerboard", "pegs"],
+  full: ["stringLength"],
+};
+
+export async function buildPiece(row: Row, locale: Locale, dict: Dictionary): Promise<Piece> {
+  const ar = locale === "ar";
+  const name = localizedName(locale, row.nameAr, row.nameEn) || row.slug;
+  const copy = dict.product.oudSpecs;
+  const specs = collectOudSpecItems(parseOudSpecs(row.oudSpecs), locale, copy.mm, copy.standardNeckYes, copy.standardNeckNo).map(
+    (s) => ({ ...s, label: copy[s.key] })
+  );
+  const pictures = row.images.filter((i) => i.kind === "image");
+  const views = await Promise.all(
+    pictures.map(async (i, n) => {
+      const slot = slotMeta(i.slot);
+      const fact = (VIEW_SPEC[i.slot] ?? []).map((k) => specs.find((s) => s.key === k)).find(Boolean);
+      return {
+        path: i.path,
+        alt: localizedName(locale, i.altAr, i.altEn) || `${name} — ${n + 1}`,
+        label: slot ? (ar ? slot.labelAr : slot.labelEn) : ar ? `لقطة ${n + 1}` : `View ${n + 1}`,
+        note: fact ? `${fact.label}: ${fact.value}` : null,
+        tone: await imageTone(i.path),
+      };
+    })
+  );
+  const pick = (a: string, e: string) => meaningful(ar ? a : e) || meaningful(ar ? e : a);
+  return {
+    id: row.id,
+    slug: row.slug,
+    name,
+    category: row.category ? localizedName(locale, row.category.nameAr, row.category.nameEn) : "",
+    categorySlug: row.category?.slug ?? null,
+    isOud: Boolean(row.category?.slug.includes("oud")) || specs.length > 0,
+    views,
+    video: row.images.find((i) => i.kind === "video")?.path ?? null,
+    audio: row.images.find((i) => i.kind === "audio")?.path ?? null,
+    description: pick(row.descriptionAr, row.descriptionEn),
+    extras: pick(row.specsTextAr, row.specsTextEn)
+      .split(/\r?\n|•/)
+      .map((l) => meaningful(l.replace(/^[-–*]\s*/, "")))
+      .filter((l, i, all) => l && all.indexOf(l) === i),
+    specs,
+  };
+}

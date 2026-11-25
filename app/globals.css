@@ -8,6 +8,7 @@
 @import "../styles/story-catalog.css";
 @import "../styles/story-offers.css";
 @import "../styles/developer-credit.css";
+@import "../styles/piece.css";
 @import "../styles/mobile-filters.css";
 @import "../styles/mobile-menu.css";
 @import "tailwindcss";
@@ -2622,7 +2623,8 @@ body:has(.ro-portal-admin) {
 }
 
 /* Storefront home must edge-bleed; layout has-[[data-page=home]] alone loses to ID rules. */
-#main-content:has([data-page="home"]) {
+#main-content:has([data-page="home"]),
+#main-content:has([data-page="piece"]) {
   max-width: none !important;
   padding: 0 !important;
 }
