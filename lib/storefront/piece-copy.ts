@@ -78,7 +78,7 @@ const EN: PieceCopy = {
 export const pieceCopy = (l: Locale): PieceCopy => (l === "ar" ? AR : EN);
 
 export const pieceLeft = (l: Locale, n: number) =>
-  l === "ar" ? (n === 1 ? "القطعة الأخيرة" : `متبقّي ${n} قطع فقط`) : n === 1 ? "The last one" : `Only ${n} left`;
+  l === "ar" ? (n === 1 ? "القطعة الأخيرة" : n === 2 ? "متبقٍّ قطعتان فقط" : `متبقٍّ ${n} ${n <= 10 ? "قطع" : "قطعة"} فقط`) : n === 1 ? "The last one" : `Only ${n} left`;
 export const pieceQuestion = (l: Locale, name: string, url: string) =>
   l === "ar" ? `مرحباً، أودّ السؤال عن «${name}».
 ${url}` : `Hello, I would like to ask about “${name}”.

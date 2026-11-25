@@ -167,10 +167,10 @@ export function ProductForm({
     <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_18.5rem]">
     <form
       action={action}
-      className="rad-pf relative space-y-5 pb-20"
+      className="relative space-y-5 pb-20"
       onChange={() => setDirty(true)}
     >
-      <section id="sec-details" className="rad-pf-sec scroll-mt-28 space-y-4">
+      <section id="sec-details" className="rad-pform-sec scroll-mt-28 space-y-4">
       <h3
         className="text-base font-semibold"
         style={{ color: "var(--rad-tx)" }}
@@ -319,7 +319,7 @@ export function ProductForm({
       </Field>
       </section>
 
-      <section id="sec-specs" className="rad-pf-sec scroll-mt-28 space-y-4">
+      <section id="sec-specs" className="rad-pform-sec scroll-mt-28 space-y-4">
       <h3 className="text-base font-semibold" style={{ color: "var(--rad-tx)" }}>
         {ar ? "الأخشاب والمقاسات — تظهر كتشريح تفاعلي" : "Woods & measures — shown as the interactive anatomy"}
       </h3>
@@ -340,7 +340,7 @@ export function ProductForm({
       />
       </section>
 
-      <section id="sec-pricing" className="rad-pf-sec scroll-mt-28 space-y-4">
+      <section id="sec-pricing" className="rad-pform-sec scroll-mt-28 space-y-4">
       <h3
         className="text-base font-semibold"
         style={{ color: "var(--rad-tx)" }}
@@ -497,7 +497,7 @@ export function ProductForm({
       </label>
       </section>
 
-      <section id="sec-shipping" className="rad-pf-sec scroll-mt-28 space-y-4">
+      <section id="sec-shipping" className="rad-pform-sec scroll-mt-28 space-y-4">
       <h3 className="text-base font-semibold" style={{ color: "var(--rad-tx)" }}>
         {ar ? "الشحن" : "Shipping"}
       </h3>
@@ -574,9 +574,9 @@ export function ProductForm({
       </div>
     </form>
     <aside className="space-y-4 xl:sticky xl:top-[84px]">
-    <div className="rad-pf-sec">
+    <div className="rad-pform-sec">
       <h3 className="mb-3 text-sm font-semibold">{ar ? "جاهزية الصفحة" : "Page readiness"}</h3>
-      <ul className="rad-pf-ready">
+      <ul className="rad-pform-ready">
         {[
           { ok: hasNameAr, t: ar ? "الاسم بالعربية" : "Arabic name" },
           { ok: nameEn.trim().length > 0, t: ar ? "الاسم بالإنجليزية" : "English name" },

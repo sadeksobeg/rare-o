@@ -176,7 +176,7 @@ export function MediaBoard({
     return (
       <article
         key={slot.id}
-        className={cn("rad-mb-tile", slot.id === "hero" && "is-hero", slot.kind !== "image" && "is-av", drop === slot.id && "is-drop", !media && "is-empty")}
+        className={cn("rad-mdb-tile", slot.id === "hero" && "is-hero", slot.kind !== "image" && "is-av", drop === slot.id && "is-drop", !media && "is-empty")}
         onDragOver={(e) => {
           e.preventDefault();
           setDrop(slot.id);
@@ -197,7 +197,7 @@ export function MediaBoard({
         ) : media && slot.kind === "audio" ? (
           <StudioAudioPlayer src={media.path} label={label} />
         ) : (
-          <button type="button" className="rad-mb-empty" onClick={pick}>
+          <button type="button" className="rad-mdb-empty" onClick={pick}>
             <Icon className="size-7" strokeWidth={1.25} aria-hidden />
             <b>{label}</b>
             <span>{ar ? slot.hintAr : slot.hintEn}</span>
@@ -207,7 +207,7 @@ export function MediaBoard({
           </button>
         )}
         {working ? (
-          <span className="rad-mb-busy" role="status">
+          <span className="rad-mdb-busy" role="status">
             <LoaderCircle className="size-6 animate-spin" aria-hidden /> {dict.imagesUploading}
           </span>
         ) : null}
@@ -257,8 +257,8 @@ export function MediaBoard({
   };
 
   return (
-    <div className="rad-mb">
-      <div className="rad-mb-bar">
+    <div className="rad-mdb">
+      <div className="rad-mdb-bar">
         <p>
           <b className="tabular-nums">
             <bdi dir="ltr">{`${filled}/${PRODUCT_MEDIA_SLOTS.length}`}</bdi>
@@ -287,7 +287,7 @@ export function MediaBoard({
           </button>
         ) : null}
       </div>
-      <div className="rad-mb-grid">{PRODUCT_MEDIA_SLOTS.map(tile)}</div>
+      <div className="rad-mdb-grid">{PRODUCT_MEDIA_SLOTS.map(tile)}</div>
       <input
         ref={input}
         type="file"

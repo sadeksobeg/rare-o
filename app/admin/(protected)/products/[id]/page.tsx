@@ -76,7 +76,7 @@ export default async function EditProductPage({
     <section data-admin-product-detail="" className="pb-8">
       <DetailBack href="/admin/products">{a.products}</DetailBack>
 
-      <header className="rad-ph">
+      <header className="rad-prodh">
         {cover ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={cover} alt="" aria-hidden />

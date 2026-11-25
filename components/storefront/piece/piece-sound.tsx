@@ -73,6 +73,12 @@ export function PieceSound({ src, copy }: { src: string; copy: PieceCopy }) {
     };
   }, [playing]);
 
+  // The file's length may be known before this component is.
+  useEffect(() => {
+    const d = audio.current?.duration;
+    if (d && Number.isFinite(d)) setDur(d);
+  }, []);
+
   async function toggle() {
     const a = audio.current;
     if (!a) return;

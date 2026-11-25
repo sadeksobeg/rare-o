@@ -32,7 +32,7 @@ export function PieceBuy({
 }: {
   item: { productId: string; slug: string; name: string; price: number; currency: string; imagePath: string | null };
   stock: number | null;
-  labels: { add: string; added: string; limit?: string; cart: string; cartHref: string };
+  labels: { add: string; short?: string; added: string; limit?: string; cart: string; cartHref: string };
   copy: PieceCopy;
   compact?: boolean;
 }) {
@@ -58,7 +58,7 @@ export function PieceBuy({
     <div className="ro-pc-buy">
       {!compact && max > 1 ? <PieceQty value={qty} max={max} onChange={setQty} copy={copy} /> : null}
       <button type="button" className="ro-pc-cta" data-added={added || undefined} onClick={add}>
-        <span>{labels.add}</span>
+        <span>{compact ? (labels.short ?? labels.add) : labels.add}</span>
         <span aria-hidden={!added}>
           <Check className="size-5" strokeWidth={1.75} aria-hidden /> {labels.added}
         </span>

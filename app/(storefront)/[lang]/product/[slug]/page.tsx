@@ -137,6 +137,7 @@ export default async function ProductPage({
   };
   const labels = {
     add: dict.product.addToCart,
+    short: locale === "ar" ? "أضف إلى الطلب" : "Add to list",
     added: dict.product.added,
     cart: dict.product.viewCart,
     cartHref: href("/cart", locale),

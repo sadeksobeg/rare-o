@@ -4,6 +4,7 @@
   --pc-gutter: clamp(1.25rem, 4vw, 4.5rem);
   background: var(--ink-950);
   color: var(--sand-200);
+  font-variant-numeric: lining-nums;
   overflow-x: clip;
 }
 .ro-pc :focus-visible {
@@ -18,6 +19,12 @@
 }
 :lang(ar) .ro-pc-h2 {
   line-height: 1.6;
+}
+
+/* the portals set their own display face; the stage keeps the house one */
+:lang(ar) .ro-pc,
+[lang="ar"] .ro-pc {
+  --ro-font-display: var(--font-amiri, ui-serif), serif;
 }
 
 /* ---------- opening ---------- */
@@ -165,6 +172,7 @@
 }
 .ro-pc-cta > span {
   grid-area: 1 / 1;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
@@ -334,7 +342,7 @@
     display: none;
   }
   .ro-pc-hero__copy {
-    padding-block-start: 46svh;
+    padding-block-start: 42svh;
   }
   .ro-pc-buy .ro-pc-cta {
     flex: 1 1 11rem;
@@ -413,7 +421,7 @@
 }
 .ro-pc-views__cap {
   position: absolute;
-  inset-block-end: clamp(6.2rem, 13svh, 8.5rem);
+  inset-block-end: 11.5rem;
   inset-inline-start: var(--pc-gutter);
   max-inline-size: 30rem;
 }
@@ -438,7 +446,7 @@
 .ro-pc-frets {
   position: absolute;
   inset-inline: var(--pc-gutter);
-  inset-block-end: clamp(1.6rem, 4svh, 2.6rem);
+  inset-block-end: 5.6rem;
   display: flex;
 }
 .ro-pc-frets li:not(.ro-pc-frets__string) {
@@ -871,8 +879,12 @@
     inline-size: auto;
     gap: 0.6rem;
   }
-  .ro-pc-dock__name {
+  .ro-pc-dock__name,
+  .ro-pc-dock > img {
     display: none;
+  }
+  .ro-pc-dock .ro-pc-price {
+    padding-inline-start: 1rem;
   }
   .ro-pc-dock .ro-pc-buy {
     flex: 1;
