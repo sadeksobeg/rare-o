@@ -3010,8 +3010,8 @@
   min-width: 18px;
   padding-inline: 5px;
   border-radius: 99px;
-  background: var(--rad-ac);
-  color: var(--rad-acf, #fff);
+  background: #6a3d9a;
+  color: #fff;
   font-style: normal;
   font-size: 11px;
   line-height: 18px;
@@ -3042,8 +3042,8 @@
   color: var(--rad-tx2);
 }
 .rad-ctabs .rad-chsw button[aria-checked="true"] {
-  background: var(--rad-ac);
-  color: var(--rad-acf, #fff);
+  background: #6a3d9a;
+  color: #fff;
 }
 .rad-ctabs .rad-chsw button[data-ch="whatsapp"][aria-checked="true"] {
   background: #1c7c4b;

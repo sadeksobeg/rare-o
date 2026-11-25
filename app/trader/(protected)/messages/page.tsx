@@ -38,7 +38,6 @@ export default async function TraderMessagesPage() {
 
       {me ? (
         <TraderContactCard
-          key={`${me.phone}-${me.phoneSubmitted ?? ""}-${me.phoneRequestedAt?.getTime() ?? ""}`}
           phone={me.phone}
           submitted={me.phoneSubmitted}
           requested={Boolean(me.phoneRequestedAt)}

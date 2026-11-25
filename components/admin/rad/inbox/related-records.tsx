@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db/prisma";
 import { RelinkButton } from "@/components/admin/rad/inbox/relink-button";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { normalizePhoneDigits } from "@/lib/validation/customer-identity";
+import { brokerageStatusLabel } from "@/components/brokerage/labels";
 import { getStatusLabel } from "@/lib/ui/status-labels";
 
 type Item = {
@@ -93,7 +94,7 @@ export async function RelatedRecords({
                   {it.reference}
                 </b>
                 <span className="text-xs opacity-70">
-                  {typeLabel[it.type]} · {domain[it.type] ? getStatusLabel(dict, domain[it.type]!, it.status) : it.status}
+                  {typeLabel[it.type]} · {domain[it.type] ? getStatusLabel(dict, domain[it.type]!, it.status) : brokerageStatusLabel(it.status, "ar")}
                 </span>
               </span>
               {current ? (

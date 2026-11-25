@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Smartphone } from "lucide-react";
 import { traderSubmitPhoneAction } from "@/app/trader-contact-actions";
@@ -29,6 +29,10 @@ export function TraderContactCard({
   const [pref, setPref] = useState(preference);
   const [error, setError] = useState<string | null>(null);
   const current = submitted ?? phone;
+  useEffect(() => setValue(submitted ?? phone), [submitted, phone]);
+  useEffect(() => {
+    if (requested && !submitted) setOpen(true);
+  }, [requested, submitted]);
 
   function save() {
     if (!toInternationalDigits(value)) {
