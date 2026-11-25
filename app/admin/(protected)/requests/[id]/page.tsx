@@ -275,6 +275,16 @@ export default async function AdminRequestDetailPage({
                     ) : null}
                   </>
                 ) : null}
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Link href={`/admin/invoices/retail/${request.id}`} className="rad-btn rad-gh rad-sm">
+                    {ar ? "تحرير الفاتورة" : "Edit invoice"}
+                  </Link>
+                  {request.publicToken ? (
+                    <a href={`/invoice/${request.publicToken}`} target="_blank" rel="noopener noreferrer" className="rad-btn rad-gh rad-sm">
+                      {ar ? "عرض الفاتورة" : "View invoice"}
+                    </a>
+                  ) : null}
+                </div>
                 <p className="rad-note-s">
                   <Info width={15} height={15} strokeWidth={1.5} aria-hidden />
                   {ar

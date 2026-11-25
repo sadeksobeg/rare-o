@@ -19,6 +19,8 @@ import { BrokeragePaymentCard } from "@/components/trader/brokerage-payment-card
 import { resolveBusinessE164OrNull } from "@/lib/whatsapp/business-number";
 import { BrokeragePhotoRequests } from "@/components/trader/brokerage-photo-requests";
 import { getBrokerageForTrader, listBrokeragePhotoRequests } from "@/lib/brokerage/service";
+import { invoiceTotals } from "@/lib/invoices/content";
+import { publicInvoice } from "@/lib/invoices/service";
 import { parsePhotoPaths } from "@/lib/brokerage/media-shared";
 import { getTraderSession } from "@/lib/auth/trader-session";
 import { getRequestDictionary } from "@/lib/i18n/server";
@@ -43,6 +45,7 @@ export default async function TraderBrokerageDetailPage({
   const quote = row.quote;
   const requestPhotos = parsePhotoPaths(row.photoPaths);
   const inspectionPhotos = parsePhotoPaths(row.inspection?.photoPaths);
+  const invoice = row.status === "AWAITING_PAYMENT" ? await publicInvoice("brokerage", row.id) : null;
   const photoBatches = await listBrokeragePhotoRequests(row.id);
   const bizWa = row.status === "INSPECTED" && !row.inspectionApprovedAt ? await resolveBusinessE164OrNull() : null;
   const approvalWaLink = bizWa
@@ -156,6 +159,7 @@ export default async function TraderBrokerageDetailPage({
           invoiceUrl={row.invoiceToken ? `/brokerage-invoice/${row.invoiceToken}` : null}
           whatsAppDeepLink={row.whatsAppDeepLink}
           claimed={Boolean(row.paymentClaimedAt)}
+          amount={invoice ? { ...invoiceTotals(invoice.content), percent: invoice.content.commissionPercent, currency: invoice.content.currency } : null}
         />
       ) : null}
 

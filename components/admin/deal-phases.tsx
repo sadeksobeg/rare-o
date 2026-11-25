@@ -2,6 +2,7 @@
 
 import { Check as CheckIcon } from "lucide-react";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -155,6 +156,9 @@ export function AdminDealPhases({
             >
               {invoiceUrl ? "إعادة إرسال الفاتورة في المحادثة" : "إرسال الفاتورة للتاجر في المحادثة"}
             </button>
+            <Link className="rad-btn rad-gh rad-sm" href={`/admin/invoices/deal/${dealId}`}>
+              تحرير الفاتورة
+            </Link>
             {invoiceUrl ? (
               <a className="rad-btn rad-gh rad-sm" href={invoiceUrl} target="_blank" rel="noopener noreferrer">
                 عرض الفاتورة / طباعة

@@ -40,6 +40,10 @@ table.inv-table { width:100%; border-collapse:collapse; margin-top:26px; font-si
 .inv-foot { position:absolute; inset-inline:0; bottom:0; padding:16px 48px 22px; background:#150b21; color:#e8dcc4; display:flex; justify-content:space-between; gap:12px; font-size:12.5px; flex-wrap:wrap; }
 .inv-chip { display:inline-block; padding:2px 10px; border-radius:999px; background:rgba(244,217,166,.16); color:#f4d9a6; font-size:12px; margin-inline-start:6px; }
 @media (max-width:640px){ .inv-head,.inv-body{padding-inline:20px} .inv-cols{grid-template-columns:1fr} .inv-notes{grid-template-columns:1fr} .inv-foot{padding-inline:20px; position:static; margin-top:24px} .inv-page{min-height:0} .inv-title h1{font-size:26px} }
+.inv-preview { container-type:inline-size; border-radius:16px; overflow:hidden; background:#ece7f1; }
+.inv-preview .inv-page { width:100%; min-height:0; box-shadow:none; color:#1d1426; }
+.inv-preview .inv-foot { position:static; }
+@container (max-width:620px){ .inv-preview .inv-head,.inv-preview .inv-body{padding-inline:20px} .inv-preview .inv-cols,.inv-preview .inv-notes{grid-template-columns:1fr} .inv-preview .inv-title h1{font-size:26px} .inv-preview .inv-table th,.inv-preview .inv-table td{padding-inline:6px;font-size:12px} }
 @media print {
   .inv-wrap { background:#fff; padding:0; }
   .inv-bar { display:none; }

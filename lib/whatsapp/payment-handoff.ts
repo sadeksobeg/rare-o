@@ -3,6 +3,7 @@
  * Deep-link only — does not send via Baileys / Business API.
  */
 
+import { BROKERAGE_COMMISSION_PERCENT } from "@/lib/invoices/content";
 import { resolveBusinessE164 } from "@/lib/whatsapp/business-number";
 import {
   buildWhatsAppDeepLink,
@@ -54,17 +55,21 @@ export function buildBrokeragePaymentHandoffMessage(input: {
   description: string;
   modelNumber: string;
   statedPriceUsd: number;
+  quantity?: number;
   currency?: string;
   traderName: string;
 }): string {
   const cur = input.currency === "SYP" ? "SYP" : "USD";
+  const goods = input.statedPriceUsd * Math.max(1, input.quantity ?? 1);
+  const total = Math.round(goods * (100 + BROKERAGE_COMMISSION_PERCENT)) / 100;
   if (input.locale === "ar") {
     return [
       "RARE OUD — دفع طلب وساطة",
       `المرجع: ${input.reference}`,
       `الوصف: ${input.description}`,
       `رقم الموديل: ${input.modelNumber || "—"}`,
-      `السعر: ${input.statedPriceUsd} ${cur}`,
+      `قيمة البضاعة: ${goods} ${cur}`,
+      `الإجمالي مع عمولة الوساطة ${BROKERAGE_COMMISSION_PERCENT}%: ${total} ${cur}`,
       `التاجر: ${input.traderName}`,
       "",
       "أريد مناقشة آلية الدفع الآمن لهذا الطلب قبل المعاينة.",
@@ -75,7 +80,8 @@ export function buildBrokeragePaymentHandoffMessage(input: {
     `Reference: ${input.reference}`,
     `Description: ${input.description}`,
     `Model number: ${input.modelNumber || "—"}`,
-    `Price: ${input.statedPriceUsd} ${cur}`,
+    `Goods: ${goods} ${cur}`,
+    `Total with ${BROKERAGE_COMMISSION_PERCENT}% commission: ${total} ${cur}`,
     `Trader: ${input.traderName}`,
     "",
     "I want to discuss the secure payment method for this request before inspection.",

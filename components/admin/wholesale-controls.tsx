@@ -15,6 +15,7 @@ import { TextField, Textarea } from "@/components/ui/text-field";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { formErrorClass } from "@/lib/ui/form-classes";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import type { WholesalePhase } from "@/lib/wholesale/constants";
 
@@ -392,6 +393,9 @@ export function AdminWholesaleControls({
             <button type="button" className="rad-btn rad-pri rad-sm" disabled={pending} onClick={sendInvoice}>
               {invoiceUrl ? "إعادة إرسال الفاتورة في المحادثة" : "إرسال الفاتورة للتاجر في المحادثة"}
             </button>
+            <Link className="rad-btn rad-gh rad-sm" href={`/admin/invoices/wholesale/${requestId}`}>
+              تحرير الفاتورة
+            </Link>
             {invoiceUrl ? (
               <a className="rad-btn rad-gh rad-sm" href={invoiceUrl} target="_blank" rel="noopener noreferrer">
                 عرض الفاتورة / طباعة

@@ -421,6 +421,7 @@ export async function adminTransitionBrokerage(input: {
           description: row.descriptionAr,
           modelNumber: row.modelNumber,
           statedPriceUsd: row.statedPriceUsd ?? 0,
+          quantity: row.quantity,
           currency: row.statedPriceCurrency === "SYP" ? "SYP" : "USD",
           traderName: tr?.displayName || tr?.email || "",
         })
@@ -754,6 +755,8 @@ export async function adminIssueBrokerageInvoice(input: { requestId: string; adm
   const row = await prisma.brokerageRequest.findUnique({ where: { id: input.requestId } });
   if (!row) throw new Error("NOT_FOUND");
   if (row.status !== "AWAITING_PAYMENT") throw new Error("INVALID_TRANSITION");
+  const { freezeInvoice } = await import("@/lib/invoices/service");
+  await freezeInvoice("brokerage", row.id, input.adminId);
   const token = row.invoiceToken ?? randomBytes(18).toString("base64url");
   const updated = await prisma.brokerageRequest.update({
     where: { id: row.id },

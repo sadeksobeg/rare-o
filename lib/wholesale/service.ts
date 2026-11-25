@@ -817,6 +817,8 @@ export async function adminIssueWholesaleInvoice(input: { requestId: string; act
   if (phase !== "payment" && phase !== "shipping" && phase !== "ready_to_complete") {
     throw new Error(`NOT_READY:${phase}`);
   }
+  const { freezeInvoice } = await import("@/lib/invoices/service");
+  await freezeInvoice("wholesale", request.id, input.actorAdminId);
   const token = request.invoiceToken ?? randomBytes(18).toString("base64url");
   const updated = await prisma.wholesaleRequest.update({
     where: { id: request.id },

@@ -15,12 +15,19 @@ export function BrokeragePaymentCard({
   invoiceUrl,
   whatsAppDeepLink,
   claimed,
+  amount,
 }: {
   requestId: string;
   invoiceUrl: string | null;
   whatsAppDeepLink: string | null;
   claimed: boolean;
+  amount: { goods: number; discount: number; commission: number; shipping: number | null; extras: number; total: number; percent: number; currency: string } | null;
 }) {
+  const money = (v: number) => (
+    <bdi dir="ltr">
+      {v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {amount?.currency}
+    </bdi>
+  );
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -60,6 +67,40 @@ export function BrokeragePaymentCard({
           ? "فاتورتك جاهزة. تواصل معنا لنناقش آلية الدفع — بعد استلام الدفعة نجدول المعاينة. لسنا في مرحلة الشحن بعد."
           : "نجهّز فاتورتك الآن وسيصلك رابطها في الرسائل فور إصدارها."}
       </p>
+      {amount ? (
+        <dl className="mt-4 grid max-w-md grid-cols-[1fr_auto] gap-x-6 gap-y-1.5 text-sm text-[color:var(--rad-tx2)]">
+          <dt>قيمة البضاعة</dt>
+          <dd className="text-end tabular-nums">{money(amount.goods)}</dd>
+          {amount.discount > 0 ? (
+            <>
+              <dt>خصم</dt>
+              <dd className="text-end tabular-nums">- {money(amount.discount)}</dd>
+            </>
+          ) : null}
+          {amount.commission > 0 ? (
+            <>
+              <dt>
+                عمولة الوساطة <bdi dir="ltr">({amount.percent}%)</bdi>
+              </dt>
+              <dd className="text-end tabular-nums">{money(amount.commission)}</dd>
+            </>
+          ) : null}
+          {amount.shipping ? (
+            <>
+              <dt>الشحن</dt>
+              <dd className="text-end tabular-nums">{money(amount.shipping)}</dd>
+            </>
+          ) : null}
+          {amount.extras > 0 ? (
+            <>
+              <dt>رسوم إضافية</dt>
+              <dd className="text-end tabular-nums">{money(amount.extras)}</dd>
+            </>
+          ) : null}
+          <dt className="font-semibold text-[color:var(--rad-tx)]">الإجمالي</dt>
+          <dd className="text-end font-semibold tabular-nums text-[color:var(--rad-tx)]">{money(amount.total)}</dd>
+        </dl>
+      ) : null}
       {invoiceUrl ? (
         <a
           className="rad-btn rad-pri mt-4 inline-flex"

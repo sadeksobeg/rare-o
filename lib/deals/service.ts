@@ -605,6 +605,8 @@ export async function adminIssueDealInvoice(input: { dealId: string; adminId?: s
   const deal = await prisma.dealProposal.findUnique({ where: { id: input.dealId } });
   if (!deal) throw new Error("DEAL_NOT_FOUND");
   if (dealPhase(deal) !== "payment") throw new Error(`NOT_READY:${dealPhase(deal)}`);
+  const { freezeInvoice } = await import("@/lib/invoices/service");
+  await freezeInvoice("deal", deal.id, input.adminId ?? "");
   const token = deal.invoiceToken ?? randomBytes(18).toString("base64url");
   const issuedAt = deal.invoiceIssuedAt ?? new Date();
   return prisma.dealProposal.update({

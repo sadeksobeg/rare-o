@@ -1,6 +1,7 @@
 "use client";
 
 import { Check as CheckIcon } from "lucide-react";
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -240,6 +241,9 @@ export function BrokerageConsole({
               fd.set("id", requestId);
               run(() => adminSendBrokerageInvoiceAction(fd), "أُصدرت الفاتورة ووصلت رسالة للتاجر داخل المحادثة");
             })}
+            <Link className="rad-btn rad-gh rad-sm" href={`/admin/invoices/brokerage/${requestId}`}>
+              تحرير الفاتورة
+            </Link>
             {invoiceUrl ? (
               <a className="rad-btn rad-gh rad-sm" href={invoiceUrl} target="_blank" rel="noopener noreferrer">
                 عرض الفاتورة / طباعة
