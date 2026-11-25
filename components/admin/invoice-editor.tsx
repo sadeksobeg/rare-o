@@ -262,7 +262,7 @@ export function InvoiceEditor(p: {
         </Card>
       </div>
 
-      <div className="space-y-3 min-[1180px]:sticky min-[1180px]:top-4 min-[1180px]:self-start">
+      <div className="space-y-3 min-[1180px]:sticky min-[1180px]:top-[76px] min-[1180px]:self-start">
         <div className="rad-card flex flex-wrap items-center gap-2 p-3">
           <div className="me-auto min-w-0">
             <p className="text-xs text-[color:var(--rad-tx3)]">الإجمالي</p>

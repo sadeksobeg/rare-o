@@ -199,7 +199,11 @@ export function RadShellClient({
       <div className="rad-main">
         <RadTopbar
           breadcrumbRoot={breadcrumbRoot}
-          pageTitle={pageTitle}
+          pageTitle={
+            Object.entries(paletteProps.pageLabels)
+              .filter(([path]) => pathname === path || (path !== "/admin" && pathname.startsWith(`${path}/`)))
+              .sort((x, y) => y[0].length - x[0].length)[0]?.[1] ?? pageTitle
+          }
           searchPlaceholder={searchPlaceholder}
           searchLabel={searchLabel}
           notificationsLabel={notificationsLabel}

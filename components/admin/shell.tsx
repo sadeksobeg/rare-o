@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { NavPing } from "@/components/storefront/nav-ping";
 import { RadShellClient } from "@/components/admin/rad/shell-client";
 import type { RadNavGroup } from "@/components/admin/rad/sidebar";
 import { PortalThemeProvider } from "@/components/portal/portal-theme";
@@ -146,6 +148,7 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
   const pageLabels: Record<string, string> = {
     "/admin": a.dashboard,
     "/admin/inbox": a.inbox,
+    "/admin/invoices": locale === "ar" ? "الفواتير" : "Invoices",
     "/admin/requests": a.requests,
     "/admin/deals": a.deals,
     "/admin/wholesale": a.wholesale,
@@ -173,6 +176,9 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
   return (
     <PortalThemeProvider defaultTheme="dark" dataPortal="admin" className="contents ro-portal">
       <SonnerToaster />
+      <Suspense fallback={null}>
+        <NavPing />
+      </Suspense>
       <PresenceBeacon
         isSupport={isSupport}
         labels={{ cameOnline: sc.cameOnline, signedIn: sc.signedIn, roles: sc.roles, open: sc.openConsole }}

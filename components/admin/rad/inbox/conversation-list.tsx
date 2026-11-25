@@ -92,7 +92,7 @@ export function RadConversationList({
     <section className="rad-lc" aria-label={ib.searchLabel}>
       <div className="rad-lc-h">
         <div className="rad-lc-t">
-          <h1>{dict.inbox.title}</h1>
+          <h1>{channel === "platform" ? (ar ? "محادثات المنصة" : "Platform chats") : dict.inbox.title}</h1>
           <button
             type="button"
             className="rad-sound-toggle"

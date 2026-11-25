@@ -1,3 +1,4 @@
+import { NavPing } from "@/components/storefront/nav-ping";
 import { Suspense } from "react";
 import Link from "next/link";
 import { Bell, LogOut, MessageCircle } from "lucide-react";
@@ -81,6 +82,7 @@ export async function TraderShell({ children }: { children: React.ReactNode }) {
       >
         <Suspense fallback={null}>
           <PortalRouteProgressMount />
+          <NavPing />
         </Suspense>
         <div className="relative z-10 flex min-h-dvh flex-col">
           <OfflineBanner />
