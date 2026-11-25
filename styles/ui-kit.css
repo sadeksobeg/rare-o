@@ -2507,3 +2507,34 @@
     grid-column: span 2;
   }
 }
+.rad-oudlive {
+  overflow: hidden;
+  border-radius: 18px;
+  background: radial-gradient(ellipse 60% 60% at 50% 45%, #32104f, #08060a 75%);
+  color: #f4e7d8;
+}
+.rad-oudlive .ro-oud3 {
+  block-size: 430px;
+}
+.rad-oudlive > div[role="group"] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+.rad-oudlive button {
+  min-height: 38px;
+  padding-inline: 14px;
+  border-radius: 99px;
+  font-size: 13px;
+}
+.rad-oudlive button[aria-pressed="true"] {
+  background: #f4e7d8;
+  color: #08060a;
+}
+.rad-oudlive > p {
+  padding: 8px 16px 14px;
+  text-align: center;
+  font-size: 12.5px;
+  color: #d9c9ba;
+}

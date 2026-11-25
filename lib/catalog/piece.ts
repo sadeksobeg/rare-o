@@ -1,6 +1,7 @@
 /** Everything the product stage shows, for the store and for the trader portal. */
 import { imageTone, type ImageTone } from "@/lib/catalog/image-tone";
 import { slotMeta } from "@/lib/catalog/media-slots";
+import { oudParams, type OudParams } from "@/lib/catalog/oud-geometry";
 import { collectOudSpecItems, parseOudSpecs, type OudSpecItem } from "@/lib/catalog/oud-specs";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
@@ -21,6 +22,8 @@ export type Piece = {
   description: string;
   extras: string[];
   specs: (OudSpecItem & { label: string })[];
+  /** Geometry for the 3D model, when the piece has any oud details. */
+  oud: OudParams | null;
 };
 
 /** Filled-in-for-now texts are not content. */
@@ -91,5 +94,6 @@ export async function buildPiece(row: Row, locale: Locale, dict: Dictionary): Pr
       .map((l) => meaningful(l.replace(/^[-–*]\s*/, "")))
       .filter((l, i, all) => l && all.indexOf(l) === i),
     specs,
+    oud: specs.length ? oudParams(row.oudSpecs) : null,
   };
 }

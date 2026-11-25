@@ -1,9 +1,11 @@
 /**
- * The house seal on product photographs: the mark inside a hairline ring, in
- * cream on dark wood or ink on a light backdrop, with a soft halo so it reads
- * on any picture without shouting. No text, so no font is needed on the server.
+ * The house signature on photographs, the way picture houses protect theirs:
+ * the lockup (mark, hairline, RARE OUD) in the lower corner, a barely visible
+ * diagonal field of it across the picture, and the copyright in the file itself.
+ * Cream on dark, ink on bright; a soft halo keeps it readable on any wood.
  *
- * The clean original is kept outside the public folder, so the seal can be
+ * The lockup is a shipped alpha mask, so no font is needed on the server. The
+ * clean original is kept outside the public folder, so the signature can be
  * taken off or redrawn at any time. Marked files end in `-wm.webp`.
  */
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
@@ -23,56 +25,67 @@ function publicFile(publicPath: string) {
   return path.join(process.cwd(), "public", publicPath.replace(/^\//, ""));
 }
 
-let markSvg: string | null = null;
-async function markPaths(): Promise<string> {
-  if (markSvg == null) {
-    const raw = await readFile(path.join(process.cwd(), "public", "brand", "logo-mark.svg"), "utf8");
-    const box = raw.match(/viewBox="([^"]+)"/)?.[1] ?? "0 0 100 100";
-    const inner = raw.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>[\s\S]*$/, "");
-    markSvg = `<svg x="13" y="13" width="74" height="74" viewBox="${box}" preserveAspectRatio="xMidYMid meet">${inner}</svg>`;
-  }
-  return markSvg;
-}
-
-function seal(mark: string, size: number, ink: string): Buffer {
-  const art = mark.replace(/fill="(?!none)[^"]*"/g, `fill="${ink}"`).replace(/stroke="(?!none)[^"]*"/g, `stroke="${ink}"`);
-  return Buffer.from(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100">` +
-      `<circle cx="50" cy="50" r="46" fill="none" stroke="${ink}" stroke-width="1.1"/>` +
-      `<circle cx="50" cy="50" r="42.6" fill="none" stroke="${ink}" stroke-width="0.45"/>` +
-      `<g fill="${ink}">${art}</g></svg>`
-  );
-}
-
-/** Returns a WebP with the seal in the lower end corner. Small images are left alone. */
-export async function applyWatermark(input: Buffer): Promise<Buffer> {
-  const base = sharp(input).rotate();
-  const { data, info } = await base.toBuffer({ resolveWithObject: true });
-  const { width, height } = info;
-  if (Math.min(width, height) < 320) return input;
-  const size = Math.round(Math.min(190, Math.max(64, Math.min(width, height) * 0.12)));
-  const gap = Math.round(size * 0.36);
-  const left = width - size - gap;
-  const top = height - size - gap;
-  const patch = await sharp(data).extract({ left, top, width: size, height: size }).greyscale().stats();
-  const light = (patch.channels[0]?.mean ?? 0) > 138;
-  const ink = light ? "#1d1020" : "#f6ead9";
-  const halo = light ? "#ffffff" : "#000000";
-  const mark = await markPaths();
-  const pad = Math.round(size * 0.2);
-  const soft = await sharp(seal(mark, size, halo))
-    .extend({ top: pad, bottom: pad, left: pad, right: pad, background: { r: 0, g: 0, b: 0, alpha: 0 } })
-    .blur(Math.max(1, size * 0.045))
-    .ensureAlpha()
-    .linear([1, 1, 1, 0.5], [0, 0, 0, 0])
+let mask: Buffer | null = null;
+async function lockup(width: number, ink: string, opacity: number): Promise<Buffer> {
+  mask ??= await readFile(path.join(process.cwd(), "public", "brand", "lockup-mask.png"));
+  const solid = await sharp(mask).resize({ width }).ensureAlpha().extractChannel("alpha").png().toBuffer();
+  const alpha = await sharp(solid).linear(opacity, 0).toColourspace("b-w").png().toBuffer();
+  const { width: wd = width, height: ht = 1 } = await sharp(alpha).metadata();
+  return sharp({ create: { width: wd, height: ht, channels: 3, background: ink } })
+    .joinChannel(alpha)
     .png()
     .toBuffer();
-  const crisp = await sharp(seal(mark, size * 2, ink)).resize(size, size).ensureAlpha().linear([1, 1, 1, 0.78], [0, 0, 0, 0]).png().toBuffer();
+}
+
+const CLEAR = { r: 0, g: 0, b: 0, alpha: 0 };
+
+async function meanLight(data: Buffer, box: { left: number; top: number; width: number; height: number }): Promise<number> {
+  const s = await sharp(data).extract(box).greyscale().stats();
+  return s.channels[0]?.mean ?? 0;
+}
+
+/** Returns a signed WebP. Very small pictures are left alone. */
+export async function applyWatermark(input: Buffer): Promise<Buffer> {
+  const { data, info } = await sharp(input).rotate().toBuffer({ resolveWithObject: true });
+  const { width, height } = info;
+  if (Math.min(width, height) < 320) return input;
+
+  const w = Math.round(Math.min(460, Math.max(150, width * 0.23)));
+  const overall = await meanLight(data, { left: 0, top: 0, width, height });
+  const fieldInk = overall > 150 ? "#160b1a" : "#fff6ea";
+
+  const sign = await sharp(await lockup(w, "#ffffff", 1)).metadata();
+  const h = sign.height ?? Math.round(w / 5);
+  const gap = Math.round(Math.max(16, Math.min(width, height) * 0.032));
+  const left = width - w - gap;
+  const top = height - h - gap;
+  const bright = (await meanLight(data, { left, top, width: w, height: h })) > 138;
+  const ink = bright ? "#170c1b" : "#f7ecdc";
+  const pad = Math.round(h * 0.6);
+  const halo = await sharp(await lockup(w, bright ? "#ffffff" : "#000000", 0.62))
+    .extend({ top: pad, bottom: pad, left: pad, right: pad, background: CLEAR })
+    .blur(Math.max(1.2, h * 0.07))
+    .png()
+    .toBuffer();
+
+  // The field: one slanted lockup per cell, repeated over the whole picture.
+  const fw = Math.round(Math.min(420, Math.max(150, width * 0.2)));
+  const slanted = await sharp(await lockup(fw, fieldInk, 0.075)).rotate(-24, { background: CLEAR }).png().toBuffer();
+  const cellPad = Math.round(fw * 0.22);
+  const cell = await sharp(slanted)
+    .extend({ top: cellPad, bottom: cellPad, left: cellPad, right: cellPad, background: CLEAR })
+    .png()
+    .toBuffer();
+  const cm = await sharp(cell).metadata();
+  const tiles = (cm.width ?? 0) < width && (cm.height ?? 0) < height;
+
   return sharp(data)
     .composite([
-      { input: soft, left: Math.max(0, left - pad), top: Math.max(0, top - pad) },
-      { input: crisp, left, top },
+      ...(tiles ? [{ input: cell, tile: true, gravity: "centre" as const }] : []),
+      { input: halo, left: Math.max(0, left - pad), top: Math.max(0, Math.min(top - pad, height - (h + pad * 2))) },
+      { input: await lockup(w, ink, 0.9), left, top },
     ])
+    .withExif({ IFD0: { Copyright: "(c) RARE OUD. All rights reserved.", Artist: "RARE OUD, rareoud.com" } })
     .webp({ quality: QUALITY, effort: 4 })
     .toBuffer();
 }

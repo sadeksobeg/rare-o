@@ -9,6 +9,7 @@ import { CurrencySelect } from "@/components/ui/currency-select";
 import { TextField } from "@/components/ui/text-field";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { OudLiveModel } from "@/components/admin/oud-live-model";
 import { OudSpecsFields } from "@/components/admin/oud-specs-fields";
 import { ProductLivePreview } from "@/components/admin/product-live-preview";
 import {
@@ -323,6 +324,7 @@ export function ProductForm({
       <h3 className="text-base font-semibold" style={{ color: "var(--rad-tx)" }}>
         {ar ? "الأخشاب والمقاسات — تظهر كتشريح تفاعلي" : "Woods & measures — shown as the interactive anatomy"}
       </h3>
+      <OudLiveModel ar={ar} />
       <OudSpecsFields
         labels={f}
         values={product?.oudSpecs ?? EMPTY_OUD_SPECS_FORM}

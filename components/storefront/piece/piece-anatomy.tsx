@@ -1,135 +1,175 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import type { OudPart } from "@/components/oud3d/build-oud";
+import { OudViewer, type OudDim, type OudPose, type OudViewerHandle } from "@/components/oud3d/oud-viewer";
+import { pluck, prepareSound, setSoundEnabled, OUD_COURSES } from "@/components/storefront/story/oud-sound";
 import type { Piece } from "@/lib/catalog/piece";
 import type { PieceCopy } from "@/lib/storefront/piece-copy";
-import { useInView } from "@/components/storefront/piece/use-in-view";
 
-const BODY = "M182 300C150 396 50 496 50 622 50 742 130 806 200 806S350 742 350 622C350 496 250 396 218 300Z";
-const SIDE = "M470 300C496 372 596 486 596 626 596 744 534 806 470 806Z";
-const NECK = "M182 300 187 112H213L218 300Z";
-const PEGBOX = "M187 112 190 64Q200 50 210 64L213 112Z";
-
-/** Drawing part that answers to each spec. */
-const PART: Record<string, string> = {
+const PART: Record<string, OudPart | null> = {
   face: "face",
   back: "back",
   pegs: "pegs",
-  fingerboard: "neck",
+  fingerboard: "fingerboard",
   bridge: "bridge",
-  faceWidth: "w",
-  faceLength: "l",
-  faceDepth: "d",
-  neckLength: "n",
-  stringLength: "s",
   standardNeck: "neck",
   finish: "back",
 };
+const DIM: Record<string, OudDim["key"]> = {
+  faceWidth: "W",
+  faceDepth: "D",
+  faceLength: "L",
+  neckLength: "N",
+  stringLength: "S",
+};
+/** The angle each thing is best seen from. */
+const SEEN: Record<string, OudPose> = {
+  face: "face",
+  back: "back",
+  pegs: "three",
+  fingerboard: "face",
+  bridge: "face",
+  standardNeck: "three",
+  finish: "back",
+  faceWidth: "face",
+  faceDepth: "side",
+  faceLength: "face",
+  neckLength: "face",
+  stringLength: "face",
+};
 
-/** The oud drawn line by line; its real woods and measures sit on the drawing. */
+/** Anatomy: the oud built from the figures of this very piece; every figure answers on the model. */
 export function PieceAnatomy({ piece, copy }: { piece: Piece; copy: PieceCopy }) {
-  const [ref, seen] = useInView<HTMLElement>({ margin: "0px 0px -25% 0px" });
+  const viewer = useRef<OudViewerHandle>(null);
   const [on, setOn] = useState<string | null>(null);
-  if (piece.specs.length === 0) return null;
-  const has = (k: string) => piece.specs.find((s) => s.key === k);
-  const part = on ? PART[on] : null;
-  const cls = (p: string) => (part === p ? "is-on" : undefined);
+  const [pose, setPose] = useState<OudPose | null>("three");
+  const [compare, setCompare] = useState(false);
+  const [dimsOn, setDimsOn] = useState(true);
+  if (piece.specs.length === 0 || !piece.oud) return null;
+
+  const dims: OudDim[] = piece.specs
+    .filter((s) => DIM[s.key] && piece.oud!.given.includes(DIM[s.key]!))
+    .map((s) => ({ key: DIM[s.key]!, text: s.value }));
+  const go = (p: OudPose) => {
+    setPose(p);
+    viewer.current?.pose(p);
+  };
+  const choose = (key: string) => {
+    if (on === key) {
+      setOn(null);
+      return;
+    }
+    setOn(key);
+    const p = SEEN[key];
+    if (p) go(p);
+  };
+  const poses: [OudPose, string][] = [
+    ["three", copy.poseThree],
+    ["face", copy.poseFace],
+    ["side", copy.poseSide],
+    ["back", copy.poseBack],
+    ["apart", copy.poseApart],
+  ];
   const groups = (
     [
-      ["wood", copy.woods],
       ["measures", copy.measures],
+      ["wood", copy.woods],
       ["details", copy.details],
     ] as const
-  ).map(([g, title]) => ({ title, rows: piece.specs.filter((s) => s.group === g) }));
-
-  const dim = (key: string, x1: number, y1: number, x2: number, y2: number, tx: number, ty: number) => {
-    const s = has(key);
-    if (!s) return null;
-    const vertical = x1 === x2;
-    return (
-      <g className={`ro-pc-dim ${cls(PART[key]!) ?? ""}`}>
-        <path d={`M${x1} ${y1}L${x2} ${y2}`} pathLength={1} />
-        <path d={vertical ? `M${x1 - 7} ${y1}h14M${x2 - 7} ${y2}h14` : `M${x1} ${y1 - 7}v14M${x2} ${y2 - 7}v14`} pathLength={1} />
-        <text x={tx} y={ty} textAnchor="middle" direction="ltr" transform={vertical ? `rotate(-90 ${tx} ${ty})` : undefined}>
-          {s.value}
-        </text>
-      </g>
-    );
-  };
+  )
+    .map(([g, title]) => ({ title, rows: piece.specs.filter((s) => s.group === g) }))
+    .filter((g) => g.rows.length);
 
   return (
-    <section ref={ref} className="ro-pc-anat ro-story-dark" data-seen={seen || undefined} data-focus={part ? "" : undefined} aria-labelledby="piece-anatomy">
-      <div className="ro-pc-anat__draw" dir="ltr">
-        <svg viewBox="-60 20 730 850" role="img" aria-label={copy.anatomy}>
-          <g className="ro-pc-line">
-            <path className={cls("back")} d={SIDE} pathLength={1} />
-            {[0.2, 0.4, 0.6, 0.8].map((k) => (
-              <path
-                key={k}
-                className={`thin ${cls("back") ?? ""}`}
-                d={`M470 300C${470 + 26 * k} 372 ${470 + 126 * k} 486 ${470 + 126 * k} 626 ${470 + 126 * k} 744 ${470 + 64 * k} 806 470 806`}
-                pathLength={1}
-              />
-            ))}
-            <path className={cls("neck")} d="M470 300V112L536 84" pathLength={1} />
-            <path className={cls("face")} d={BODY} pathLength={1} />
-            <path className={`thin ${cls("face") ?? ""}`} d="M184 318C156 406 64 504 64 622 64 734 138 792 200 792S336 734 336 622C336 504 244 406 216 318" pathLength={1} />
-            <path className={cls("neck")} d={NECK} pathLength={1} />
-            <path className={cls("pegs")} d={PEGBOX} pathLength={1} />
-            {[70, 80, 90, 100].map((y) => (
-              <path key={y} className={cls("pegs")} d={`M${188 - (y - 60) / 40} ${y}h-30M${212 + (y - 60) / 40} ${y}h30`} pathLength={1} />
-            ))}
-            <circle className={cls("face")} cx="200" cy="500" r="50" pathLength={1} />
-            <circle className={`thin ${cls("face") ?? ""}`} cx="200" cy="500" r="40" pathLength={1} />
-            {Array.from({ length: 8 }, (_, i) => (
-              <path key={i} className={`thin ${cls("face") ?? ""}`} transform={`rotate(${i * 45} 200 500)`} d="M200 462Q212 482 200 500 188 482 200 462Z" pathLength={1} />
-            ))}
-            <circle className={cls("face")} cx="136" cy="600" r="20" pathLength={1} />
-            <circle className={cls("face")} cx="264" cy="600" r="20" pathLength={1} />
-            <path className={cls("bridge")} d="M146 716H254V730H146Z" pathLength={1} />
-            {[-10, -6, -2, 2, 6, 10].map((d) => (
-              <path key={d} className={`thin ${cls("s") ?? ""}`} d={`M${200 + d} 112L${200 + d * 3.2} 716`} pathLength={1} />
-            ))}
-          </g>
-          <g>
-            {dim("faceWidth", 50, 838, 350, 838, 200, 862)}
-            {dim("faceLength", 14, 300, 14, 806, 0, 553)}
-            {dim("neckLength", 150, 112, 150, 300, 138, 206)}
-            {dim("stringLength", 388, 112, 388, 716, 408, 414)}
-            {dim("faceDepth", 470, 838, 596, 838, 533, 862)}
-          </g>
-        </svg>
-      </div>
-      <div className="ro-pc-anat__copy">
+    <section className="ro-pc-anat ro-story-dark" aria-labelledby="piece-anatomy">
+      <header className="ro-pc-anat__head">
         <h2 id="piece-anatomy" className="ro-pc-h2">
           {copy.anatomy}
         </h2>
         <p className="ro-story-lede">{copy.anatomyLead}</p>
-        {groups.map((g) =>
-          g.rows.length ? (
-            <div key={g.title} className="ro-pc-anat__group">
-              <h3>{g.title}</h3>
-              <ul>
-                {g.rows.map((s) => (
-                  <li key={s.key}>
-                    <button
-                      type="button"
-                      aria-pressed={on === s.key}
-                      onPointerEnter={(e) => e.pointerType === "mouse" && setOn(s.key)}
-                      onPointerLeave={(e) => e.pointerType === "mouse" && setOn(null)}
-                      onFocus={() => setOn(s.key)}
-                      onBlur={() => setOn(null)}
-                      onClick={() => setOn(s.key)}
-                    >
-                      <span>{s.label}</span>
-                      <b>{s.value}</b>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null
-        )}
+      </header>
+
+      <div className="ro-pc-anat__stage">
+        <OudViewer
+          ref={viewer}
+          params={piece.oud}
+          dims={dims}
+          showDims={dimsOn}
+          focus={on ? (PART[on] ?? null) : null}
+          focusDim={on ? (DIM[on] ?? null) : null}
+          compare={compare}
+          label={`${copy.anatomy}: ${piece.name}`}
+          onPose={(p) => {
+            setPose(p);
+            setOn(null);
+          }}
+          onPluck={(c) => {
+            setSoundEnabled(true);
+            prepareSound();
+            pluck(OUD_COURSES[c]!.hz, 0.8);
+          }}
+        />
+        <div className="ro-pc-anat__poses" role="group" aria-label={copy.poses}>
+          <button type="button" className="turn" aria-label={copy.turnLeft} onClick={() => viewer.current?.nudge(-0.6)}>
+            <ChevronLeft className="size-4" strokeWidth={1.75} aria-hidden />
+          </button>
+          {poses.map(([p, label]) => (
+            <button
+              key={p}
+              type="button"
+              aria-pressed={pose === p}
+              onClick={() => {
+                setOn(null);
+                go(p);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+          <button type="button" className="turn" aria-label={copy.turnRight} onClick={() => viewer.current?.nudge(0.6)}>
+            <ChevronRight className="size-4" strokeWidth={1.75} aria-hidden />
+          </button>
+        </div>
+        <p className="ro-pc-anat__hint">{copy.anatomyHint}</p>
+      </div>
+
+      <div className="ro-pc-anat__copy">
+        {groups.map((g) => (
+          <div key={g.title} className="ro-pc-anat__group">
+            <h3>{g.title}</h3>
+            <ul>
+              {g.rows.map((s) => (
+                <li key={s.key}>
+                  <button type="button" aria-pressed={on === s.key} onClick={() => choose(s.key)}>
+                    <span>{s.label}</span>
+                    <b>{s.value}</b>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        <div className="ro-pc-anat__opts">
+          {dims.length ? (
+            <label>
+              <input type="checkbox" checked={dimsOn} onChange={(e) => setDimsOn(e.target.checked)} /> {copy.showDims}
+            </label>
+          ) : null}
+          <label>
+            <input
+              type="checkbox"
+              checked={compare}
+              onChange={(e) => {
+                setCompare(e.target.checked);
+                if (e.target.checked) go("face");
+              }}
+            />{" "}
+            {copy.compare}
+          </label>
+        </div>
+        <p className="ro-pc-anat__note">{piece.oud.given.length === 5 ? copy.modelFull : copy.modelPart}</p>
       </div>
     </section>
   );

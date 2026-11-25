@@ -673,48 +673,124 @@
 /* ---------- anatomy ---------- */
 .ro-pc-anat {
   display: grid;
-  gap: 3rem;
-  align-items: center;
-  padding: 6rem var(--pc-gutter);
-  max-inline-size: 96rem;
-  margin-inline: auto;
+  gap: 1.5rem;
+  padding: 5rem 0 6rem;
+  background: radial-gradient(ellipse 60% 55% at 50% 40%, color-mix(in srgb, var(--plum-700) 60%, transparent), transparent 75%);
 }
-.ro-pc-anat__draw svg {
+.ro-pc-anat__head,
+.ro-pc-anat__copy {
+  padding-inline: var(--pc-gutter);
+}
+.ro-pc-anat__head p {
+  margin-block-start: 0.6rem;
+  max-inline-size: 52ch;
+}
+.ro-pc-anat__stage {
+  position: relative;
+}
+.ro-pc-anat__stage .ro-oud3 {
+  block-size: min(78svh, 46rem);
+}
+.ro-oud3 {
+  position: relative;
+  inline-size: 100%;
+}
+.ro-oud3 canvas {
   display: block;
   inline-size: 100%;
-  max-block-size: 88svh;
+  block-size: 100%;
+  touch-action: pan-y;
+  cursor: grab;
+}
+.ro-oud3 canvas:active {
+  cursor: grabbing;
+}
+.ro-oud3__dims {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
   overflow: visible;
 }
-.ro-pc-line > * {
-  fill: none;
-  stroke: var(--sand-200);
-  stroke-width: 2;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-.ro-pc-line .thin {
-  stroke-width: 1;
-  stroke-opacity: 0.6;
-}
-.ro-pc-dim path {
+.ro-oud3__dims .l {
   fill: none;
   stroke: var(--amber-400);
   stroke-width: 1.4;
 }
-.ro-pc-dim text {
-  fill: var(--amber-400);
-  font-size: 19px;
-  font-variant-numeric: tabular-nums;
-}
-.ro-pc-anat[data-focus] :is(.ro-pc-line > *, .ro-pc-dim):not(.is-on) {
-  opacity: 0.28;
-}
-.ro-pc-anat[data-focus] .ro-pc-line .is-on {
+.ro-oud3__dims .x {
+  fill: none;
   stroke: var(--amber-400);
-  stroke-opacity: 1;
+  stroke-width: 1;
+  stroke-dasharray: 2 5;
+  opacity: 0.55;
 }
-.ro-pc-anat__copy > p {
-  margin-block: 0.6rem 1.6rem;
+.ro-oud3__dims .b {
+  fill: var(--ink-950);
+  rx: 9px;
+}
+.ro-oud3__dims .t {
+  fill: var(--amber-400);
+  font-size: 14px;
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.ro-oud3__dims .on .l {
+  stroke-width: 2.6;
+}
+.ro-oud3__dims .on .b {
+  fill: var(--amber-400);
+}
+.ro-oud3__dims .on .t {
+  fill: var(--ink-950);
+}
+.ro-oud3__flat {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  color: var(--sand-200);
+}
+.ro-oud3__flat .t {
+  fill: var(--amber-400);
+}
+.ro-pc-anat__poses {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 0.3rem;
+  inline-size: fit-content;
+  max-inline-size: calc(100% - 1.5rem);
+  margin: 0.4rem auto 0;
+  padding: 0.3rem;
+  border: 1px solid color-mix(in srgb, var(--sand-200) 22%, transparent);
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--ink-950) 80%, transparent);
+}
+.ro-pc-anat__poses button {
+  min-block-size: 2.75rem;
+  padding-inline: clamp(0.6rem, 2.6vw, 1.2rem);
+  border-radius: 99px;
+  font-size: 0.92rem;
+  white-space: nowrap;
+}
+.ro-pc-anat__poses .turn {
+  display: grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  padding: 0;
+}
+.ro-pc-anat__poses button[aria-pressed="true"] {
+  background: var(--sand-200);
+  color: var(--ink-950);
+  font-weight: 600;
+}
+.ro-pc-anat__hint {
+  margin-block-start: 0.7rem;
+  text-align: center;
+  font-size: 0.85rem;
+  color: color-mix(in srgb, var(--sand-200) 78%, transparent);
 }
 .ro-pc-anat__group h3 {
   margin-block: 1.4rem 0.3rem;
@@ -724,10 +800,11 @@
 .ro-pc-anat__group button {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 1.5rem;
   inline-size: 100%;
   min-block-size: 3.1rem;
-  align-items: center;
+  padding-inline: 0.8rem;
   border-block-end: 1px solid color-mix(in srgb, var(--sand-200) 18%, transparent);
   text-align: start;
 }
@@ -735,13 +812,70 @@
   font-weight: 600;
   text-align: end;
 }
-.ro-pc-anat__group button:is(:hover, [aria-pressed="true"]) {
+.ro-pc-anat__group button:hover {
   color: var(--amber-400);
+}
+.ro-pc-anat__group button[aria-pressed="true"] {
+  border-radius: 0.8rem;
+  border-color: transparent;
+  background: var(--amber-400);
+  color: var(--ink-950);
+}
+.ro-pc-anat__opts {
+  display: grid;
+  gap: 0.2rem;
+  margin-block-start: 1.4rem;
+}
+.ro-pc-anat__opts label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-block-size: 2.5rem;
+}
+.ro-pc-anat__opts input {
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+  accent-color: var(--amber-400);
+}
+.ro-pc-anat__note {
+  margin-block-start: 1rem;
+  font-size: 0.82rem;
+  line-height: 1.7;
+  color: color-mix(in srgb, var(--sand-200) 74%, transparent);
 }
 @media (min-width: 900px) {
   .ro-pc-anat {
-    grid-template-columns: 1.15fr 1fr;
-    gap: 5rem;
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    gap: 0 2rem;
+    padding: 5rem var(--pc-gutter) 7rem;
+    max-inline-size: 104rem;
+    margin-inline: auto;
+  }
+  .ro-pc-anat__head,
+  .ro-pc-anat__copy {
+    grid-column: 2;
+    padding-inline: 0;
+  }
+  .ro-pc-anat__stage {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    position: sticky;
+    inset-block-start: 5rem;
+  }
+  .ro-pc-anat__stage .ro-oud3 {
+    block-size: calc(100svh - 15rem);
+    min-block-size: 30rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ro-oud3 canvas {
+    opacity: 0;
+    transition: opacity 0.9s ease;
+  }
+  .ro-oud3[data-ready] canvas {
+    opacity: 1;
   }
 }
 
@@ -1064,28 +1198,6 @@ html.ro-pc-lock {
   .ro-pc-sound[data-seen] > * {
     opacity: 1;
     transform: none;
-  }
-  .ro-pc-line > *,
-  .ro-pc-dim path {
-    stroke-dasharray: 1;
-    stroke-dashoffset: 1;
-    transition:
-      stroke-dashoffset 2.2s var(--pc-ease),
-      opacity 0.35s ease,
-      stroke 0.35s ease;
-  }
-  .ro-pc-dim path {
-    transition-delay: 1.5s, 0s, 0s;
-  }
-  .ro-pc-dim text {
-    opacity: 0;
-    transition: opacity 0.8s ease 2s;
-  }
-  .ro-pc-anat[data-seen] :is(.ro-pc-line > *, .ro-pc-dim path) {
-    stroke-dashoffset: 0;
-  }
-  .ro-pc-anat[data-seen] .ro-pc-dim text {
-    opacity: 1;
   }
   .ro-pc-cta > span {
     transition:
