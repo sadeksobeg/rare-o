@@ -408,7 +408,8 @@
   inline-size: auto;
   block-size: auto;
   max-inline-size: min(86%, 62rem);
-  max-block-size: 70svh;
+  max-block-size: 62svh;
+  margin-block-end: 5.5rem;
   border-radius: 1.2rem;
   object-fit: contain;
   box-shadow: 0 60px 120px -50px black;
