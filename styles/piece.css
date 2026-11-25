@@ -26,6 +26,9 @@
 [lang="ar"] .ro-pc {
   --ro-font-display: var(--font-amiri, ui-serif), serif;
 }
+.ro-portal .ro-pc :is(.ro-pc-name, .ro-pc-h2, .ro-pc-views__label, .ro-pc-story__lead) {
+  font-family: var(--ro-font-display) !important;
+}
 
 /* ---------- opening ---------- */
 .ro-pc-hero {

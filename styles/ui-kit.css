@@ -2467,15 +2467,15 @@
 }
 .rad-mdb-tile > footer > span {
   display: flex;
-  gap: 4px;
+  gap: 3px;
 }
 .rad-mdb-tile > footer :is(button, a) {
   pointer-events: auto;
   display: grid;
   place-items: center;
-  inline-size: 38px;
-  block-size: 38px;
-  border-radius: 12px;
+  inline-size: 32px;
+  block-size: 34px;
+  border-radius: 10px;
   background: rgba(20, 14, 26, 0.82);
   color: #fff;
 }
