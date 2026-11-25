@@ -66,7 +66,7 @@ export default async function HomePage() {
       <div data-page="home" data-skin="story" className="ro-story">
         <StoryFrame>
         <ChapterOverture copy={copy} locale={locale} />
-        <ChapterWood copy={copy} />
+        <ChapterWood copy={copy} locale={locale} />
         <ChapterBowl copy={copy} />
         <ChapterRose copy={copy} />
         <ChapterStrings copy={copy} locale={locale} />

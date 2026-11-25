@@ -1,6 +1,5 @@
 "use client";
 
-import { buildHoles } from "@/components/storefront/story/rose-geometry";
 import { whenCalm } from "@/components/storefront/story/use-story-gsap";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 
@@ -8,8 +7,6 @@ export type BowlGLHandle = { setProgress: (p: number) => void; setTurn: (t: numb
 
 const RIBS = 19;
 const LEN = 3.1;
-/** Half the width the face texture spans (a hair wider than the widest point). */
-const FACE_W = 1.1;
 
 /** Half-width of the bowl at t (0 = neck block, 1 = tail): pear-shaped, rounded tail. */
 function halfWidth(t: number) {
@@ -134,27 +131,24 @@ export const BowlGL = forwardRef<BowlGLHandle, { className?: string }>(function 
       const shell = new THREE.Mesh(shellGeo, new THREE.MeshBasicMaterial({ color: 0x0b080d, side: THREE.DoubleSide }));
       bowl.add(shell);
 
-      // The face: the soundboard that closes the bowl, seen when it turns round.
-      const faceTex = new THREE.CanvasTexture(paintFace(null));
-      faceTex.colorSpace = THREE.SRGBColorSpace;
-      faceTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-      const faceMat = new THREE.MeshStandardMaterial({
-        map: faceTex,
-        color: 0xc4a988,
-        roughness: 0.85,
-        envMapIntensity: 0.3,
-        side: THREE.DoubleSide,
-      });
+      // The open side stays black: only its edge catches the light.
+      const faceMat = new THREE.MeshBasicMaterial({ color: 0x050307, side: THREE.DoubleSide });
       const face = new THREE.Mesh(faceGeometry(THREE), faceMat);
       bowl.add(face);
-      const wood = new Image();
-      wood.onload = () => {
-        if (disposed) return;
-        faceTex.image = paintFace(wood);
-        faceTex.needsUpdate = true;
-        dirty = true;
-      };
-      wood.src = "/story/wood/maple-1k.webp";
+      const edgePts: InstanceType<typeof THREE.Vector3>[] = [];
+      for (const side of [1, -1]) {
+        for (let i = 0; i <= 120; i++) {
+          if (side < 0 && i === 0) continue; // the tail is one point
+          const k = side > 0 ? i / 120 : 1 - i / 120;
+          edgePts.push(new THREE.Vector3(side * halfWidth(k), LEN / 2 - k * LEN, -0.006));
+        }
+      }
+      const edgeMat = new THREE.MeshBasicMaterial({ color: 0xd9b98a });
+      const edge = new THREE.Mesh(
+        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(edgePts, true), 260, 0.0075, 6, true),
+        edgeMat
+      );
+      bowl.add(edge);
       const fill = new THREE.DirectionalLight(0xfff1de, 0.35);
       fill.position.set(2, 1.5, 6);
       scene.add(fill);
@@ -199,9 +193,9 @@ export const BowlGL = forwardRef<BowlGLHandle, { className?: string }>(function 
           r.g.visible = local > 0.001;
         }
         shell.visible = progress > 0.55;
-        face.visible = progress > 0.97;
+        face.visible = edge.visible = progress > 0.97;
         cap.visible = progress > 0.4;
-        // the turn ends looking straight at the face
+        // the turn ends looking straight into the open side
         bowl.rotation.y = -0.55 + progress * 0.7 + turn * (Math.PI - 0.15);
         bowl.rotation.x = 0.12 - progress * 0.1;
         dirty = true;
@@ -305,7 +299,7 @@ export const BowlGL = forwardRef<BowlGLHandle, { className?: string }>(function 
           const m = o as unknown as { geometry?: { dispose(): void } };
           m.geometry?.dispose();
         });
-        [matLight, matDark, faceMat, faceTex, maple, mapleN, rose, roseN].forEach((x) => x.dispose());
+        [matLight, matDark, faceMat, edgeMat, maple, mapleN, rose, roseN].forEach((x) => x.dispose());
         pmrem.dispose();
         renderer.domElement.removeEventListener("webglcontextlost", onLost);
         renderer.domElement.removeEventListener("webglcontextrestored", onRestored);
@@ -364,11 +358,10 @@ function ribGeometry(
   return g;
 }
 
-/** Flat soundboard outline (same pear as the bowl), looking away from the viewer (-z). */
+/** The flat opening of the bowl, looking away from the viewer (-z). */
 function faceGeometry(THREE: typeof import("three")) {
   const seg = 96;
   const pos: number[] = [];
-  const uv: number[] = [];
   const idx: number[] = [];
   for (let i = 0; i <= seg; i++) {
     const t = i / seg;
@@ -376,8 +369,6 @@ function faceGeometry(THREE: typeof import("three")) {
     const y = LEN / 2 - t * LEN;
     for (const side of [-1, 1]) {
       pos.push(side * w, y, -0.004);
-      // mirrored in x: the face is read from behind
-      uv.push(0.5 - (side * w) / (2 * FACE_W), 1 - t);
     }
   }
   for (let i = 0; i < seg; i++) {
@@ -386,95 +377,7 @@ function faceGeometry(THREE: typeof import("three")) {
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(idx);
   g.computeVertexNormals();
   return g;
-}
-
-/** Paints the soundboard: spruce-toned wood, purfling, three roses, bridge and strings. */
-function paintFace(wood: HTMLImageElement | null) {
-  const w = 1024;
-  const h = Math.round((w * LEN) / (2 * FACE_W));
-  const c = document.createElement("canvas");
-  c.width = w;
-  c.height = h;
-  const x = c.getContext("2d")!;
-  x.fillStyle = "#d9b884";
-  x.fillRect(0, 0, w, h);
-  if (wood) {
-    x.globalAlpha = 0.85;
-    x.drawImage(wood, 0, 0, w, h);
-    x.globalAlpha = 1;
-    x.globalCompositeOperation = "multiply";
-    x.fillStyle = "#f3cf95";
-    x.fillRect(0, 0, w, h);
-    x.globalCompositeOperation = "source-over";
-  }
-  // fine vertical grain
-  for (let i = 0; i < 130; i++) {
-    x.fillStyle = `rgba(96,58,22,${0.03 + (i % 5) * 0.012})`;
-    x.fillRect((i / 130) * w + Math.sin(i * 7.3) * 3, 0, 1 + (i % 3) * 0.5, h);
-  }
-  const px = (u: number) => ((u + FACE_W) / (2 * FACE_W)) * w;
-  const outline = (k: number) => {
-    x.beginPath();
-    for (let i = 0; i <= 160; i++) x.lineTo(px(halfWidth(i / 160) * k), (i / 160) * h);
-    for (let i = 160; i >= 0; i--) x.lineTo(px(-halfWidth(i / 160) * k), (i / 160) * h);
-    x.closePath();
-  };
-  // edge shading, binding and purfling
-  outline(1);
-  x.strokeStyle = "rgba(60,30,10,0.35)";
-  x.lineWidth = 60;
-  x.stroke();
-  x.strokeStyle = "#2a1410";
-  x.lineWidth = 26;
-  x.stroke();
-  outline(0.965);
-  x.strokeStyle = "#f0dcb4";
-  x.lineWidth = 4;
-  x.stroke();
-  const holes = buildHoles().map((o) => new Path2D(o.d));
-  const rose = (cx: number, cy: number, r: number) => {
-    x.save();
-    x.translate(cx, cy);
-    x.scale(r / 100, r / 100);
-    const disc = (rad: number, fill: string) => {
-      x.fillStyle = fill;
-      x.beginPath();
-      x.arc(0, 0, rad, 0, Math.PI * 2);
-      x.fill();
-    };
-    disc(109, "#2a1410");
-    disc(104, "#f0dcb4");
-    disc(101, "#2a1410");
-    disc(97, "#d8b27c");
-    x.fillStyle = "#140a0c";
-    holes.forEach((p) => x.fill(p));
-    x.restore();
-  };
-  rose(w / 2, h * 0.47, w * 0.17);
-  rose(w * 0.28, h * 0.67, w * 0.075);
-  rose(w * 0.72, h * 0.67, w * 0.075);
-  // plectrum guard between the rose and the bridge
-  x.fillStyle = "rgba(52,24,16,0.92)";
-  x.beginPath();
-  x.ellipse(w / 2, h * 0.695, w * 0.06, h * 0.05, 0, 0, Math.PI * 2);
-  x.fill();
-  // bridge
-  x.fillStyle = "#3a1c12";
-  x.fillRect(w * 0.33, h * 0.838, w * 0.34, h * 0.022);
-  // six courses, neck to bridge
-  for (let k = 0; k < 6; k++) {
-    for (const off of k === 0 ? [0] : [-3, 3]) {
-      x.strokeStyle = k < 3 ? "rgba(226,196,140,0.95)" : "rgba(250,244,232,0.95)";
-      x.lineWidth = k < 3 ? 3 : 2;
-      x.beginPath();
-      x.moveTo(w * (0.5 + (k - 2.5) * 0.022) + off * 0.6, 0);
-      x.lineTo(w * (0.5 + (k - 2.5) * 0.05) + off, h * 0.845);
-      x.stroke();
-    }
-  }
-  return c;
 }

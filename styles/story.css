@@ -250,65 +250,230 @@
 .ro-story-wood:not([data-gl-ready]) canvas {
   opacity: 0;
 }
-.ro-story-wood:not([data-gl-ready]) {
-  background: center / cover no-repeat url(/story/wood/rosewood-1k.webp);
-  filter: brightness(0.55) saturate(0.9);
+.ro-wood {
+  position: relative;
+  min-block-size: 100svh;
+  overflow: hidden;
+  background: var(--st-ink);
 }
-.ro-story-species {
+.ro-wood__room {
+  position: absolute;
+  inset: 0;
+  /* a lamp above, its pool on the floor */
+  background:
+    radial-gradient(ellipse 34% 60% at 67% 34%, color-mix(in srgb, var(--plum-700) 62%, transparent), transparent 75%),
+    radial-gradient(ellipse 36% 9% at 67% 83%, color-mix(in srgb, var(--plum-500) 24%, transparent), transparent 75%);
+}
+[dir="rtl"] .ro-wood__room {
+  background:
+    radial-gradient(ellipse 34% 60% at 33% 34%, color-mix(in srgb, var(--plum-700) 62%, transparent), transparent 75%),
+    radial-gradient(ellipse 36% 9% at 33% 83%, color-mix(in srgb, var(--plum-500) 24%, transparent), transparent 75%);
+}
+.ro-wood__copy {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  align-content: center;
+  gap: 2rem;
+  inline-size: min(100%, 1440px);
+  min-block-size: 100svh;
+  margin-inline: auto;
+  padding: 6rem 2.5rem 9rem;
+  pointer-events: none;
+}
+.ro-wood__copy > * {
+  max-inline-size: 38rem;
+}
+/* the sentence and the species share one place */
+.ro-wood__swap {
+  display: grid;
+}
+[data-story-live] .ro-wood__swap > * {
+  grid-area: 1 / 1;
+  align-self: start;
+}
+.ro-wood__panel {
+  display: grid;
+  gap: 0.75rem;
+}
+.ro-wood__count {
+  color: var(--st-plum-soft);
+  font-size: 0.95rem;
+}
+.ro-wood__count b {
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+.ro-wood__name {
+  overflow: hidden;
+  padding-block: 0.1em;
   font-family: var(--ro-font-display);
-  font-size: clamp(2.4rem, 4.2vw, 4.2rem);
-  line-height: 1.05;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.3em 0.6em;
+  font-size: clamp(3.4rem, 7.4vw, 7.2rem);
+  line-height: 1.25;
 }
-.ro-story-species__latin {
+.ro-wood__name span {
+  display: block;
+}
+.ro-wood__latin {
+  display: block;
   font-family: var(--ro-font-display);
   font-style: italic;
-  font-size: 0.42em;
+  font-size: 1.4rem;
   color: var(--st-plum-soft);
 }
-.ro-story-swatch {
-  display: grid;
-  gap: 0.45rem;
-  text-align: start;
-  color: color-mix(in srgb, var(--st-cream) 72%, transparent);
-  font-size: 0.78rem;
-}
-.ro-story-swatch__chip {
+.ro-wood__line {
   display: block;
-  aspect-ratio: 1;
-  border-radius: 0.5rem;
-  background-size: cover;
-  outline: 1px solid var(--st-line);
-  outline-offset: 3px;
-  transition: outline-color 0.3s var(--st-ease), transform 0.3s var(--st-ease);
+  margin-block-start: 0.5rem;
+  max-inline-size: 30ch;
+  font-size: clamp(1.05rem, 1.4vw, 1.3rem);
+  line-height: 1.8;
 }
-.ro-story-swatch:hover .ro-story-swatch__chip {
-  transform: translateY(-2px);
+.ro-wood__picks {
+  position: absolute;
+  z-index: 3;
+  inset-inline: 0;
+  inset-block-end: 1.75rem;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  inline-size: min(calc(100% - 2.5rem), 38rem);
+  margin-inline: auto;
 }
-.ro-story-swatch.is-on {
+.ro-wood__picks button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  min-block-size: 4rem;
+  font-size: 0.95rem;
+  color: color-mix(in srgb, var(--st-cream) 74%, transparent);
+  transition: color 0.3s var(--st-ease);
+}
+.ro-wood__picks button:hover,
+.ro-wood__picks button[aria-pressed="true"] {
   color: var(--st-cream);
 }
-.ro-story-swatch.is-on .ro-story-swatch__chip {
+.ro-wood__picks button:focus-visible {
   outline: 2px solid var(--st-plum-soft);
-}
-.ro-story-swatch:focus-visible {
-  outline: 2px solid var(--st-plum-soft);
-  outline-offset: 4px;
   border-radius: 0.5rem;
 }
-
-.ro-story-wood-shade {
-  /* legibility only behind the text column, the rest of the wood stays lit */
-  background: linear-gradient(90deg, color-mix(in srgb, var(--st-ink) 72%, transparent), color-mix(in srgb, var(--st-ink) 20%, transparent) 55%, transparent 80%);
+.ro-wood__chip {
+  flex: none;
+  inline-size: 2.25rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background-size: 260%;
+  background-blend-mode: multiply;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--st-cream) 30%, transparent);
+  transition: transform 0.4s var(--st-ease);
 }
-[dir="rtl"] .ro-story-wood-shade {
-  background: linear-gradient(270deg, color-mix(in srgb, var(--st-ink) 72%, transparent), color-mix(in srgb, var(--st-ink) 20%, transparent) 55%, transparent 80%);
+.ro-wood__picks button[aria-pressed="true"] .ro-wood__chip {
+  transform: scale(1.18);
+  box-shadow: 0 0 0 2px var(--st-ink), 0 0 0 4px var(--st-plum-soft);
+}
+.ro-wood__bar {
+  grid-column: 1 / -1;
+  block-size: 1px;
+  background: color-mix(in srgb, var(--st-cream) 20%, transparent);
+}
+.ro-wood__bar > span {
+  display: block;
+  block-size: 2px;
+  background: var(--st-plum-soft);
+  transform-origin: left;
+}
+[dir="rtl"] .ro-wood__bar > span {
+  transform-origin: right;
+}
+html:not([data-motion="full"]) .ro-wood__bar {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ro-wood__name span {
+    animation: ro-wood-name 0.8s var(--st-ease) both;
+  }
+}
+@keyframes ro-wood-name {
+  from {
+    transform: translateY(105%);
+  }
+}
+@media (max-width: 899px) and (orientation: portrait) {
+  .ro-wood__room,
+  [dir="rtl"] .ro-wood__room {
+    background:
+      radial-gradient(ellipse 85% 40% at 50% 56%, color-mix(in srgb, var(--plum-700) 66%, transparent), transparent 75%),
+      radial-gradient(ellipse 60% 6% at 50% 80%, color-mix(in srgb, var(--plum-500) 24%, transparent), transparent 75%);
+  }
+  .ro-wood__copy {
+    align-content: start;
+    gap: 1rem;
+    padding: 5.6rem 1.25rem 7rem;
+  }
+  .ro-wood__name {
+    font-size: clamp(2.7rem, 13vw, 3.6rem);
+  }
+  .ro-wood__panel {
+    gap: 0;
+  }
+  .ro-wood__count {
+    display: none;
+  }
+  .ro-wood__latin {
+    display: inline-block;
+    margin-inline-end: 0.6rem;
+    font-size: 1.1rem;
+  }
+  .ro-wood__line {
+    max-inline-size: none;
+    margin-block-start: 0.1rem;
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+  .ro-wood__picks {
+    inset-block-end: 0.9rem;
+  }
+  .ro-wood__picks button {
+    flex-direction: column;
+    gap: 0.5rem;
+    padding-block: 0.6rem;
+    font-size: 0.85rem;
+  }
+}
+/* landscape phone */
+@media (max-height: 520px) {
+  .ro-wood__copy {
+    gap: 0.6rem;
+    padding-block: 4.4rem 5rem;
+  }
+  .ro-wood__copy > * {
+    max-inline-size: 46%;
+  }
+  .ro-wood__name {
+    font-size: 2.4rem;
+  }
+  .ro-wood__picks {
+    inset-block-end: 0.2rem;
+  }
+}
+/* drawn without WebGL: one still board */
+.ro-story-wood[data-gl-failed]::after {
+  content: "";
+  position: absolute;
+  inset-block: 20%;
+  inset-inline-end: 22%;
+  inline-size: min(30vw, 20rem);
+  background: center / cover url(/story/wood/rosewood-1k.webp);
 }
 
 /* bowl */
+.ro-story-bowl-halo {
+  position: absolute;
+  inset: -12% -10%;
+  background: radial-gradient(ellipse 36% 46% at 50% 50%, color-mix(in srgb, var(--plum-500) 60%, transparent), transparent 72%);
+}
+html:not([data-motion="full"]) .ro-story-bowl-halo {
+  display: none;
+}
 .ro-story-bowl-glow {
   background: radial-gradient(ellipse 40% 55% at 70% 55%, color-mix(in srgb, var(--plum-700) 45%, transparent), transparent 70%);
 }
@@ -1124,7 +1289,4 @@ html:not([data-motion="full"]) .ro-story-rose-line {
   background: url(/story/photos/oud-back-wall.webp) center / cover no-repeat;
   -webkit-mask-image: radial-gradient(ellipse 46% 56% at 50% 50%, black 45%, transparent 100%);
   mask-image: radial-gradient(ellipse 46% 56% at 50% 50%, black 45%, transparent 100%);
-}
-.ro-story-wood[data-gl-failed] {
-  filter: brightness(0.85);
 }

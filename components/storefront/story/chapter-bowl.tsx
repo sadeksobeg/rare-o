@@ -24,7 +24,7 @@ export function ChapterBowl({ copy }: { copy: StoryCopy }) {
   useStoryGsap(ref, ({ gsap, ScrollTrigger }, root) => {
     const scene = stickyScene(ScrollTrigger, root, (vh) => vh * 3);
     const counter = root.querySelector<HTMLElement>("[data-rib-count]");
-    const state = { p: 0 };
+    const state = { p: 0.09 };
     const turn = { t: 0 };
     const frame = { f: 0 };
     const phone = window.matchMedia("(max-width: 899px)").matches;
@@ -39,7 +39,7 @@ export function ChapterBowl({ copy }: { copy: StoryCopy }) {
     });
     tl.fromTo(
       state,
-      { p: 0 },
+      { p: 0.09 },
       {
         p: 1,
         duration: 1,
@@ -77,6 +77,7 @@ export function ChapterBowl({ copy }: { copy: StoryCopy }) {
         1.02
       )
       .to(turn, { t: 1, duration: 0.9, ease: "power1.inOut", onUpdate: () => bowl.current?.setTurn(turn.t) }, 1.1)
+      .fromTo(root.querySelector("[data-bowl-halo]"), { opacity: 0 }, { opacity: 1, duration: 0.5 }, 1.45)
       .fromTo(
         root.querySelectorAll("[data-bowl-line] [data-word]"),
         { opacity: 0, y: 26, filter: "blur(10px)" },
@@ -103,6 +104,7 @@ export function ChapterBowl({ copy }: { copy: StoryCopy }) {
           </div>
 
           <div data-bowl-stage className="ro-scene__stage relative h-[62vh] md:col-span-7 md:h-[78vh]">
+            <div data-bowl-halo className="ro-story-bowl-halo" aria-hidden />
             <div data-bowl-gl className="absolute inset-0">
               <BowlGL ref={bowl} className="ro-story-bowl absolute inset-0" />
             </div>
