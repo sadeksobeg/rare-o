@@ -151,7 +151,7 @@ export const WoodGL = forwardRef<WoodGLHandle, { species: WoodSpecies[]; rtl: bo
           };
           const m = keep(
             small || mirror
-              ? new THREE.MeshStandardMaterial({ ...base, roughness: 0.66 })
+              ? new THREE.MeshStandardMaterial({ ...base, roughness: 0.86 })
               : new THREE.MeshPhysicalMaterial({ ...base, clearcoat: 0.55, clearcoatRoughness: 0.14, specularIntensity: 0.5 })
           );
           m.onBeforeCompile = (sh) => {

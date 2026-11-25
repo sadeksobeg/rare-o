@@ -49,7 +49,7 @@ a real oud; great product photos; every detail magical.
 | Chapter | What changed |
 |---------|--------------|
 | 00 Overture | The house mark (`/brand/logo-mark.svg`) is rebuilt from thousands of "sawdust" particles: assembles from a vortex, parts around the cursor, ripples on every pluck, scatters into dust as you scroll. Plum smoke photograph behind. |
-| 01 Wood | Real-time WebGL: 4K CC0 wood + normal map, lacquer light that follows the cursor, touch ripple, macro dive on scroll, tour of rosewood → walnut → mahogany → ebony with a grain-following dissolve; species can be picked. |
+| 01 Wood | Real-time WebGL: four lacquered boards (CC0 veneers) open edge-on from the dark, come forward one by one (rosewood → walnut → mahogany → ebony, pickable), then are sawn into the nineteen ribs the bowl is built from. |
 | 02 Bowl | 3D (three.js): 19 bent ribs of maple / rosewood under clear-coat, flying in and seating centre-out; neck at the top, rounded tail. Hands over to a real photograph of an oud's back in the same orientation. |
 | 03 Rose | Carved soundboard: maple disc, engraved rings, inlaid border; filigree is cut ring by ring with a glowing ember; bevel lighting on every cut; warm light from inside the bowl; fly-through portal. |
 | 04 Strings | Correct names: قرار راست (دو) · جهاركاه (فا) · عشيران (لا) · دوكاه (ري) · نوى (صول) · كردان (دو). Real oud recordings, double-course voicing, room reverb. |

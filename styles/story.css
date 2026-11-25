@@ -439,17 +439,60 @@ html:not([data-motion="full"]) .ro-wood__bar {
     font-size: 0.85rem;
   }
 }
+/* no scroll scene: words first, then the boards, nothing over anything */
+html:not([data-motion="full"]) .ro-wood {
+  display: grid;
+}
+html:not([data-motion="full"]) .ro-wood .ro-story-statement {
+  font-size: clamp(1.5rem, 2.4vw, 2.2rem);
+}
+html:not([data-motion="full"]) .ro-wood__panel {
+  margin-block-start: 1.5rem;
+}
+@media (max-width: 899px) and (orientation: portrait) {
+  html:not([data-motion="full"]) .ro-wood__copy {
+    min-block-size: 0;
+    padding-block-end: 0;
+  }
+  html:not([data-motion="full"]) .ro-wood [data-wood-gl] {
+    position: relative;
+    order: 2;
+    block-size: 88svh;
+    margin-block-start: -14svh;
+  }
+  html:not([data-motion="full"]) .ro-wood__room {
+    inset-block-start: 40%;
+  }
+}
 /* landscape phone */
 @media (max-height: 520px) {
   .ro-wood__copy {
-    gap: 0.6rem;
-    padding-block: 4.4rem 5rem;
+    gap: 0.2rem;
+    padding-block: 4.6rem 4rem;
+    align-content: start;
+  }
+  .ro-wood__count {
+    display: none;
+  }
+  .ro-wood .ro-story-statement {
+    font-size: 1.5rem;
+  }
+  .ro-wood__line {
+    font-size: 0.95rem;
+    line-height: 1.6;
+    margin-block-start: 0;
+  }
+  .ro-wood__panel {
+    gap: 0.2rem;
+  }
+  .ro-wood__picks button {
+    min-block-size: 3rem;
   }
   .ro-wood__copy > * {
     max-inline-size: 46%;
   }
   .ro-wood__name {
-    font-size: 2.4rem;
+    font-size: 2.1rem;
   }
   .ro-wood__picks {
     inset-block-end: 0.2rem;
@@ -462,7 +505,8 @@ html:not([data-motion="full"]) .ro-wood__bar {
   inset-block: 20%;
   inset-inline-end: 22%;
   inline-size: min(30vw, 20rem);
-  background: center / cover url(/story/wood/rosewood-1k.webp);
+  background: center / cover var(--wood) var(--wood-tint);
+  background-blend-mode: multiply;
 }
 
 /* bowl */

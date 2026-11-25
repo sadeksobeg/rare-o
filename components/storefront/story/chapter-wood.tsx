@@ -100,7 +100,11 @@ export function ChapterWood({ copy, locale }: { copy: StoryCopy; locale: string 
     <section ref={ref} id="story" aria-labelledby="story-wood" className="ro-story-dark relative">
       <div data-pin className="ro-wood">
         <div data-wood-room className="ro-wood__room" aria-hidden />
-        <div data-wood-gl className="absolute inset-0">
+        <div
+          data-wood-gl
+          className="absolute inset-0"
+          style={{ ["--wood" as string]: `url(${SPECIES[active].tex.replace(".webp", "-1k.webp")})`, ["--wood-tint" as string]: CHIP[active] }}
+        >
           <WoodGL ref={gl} species={SPECIES} rtl={locale === "ar"} className="ro-story-wood absolute inset-0" />
         </div>
         <div className="absolute inset-0" data-cursor="touch" aria-hidden />
