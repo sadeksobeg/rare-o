@@ -34,7 +34,7 @@ function at(t: number) {
   const k = smooth(Math.min(1, Math.max(0, (raw - 0.35) / 0.65)));
   const mix = (p: number, q: number) => p + (q - p) * k;
   const apart = Object.fromEntries(
-    (Object.keys(ZERO) as (keyof OudApart)[]).map((n) => [n, mix(a.apart[n], b.apart[n])])
+    (Object.keys(ZERO) as (keyof OudApart)[]).map((n) => [n, mix(a.apart[n] ?? 0, b.apart[n] ?? 0)])
   ) as OudApart;
   return { y: mix(a.y, b.y), x: mix(a.x, b.x), apart };
 }
