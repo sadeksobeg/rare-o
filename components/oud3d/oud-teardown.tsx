@@ -220,6 +220,8 @@ export function OudTeardown({
         // a slow breath when the scroll rests
         const sway = phone || calm ? 0 : Math.sin(now / 2400) * 0.04;
         pivot.rotation.set(cur.x, cur.y + sway, 0);
+        // the body and its face, side by side, stay centred together
+        pivot.position.x = -(rtl ? 1 : -1) * cur.apart.face * params.W * 1.12 * U * 0.5;
         // toward the middle of the screen, where there is room
         model.apart({ ...cur.apart, side: rtl ? 1 : -1 });
         pivot.updateMatrixWorld(true);

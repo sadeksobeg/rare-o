@@ -122,7 +122,7 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
   };
   const seam = new THREE.Mesh(
     ribGeo(0.01, Math.PI - 0.01, 0.988, 0),
-    keep(new THREE.MeshStandardMaterial({ color: 0x120b0a, roughness: 0.9, side: THREE.DoubleSide }))
+    keep(new THREE.MeshStandardMaterial({ color: 0x3a2418, roughness: 0.9, side: THREE.DoubleSide }))
   );
   bowl.add(seam);
   const ribs: { o: THREE_NS.Mesh; mid: number; order: number }[] = [];
@@ -426,6 +426,8 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
       bridge.rotation.copy(face.rotation);
       bridge.position.copy(face.position);
       bridge.position.z += e(k.bridge) * 0.9;
+      // turned over, the face hides its bridge
+      bridge.visible = f < 0.5;
       neck.position.y = e(k.neck) * 0.55;
       board.position.z = 0.02 + e(k.board) * 0.6;
       head.position.y = e(k.neck) * 0.55 + e(k.head) * 0.6;
@@ -444,6 +446,7 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
       bridge.rotation.set(0, 0, 0);
       face.position.set(0, 0, q * 1.0);
       bridge.position.set(0, 0, 0);
+      bridge.visible = true;
       bridge.position.z = q * 1.75;
       neck.position.y = q * 0.55;
       board.position.z = 0.02 + q * 0.7;
