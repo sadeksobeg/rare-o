@@ -6,6 +6,8 @@ FROM node:20-bookworm-slim AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY prisma ./prisma
+# The studio's cut-out engine runs on the CPU: no CUDA libraries.
+ENV ONNXRUNTIME_NODE_INSTALL_CUDA=skip
 ARG NPM_REGISTRY=https://registry.npmjs.org
 RUN npm config set registry "$NPM_REGISTRY" \
   && npm config set fetch-retries 8 \
@@ -35,11 +37,16 @@ ENV RO_BUILD_TIME=$BUILD_TIME
 ENV GIT_SHA=$GIT_SHA
 ENV BUILD_TIME=$BUILD_TIME
 RUN npx prisma generate
+# Piece studio: the cut-out model, pinned and checksummed (scripts/fetch-models.mjs).
+RUN node scripts/fetch-models.mjs
 RUN npm run build
 # Keep tsx for the WhatsApp worker entry (TypeScript). Prune other devDeps.
 RUN npm prune --omit=dev \
   && npm install tsx@4.19.3 --save-prod --no-audit --no-fund \
   && test -f node_modules/tsx/dist/cli.mjs
+# Only the Linux x64 build of the cut-out engine is needed in the image.
+RUN find node_modules/onnxruntime-node/bin -mindepth 2 -maxdepth 2 -type d ! -name linux -exec rm -rf {} + \
+  && find node_modules/onnxruntime-node/bin -mindepth 3 -maxdepth 3 -type d -path "*/linux/*" ! -name x64 -exec rm -rf {} +
 
 FROM node:20-bookworm-slim AS runner
 WORKDIR /app
@@ -75,6 +82,7 @@ COPY --from=builder /app/scripts ./scripts
 COPY --from=builder /app/package.json ./package.json
 COPY --from=builder /app/tsconfig.json ./tsconfig.json
 COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/.models ./.models
 
 RUN mkdir -p /app/public/uploads /app/storage/uploads /app/.wa-auth /app/backups \
   && chown -R nextjs:nodejs /app/public/uploads /app/storage /app/.wa-auth /app/backups /app/node_modules \

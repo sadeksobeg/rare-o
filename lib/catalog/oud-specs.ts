@@ -18,12 +18,38 @@ export type OudMeasureSpecs = {
   stringLengthMm?: number;
 };
 
+/** The soundboard read from the piece's own photograph (piece studio). */
+export type OudFaceModel = {
+  /** half width ÷ widest half width, 49 steps from the neck joint to the tail */
+  profile: number[];
+  /** the soundboard picture, straightened, joint → tail */
+  texture: string;
+  /** the fingerboard picture, nut → joint */
+  board?: string;
+  /** the picture this was read from */
+  source?: string;
+};
+
 export type OudSpecs = {
   wood?: OudWoodSpecs;
   measures?: OudMeasureSpecs;
   standardNeck?: boolean;
   finish?: BilingualText;
+  face?: OudFaceModel;
 };
+
+const UPLOAD = /^\/uploads\/[A-Za-z0-9_-]+\/[A-Za-z0-9_.-]+\.webp$/;
+function asFaceModel(v: unknown): OudFaceModel | undefined {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return undefined;
+  const r = v as Record<string, unknown>;
+  const profile = Array.isArray(r.profile) ? r.profile : [];
+  if (profile.length !== 49 || !profile.every((n) => typeof n === "number" && n >= 0 && n <= 1.05)) return undefined;
+  if (typeof r.texture !== "string" || !UPLOAD.test(r.texture)) return undefined;
+  const out: OudFaceModel = { profile: profile as number[], texture: r.texture };
+  if (typeof r.board === "string" && UPLOAD.test(r.board)) out.board = r.board;
+  if (typeof r.source === "string" && r.source.length < 64) out.source = r.source;
+  return out;
+}
 
 export type OudSpecIconKey =
   | "back"
@@ -171,6 +197,8 @@ export function parseOudSpecs(value: unknown): OudSpecs | null {
   if (Object.keys(measures).length > 0) specs.measures = measures;
   if (standardNeck !== undefined) specs.standardNeck = standardNeck;
   if (finish) specs.finish = finish;
+  const face = asFaceModel(raw.face);
+  if (face) specs.face = face;
   return Object.keys(specs).length > 0 ? specs : null;
 }
 

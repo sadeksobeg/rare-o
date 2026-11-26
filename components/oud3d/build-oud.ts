@@ -162,11 +162,13 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
   put("face", new THREE.Mesh(faceGeo, faceMat), face);
   const img = new Image();
   img.onload = () => {
-    paintFace(canvas, p, img, opts.fine ? 1536 : 1024);
+    if (p.face) paintPhoto(canvas, p, img, opts.fine ? 1536 : 1024);
+    else paintFace(canvas, p, img, opts.fine ? 1536 : 1024);
     faceTex.needsUpdate = true;
     opts.onTexture();
   };
-  img.src = `/story/wood/${TEX[p.wood.face].file}-1k.webp`;
+  // the piece's own soundboard when the studio has read it
+  img.src = p.face?.texture ?? `/story/wood/${TEX[p.wood.face].file}-1k.webp`;
 
   // ---------- neck and fingerboard
   const neck = new THREE.Group();
@@ -202,7 +204,9 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
     put("neck", new THREE.Mesh(g, mat(p.wood.back)), neck);
   }
   const boardShape = new THREE.Shape();
-  const over = p.L * OUD_LAYOUT.heart;
+  // the photograph carries its own heart and strings
+  const photo = Boolean(p.face);
+  const over = photo ? 2 : p.L * OUD_LAYOUT.heart;
   boardShape.moveTo(-NECK_HALF.nut * U, p.N * U);
   boardShape.lineTo(NECK_HALF.nut * U, p.N * U);
   boardShape.lineTo(NECK_HALF.joint * U, 0);
@@ -220,6 +224,20 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
   );
   board.position.z = 0.02;
   put("fingerboard", board, neck);
+  if (photo && p.face?.board) {
+    // the fingerboard as photographed, nut to joint, on its top
+    const ga = board.geometry.getAttribute("position");
+    const ua = board.geometry.getAttribute("uv");
+    for (let i = 0; i < ga.count; i++) {
+      ua.setXY(i, 0.5 + ga.getX(i) / (NECK_HALF.joint * 2.2 * U), Math.min(1, Math.max(0, ga.getY(i) / (p.N * U))));
+    }
+    ua.needsUpdate = true;
+    const bt = keep(loader.load(p.face.board, opts.onTexture));
+    bt.colorSpace = THREE.SRGBColorSpace;
+    bt.anisotropy = opts.aniso;
+    boardMat.map = bt;
+    boardMat.color.set(0xffffff);
+  }
   // the mother-of-pearl heart at the end of the fingerboard
   const hs = new THREE.Shape();
   const hh = over * 0.55;
@@ -236,6 +254,7 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
   pearl.position.set(0, -over * 0.42 * U, 0.0515);
   put("fingerboard", pearl, board);
   pearl.position.z = 0.0305;
+  pearl.visible = !photo;
   const nut = new THREE.Mesh(
     keep(new THREE.BoxGeometry(NECK_HALF.nut * 2.05 * U, 0.05, 0.075)),
     keep(new THREE.MeshStandardMaterial({ color: 0xf1e6d2, roughness: 0.5 }))
@@ -344,6 +363,7 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
   );
   bar.position.set(0, -by * U, 0.022);
   put("bridge", bar, bridge);
+  bridge.visible = !photo;
   const strings: OudModel["strings"] = [];
   const stringGroup = new THREE.Group();
   group.add(stringGroup);
@@ -356,7 +376,8 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
       const x1 = (course - 2.5) * 5.6 + off * 0.95;
       const x0 = (course - 2.5) * 13.4 + off * 1.5;
       const a = new THREE.Vector3(x1 * U, p.N * U, 0.075);
-      const z = new THREE.Vector3(x0 * U, -by * U, 0.115);
+      // over a photographed face the strings are in the picture: only the neck's are drawn
+      const z = photo ? new THREE.Vector3(x1 * 1.25 * U, -2 * U, 0.06) : new THREE.Vector3(x0 * U, -by * U, 0.115);
       const len = a.distanceTo(z);
       const r = (course < 3 ? 0.85 - course * 0.1 : 0.55) * U;
       const m = new THREE.Mesh(keep(new THREE.CylinderGeometry(r, r, len, 6)), sMat[course < 3 ? 0 : 1]);
@@ -418,6 +439,17 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
   };
 }
 
+/** The piece's own soundboard: its photograph, set to the entered width and length. */
+function paintPhoto(c: HTMLCanvasElement, p: OudParams, img: HTMLImageElement, w: number) {
+  const s = w / (p.W * 1.02);
+  c.width = w;
+  c.height = Math.round(p.L * 1.005 * s);
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#2a1511";
+  g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(img, (w - p.W * s) / 2, 0, p.W * s, p.L * s);
+}
+
 /** Soundboard: grain, bound edge, purfling, the three roses. Drawn in millimetres. */
 function paintFace(c: HTMLCanvasElement, p: OudParams, wood: HTMLImageElement | null, w: number) {
   const s = w / (p.W * 1.02);
@@ -473,11 +505,11 @@ function paintFace(c: HTMLCanvasElement, p: OudParams, wood: HTMLImageElement | 
   ring(6.6, "#2a1511");
   ring(2, "#5b3020");
   const holes = buildHoles().map((o) => new Path2D(o.d));
-  const rose = (x: number, y: number, r: number, ring: number) => {
+  const rose = (x: number, y: number, r: number, outer: number) => {
     g.save();
     g.translate(x, y);
     g.scale(r / 100, r / 100);
-    const k = (ring / r) * 100;
+    const k = (outer / r) * 100;
     const disc = (rad: number, fill: string) => {
       g.fillStyle = fill;
       g.beginPath();
@@ -485,15 +517,19 @@ function paintFace(c: HTMLCanvasElement, p: OudParams, wood: HTMLImageElement | 
       g.fill();
     };
     // inlaid rings round the opening
-    disc(k + 6, "rgba(50,24,8,0.22)");
-    disc(k, "#2a1511");
-    disc(k - (k - 100) * 0.25, "#f2e2bd");
-    disc(k - (k - 100) * 0.4, "#2a1511");
-    disc(k - (k - 100) * 0.55, "#c99a5c");
-    disc(k - (k - 100) * 0.75, "#2a1511");
-    disc(103, "#f2e2bd");
-    disc(100, "#2a1511");
-    disc(97, "#b98450");
+    const ring = (rad: number, width: number, color: string) => {
+      g.strokeStyle = color;
+      g.lineWidth = width;
+      g.beginPath();
+      g.arc(0, 0, rad, 0, Math.PI * 2);
+      g.stroke();
+    };
+    ring(k, 4, "#2a1511");
+    ring(k - 4, 3, "#f0dfb8");
+    ring(k - 7.5, 3, "#2a1511");
+    ring(101.5, 3, "#2a1511");
+    // the lattice is carved from the board itself, darker for its depth
+    disc(100, "#a8773f");
     g.fillStyle = "#0f0808";
     holes.forEach((h) => g.fill(h));
     g.strokeStyle = "#0f0808";

@@ -22,6 +22,8 @@ export type OudParams = {
   wood: { back: OudWood; face: OudWood; pegs: OudWood; fingerboard: OudWood; bridge: OudWood };
   /** 0 matte … 1 mirror */
   gloss: number;
+  /** the piece's own soundboard, read from its photograph */
+  face?: { profile: number[]; texture: string; board?: string };
 };
 
 /** A common Arabic oud, for what was not given and for the comparison outline. */
@@ -89,6 +91,7 @@ export function oudParams(specsRaw: unknown): OudParams {
       fingerboard: woodFromText(t("fingerboard"), "ebony"),
       bridge: woodFromText(t("bridge"), "rosewood"),
     },
+    ...(specs?.face ? { face: { profile: specs.face.profile, texture: specs.face.texture, board: specs.face.board } } : {}),
     gloss: /مطف|مات|زيت|شمع|matte|satin|oil|wax/i.test(finish) ? 0.2 : /لامع|لكر|gloss|lacquer|poly/i.test(finish) ? 1 : 0.7,
   };
 }
@@ -108,7 +111,7 @@ export const OUD_LAYOUT = {
   widest: 0.66,
   rose: { y: 0.34, r: 0.12, ring: 0.155 },
   small: { y: 0.51, x: 0.235, r: 0.055, ring: 0.078 },
-  guard: { top: 0.44, bottom: 0.69, half: 0.26 },
+  guard: { top: 0.45, bottom: 0.7, half: 0.25 },
   bridge: { half: 0.15, wings: 0.235 },
   /** how far the fingerboard's heart runs onto the face */
   heart: 0.075,
@@ -116,7 +119,9 @@ export const OUD_LAYOUT = {
 } as const;
 
 /** Distance from the widest line to the tail. */
-export function tailDepth(p: { W: number; L: number }): number {
+export function tailDepth(p: { W: number; L: number; face?: { profile: number[] } }): number {
+  const pr = p.face?.profile;
+  if (pr) return p.L * (1 - pr.indexOf(Math.max(...pr)) / (pr.length - 1));
   return p.L * (1 - OUD_LAYOUT.widest);
 }
 
@@ -125,8 +130,15 @@ export function tailDepth(p: { W: number; L: number }): number {
  * the shoulders open almost straight, round off only near the widest line,
  * and the base below it is broad and full.
  */
-export function halfWidth(p: { W: number; L: number }, y: number): number {
+export function halfWidth(p: { W: number; L: number; face?: { profile: number[] } }, y: number): number {
   const half = p.W / 2;
+  const pr = p.face?.profile;
+  if (pr) {
+    // the outline as photographed, at the entered size
+    const f = Math.min(1, Math.max(0, y / p.L)) * (pr.length - 1);
+    const i = Math.min(pr.length - 2, Math.floor(f));
+    return Math.max(y <= 0 ? FACE_JOINT_HALF : 0, half * (pr[i]! + (pr[i + 1]! - pr[i]!) * (f - i)));
+  }
   const top = p.L * OUD_LAYOUT.widest;
   if (y <= 0) return FACE_JOINT_HALF;
   if (y < top) {
@@ -141,7 +153,7 @@ export function halfWidth(p: { W: number; L: number }, y: number): number {
 }
 
 /** Bowl depth behind the face at `y`. */
-export function bowlDepth(p: { W: number; L: number; D: number }, y: number): number {
+export function bowlDepth(p: { W: number; L: number; D: number; face?: { profile: number[] } }, y: number): number {
   return (halfWidth(p, y) / (p.W / 2)) * p.D;
 }
 
@@ -167,18 +179,25 @@ export function guardPath(p: { W: number; L: number }): string {
   const h = b - t;
   const w = p.W * half;
   const f = (n: number) => n.toFixed(1);
-  // centred on x = 0, y grows toward the tail
-  return [
-    `M${f(-w * 0.62)} ${f(t + h * 0.08)}`,
-    `C${f(-w * 0.3)} ${f(t)} ${f(-w * 0.18)} ${f(t + h * 0.16)} 0 ${f(t + h * 0.1)}`,
-    `C${f(w * 0.18)} ${f(t + h * 0.16)} ${f(w * 0.3)} ${f(t)} ${f(w * 0.62)} ${f(t + h * 0.08)}`,
-    `C${f(w * 0.84)} ${f(t + h * 0.14)} ${f(w * 0.62)} ${f(t + h * 0.42)} ${f(w * 0.82)} ${f(t + h * 0.56)}`,
-    `C${f(w * 1.04)} ${f(t + h * 0.72)} ${f(w * 0.9)} ${f(b)} ${f(w * 0.5)} ${f(b - h * 0.04)}`,
-    `C${f(w * 0.24)} ${f(b - h * 0.08)} ${f(w * 0.12)} ${f(b - h * 0.2)} 0 ${f(b - h * 0.12)}`,
-    `C${f(-w * 0.12)} ${f(b - h * 0.2)} ${f(-w * 0.24)} ${f(b - h * 0.08)} ${f(-w * 0.5)} ${f(b - h * 0.04)}`,
-    `C${f(-w * 0.9)} ${f(b)} ${f(-w * 1.04)} ${f(t + h * 0.72)} ${f(-w * 0.82)} ${f(t + h * 0.56)}`,
-    `C${f(-w * 0.62)} ${f(t + h * 0.42)} ${f(-w * 0.84)} ${f(t + h * 0.14)} ${f(-w * 0.62)} ${f(t + h * 0.08)}Z`,
-  ].join("");
+  // centred on x = 0, y grows toward the tail. Narrow between the small
+  // roses, it opens only below them, so it never runs over their rings.
+  const P = (x: number, y: number) => `${f(x * w)} ${f(t + y * h)}`;
+  const right = [
+    `C${P(0.12, 0.1)} ${P(0.26, -0.02)} ${P(0.48, 0.05)}`,
+    `C${P(0.58, 0.09)} ${P(0.48, 0.36)} ${P(0.56, 0.5)}`,
+    `C${P(0.7, 0.62)} ${P(1.02, 0.64)} ${P(1, 0.82)}`,
+    `C${P(0.98, 1.0)} ${P(0.7, 1.01)} ${P(0.46, 0.97)}`,
+    `C${P(0.22, 0.93)} ${P(0.1, 0.8)} ${P(0, 0.88)}`,
+  ];
+  const left = [
+    `C${P(-0.1, 0.8)} ${P(-0.22, 0.93)} ${P(-0.46, 0.97)}`,
+    `C${P(-0.7, 1.01)} ${P(-0.98, 1.0)} ${P(-1, 0.82)}`,
+    `C${P(-1.02, 0.64)} ${P(-0.7, 0.62)} ${P(-0.56, 0.5)}`,
+    `C${P(-0.48, 0.36)} ${P(-0.58, 0.09)} ${P(-0.48, 0.05)}`,
+    `C${P(-0.26, -0.02)} ${P(-0.12, 0.1)} ${P(0, 0.06)}`,
+  ];
+  void b;
+  return [`M${P(0, 0.06)}`, ...right, ...left, "Z"].join("");
 }
 
 /**

@@ -692,3 +692,11 @@ Open (awaiting owner direction):
 - `lib/catalog/oud-geometry.ts` derives the oud from the entered measures; `components/oud3d/*` draws it (three.js), flat SVG without WebGL. The product form shows it live. Measures outside an oud's range are listed but not drawn.
 - Watermark is now a corner lockup plus a faint tiled field and EXIF copyright (`lib/catalog/watermark.ts`). Images stamped earlier keep their old seal until re-stamped.
 - New check: `npm run test:oud-geometry`.
+
+## 2026-11-26 — Piece studio (local, not published)
+- **Cut-out engine:** `lib/catalog/cutout.ts` runs the ormbg segmentation model (Apache-2.0) on the server with `onnxruntime-node` (new dependency, MIT). Each picture in the product's media gets a "cut out onto the studio" toggle: the instrument on the house black with a plum glow; the photograph is kept in `storage/uploads/originals/` and can be put back. Works with the seal.
+- **Face → model:** the studio reads the soundboard's outline, face and fingerboard from a straight photograph (`readFace`) and stores them in `oudSpecs.face` (JSON, additive; kept when the form is saved). The 3D model then wears the piece's own face at the entered size.
+- **Product page:** the "play the strings" section is gone; only the piece's own recording plays. The anatomy no longer plucks.
+- **Deploy notes:** the Docker build now fetches the model (`scripts/fetch-models.mjs`, pinned revision + SHA-256, 176 MB) and skips CUDA; the image grows by about 250 MB. One picture is processed at a time (2 threads, `RO_CUTOUT_THREADS`).
+- **Open:** outline reading assumes a straight, upright face photograph; photographs taken at an angle give a skewed face (the admin sees it in the live model and can go back to the drawn face).
+- Checks: `npm run test:studio-face` (15), `npm run test:oud-geometry`.

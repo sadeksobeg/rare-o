@@ -40,6 +40,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   // Required for the multi-stage production Dockerfile (standalone server).
   output: "standalone",
+  // The piece studio's cut-out engine is a native module, loaded at run time.
+  serverExternalPackages: ["onnxruntime-node"],
   // Tree-shake lucide icon imports (material LH unused-JS win on portal shells).
   experimental: {
     optimizePackageImports: ["lucide-react"],

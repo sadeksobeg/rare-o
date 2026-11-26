@@ -4,7 +4,6 @@ import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { OudPart } from "@/components/oud3d/build-oud";
 import { OudViewer, type OudDim, type OudPose, type OudViewerHandle } from "@/components/oud3d/oud-viewer";
-import { pluck, prepareSound, setSoundEnabled, OUD_COURSES } from "@/components/storefront/story/oud-sound";
 import type { Piece } from "@/lib/catalog/piece";
 import type { PieceCopy } from "@/lib/storefront/piece-copy";
 
@@ -104,11 +103,6 @@ export function PieceAnatomy({ piece, copy }: { piece: Piece; copy: PieceCopy })
           onPose={(p) => {
             setPose(p);
             setOn(null);
-          }}
-          onPluck={(c) => {
-            setSoundEnabled(true);
-            prepareSound();
-            pluck(OUD_COURSES[c]!.hz, 0.8);
           }}
         />
         <div className="ro-pc-anat__poses" role="group" aria-label={copy.poses}>

@@ -19,8 +19,7 @@ const NS = "http://www.w3.org/2000/svg";
 
 /**
  * The oud in three dimensions, at its own measures. Drag turns it (vertical
- * swipes still scroll the page), a tap on the strings plays them, dimension
- * lines follow it in space. Without WebGL the same geometry is drawn flat.
+ * swipes still scroll the page); dimension lines follow it in space. Without WebGL the same geometry is drawn flat.
  */
 export const OudViewer = forwardRef<
   OudViewerHandle,
@@ -35,16 +34,15 @@ export const OudViewer = forwardRef<
     intro?: boolean;
     className?: string;
     onPose?: (p: OudPose | null) => void;
-    onPluck?: (course: number) => void;
   }
->(function OudViewer({ params, dims, showDims, focus, focusDim, compare, label, intro = true, className, onPose, onPluck }, ref) {
+>(function OudViewer({ params, dims, showDims, focus, focusDim, compare, label, intro = true, className, onPose }, ref) {
   const host = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const [ready, setReady] = useState(false);
   const [flat, setFlat] = useState(false);
   const [epoch, setEpoch] = useState(0);
-  const live = useRef({ dims, showDims, focus, focusDim, compare, onPose, onPluck, dirty: true });
-  Object.assign(live.current, { dims, showDims, focus, focusDim, compare, onPose, onPluck, dirty: true });
+  const live = useRef({ dims, showDims, focus, focusDim, compare, onPose, dirty: true });
+  Object.assign(live.current, { dims, showDims, focus, focusDim, compare, onPose, dirty: true });
   const ctl = useRef<OudViewerHandle>({ pose() {}, nudge() {} });
   const keepPose = useRef<{ y: number; x: number; e: number } | null>(null);
   useImperativeHandle(ref, () => ({ pose: (p) => ctl.current.pose(p), nudge: (d) => ctl.current.nudge(d) }));
@@ -150,7 +148,6 @@ export const OudViewer = forwardRef<
       let hold = 0;
       let focusK = 0;
       let lastFocus: OudPart | null = null;
-      const vib = new Map<number, { t: number; a: number }>();
 
       const fit = () => {
         const w = el.clientWidth;
@@ -283,38 +280,6 @@ export const OudViewer = forwardRef<
       };
 
       // ---- pointer
-      const ray = new THREE.Raycaster();
-      const plane = new THREE.Plane();
-      const pt = new THREE.Vector2();
-      const courseAt = (e: PointerEvent): number | null => {
-        const r = cv.getBoundingClientRect();
-        pt.set(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2);
-        ray.setFromCamera(pt, cam);
-        const nrm = new THREE.Vector3(0, 0, 1).transformDirection(model.group.matrixWorld);
-        if (nrm.dot(ray.ray.direction) > -0.25 || cur.e > 0.05) return null;
-        plane.setFromNormalAndCoplanarPoint(nrm, v.set(0, 0, 0.1).applyMatrix4(model.group.matrixWorld));
-        const hit = ray.ray.intersectPlane(plane, new THREE.Vector3());
-        if (!hit) return null;
-        model.group.worldToLocal(hit);
-        const y = hit.y / U;
-        if (y > params.N || y < -model.bridge) return null;
-        const s = (params.N - y) / (params.N + model.bridge);
-        let best: number | null = null;
-        let bd = 0.085 + s * 0.05;
-        for (const st of model.strings) {
-          const d = Math.abs(hit.x - (st.x1 + (st.x0 - st.x1) * s));
-          if (d < bd) {
-            bd = d;
-            best = st.course;
-          }
-        }
-        return best;
-      };
-      const pluck = (c: number) => {
-        vib.set(c, { t: performance.now(), a: 0.016 });
-        dirty = true;
-        live.current.onPluck?.(c);
-      };
       const down = (e: PointerEvent) => {
         drag = { id: e.pointerId, x: e.clientX, y: e.clientY, px: e.clientX, py: e.clientY, moved: false, axis: "" };
         vel = 0;
@@ -345,22 +310,15 @@ export const OudViewer = forwardRef<
       };
       const up = (e: PointerEvent) => {
         if (!drag || drag.id !== e.pointerId) return;
-        if (!drag.moved) {
-          const c = courseAt(e);
-          if (c != null) pluck(c);
-        } else if (drag.axis === "x" && !calm) aim.y += vel * 14;
+        if (drag.moved && drag.axis === "x" && !calm) aim.y += vel * 14;
         drag = null;
         idleFrom = performance.now();
       };
       const cancel = () => {
         drag = null;
       };
-      const hover = (e: PointerEvent) => {
-        if (!drag) cv.style.cursor = courseAt(e) != null ? "pointer" : "grab";
-      };
       cv.addEventListener("pointerdown", down);
       cv.addEventListener("pointermove", move);
-      cv.addEventListener("pointermove", hover);
       cv.addEventListener("pointerup", up);
       cv.addEventListener("pointercancel", cancel);
 
@@ -410,7 +368,7 @@ export const OudViewer = forwardRef<
         const f = L.focus;
         if (f) lastFocus = f;
         focusK += ((f ? 1 : 0) - focusK) * (1 - Math.pow(0.993, dt));
-        const moving = Math.abs(dy) + Math.abs(dx) + Math.abs(de) > 0.0006 || Math.abs((f ? 1 : 0) - focusK) > 0.01 || vib.size > 0;
+        const moving = Math.abs(dy) + Math.abs(dx) + Math.abs(de) > 0.0006 || Math.abs((f ? 1 : 0) - focusK) > 0.01;
         if (dirty || L.dirty || moving) {
           L.dirty = false;
           dirty = false;
@@ -421,16 +379,6 @@ export const OudViewer = forwardRef<
           model.explode(cur.e);
           model.focus(focusK > 0.01 ? (f ?? lastFocus) : null, focusK);
           ghost.visible = L.compare && cur.e < 0.05;
-          for (const st of model.strings) {
-            const w = vib.get(st.course);
-            const base = (st.x0 + st.x1) / 2;
-            if (!w) st.mesh.position.x = base;
-            else {
-              const age = (now - w.t) / 1000;
-              if (age > 1.2) vib.delete(st.course);
-              st.mesh.position.x = base + Math.sin(age * 60) * w.a * Math.exp(-age * 4);
-            }
-          }
           pivot.updateMatrixWorld(true);
           renderer.render(scene, cam);
           drawDims();

@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Download, ImagePlus, LoaderCircle, Music2, RefreshCw, Stamp, Trash2, Video } from "lucide-react";
+import { Download, ImagePlus, LoaderCircle, Music2, RefreshCw, Stamp, Trash2, Video, WandSparkles } from "lucide-react";
 import { toast } from "sonner";
 import {
   attachProductImageAction,
   removeProductImageAction,
+  setProductStudioAction,
   setProductWatermarkAction,
   updateProductImageAltsAction,
 } from "@/app/actions";
@@ -83,7 +84,11 @@ export function MediaBoard({
   }, []);
 
   const why = (code?: string) =>
-    code === "TYPE"
+    code === "NOTHING_FOUND"
+      ? L("لم يُعثر على القطعة في الصورة. جرّب صورة تظهر فيها كاملة.", "No piece found in the picture. Try one that shows it whole.")
+      : code === "ENGINE"
+        ? L("محرك التفريغ غير جاهز على الخادم.", "The cut-out engine is not ready on the server.")
+        : code === "TYPE"
       ? dict.imagesErrorType
       : code === "SIZE"
         ? dict.imagesErrorSize
@@ -164,6 +169,8 @@ export function MediaBoard({
     const label = ar ? slot.labelAr : slot.labelEn;
     const shown = working?.startsWith("blob:") ? working : media?.path;
     const marked = media?.path.endsWith("-wm.webp");
+    const studio = media ? /-st(-wm)?\.webp$/.test(media.path) : false;
+    const cutting = busy[slot.id] === "cut";
     const Icon = slot.kind === "video" ? Video : slot.kind === "audio" ? Music2 : ImagePlus;
     const pick = () => {
       target.current = slot;
@@ -208,7 +215,8 @@ export function MediaBoard({
         )}
         {working ? (
           <span className="rad-mdb-busy" role="status">
-            <LoaderCircle className="size-6 animate-spin" aria-hidden /> {dict.imagesUploading}
+            <LoaderCircle className="size-6 animate-spin" aria-hidden />{" "}
+            {cutting ? L("يفرّغ القطعة…", "Cutting out…") : dict.imagesUploading}
           </span>
         ) : null}
         {media ? (
@@ -234,6 +242,24 @@ export function MediaBoard({
                     }}
                   >
                     <Stamp className="size-4" strokeWidth={1.5} aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={studio}
+                    title={studio ? L("إرجاع الصورة كما صُوّرت", "Back to the photograph") : L("تفريغ على خلفية الاستوديو", "Cut out onto the studio")}
+                    aria-label={`${studio ? L("إرجاع الصورة كما صُوّرت", "Back to the photograph") : L("تفريغ على خلفية الاستوديو", "Cut out onto the studio")}: ${label}`}
+                    disabled={pending || Boolean(working) || !media.path.startsWith("/uploads/")}
+                    onClick={async () => {
+                      const fd = new FormData();
+                      fd.set("productId", productId);
+                      fd.set("imageId", media.id);
+                      fd.set("on", studio ? "0" : "1");
+                      setBusy((b) => ({ ...b, [slot.id]: "cut" }));
+                      await guard(() => setProductStudioAction(fd), studio ? L("عادت الصورة كما صُوّرت", "Photograph restored") : L("فُرّغت على خلفية الاستوديو", "Cut out onto the studio"));
+                      setBusy((b) => Object.fromEntries(Object.entries(b).filter(([k]) => k !== slot.id)));
+                    }}
+                  >
+                    <WandSparkles className="size-4" strokeWidth={1.5} aria-hidden />
                   </button>
                   <button type="button" className="txt" onClick={() => setEdit(media)} aria-label={`${L("النص البديل", "Alt text")}: ${label}`}>
                     ALT

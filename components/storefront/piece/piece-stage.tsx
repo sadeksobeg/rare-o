@@ -8,7 +8,7 @@ import { PieceAnatomy } from "@/components/storefront/piece/piece-anatomy";
 import { PieceDock } from "@/components/storefront/piece/piece-dock";
 import { PieceFilm } from "@/components/storefront/piece/piece-film";
 import { PieceHero } from "@/components/storefront/piece/piece-hero";
-import { PieceSound, PieceStrings } from "@/components/storefront/piece/piece-sound";
+import { PieceSound } from "@/components/storefront/piece/piece-sound";
 import { PieceStory } from "@/components/storefront/piece/piece-story";
 import { PieceViewer } from "@/components/storefront/piece/piece-viewer";
 import { PieceViews } from "@/components/storefront/piece/piece-views";
@@ -42,7 +42,8 @@ export function PieceStage({
       <PieceViews piece={piece} copy={copy} onOpen={setOpen} />
       <PieceStory piece={piece} copy={copy} />
       {piece.video ? <PieceFilm src={piece.video} poster={piece.views[0]?.path ?? null} copy={copy} /> : null}
-      {piece.audio ? <PieceSound src={piece.audio} copy={copy} /> : piece.isOud ? <PieceStrings copy={copy} rtl={locale === "ar"} /> : null}
+      {/* the piece's own recording only: no strings to play on the page */}
+      {piece.audio ? <PieceSound src={piece.audio} copy={copy} /> : null}
       <PieceAnatomy piece={piece} copy={copy} />
       <div data-piece-end>{children}</div>
       {dock ? (
