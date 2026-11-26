@@ -94,26 +94,50 @@ export function oudParams(specsRaw: unknown): OudParams {
 }
 
 export const NECK_HALF = { joint: 28, nut: 18.5 };
+/** Half the soundboard's width where it meets the neck (a little wider than the neck). */
+export const FACE_JOINT_HALF = 31;
 
-/** Distance from the widest line to the tail: a full round bottom, never more than 44% of the face. */
+/**
+ * Proportions of the Arabic oud, from published luthiers' measures and
+ * photographs measured flat (docs/storefront/OUD-ANATOMY-SPEC.md).
+ * Distances along the face are fractions of its length from the neck joint;
+ * across it, fractions of its width.
+ */
+export const OUD_LAYOUT = {
+  /** the widest line sits low: two thirds of the way down */
+  widest: 0.66,
+  rose: { y: 0.34, r: 0.12, ring: 0.155 },
+  small: { y: 0.51, x: 0.235, r: 0.055, ring: 0.078 },
+  guard: { top: 0.44, bottom: 0.69, half: 0.26 },
+  bridge: { half: 0.15, wings: 0.235 },
+  /** how far the fingerboard's heart runs onto the face */
+  heart: 0.075,
+  ribs: 21,
+} as const;
+
+/** Distance from the widest line to the tail. */
 export function tailDepth(p: { W: number; L: number }): number {
-  return Math.min(p.W / 2, p.L * 0.44);
+  return p.L * (1 - OUD_LAYOUT.widest);
 }
 
-/** Half the face width at `y` below the neck joint. */
+/**
+ * Half the face width at `y` below the neck joint. Not an egg: from the joint
+ * the shoulders open almost straight, round off only near the widest line,
+ * and the base below it is broad and full.
+ */
 export function halfWidth(p: { W: number; L: number }, y: number): number {
   const half = p.W / 2;
-  const b = tailDepth(p);
-  const h = p.L - b;
-  if (y >= h) {
-    const u = Math.min(1, (y - h) / b);
-    return half * Math.sqrt(Math.max(0, 1 - u * u));
+  const top = p.L * OUD_LAYOUT.widest;
+  if (y <= 0) return FACE_JOINT_HALF;
+  if (y < top) {
+    const u = y / top;
+    // leaves the joint at an angle, not as a flare
+    const g = 1 - Math.pow(1 - u, 1.9);
+    return FACE_JOINT_HALF + (half - FACE_JOINT_HALF) * g;
   }
-  // Circle tangent to the widest line, through the neck joint.
-  const d = half - NECK_HALF.joint;
-  const R = (d * d + h * h) / (2 * d);
-  const t = h - Math.max(0, y);
-  return Math.max(0, half - R + Math.sqrt(Math.max(0, R * R - t * t)));
+  const u = Math.min(1, (y - top) / (p.L - top));
+  // a slightly squared semi-ellipse: fuller than a circle toward the tail
+  return half * Math.pow(Math.max(0, 1 - Math.pow(u, 2.3)), 1 / 2.3);
 }
 
 /** Bowl depth behind the face at `y`. */
@@ -121,17 +145,66 @@ export function bowlDepth(p: { W: number; L: number; D: number }, y: number): nu
   return (halfWidth(p, y) / (p.W / 2)) * p.D;
 }
 
-/** Where the bridge stands below the neck joint (kept on the soundboard). */
+/** Where the bridge stands below the neck joint (kept on the soundboard, 70–110 mm from the tail). */
 export function bridgeY(p: { L: number; N: number; S: number }): number {
-  return Math.min(p.L * 0.9, Math.max(p.L * 0.68, p.S - p.N));
+  return Math.min(p.L - 70, Math.max(p.L - 130, p.S - p.N));
 }
 
 /** Sound holes: the great rose and the two small ones. */
 export function soundHoles(p: { W: number; L: number }) {
+  const { rose, small } = OUD_LAYOUT;
   return {
-    main: { y: p.L * 0.42, r: p.W * 0.152 },
-    small: { y: p.L * 0.615, x: p.W * 0.272, r: p.W * 0.066 },
+    main: { y: p.L * rose.y, r: p.W * rose.r, ring: p.W * rose.ring },
+    small: { y: p.L * small.y, x: p.W * small.x, r: p.W * small.r, ring: p.W * small.ring },
   };
+}
+
+/** The pick guard between the small roses: a broad shape with four lobes, as on Arabic ouds. */
+export function guardPath(p: { W: number; L: number }): string {
+  const { top, bottom, half } = OUD_LAYOUT.guard;
+  const t = p.L * top;
+  const b = p.L * bottom;
+  const h = b - t;
+  const w = p.W * half;
+  const f = (n: number) => n.toFixed(1);
+  // centred on x = 0, y grows toward the tail
+  return [
+    `M${f(-w * 0.62)} ${f(t + h * 0.08)}`,
+    `C${f(-w * 0.3)} ${f(t)} ${f(-w * 0.18)} ${f(t + h * 0.16)} 0 ${f(t + h * 0.1)}`,
+    `C${f(w * 0.18)} ${f(t + h * 0.16)} ${f(w * 0.3)} ${f(t)} ${f(w * 0.62)} ${f(t + h * 0.08)}`,
+    `C${f(w * 0.84)} ${f(t + h * 0.14)} ${f(w * 0.62)} ${f(t + h * 0.42)} ${f(w * 0.82)} ${f(t + h * 0.56)}`,
+    `C${f(w * 1.04)} ${f(t + h * 0.72)} ${f(w * 0.9)} ${f(b)} ${f(w * 0.5)} ${f(b - h * 0.04)}`,
+    `C${f(w * 0.24)} ${f(b - h * 0.08)} ${f(w * 0.12)} ${f(b - h * 0.2)} 0 ${f(b - h * 0.12)}`,
+    `C${f(-w * 0.12)} ${f(b - h * 0.2)} ${f(-w * 0.24)} ${f(b - h * 0.08)} ${f(-w * 0.5)} ${f(b - h * 0.04)}`,
+    `C${f(-w * 0.9)} ${f(b)} ${f(-w * 1.04)} ${f(t + h * 0.72)} ${f(-w * 0.82)} ${f(t + h * 0.56)}`,
+    `C${f(-w * 0.62)} ${f(t + h * 0.42)} ${f(-w * 0.84)} ${f(t + h * 0.14)} ${f(-w * 0.62)} ${f(t + h * 0.08)}Z`,
+  ].join("");
+}
+
+/**
+ * The bridge seen from above, in millimetres round its centre (y toward the
+ * neck): a bar the strings tie to, ending in a curled moustache each side.
+ */
+export function bridgeOutline(W: number): [number, number][] {
+  const a = W * OUD_LAYOUT.bridge.half;
+  const e = W * OUD_LAYOUT.bridge.wings;
+  type P = [number, number];
+  const bez = (p0: P, c1: P, c2: P, p1: P, out: P[]) => {
+    for (let i = 1; i <= 10; i++) {
+      const t = i / 10;
+      const u = 1 - t;
+      out.push([
+        u * u * u * p0[0] + 3 * u * u * t * c1[0] + 3 * u * t * t * c2[0] + t * t * t * p1[0],
+        u * u * u * p0[1] + 3 * u * u * t * c1[1] + 3 * u * t * t * c2[1] + t * t * t * p1[1],
+      ]);
+    }
+  };
+  const right: P[] = [[a, 11], [a + 4, 2]];
+  bez([a + 4, 2], [a + 22, -1], [e - 16, 2], [e, -10], right);
+  bez([e, -10], [e + 5, -15], [e - 1, -22], [e - 10, -18], right);
+  bez([e - 10, -18], [e - 22, -10], [a + 14, -14], [a + 2, -13], right);
+  const left = right.map(([x, y]) => [-x, y] as P).reverse();
+  return [...right, ...left];
 }
 
 /** The face as an SVG path, centred on x = 0. */

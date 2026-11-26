@@ -1,5 +1,5 @@
 /** The drawn oud keeps the measures that were entered. */
-import { bowlDepth, bridgeY, halfWidth, oudParams, tailDepth, woodFromText } from "../lib/catalog/oud-geometry";
+import { FACE_JOINT_HALF, bowlDepth, bridgeY, halfWidth, oudParams, tailDepth, woodFromText } from "../lib/catalog/oud-geometry";
 
 let n = 0;
 let bad = 0;
@@ -24,7 +24,7 @@ for (const [W, D, L, N, S] of [
   ok(p.given.length === 5, "all given");
   ok(near(halfWidth(p, widest) * 2, W), "width");
   ok(near(bowlDepth(p, widest), D), "depth");
-  ok(near(halfWidth(p, 0), 28) && near(halfWidth(p, L), 0), "closes at joint and tail");
+  ok(near(halfWidth(p, 0), FACE_JOINT_HALF) && near(halfWidth(p, L), 0), "closes at joint and tail");
   ok(near(bridgeY(p) + p.N, S), "string length");
   let max = 0;
   for (let y = 0; y <= L; y++) max = Math.max(max, halfWidth(p, y));

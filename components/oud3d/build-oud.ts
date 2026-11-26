@@ -3,7 +3,10 @@ import type * as THREE_NS from "three";
 import { buildHoles } from "@/components/storefront/story/rose-geometry";
 import {
   bowlDepth,
+  bridgeOutline,
   bridgeY,
+  guardPath,
+  OUD_LAYOUT,
   halfWidth,
   NECK_HALF,
   soundHoles,
@@ -14,7 +17,7 @@ import {
 type T = typeof THREE_NS;
 export type OudPart = "face" | "back" | "neck" | "fingerboard" | "pegs" | "bridge" | "strings";
 export const U = 0.01;
-export const RIBS = 19;
+export const RIBS = OUD_LAYOUT.ribs;
 
 const TEX: Record<OudWood, { file: string; tint: number; hex: string }> = {
   rosewood: { file: "rosewood", tint: 0xbd765a, hex: "#7a3f2a" },
@@ -199,7 +202,7 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
     put("neck", new THREE.Mesh(g, mat(p.wood.back)), neck);
   }
   const boardShape = new THREE.Shape();
-  const over = Math.min(46, p.L * 0.1);
+  const over = p.L * OUD_LAYOUT.heart;
   boardShape.moveTo(-NECK_HALF.nut * U, p.N * U);
   boardShape.lineTo(NECK_HALF.nut * U, p.N * U);
   boardShape.lineTo(NECK_HALF.joint * U, 0);
@@ -217,6 +220,22 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
   );
   board.position.z = 0.02;
   put("fingerboard", board, neck);
+  // the mother-of-pearl heart at the end of the fingerboard
+  const hs = new THREE.Shape();
+  const hh = over * 0.55;
+  hs.moveTo(0, -hh * 0.62);
+  hs.bezierCurveTo(hh * 0.5, -hh * 0.2, hh * 0.62, hh * 0.3, hh * 0.3, hh * 0.36);
+  hs.bezierCurveTo(hh * 0.12, hh * 0.4, 0, hh * 0.25, 0, hh * 0.14);
+  hs.bezierCurveTo(0, hh * 0.25, -hh * 0.12, hh * 0.4, -hh * 0.3, hh * 0.36);
+  hs.bezierCurveTo(-hh * 0.62, hh * 0.3, -hh * 0.5, -hh * 0.2, 0, -hh * 0.62);
+  const pearl = new THREE.Mesh(
+    keep(new THREE.ShapeGeometry(hs, 12)),
+    keep(new THREE.MeshStandardMaterial({ color: 0xf3ece0, roughness: 0.25, metalness: 0.15 }))
+  );
+  pearl.scale.setScalar(U);
+  pearl.position.set(0, -over * 0.42 * U, 0.0515);
+  put("fingerboard", pearl, board);
+  pearl.position.z = 0.0305;
   const nut = new THREE.Mesh(
     keep(new THREE.BoxGeometry(NECK_HALF.nut * 2.05 * U, 0.05, 0.075)),
     keep(new THREE.MeshStandardMaterial({ color: 0xf1e6d2, roughness: 0.5 }))
@@ -229,12 +248,14 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
   group.add(head);
   const curve = new THREE.CatmullRomCurve3(
     [
+      // bent back 40°, the last few centimetres curling a little further
       [0, -4],
-      [26, -22],
-      [58, -72],
-      [84, -132],
-      [98, -186],
-      [92, -216],
+      [31, -26],
+      [61, -51],
+      [92, -77],
+      [121, -103],
+      [140, -124],
+      [148, -146],
     ].map(([y, z]) => new THREE.Vector3(0, (p.N + y!) * U, z! * U))
   );
   {
@@ -248,7 +269,7 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
       const t = curve.getTangent(s);
       const nx = new THREE.Vector3(0, t.z, -t.y).normalize();
       const w = (NECK_HALF.nut - 7 * s) * U;
-      const h = (15 - 5 * s) * U;
+      const h = (20 - 11.5 * s) * U;
       for (const [sx, sn] of [
         [-1, 1],
         [1, 1],
@@ -278,7 +299,7 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
       const t = curve.getTangent(s);
       const nx = new THREE.Vector3(0, t.z, -t.y).normalize();
       const w = (NECK_HALF.nut - 7 * s - 5) * U;
-      const h = (15 - 5 * s + 0.6) * U;
+      const h = (20 - 11.5 * s + 0.6) * U;
       for (const sx of [-1, 1]) ch.push(sx * w, c.y + nx.y * -h, c.z + nx.z * -h);
     }
     const cg = keep(new THREE.BufferGeometry());
@@ -316,16 +337,13 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
   const by = bridgeY(p);
   const bridge = new THREE.Group();
   group.add(bridge);
-  const bw = p.W * 0.31;
-  const bar = new THREE.Mesh(keep(new THREE.BoxGeometry(bw * U, 0.13, 0.085)), mat(p.wood.bridge, 0.5));
-  bar.position.set(0, -(by + 5) * U, 0.062);
+  const bShape = new THREE.Shape(bridgeOutline(p.W).map(([x, y]) => new THREE.Vector2(x * U, y * U)));
+  const bar = new THREE.Mesh(
+    keep(new THREE.ExtrudeGeometry(bShape, { depth: 0.085, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2, curveSegments: 6 })),
+    mat(p.wood.bridge, 0.5)
+  );
+  bar.position.set(0, -by * U, 0.022);
   put("bridge", bar, bridge);
-  for (const side of [-1, 1]) {
-    const tip = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.05, 0.065, 0.06, 14)), bar.material as THREE_NS.Material);
-    tip.rotation.x = Math.PI / 2;
-    tip.position.set(side * (bw / 2) * U, -(by + 5) * U, 0.05);
-    put("bridge", tip, bridge);
-  }
   const strings: OudModel["strings"] = [];
   const stringGroup = new THREE.Group();
   group.add(stringGroup);
@@ -455,22 +473,26 @@ function paintFace(c: HTMLCanvasElement, p: OudParams, wood: HTMLImageElement | 
   ring(6.6, "#2a1511");
   ring(2, "#5b3020");
   const holes = buildHoles().map((o) => new Path2D(o.d));
-  const rose = (x: number, y: number, r: number) => {
+  const rose = (x: number, y: number, r: number, ring: number) => {
     g.save();
     g.translate(x, y);
     g.scale(r / 100, r / 100);
+    const k = (ring / r) * 100;
     const disc = (rad: number, fill: string) => {
       g.fillStyle = fill;
       g.beginPath();
       g.arc(0, 0, rad, 0, Math.PI * 2);
       g.fill();
     };
-    disc(116, "rgba(50,24,8,0.25)");
-    disc(112, "#2a1511");
-    disc(108, "#f2e2bd");
-    disc(105.5, "#2a1511");
-    disc(102.5, "#f2e2bd");
-    disc(100.5, "#2a1511");
+    // inlaid rings round the opening
+    disc(k + 6, "rgba(50,24,8,0.22)");
+    disc(k, "#2a1511");
+    disc(k - (k - 100) * 0.25, "#f2e2bd");
+    disc(k - (k - 100) * 0.4, "#2a1511");
+    disc(k - (k - 100) * 0.55, "#c99a5c");
+    disc(k - (k - 100) * 0.75, "#2a1511");
+    disc(103, "#f2e2bd");
+    disc(100, "#2a1511");
     disc(97, "#b98450");
     g.fillStyle = "#0f0808";
     holes.forEach((h) => g.fill(h));
@@ -480,9 +502,23 @@ function paintFace(c: HTMLCanvasElement, p: OudParams, wood: HTMLImageElement | 
     g.restore();
   };
   const sh = soundHoles(p);
-  rose(0, sh.main.y, sh.main.r);
-  rose(-sh.small.x, sh.small.y, sh.small.r);
-  rose(sh.small.x, sh.small.y, sh.small.r);
+  rose(0, sh.main.y, sh.main.r, sh.main.ring);
+  rose(-sh.small.x, sh.small.y, sh.small.r, sh.small.ring);
+  rose(sh.small.x, sh.small.y, sh.small.r, sh.small.ring);
+  // the pick guard, laid in a darker striped wood
+  const guard = new Path2D(guardPath(p));
+  g.save();
+  g.clip(guard);
+  g.fillStyle = "#3a2414";
+  g.fillRect(-p.W / 2, 0, p.W, p.L);
+  for (let i = 0; i < 90; i++) {
+    g.fillStyle = i % 3 ? "rgba(196,150,96,0.32)" : "rgba(20,10,6,0.5)";
+    g.fillRect(-p.W / 2, p.L * 0.4 + i * 2.6 + Math.sin(i * 1.7) * 0.8, p.W, 1 + (i % 4) * 0.4);
+  }
+  g.restore();
+  g.strokeStyle = "#f2e2bd";
+  g.lineWidth = 1.1;
+  g.stroke(guard);
   // what stands on the board shades it
   const by = bridgeY(p);
   g.filter = "blur(3px)";
@@ -500,7 +536,9 @@ function paintFace(c: HTMLCanvasElement, p: OudParams, wood: HTMLImageElement | 
     }
   }
   g.fillStyle = "rgba(48,22,6,0.5)";
-  g.fillRect(-p.W * 0.155, by + 2, p.W * 0.318, 13);
+  g.beginPath();
+  for (const [x, y] of bridgeOutline(p.W)) g.lineTo(x + 2, by - y + 4);
+  g.fill();
   g.filter = "none";
   g.restore();
 }

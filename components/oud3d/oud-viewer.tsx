@@ -2,7 +2,7 @@
 
 import { useEffect, useImperativeHandle, useRef, useState, forwardRef } from "react";
 import { U, type OudModel, type OudPart } from "@/components/oud3d/build-oud";
-import { COMMON_OUD, facePath, bowlDepth, bridgeY, halfWidth, soundHoles, tailDepth, NECK_HALF, type OudParams } from "@/lib/catalog/oud-geometry";
+import { COMMON_OUD, facePath, guardPath, bridgeOutline, bowlDepth, bridgeY, halfWidth, soundHoles, tailDepth, NECK_HALF, type OudParams } from "@/lib/catalog/oud-geometry";
 
 export type OudPose = "three" | "face" | "side" | "back" | "apart";
 export type OudDim = { key: "W" | "D" | "L" | "N" | "S"; text: string };
@@ -502,9 +502,11 @@ export function FlatOud({ params: p, dims }: { params: OudParams; dims: OudDim[]
         <path d={`M${-NECK_HALF.joint} 0L${-NECK_HALF.nut} ${-p.N}H${NECK_HALF.nut}L${NECK_HALF.joint} 0`} />
         <path d={`M${-NECK_HALF.nut} ${-p.N}l5 -78q14 -14 27 0l5 78`} />
         <circle cx="0" cy={sh.main.y} r={sh.main.r} />
+        <circle cx="0" cy={sh.main.y} r={sh.main.ring} strokeWidth="1" />
         <circle cx={-sh.small.x} cy={sh.small.y} r={sh.small.r} />
         <circle cx={sh.small.x} cy={sh.small.y} r={sh.small.r} />
-        <path d={`M${-p.W * 0.155} ${bridgeY(p)}h${p.W * 0.31}v10h${-p.W * 0.31}z`} />
+        <path d={guardPath(p)} strokeWidth="1" />
+        <path d={`M${bridgeOutline(p.W).map(([x, y]) => `${x.toFixed(1)} ${(bridgeY(p) - y).toFixed(1)}`).join("L")}Z`} />
         <g transform={`translate(${x2} 0)`}>
           <path d={`M0 0L${side.join("L")}Z`} />
           <path d={`M0 0V${-p.N}l70 -60`} />
