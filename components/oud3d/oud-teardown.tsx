@@ -141,7 +141,7 @@ export function OudTeardown({
         cam.aspect = w / Math.max(1, h);
         // room for the open lid and the fanned ribs
         const H = (top - bottom) * 1.25 + 0.9;
-        const Wd = params.W * U * 2.4 + 1;
+        const Wd = params.W * U * (w >= 900 ? 3.1 : 2.4) + 1;
         const t = Math.tan((cam.fov * Math.PI) / 360);
         cam.position.set(0, 0, Math.max(H / (2 * t), Wd / (2 * t * cam.aspect)) + params.D * U * 0.5);
         // words on one side (desktop), below (phone)
