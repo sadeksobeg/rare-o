@@ -1,4 +1,3 @@
-import { slotMeta } from "@/lib/catalog/media-slots";
 import { TriangleAlert as WarnIcon } from "lucide-react";
 import { notFound } from "next/navigation";
 import { MediaBoard } from "@/components/admin/media-board";
@@ -175,15 +174,6 @@ export default async function EditProductPage({
                   audio: product.images.some((i) => i.kind === "audio"),
                 }}
                 previewImagePath={product.images.find((i) => i.kind === "image")?.path ?? null}
-                studio={{
-                  face: parseOudSpecs(product.oudSpecs)?.face ?? null,
-                  pictures: product.images
-                    .filter((i) => i.kind === "image" && i.path.startsWith("/uploads/"))
-                    .map((i) => {
-                      const m = slotMeta(i.slot);
-                      return { id: i.id, path: i.path, label: m ? (locale === "ar" ? m.labelAr : m.labelEn) : i.altAr || i.id.slice(-4) };
-                    }),
-                }}
                 product={{
                   id: product.id,
                   slug: product.slug,

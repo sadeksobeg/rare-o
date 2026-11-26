@@ -822,6 +822,7 @@ type Dict = {
     traderCreateTitle: string;
     traderCreateLead: string;
     traderEmail: string;
+    traderEmailAuto: string;
     traderPassword: string;
     traderDisplayName: string;
     traderCompany: string;
@@ -2625,6 +2626,7 @@ const ar: Dict = {
     traderCreateLead:
       "حسابات تُنشأ من الإدارة فقط. تُولَّد كلمة مرور مؤقتة وتُعرض مرة واحدة بعد الإنشاء.",
     traderEmail: "البريد الإلكتروني",
+    traderEmailAuto: "يُنشأ تلقائياً من الاسم، ولا يتكرر. هو اسم الدخول للتاجر.",
     traderPassword: "كلمة مرور مؤقتة (8 أحرف على الأقل)",
     traderDisplayName: "الاسم المعروض",
     traderCompany: "الشركة (اختياري)",
@@ -4545,6 +4547,7 @@ const en: Dict = {
     traderCreateLead:
       "Admin-provisioned only. A temporary password is generated and shown once after create.",
     traderEmail: "Email",
+    traderEmailAuto: "Made from the name, never repeated. It is the trader's sign-in name.",
     traderPassword: "Temporary password (min 8)",
     traderDisplayName: "Display name",
     traderCompany: "Company (optional)",

@@ -171,6 +171,9 @@ export function MediaBoard({
     const marked = media?.path.endsWith("-wm.webp");
     const studio = media ? /-st(-wm)?\.webp$/.test(media.path) : false;
     const cutting = busy[slot.id] === "cut";
+    // pictures that came with the site (not uploaded here) cannot be re-worked
+    const own = Boolean(media?.path.startsWith("/uploads/"));
+    const notOwn = L("هذه صورة من صور الموقع الأصلية: استبدلها برفع صورة لتفعيل هذا الزر", "A built-in picture: replace it with an upload to use this");
     const Icon = slot.kind === "video" ? Video : slot.kind === "audio" ? Music2 : ImagePlus;
     const pick = () => {
       target.current = slot;
@@ -228,7 +231,7 @@ export function MediaBoard({
                   <button
                     type="button"
                     aria-pressed={marked}
-                    title={marked ? L("إزالة العلامة المائية", "Remove watermark") : L("إضافة العلامة المائية", "Add watermark")}
+                    title={!own ? notOwn : marked ? L("إزالة العلامة المائية", "Remove watermark") : L("إضافة العلامة المائية", "Add watermark")}
                     aria-label={`${marked ? L("إزالة العلامة المائية", "Remove watermark") : L("إضافة العلامة المائية", "Add watermark")}: ${label}`}
                     disabled={pending || !media.path.startsWith("/uploads/")}
                     onClick={() => {
@@ -246,7 +249,7 @@ export function MediaBoard({
                   <button
                     type="button"
                     aria-pressed={studio}
-                    title={studio ? L("إرجاع الصورة كما صُوّرت", "Back to the photograph") : L("تفريغ على خلفية الاستوديو", "Cut out onto the studio")}
+                    title={!own ? notOwn : studio ? L("إرجاع الصورة كما صُوّرت", "Back to the photograph") : L("تفريغ على خلفية الاستوديو", "Cut out onto the studio")}
                     aria-label={`${studio ? L("إرجاع الصورة كما صُوّرت", "Back to the photograph") : L("تفريغ على خلفية الاستوديو", "Cut out onto the studio")}: ${label}`}
                     disabled={pending || Boolean(working) || !media.path.startsWith("/uploads/")}
                     onClick={async () => {

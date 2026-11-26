@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { OudPart } from "@/components/oud3d/build-oud";
 import { OudViewer, type OudDim, type OudPose, type OudViewerHandle } from "@/components/oud3d/oud-viewer";
+import { OudTeardown, type TeardownChapter } from "@/components/oud3d/oud-teardown";
 import type { Piece } from "@/lib/catalog/piece";
 import type { PieceCopy } from "@/lib/storefront/piece-copy";
 
@@ -71,6 +72,45 @@ export function PieceAnatomy({ piece, copy }: { piece: Piece; copy: PieceCopy })
     ["back", copy.poseBack],
     ["apart", copy.poseApart],
   ];
+  const val = (k: string) => piece.specs.find((s) => s.key === k)?.value;
+  const join = (...xs: (string | undefined | false)[]) => xs.filter(Boolean).join(" · ");
+  const tag = (name: string, wood?: string) => (wood ? `${name} · ${wood}` : name);
+  const chapters: TeardownChapter[] = [
+    {
+      title: copy.tdFace,
+      lines: [copy.tdFaceLine, join(val("face"), val("faceWidth") && val("faceLength") && `${val("faceWidth")} × ${val("faceLength")}`)].filter(Boolean),
+      labels: [
+        { at: "face", text: tag(copy.tdFace, val("face")) },
+        { at: "braces", text: copy.tdBraces },
+      ],
+    },
+    {
+      title: copy.tdBowl,
+      lines: [copy.tdBowlLine, join(val("back"), val("faceDepth"))].filter(Boolean),
+      labels: [
+        { at: "ribs", text: tag(copy.tdRibs, val("back")) },
+        { at: "block", text: copy.tdBlock },
+      ],
+    },
+    {
+      title: copy.tdNeck,
+      lines: [copy.tdNeckLine, join(val("neckLength"), val("fingerboard"), val("pegs"))].filter(Boolean),
+      labels: [
+        { at: "board", text: tag(copy.tdBoard, val("fingerboard")) },
+        { at: "head", text: tag(copy.tdHead, val("pegs")) },
+      ],
+    },
+    {
+      title: copy.tdBridge,
+      lines: [copy.tdBridgeLine, join(val("bridge"), val("stringLength"))].filter(Boolean),
+      labels: [{ at: "bridge", text: tag(copy.tdBridgeTag, val("bridge")) }],
+    },
+    {
+      title: copy.tdWhole,
+      lines: [copy.tdWholeLine, join(val("finish"))].filter(Boolean),
+      labels: [],
+    },
+  ];
   const groups = (
     [
       ["measures", copy.measures],
@@ -82,11 +122,25 @@ export function PieceAnatomy({ piece, copy }: { piece: Piece; copy: PieceCopy })
     .filter((g) => g.rows.length);
 
   return (
-    <section className="ro-pc-anat ro-story-dark" aria-labelledby="piece-anatomy">
+    <div className="ro-pc-anatomy ro-story-dark">
+    <OudTeardown
+      params={piece.oud}
+      chapters={chapters}
+      label={`${copy.anatomy}: ${piece.name}`}
+      heading={
+        <header className="ro-td__head">
+          <h2 id="piece-anatomy" className="ro-pc-h2">
+            {copy.anatomy}
+          </h2>
+          <p className="ro-story-lede">{copy.tdLead}</p>
+        </header>
+      }
+    />
+    <section className="ro-pc-anat" aria-labelledby="piece-explore">
       <header className="ro-pc-anat__head">
-        <h2 id="piece-anatomy" className="ro-pc-h2">
-          {copy.anatomy}
-        </h2>
+        <h3 id="piece-explore" className="ro-pc-h2 ro-pc-h2--sm">
+          {copy.tdExplore}
+        </h3>
         <p className="ro-story-lede">{copy.anatomyLead}</p>
       </header>
 
@@ -167,5 +221,6 @@ export function PieceAnatomy({ piece, copy }: { piece: Piece; copy: PieceCopy })
         <p className="ro-pc-anat__note">{piece.oud.given.length === 5 ? copy.modelFull : copy.modelPart}</p>
       </div>
     </section>
+    </div>
   );
 }

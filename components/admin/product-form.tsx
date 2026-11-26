@@ -10,7 +10,6 @@ import { TextField } from "@/components/ui/text-field";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { OudLiveModel } from "@/components/admin/oud-live-model";
-import type { OudFaceModel } from "@/lib/catalog/oud-specs";
 import { OudSpecsFields } from "@/components/admin/oud-specs-fields";
 import { ProductLivePreview } from "@/components/admin/product-live-preview";
 import {
@@ -75,7 +74,6 @@ export function ProductForm({
   imageCount = 0,
   previewImagePath = null,
   media = { images: 0, video: false, audio: false },
-  studio,
 }: {
   categories: CategoryOption[];
   product?: ProductValues;
@@ -88,8 +86,6 @@ export function ProductForm({
   /** Primary image path for the live card preview. */
   previewImagePath?: string | null;
   media?: { images: number; video: boolean; audio: boolean };
-  /** Piece studio: the face read from a photograph, and the pictures it can be read from. */
-  studio?: { face: OudFaceModel | null; pictures: { id: string; path: string; label: string }[] };
 }) {
   const ar = locale === "ar";
   const f = labels.form;
@@ -328,7 +324,7 @@ export function ProductForm({
       <h3 className="text-base font-semibold" style={{ color: "var(--rad-tx)" }}>
         {ar ? "الأخشاب والمقاسات — تظهر كتشريح تفاعلي" : "Woods & measures — shown as the interactive anatomy"}
       </h3>
-      <OudLiveModel ar={ar} productId={product?.id} studio={studio} />
+      <OudLiveModel ar={ar} />
       <OudSpecsFields
         labels={f}
         values={product?.oudSpecs ?? EMPTY_OUD_SPECS_FORM}

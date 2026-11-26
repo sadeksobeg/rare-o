@@ -22,8 +22,6 @@ export type OudParams = {
   wood: { back: OudWood; face: OudWood; pegs: OudWood; fingerboard: OudWood; bridge: OudWood };
   /** 0 matte … 1 mirror */
   gloss: number;
-  /** the piece's own soundboard, read from its photograph */
-  face?: { profile: number[]; texture: string; board?: string };
 };
 
 /** A common Arabic oud, for what was not given and for the comparison outline. */
@@ -91,7 +89,6 @@ export function oudParams(specsRaw: unknown): OudParams {
       fingerboard: woodFromText(t("fingerboard"), "ebony"),
       bridge: woodFromText(t("bridge"), "rosewood"),
     },
-    ...(specs?.face ? { face: { profile: specs.face.profile, texture: specs.face.texture, board: specs.face.board } } : {}),
     gloss: /مطف|مات|زيت|شمع|matte|satin|oil|wax/i.test(finish) ? 0.2 : /لامع|لكر|gloss|lacquer|poly/i.test(finish) ? 1 : 0.7,
   };
 }
@@ -119,9 +116,7 @@ export const OUD_LAYOUT = {
 } as const;
 
 /** Distance from the widest line to the tail. */
-export function tailDepth(p: { W: number; L: number; face?: { profile: number[] } }): number {
-  const pr = p.face?.profile;
-  if (pr) return p.L * (1 - pr.indexOf(Math.max(...pr)) / (pr.length - 1));
+export function tailDepth(p: { W: number; L: number }): number {
   return p.L * (1 - OUD_LAYOUT.widest);
 }
 
@@ -130,15 +125,8 @@ export function tailDepth(p: { W: number; L: number; face?: { profile: number[] 
  * the shoulders open almost straight, round off only near the widest line,
  * and the base below it is broad and full.
  */
-export function halfWidth(p: { W: number; L: number; face?: { profile: number[] } }, y: number): number {
+export function halfWidth(p: { W: number; L: number }, y: number): number {
   const half = p.W / 2;
-  const pr = p.face?.profile;
-  if (pr) {
-    // the outline as photographed, at the entered size
-    const f = Math.min(1, Math.max(0, y / p.L)) * (pr.length - 1);
-    const i = Math.min(pr.length - 2, Math.floor(f));
-    return Math.max(y <= 0 ? FACE_JOINT_HALF : 0, half * (pr[i]! + (pr[i + 1]! - pr[i]!) * (f - i)));
-  }
   const top = p.L * OUD_LAYOUT.widest;
   if (y <= 0) return FACE_JOINT_HALF;
   if (y < top) {
@@ -153,7 +141,7 @@ export function halfWidth(p: { W: number; L: number; face?: { profile: number[] 
 }
 
 /** Bowl depth behind the face at `y`. */
-export function bowlDepth(p: { W: number; L: number; D: number; face?: { profile: number[] } }, y: number): number {
+export function bowlDepth(p: { W: number; L: number; D: number }, y: number): number {
   return (halfWidth(p, y) / (p.W / 2)) * p.D;
 }
 

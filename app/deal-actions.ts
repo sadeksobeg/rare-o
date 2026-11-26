@@ -247,8 +247,11 @@ export async function adminCreateTraderAction(
   }
 
   const tempPassword = generateTempPassword();
+  // The sign-in address comes from the name: on @rareoud.com, never repeated.
+  const { uniqueTraderEmail } = await import("@/lib/deals/trader-email");
+  const displayName = String(formData.get("displayName") || "");
   const parsed = traderCreateSchema.safeParse({
-    email: formData.get("email"),
+    email: await uniqueTraderEmail(displayName),
     password: tempPassword,
     displayName: formData.get("displayName"),
     companyName: formData.get("companyName") || "",
@@ -263,7 +266,17 @@ export async function adminCreateTraderAction(
   }
 
   try {
-    const trader = await createTraderAccount(parsed.data);
+    let trader;
+    // two admins creating the same name at once: take the next free address
+    for (let attempt = 0; ; attempt++) {
+      try {
+        trader = await createTraderAccount(parsed.data);
+        break;
+      } catch (e) {
+        if (attempt >= 3 || !(e instanceof Error) || e.message !== "TRADER_EMAIL_EXISTS") throw e;
+        parsed.data.email = await uniqueTraderEmail(displayName);
+      }
+    }
     const { writeAdminAudit } = await import("@/lib/auth/admin-audit");
     await writeAdminAudit({
       adminId: session.sub,
@@ -1056,4 +1069,16 @@ export async function traderCancelDealAction(formData: FormData): Promise<Action
   } catch (e) {
     return { ok: false, error: dealMsg(e, "Failed") };
   }
+}
+
+/** The address a new trader will get, shown while the admin types the name. */
+export async function previewTraderEmailAction(name: string): Promise<string | null> {
+  try {
+    await requireAdminSession();
+  } catch {
+    return null;
+  }
+  if (!name.trim()) return null;
+  const { uniqueTraderEmail } = await import("@/lib/deals/trader-email");
+  return uniqueTraderEmail(name.slice(0, 120));
 }

@@ -1,4 +1,3 @@
-import { parseOudSpecs } from "@/lib/catalog/oud-specs";
 import { prisma } from "@/lib/db/prisma";
 import { containsCI } from "@/lib/db/search";
 import type { ProductUpsertInput } from "@/lib/validation/schemas";
@@ -289,10 +288,6 @@ export async function updateProduct(id: string, input: ProductUpsertInput) {
   else if (input.stockQuantity != null && input.stockQuantity > 0 && (before?.stockQuantity ?? 1) <= 0) {
     availability = "available";
   }
-
-  // The face read in the piece studio is not part of the form: keep it.
-  const kept = parseOudSpecs((await prisma.product.findUnique({ where: { id }, select: { oudSpecs: true } }))?.oudSpecs);
-  if (kept?.face) input = { ...input, oudSpecs: { ...(input.oudSpecs ?? {}), face: kept.face } };
 
   return prisma.product.update({
     where: { id },

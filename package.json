@@ -42,7 +42,7 @@
     "test:trader-ops": "node node_modules/tsx/dist/cli.mjs scripts/trader-ops-checks.ts",
     "test:staff": "node node_modules/tsx/dist/cli.mjs scripts/staff-checks.ts",
     "test:oud-geometry": "node node_modules/tsx/dist/cli.mjs scripts/oud-geometry-checks.ts",
-    "test:studio-face": "node node_modules/tsx/dist/cli.mjs scripts/studio-face-checks.ts",
+    "test:trader-email": "node node_modules/tsx/dist/cli.mjs scripts/trader-email-checks.ts",
     "test:wholesale-security": "node node_modules/tsx/dist/cli.mjs scripts/wholesale-security-checks.ts",
     "test:brokerage-media-security": "node node_modules/tsx/dist/cli.mjs scripts/brokerage-media-security-checks.ts",
     "test:session-invalidation": "node node_modules/tsx/dist/cli.mjs scripts/session-invalidation-checks.ts",

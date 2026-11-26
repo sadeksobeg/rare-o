@@ -1,21 +1,21 @@
 /** Builds the oud in three.js from its measures. 1 unit = 100 mm. */
 import type * as THREE_NS from "three";
-import { buildHoles } from "@/components/storefront/story/rose-geometry";
 import {
   bowlDepth,
   bridgeOutline,
   bridgeY,
-  guardPath,
   OUD_LAYOUT,
   halfWidth,
   NECK_HALF,
-  soundHoles,
   type OudParams,
   type OudWood,
 } from "@/lib/catalog/oud-geometry";
 
 type T = typeof THREE_NS;
-export type OudPart = "face" | "back" | "neck" | "fingerboard" | "pegs" | "bridge" | "strings";
+export type OudPart = "face" | "back" | "neck" | "fingerboard" | "pegs" | "bridge" | "strings" | "braces";
+
+/** How far each part has come away, 0 … 1 (the teardown moves them one by one). */
+export type OudApart = { face: number; ribs: number; neck: number; board: number; head: number; bridge: number };
 export const U = 0.01;
 export const RIBS = OUD_LAYOUT.ribs;
 
@@ -34,6 +34,10 @@ export type OudModel = {
   parts: Map<OudPart, THREE_NS.Object3D[]>;
   /** 0 assembled … 1 taken apart */
   explode: (e: number) => void;
+  /** Each part on its own: the face opens like a lid and shows its braces. */
+  apart: (k: OudApart) => void;
+  /** Points to pin a label to, in the model's own space (units). */
+  anchors: Record<"face" | "braces" | "ribs" | "neck" | "board" | "head" | "bridge" | "block", THREE_NS.Vector3>;
   /** Highlights one part (null = none), eased by the caller with k 0…1. */
   focus: (part: OudPart | null, k: number) => void;
   strings: { mesh: THREE_NS.Mesh; course: number; x0: number; x1: number }[];
@@ -130,6 +134,15 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
     ribs.push({ o: m, mid: (a0 + a1) / 2, order: Math.abs(i - (RIBS - 1) / 2) / ((RIBS - 1) / 2) });
   }
 
+  // inside: the neck block at the joint and the small tail block
+  const blockMat = mat("spruce", 0, 0.8);
+  const nb = new THREE.Mesh(keep(new THREE.BoxGeometry(62 * U, 42 * U, bowlDepth(p, 20) * 0.8 * U)), blockMat);
+  nb.position.set(0, -21 * U, -bowlDepth(p, 20) * 0.4 * U);
+  put("braces", nb, bowl);
+  const tb = new THREE.Mesh(keep(new THREE.BoxGeometry(48 * U, 14 * U, bowlDepth(p, p.L - 20) * 0.9 * U)), blockMat);
+  tb.position.set(0, -(p.L - 9) * U, -bowlDepth(p, p.L - 20) * 0.45 * U);
+  put("braces", tb, bowl);
+
   // ---------- soundboard
   const shape = new THREE.Shape();
   const N_OUT = 96;
@@ -162,13 +175,23 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
   put("face", new THREE.Mesh(faceGeo, faceMat), face);
   const img = new Image();
   img.onload = () => {
-    if (p.face) paintPhoto(canvas, p, img, opts.fine ? 1536 : 1024);
-    else paintFace(canvas, p, img, opts.fine ? 1536 : 1024);
+    paintFace(canvas, p, img, opts.fine ? 1536 : 1024);
     faceTex.needsUpdate = true;
     opts.onTexture();
   };
-  // the piece's own soundboard when the studio has read it
-  img.src = p.face?.texture ?? `/story/wood/${TEX[p.wood.face].file}-1k.webp`;
+  img.src = `/story/wood/${TEX[p.wood.face].file}-1k.webp`;
+
+  // under the face: the bars that hold it (seven, as on most Arabic ouds)
+  const braceMat = mat("spruce", 0, 0.92);
+  const braceAt = [0.1, 0.22, 0.34, 0.47, 0.6, 0.73, 0.86];
+  for (const f of braceAt) {
+    const y = p.L * f;
+    const len = halfWidth(p, y) * 2 * 0.94;
+    const tall = 6 + 7 * Math.sin(Math.PI * Math.min(1, f + 0.05));
+    const bar = new THREE.Mesh(keep(new THREE.BoxGeometry(len * U, 6 * U, tall * U)), braceMat);
+    bar.position.set(0, -y * U, -(tall / 2) * U);
+    put("braces", bar, face);
+  }
 
   // ---------- neck and fingerboard
   const neck = new THREE.Group();
@@ -204,9 +227,7 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
     put("neck", new THREE.Mesh(g, mat(p.wood.back)), neck);
   }
   const boardShape = new THREE.Shape();
-  // the photograph carries its own heart and strings
-  const photo = Boolean(p.face);
-  const over = photo ? 2 : p.L * OUD_LAYOUT.heart;
+  const over = p.L * OUD_LAYOUT.heart;
   boardShape.moveTo(-NECK_HALF.nut * U, p.N * U);
   boardShape.lineTo(NECK_HALF.nut * U, p.N * U);
   boardShape.lineTo(NECK_HALF.joint * U, 0);
@@ -224,37 +245,6 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
   );
   board.position.z = 0.02;
   put("fingerboard", board, neck);
-  if (photo && p.face?.board) {
-    // the fingerboard as photographed, nut to joint, on its top
-    const ga = board.geometry.getAttribute("position");
-    const ua = board.geometry.getAttribute("uv");
-    for (let i = 0; i < ga.count; i++) {
-      ua.setXY(i, 0.5 + ga.getX(i) / (NECK_HALF.joint * 2.2 * U), Math.min(1, Math.max(0, ga.getY(i) / (p.N * U))));
-    }
-    ua.needsUpdate = true;
-    const bt = keep(loader.load(p.face.board, opts.onTexture));
-    bt.colorSpace = THREE.SRGBColorSpace;
-    bt.anisotropy = opts.aniso;
-    boardMat.map = bt;
-    boardMat.color.set(0xffffff);
-  }
-  // the mother-of-pearl heart at the end of the fingerboard
-  const hs = new THREE.Shape();
-  const hh = over * 0.55;
-  hs.moveTo(0, -hh * 0.62);
-  hs.bezierCurveTo(hh * 0.5, -hh * 0.2, hh * 0.62, hh * 0.3, hh * 0.3, hh * 0.36);
-  hs.bezierCurveTo(hh * 0.12, hh * 0.4, 0, hh * 0.25, 0, hh * 0.14);
-  hs.bezierCurveTo(0, hh * 0.25, -hh * 0.12, hh * 0.4, -hh * 0.3, hh * 0.36);
-  hs.bezierCurveTo(-hh * 0.62, hh * 0.3, -hh * 0.5, -hh * 0.2, 0, -hh * 0.62);
-  const pearl = new THREE.Mesh(
-    keep(new THREE.ShapeGeometry(hs, 12)),
-    keep(new THREE.MeshStandardMaterial({ color: 0xf3ece0, roughness: 0.25, metalness: 0.15 }))
-  );
-  pearl.scale.setScalar(U);
-  pearl.position.set(0, -over * 0.42 * U, 0.0515);
-  put("fingerboard", pearl, board);
-  pearl.position.z = 0.0305;
-  pearl.visible = !photo;
   const nut = new THREE.Mesh(
     keep(new THREE.BoxGeometry(NECK_HALF.nut * 2.05 * U, 0.05, 0.075)),
     keep(new THREE.MeshStandardMaterial({ color: 0xf1e6d2, roughness: 0.5 }))
@@ -363,7 +353,6 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
   );
   bar.position.set(0, -by * U, 0.022);
   put("bridge", bar, bridge);
-  bridge.visible = !photo;
   const strings: OudModel["strings"] = [];
   const stringGroup = new THREE.Group();
   group.add(stringGroup);
@@ -376,8 +365,7 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
       const x1 = (course - 2.5) * 5.6 + off * 0.95;
       const x0 = (course - 2.5) * 13.4 + off * 1.5;
       const a = new THREE.Vector3(x1 * U, p.N * U, 0.075);
-      // over a photographed face the strings are in the picture: only the neck's are drawn
-      const z = photo ? new THREE.Vector3(x1 * 1.25 * U, -2 * U, 0.06) : new THREE.Vector3(x0 * U, -by * U, 0.115);
+      const z = new THREE.Vector3(x0 * U, -by * U, 0.115);
       const len = a.distanceTo(z);
       const r = (course < 3 ? 0.85 - course * 0.1 : 0.55) * U;
       const m = new THREE.Mesh(keep(new THREE.CylinderGeometry(r, r, len, 6)), sMat[course < 3 ? 0 : 1]);
@@ -409,6 +397,35 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
     parts,
     strings,
     bridge: by,
+    anchors: {
+      face: new THREE.Vector3(halfWidth(p, p.L * 0.45) * 0.55 * U, -p.L * 0.45 * U, 0.03),
+      braces: new THREE.Vector3(-halfWidth(p, p.L * 0.47) * 0.6 * U, -p.L * 0.47 * U, -0.08),
+      ribs: new THREE.Vector3(halfWidth(p, p.L * 0.66) * U, -p.L * 0.66 * U, -p.D * 0.55 * U),
+      neck: new THREE.Vector3(-NECK_HALF.joint * U, p.N * 0.45 * U, -0.12),
+      board: new THREE.Vector3(NECK_HALF.joint * 0.8 * U, p.N * 0.6 * U, 0.05),
+      head: new THREE.Vector3(0, (p.N + 90) * U, -1.1),
+      bridge: new THREE.Vector3(p.W * 0.2 * U, -by * U, 0.12),
+      block: new THREE.Vector3(0, -21 * U, -bowlDepth(p, 20) * 0.6 * U),
+    },
+    apart(k) {
+      const e = (v: number) => ease(Math.min(1, Math.max(0, v)));
+      for (const r of ribs) {
+        const l = Math.max(0, Math.min(1, k.ribs * 1.5 - (1 - r.order) * 0.5));
+        const d = ease(l) * 1.25;
+        r.o.position.set(Math.cos(r.mid) * d * 0.9, 0, -Math.sin(r.mid) * d * 1.15);
+      }
+      seam.visible = k.ribs < 0.04;
+      // the face opens on a hinge at the neck joint, like a lid
+      face.rotation.x = -e(k.face) * 1.95;
+      face.position.z = e(k.face) * 0.35;
+      bridge.rotation.x = face.rotation.x;
+      bridge.position.z = face.position.z + e(k.bridge) * 0.9;
+      neck.position.y = e(k.neck) * 0.55;
+      board.position.z = 0.02 + e(k.board) * 0.6;
+      head.position.y = e(k.neck) * 0.55 + e(k.head) * 0.6;
+      for (const pg of pegs) pg.o.position.x = pg.side * e(k.head) * 0.42;
+      stringGroup.visible = Math.max(k.face, k.neck, k.board, k.bridge) < 0.04;
+    },
     explode(e) {
       const q = ease(Math.min(1, Math.max(0, e)));
       for (const r of ribs) {
@@ -417,6 +434,8 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
         r.o.position.set(Math.cos(r.mid) * d * 0.9, 0, -Math.sin(r.mid) * d * 1.15);
       }
       seam.visible = e < 0.04;
+      face.rotation.x = 0;
+      bridge.rotation.x = 0;
       face.position.z = q * 1.0;
       bridge.position.z = q * 1.75;
       neck.position.y = q * 0.55;
@@ -439,18 +458,7 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
   };
 }
 
-/** The piece's own soundboard: its photograph, set to the entered width and length. */
-function paintPhoto(c: HTMLCanvasElement, p: OudParams, img: HTMLImageElement, w: number) {
-  const s = w / (p.W * 1.02);
-  c.width = w;
-  c.height = Math.round(p.L * 1.005 * s);
-  const g = c.getContext("2d")!;
-  g.fillStyle = "#2a1511";
-  g.fillRect(0, 0, c.width, c.height);
-  g.drawImage(img, (w - p.W * s) / 2, 0, p.W * s, p.L * s);
-}
-
-/** Soundboard: grain, bound edge, purfling, the three roses. Drawn in millimetres. */
+/** Soundboard: plain bookmatched wood and its bound edge; no ornament we could not vouch for. */
 function paintFace(c: HTMLCanvasElement, p: OudParams, wood: HTMLImageElement | null, w: number) {
   const s = w / (p.W * 1.02);
   c.width = w;
@@ -504,57 +512,6 @@ function paintFace(c: HTMLCanvasElement, p: OudParams, wood: HTMLImageElement | 
   ring(8.2, "#f2e2bd");
   ring(6.6, "#2a1511");
   ring(2, "#5b3020");
-  const holes = buildHoles().map((o) => new Path2D(o.d));
-  const rose = (x: number, y: number, r: number, outer: number) => {
-    g.save();
-    g.translate(x, y);
-    g.scale(r / 100, r / 100);
-    const k = (outer / r) * 100;
-    const disc = (rad: number, fill: string) => {
-      g.fillStyle = fill;
-      g.beginPath();
-      g.arc(0, 0, rad, 0, Math.PI * 2);
-      g.fill();
-    };
-    // inlaid rings round the opening
-    const ring = (rad: number, width: number, color: string) => {
-      g.strokeStyle = color;
-      g.lineWidth = width;
-      g.beginPath();
-      g.arc(0, 0, rad, 0, Math.PI * 2);
-      g.stroke();
-    };
-    ring(k, 4, "#2a1511");
-    ring(k - 4, 3, "#f0dfb8");
-    ring(k - 7.5, 3, "#2a1511");
-    ring(101.5, 3, "#2a1511");
-    // the lattice is carved from the board itself, darker for its depth
-    disc(100, "#a8773f");
-    g.fillStyle = "#0f0808";
-    holes.forEach((h) => g.fill(h));
-    g.strokeStyle = "#0f0808";
-    g.lineWidth = r < 40 ? 3.4 : 1.8;
-    holes.forEach((h) => g.stroke(h));
-    g.restore();
-  };
-  const sh = soundHoles(p);
-  rose(0, sh.main.y, sh.main.r, sh.main.ring);
-  rose(-sh.small.x, sh.small.y, sh.small.r, sh.small.ring);
-  rose(sh.small.x, sh.small.y, sh.small.r, sh.small.ring);
-  // the pick guard, laid in a darker striped wood
-  const guard = new Path2D(guardPath(p));
-  g.save();
-  g.clip(guard);
-  g.fillStyle = "#3a2414";
-  g.fillRect(-p.W / 2, 0, p.W, p.L);
-  for (let i = 0; i < 90; i++) {
-    g.fillStyle = i % 3 ? "rgba(196,150,96,0.32)" : "rgba(20,10,6,0.5)";
-    g.fillRect(-p.W / 2, p.L * 0.4 + i * 2.6 + Math.sin(i * 1.7) * 0.8, p.W, 1 + (i % 4) * 0.4);
-  }
-  g.restore();
-  g.strokeStyle = "#f2e2bd";
-  g.lineWidth = 1.1;
-  g.stroke(guard);
   // what stands on the board shades it
   const by = bridgeY(p);
   g.filter = "blur(3px)";

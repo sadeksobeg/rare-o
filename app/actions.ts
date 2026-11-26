@@ -1270,20 +1270,3 @@ export async function setProductStudioAction(formData: FormData): Promise<Action
   revalidateProductStorefront();
   return { ok: true };
 }
-
-/** Piece studio: read the soundboard from a straight photograph for the 3D model (or clear it). */
-export async function setProductFaceModelAction(formData: FormData): Promise<ActionResult> {
-  try {
-    await requireAdminSession();
-  } catch (e) {
-    return handleAdminSessionError(e);
-  }
-  const productId = String(formData.get("productId") || "");
-  const imageId = String(formData.get("imageId") || "");
-  const { clearFaceModel, readFaceModel } = await import("@/lib/catalog/studio");
-  const res = imageId ? await readFaceModel(productId, imageId) : await clearFaceModel(productId);
-  if (!res.ok) return { ok: false, error: res.error };
-  revalidatePath(`/admin/products/${productId}`);
-  revalidateProductStorefront();
-  return { ok: true };
-}
