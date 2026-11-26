@@ -16,8 +16,8 @@ const ZERO: OudApart = { face: 0, ribs: 0, neck: 0, board: 0, head: 0, bridge: 0
 /** Where the camera and the parts are at each chapter (t = scroll 0 … 1). */
 const KEYS: Key[] = [
   { t: 0.0, y: -0.55, x: 0.08, apart: ZERO },
-  { t: 0.2, y: -0.42, x: 0.32, apart: { ...ZERO, face: 1 } },
-  { t: 0.4, y: -1.25, x: 0.12, apart: { ...ZERO, face: 1, ribs: 1 } },
+  { t: 0.2, y: -0.12, x: 0.1, apart: { ...ZERO, face: 1 } },
+  { t: 0.4, y: -0.95, x: 0.12, apart: { ...ZERO, face: 1, ribs: 1 } },
   { t: 0.6, y: -0.7, x: 0.1, apart: { ...ZERO, neck: 1, board: 1, head: 1 } },
   { t: 0.8, y: -0.18, x: 0.02, apart: { ...ZERO, bridge: 0.5 } },
   { t: 1.0, y: -0.62 + Math.PI * 2, x: 0.06, apart: ZERO },
@@ -86,6 +86,7 @@ export function OudTeardown({
       const { buildOud } = await import("@/components/oud3d/build-oud");
       if (gone || !host || !sec) return;
       const phone = window.matchMedia("(max-width: 899px)").matches;
+      const rtl = document.dir === "rtl";
       let renderer: InstanceType<typeof THREE.WebGLRenderer>;
       try {
         renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
@@ -219,7 +220,8 @@ export function OudTeardown({
         // a slow breath when the scroll rests
         const sway = phone || calm ? 0 : Math.sin(now / 2400) * 0.04;
         pivot.rotation.set(cur.x, cur.y + sway, 0);
-        model.apart(cur.apart);
+        // toward the middle of the screen, where there is room
+        model.apart({ ...cur.apart, side: rtl ? 1 : -1 });
         pivot.updateMatrixWorld(true);
         renderer.render(scene, cam);
         // which chapters are on screen, and how much

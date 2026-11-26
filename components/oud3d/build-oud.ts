@@ -15,7 +15,7 @@ type T = typeof THREE_NS;
 export type OudPart = "face" | "back" | "neck" | "fingerboard" | "pegs" | "bridge" | "strings" | "braces";
 
 /** How far each part has come away, 0 … 1 (the teardown moves them one by one). */
-export type OudApart = { face: number; ribs: number; neck: number; board: number; head: number; bridge: number };
+export type OudApart = { face: number; ribs: number; neck: number; board: number; head: number; bridge: number; side?: number };
 export const U = 0.01;
 export const RIBS = OUD_LAYOUT.ribs;
 
@@ -36,6 +36,8 @@ export type OudModel = {
   explode: (e: number) => void;
   /** Each part on its own: the face opens like a lid and shows its braces. */
   apart: (k: OudApart) => void;
+  /** the face's centre, for setting it beside the body */
+  faceSpan: number;
   /** Points to pin a label to, in the model's own space (units). */
   anchors: Record<"face" | "braces" | "ribs" | "neck" | "board" | "head" | "bridge" | "block", THREE_NS.Vector3>;
   /** Highlights one part (null = none), eased by the caller with k 0…1. */
@@ -407,6 +409,7 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
       bridge: new THREE.Vector3(p.W * 0.2 * U, -by * U, 0.12),
       block: new THREE.Vector3(0, -21 * U, -bowlDepth(p, 20) * 0.6 * U),
     },
+    faceSpan: p.W * U,
     apart(k) {
       const e = (v: number) => ease(Math.min(1, Math.max(0, v)));
       for (const r of ribs) {
@@ -415,11 +418,14 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
         r.o.position.set(Math.cos(r.mid) * d * 0.9, 0, -Math.sin(r.mid) * d * 1.15);
       }
       seam.visible = k.ribs < 0.04;
-      // the face opens on a hinge at the neck joint, like a lid
-      face.rotation.x = -e(k.face) * 1.95;
-      face.position.z = e(k.face) * 0.35;
-      bridge.rotation.x = face.rotation.x;
-      bridge.position.z = face.position.z + e(k.bridge) * 0.9;
+      // the face lifts off, turns over and lies beside the body, bars up
+      const f = e(k.face);
+      const s = k.side ?? 1;
+      face.rotation.set(0, s * f * Math.PI, 0);
+      face.position.set(s * f * p.W * 1.12 * U, 0, Math.sin(f * Math.PI) * 0.9 + f * 0.05);
+      bridge.rotation.copy(face.rotation);
+      bridge.position.copy(face.position);
+      bridge.position.z += e(k.bridge) * 0.9;
       neck.position.y = e(k.neck) * 0.55;
       board.position.z = 0.02 + e(k.board) * 0.6;
       head.position.y = e(k.neck) * 0.55 + e(k.head) * 0.6;
@@ -434,9 +440,10 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
         r.o.position.set(Math.cos(r.mid) * d * 0.9, 0, -Math.sin(r.mid) * d * 1.15);
       }
       seam.visible = e < 0.04;
-      face.rotation.x = 0;
-      bridge.rotation.x = 0;
-      face.position.z = q * 1.0;
+      face.rotation.set(0, 0, 0);
+      bridge.rotation.set(0, 0, 0);
+      face.position.set(0, 0, q * 1.0);
+      bridge.position.set(0, 0, 0);
       bridge.position.z = q * 1.75;
       neck.position.y = q * 0.55;
       board.position.z = 0.02 + q * 0.7;
