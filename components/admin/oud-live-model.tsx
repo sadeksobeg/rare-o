@@ -19,7 +19,7 @@ export function OudLiveModel({ ar }: { ar: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const viewer = useRef<OudViewerHandle>(null);
   const [specs, setSpecs] = useState<OudSpecs | null>(null);
-  const [pose, setPose] = useState<OudPose | null>("face");
+  const [pose, setPose] = useState<OudPose | null>("three");
 
   useEffect(() => {
     const form = root.current?.closest("form");
