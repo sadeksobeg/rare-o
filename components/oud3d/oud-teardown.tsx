@@ -129,7 +129,7 @@ export function OudTeardown({
         },
       });
       const pivot = new THREE.Group();
-      const top = (params.N + 112) * U;
+      const top = (params.N + 78) * U;
       const bottom = -params.L * U;
       model.group.position.set(0, -(top + bottom) / 2 + 0.05, (params.D * U) / 2);
       pivot.add(model.group);

@@ -327,14 +327,16 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
   group.add(head);
   const curve = new THREE.CatmullRomCurve3(
     [
-      // bent back 40°, the last few centimetres curling a little further
+      // as on Arabic ouds: turned sharply back at the nut, then running back
+      // almost level (about 70° from the neck), its tip lifting a little
       [0, -4],
-      [31, -26],
-      [61, -51],
-      [92, -77],
-      [121, -103],
-      [140, -124],
-      [148, -146],
+      [14, -18],
+      [26, -44],
+      [34, -76],
+      [40, -110],
+      [46, -144],
+      [55, -176],
+      [70, -200],
     ].map(([y, z]) => new THREE.Vector3(0, (p.N + y!) * U, z! * U))
   );
   {
@@ -473,7 +475,7 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
       ribs: new THREE.Vector3(halfWidth(p, p.L * 0.66) * U, -p.L * 0.66 * U, -p.D * 0.55 * U),
       neck: new THREE.Vector3(-NECK_HALF.joint * U, p.N * 0.45 * U, -0.12),
       board: new THREE.Vector3(NECK_HALF.joint * 0.8 * U, p.N * 0.6 * U, 0.05),
-      head: new THREE.Vector3(0, (p.N + 90) * U, -1.1),
+      head: new THREE.Vector3(0, (p.N + 42) * U, -1.3),
       bridge: new THREE.Vector3(p.W * 0.2 * U, -by * U, 0.12),
       block: new THREE.Vector3(0, -24 * U, -bowlDepth(p, 24) * 0.4 * U),
       rose: new THREE.Vector3(holes.main.r * 0.7 * U, -(holes.main.y - holes.main.r * 0.7) * U, 0.03),

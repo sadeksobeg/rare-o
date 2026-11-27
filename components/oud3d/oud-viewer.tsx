@@ -110,7 +110,7 @@ export const OudViewer = forwardRef<
         },
       });
       const pivot = new THREE.Group();
-      const top = (params.N + 112) * U;
+      const top = (params.N + 78) * U;
       const bottom = -params.L * U;
       const mid = (top + bottom) / 2;
       model.group.position.set(0, -mid + 0.14, (params.D * U) / 2);
