@@ -2507,14 +2507,106 @@
     grid-column: span 2;
   }
 }
+/* Measures beside their model: the model stays in view while the numbers are typed. */
+.rad-oudwork {
+  container-type: inline-size;
+}
+.rad-oudwork__in {
+  display: grid;
+  gap: 16px;
+}
+.rad-oudwork__model {
+  position: sticky;
+  z-index: 5;
+  inset-block-start: 64px;
+}
+.rad-oudwork__fields {
+  min-inline-size: 0;
+}
+/* side by side as soon as there is room: the oud is tall, so a narrow column suits it */
+@container (min-width: 500px) {
+  .rad-oudwork__in {
+    grid-template-columns: minmax(210px, 2fr) minmax(0, 3fr);
+    align-items: start;
+  }
+  .rad-oudwork__model {
+    inset-block-start: 84px;
+  }
+  .rad-oudwork .rad-oudlive .ro-oud3 {
+    block-size: min(600px, calc(100dvh - 330px));
+    min-block-size: 360px;
+  }
+}
+/* the fields take one column beside the model until both have room */
+@container (min-width: 500px) and (max-width: 979.98px) {
+  .rad-oudwork__fields .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rad-oudwork .rad-oudlive > div[role="group"] button {
+    padding-inline: 10px;
+  }
+}
 .rad-oudlive {
+  position: relative;
   overflow: hidden;
   border-radius: 18px;
   background: radial-gradient(ellipse 60% 60% at 50% 45%, #32104f, #08060a 75%);
   color: #f4e7d8;
+  box-shadow: 0 0 0 1px #ffffff14, 0 18px 40px -24px #000;
 }
 .rad-oudlive .ro-oud3 {
   block-size: 430px;
+}
+/* phone: a smaller model pinned over the fields */
+@container (max-width: 499.98px) {
+  .rad-oudwork .rad-oudlive .ro-oud3 {
+    block-size: 29dvh;
+    min-block-size: 200px;
+  }
+  .rad-oudwork .rad-oudlive > div[role="group"] button {
+    min-height: 34px;
+  }
+  .rad-oudwork .rad-oudlive > p[role="status"] {
+    display: none;
+  }
+}
+.rad-oudlive__kicker {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 12px;
+  inset-inline-start: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: #08060acc;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: #d9c9ba;
+}
+.rad-oudlive__kicker > span {
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: #7fd49b;
+  box-shadow: 0 0 0 0 #7fd49b88;
+}
+.rad-oudlive[data-changed] .rad-oudlive__kicker > span {
+  animation: rad-oudlive-pulse 0.9s ease-out;
+}
+@keyframes rad-oudlive-pulse {
+  from {
+    box-shadow: 0 0 0 0 #7fd49baa;
+  }
+  to {
+    box-shadow: 0 0 0 9px #7fd49b00;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rad-oudlive[data-changed] .rad-oudlive__kicker > span {
+    animation: none;
+  }
 }
 .rad-oudlive > div[role="group"] {
   display: flex;

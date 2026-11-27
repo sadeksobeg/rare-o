@@ -53,7 +53,12 @@ export type OudModel = {
   dispose: () => void;
 };
 
-export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: number; onTexture: () => void }): OudModel {
+export function buildOud(
+  THREE: T,
+  p: OudParams,
+  /** `textures`: wood photographs shared across rebuilds (the caller disposes them), so a new size never flashes bare wood. */
+  opts: { fine: boolean; aniso: number; onTexture: () => void; textures?: Map<string, THREE_NS.Texture> }
+): OudModel {
   const group = new THREE.Group();
   const parts = new Map<OudPart, THREE_NS.Object3D[]>();
   const trash: { dispose(): void }[] = [];
@@ -70,12 +75,14 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
   };
 
   const loader = new THREE.TextureLoader();
-  const cache = new Map<string, THREE_NS.Texture>();
+  const shared = opts.textures;
+  const cache = shared ?? new Map<string, THREE_NS.Texture>();
   const wood = (w: OudWood) => {
     const file = TEX[w].file;
     let t = cache.get(file);
     if (!t) {
-      t = keep(loader.load(`/story/wood/${file}-1k.webp`, opts.onTexture));
+      t = loader.load(`/story/wood/${file}-1k.webp`, opts.onTexture);
+      if (!shared) keep(t);
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
       t.colorSpace = THREE.SRGBColorSpace;
       t.anisotropy = opts.aniso;

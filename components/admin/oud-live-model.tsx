@@ -5,6 +5,16 @@ import { OudViewer, type OudDim, type OudPose, type OudViewerHandle } from "@/co
 import { oudParams } from "@/lib/catalog/oud-geometry";
 import { oudSpecsFromFormData, type OudSpecs } from "@/lib/catalog/oud-specs";
 
+/** Fields of the form that steer the view: a measure lights its line, the roses turn the face to the eye. */
+const DIM_OF: Record<string, OudDim["key"]> = {
+  oudFaceWidthMm: "W",
+  oudFaceDepthMm: "D",
+  oudFaceLengthMm: "L",
+  oudNeckLengthMm: "N",
+  oudStringLengthMm: "S",
+};
+const POSE_OF_DIM: Partial<Record<OudDim["key"], OudPose>> = { D: "side" };
+
 const FIELD: [OudDim["key"], keyof NonNullable<OudSpecs["measures"]>][] = [
   ["W", "faceWidthMm"],
   ["D", "faceDepthMm"],
@@ -20,23 +30,57 @@ export function OudLiveModel({ ar }: { ar: boolean }) {
   const viewer = useRef<OudViewerHandle>(null);
   const [specs, setSpecs] = useState<OudSpecs | null>(null);
   const [pose, setPose] = useState<OudPose | null>("three");
+  const [focusDim, setFocusDim] = useState<OudDim["key"] | null>(null);
+  const [changed, setChanged] = useState(false);
 
   useEffect(() => {
     const form = root.current?.closest("form");
     if (!form) return;
-    let timer = 0;
+    let frame = 0;
+    let flash = 0;
     const read = () => setSpecs(oudSpecsFromFormData(new FormData(form)));
-    const later = () => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(read, 350);
+    // next frame: the oud follows the keys as they are typed
+    const later = (e: Event) => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(read);
+      const n = (e.target as HTMLInputElement | null)?.name ?? "";
+      if (n.startsWith("oud")) {
+        setChanged(true);
+        window.clearTimeout(flash);
+        flash = window.setTimeout(() => setChanged(false), 900);
+      }
+    };
+    const turn = (p: OudPose) => {
+      setPose(p);
+      viewer.current?.pose(p);
+    };
+    const focusIn = (e: FocusEvent) => {
+      const n = (e.target as HTMLInputElement | null)?.name ?? "";
+      const d = DIM_OF[n];
+      if (d) {
+        setFocusDim(d);
+        turn(POSE_OF_DIM[d] ?? "face");
+      } else if (n.startsWith("oudRose")) {
+        setFocusDim(null);
+        turn("face");
+      }
+    };
+    const focusOut = (e: FocusEvent) => {
+      const n = (e.relatedTarget as HTMLInputElement | null)?.name ?? "";
+      if (!DIM_OF[n]) setFocusDim(null);
     };
     read();
     form.addEventListener("input", later);
     form.addEventListener("change", later);
+    form.addEventListener("focusin", focusIn);
+    form.addEventListener("focusout", focusOut);
     return () => {
-      window.clearTimeout(timer);
+      cancelAnimationFrame(frame);
+      window.clearTimeout(flash);
       form.removeEventListener("input", later);
       form.removeEventListener("change", later);
+      form.removeEventListener("focusin", focusIn);
+      form.removeEventListener("focusout", focusOut);
     };
   }, []);
 
@@ -56,15 +100,20 @@ export function OudLiveModel({ ar }: { ar: boolean }) {
   ];
 
   return (
-    <div ref={root} className="rad-oudlive">
+    <div ref={root} className="rad-oudlive" data-changed={changed || undefined}>
+      <p className="rad-oudlive__kicker">
+        <span aria-hidden />
+        {L("معاينة حيّة", "Live preview")}
+      </p>
       <OudViewer
         ref={viewer}
         params={params}
         dims={dims}
         showDims
         focus={null}
-        focusDim={null}
-        compare={false}
+        focusDim={focusDim}
+        compare
+        steady
         intro={false}
         label={L("معاينة العود بالمقاسات المدخلة", "Preview at the entered measures")}
         onPose={setPose}
@@ -87,7 +136,7 @@ export function OudLiveModel({ ar }: { ar: boolean }) {
       <p role="status">
         {odd
           ? L("أحد المقاسات خارج المعقول لعود، فلم يُستخدم في الرسم. تأكد أنه بالمليمتر.", "One measure is outside what an oud can be and is not drawn. Check it is in millimetres.")
-          : L("هكذا يراه الزائر. يتغيّر مع كل مقاس أو خشب تكتبه.", "What visitors see. It follows every measure and wood you type.")}
+          : L("يتغيّر مع كل رقم تكتبه. الخط المتقطّع هو العود المعتاد للمقارنة.", "It changes with every number you type. The dashed line is a common oud, for comparison.")}
       </p>
 
     </div>

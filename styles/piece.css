@@ -1219,7 +1219,8 @@
   padding: 0.5rem;
   border: 1px solid color-mix(in srgb, var(--sand-200) 24%, transparent);
   border-radius: 99px;
-  background: color-mix(in srgb, var(--ink-900) 94%, transparent);
+  background: color-mix(in srgb, var(--ink-900) 97%, transparent);
+  backdrop-filter: blur(16px);
   box-shadow: 0 24px 60px -20px black;
   opacity: 0;
   transform: translateY(140%);
@@ -1915,6 +1916,117 @@ html.ro-pc-lock {
   }
   .ro-sc__slide button {
     padding-block: 3.8rem 7.4rem;
+  }
+}
+
+/* The anatomy's card: on a wide screen its parts float over the stage as before. */
+.ro-sc__sheet {
+  display: contents;
+}
+.ro-sc__dots {
+  display: none;
+}
+
+/* Phone: the oud on top, a card beneath it that never covers it. Steps by
+   arrows, dots or a swipe on the card; part labels give way to the card. */
+@media (max-width: 899px) {
+  /* the header already holds its own place: the piece starts right under it, and
+     the whole stage fits between the header and the order bar */
+  .ro-pc-top {
+    padding-block-start: 0.5rem;
+  }
+  .ro-pc-top__stage {
+    block-size: min(calc(100svh - 11rem), 46rem);
+    min-block-size: 30rem;
+  }
+  .ro-sc__anatomy:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+  }
+  .ro-sc__anatomy .ro-td--embed {
+    position: relative;
+    inset: auto;
+    flex: 1 1 auto;
+    min-block-size: 0;
+    margin-block-start: 3.9rem;
+  }
+  .ro-sc__anatomy .ro-td__tags,
+  .ro-sc__anatomy .ro-td__lines {
+    display: none;
+  }
+  .ro-sc__sheet {
+    position: relative;
+    z-index: 3;
+    display: grid;
+    gap: 0.55rem;
+    margin: 0 0.6rem 0.6rem;
+    padding: 0.8rem 1rem 0.4rem;
+    border-radius: 1.35rem;
+    background: color-mix(in srgb, #08060a 72%, transparent);
+    backdrop-filter: blur(18px);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sand-200) 13%, transparent);
+    touch-action: pan-y;
+  }
+  .ro-sc__sheet .ro-sc__story {
+    position: static;
+    max-inline-size: none;
+    min-block-size: 6.9rem;
+    pointer-events: auto;
+  }
+  .ro-sc__sheet .ro-sc__story h3 {
+    margin-block: 0.1rem 0.2rem;
+    font-size: 1.3rem;
+  }
+  .ro-sc__sheet .ro-sc__story p:last-child {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    font-size: 0.84rem;
+    line-height: 1.55;
+  }
+  .ro-sc__sheet .ro-sc__steps {
+    position: static;
+    justify-content: space-between;
+    padding-block-start: 0.45rem;
+    border-block-start: 1px solid color-mix(in srgb, var(--sand-200) 12%, transparent);
+  }
+  .ro-sc__sheet .ro-sc__round {
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+  }
+  .ro-sc__sheet .ro-sc__chips {
+    display: none;
+  }
+  .ro-sc__dots {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+  }
+  .ro-sc__dots button {
+    display: grid;
+    place-items: center;
+    inline-size: 1.6rem;
+    block-size: 2.75rem;
+  }
+  .ro-sc__dots span {
+    inline-size: 1.3rem;
+    block-size: 0.45rem;
+    border-radius: 99px;
+    background: var(--sand-100);
+    opacity: 0.38;
+    transform: scaleX(0.35);
+    transition: transform 0.3s ease, opacity 0.3s ease;
+  }
+  .ro-sc__dots button[aria-pressed="true"] span {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 899px) and (prefers-reduced-motion: reduce) {
+  .ro-sc__dots span {
+    transition: none;
   }
 }
 

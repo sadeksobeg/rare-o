@@ -76,6 +76,20 @@ export function PieceShowcase({
 
   // the anatomy, a chapter at a time
   const goStep = (s: number) => setStep(Math.max(-1, Math.min(chapters.length - 1, s)));
+  // a sideways swipe on the anatomy's card turns the page, as in an app
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+  const swipeStart = (e: React.PointerEvent) => {
+    if (e.pointerType === "mouse") return;
+    swipe.current = { x: e.clientX, y: e.clientY };
+  };
+  const swipeEnd = (e: React.PointerEvent) => {
+    const s = swipe.current;
+    swipe.current = null;
+    if (!s) return;
+    const dx = e.clientX - s.x;
+    if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(e.clientY - s.y) * 1.4) return;
+    goStep(step + ((rtl ? dx > 0 : dx < 0) ? 1 : -1));
+  };
 
   // full screen: the panel takes the whole screen, the page behind stays still
   useEffect(() => {
@@ -152,7 +166,7 @@ export function PieceShowcase({
             <div ref={track} className="ro-sc__track" tabIndex={0} aria-label={copy.views}>
               {views.map((v, i) => (
                 <figure
-                  key={v.path}
+                  key={`${i}:${v.path}`}
                   className="ro-sc__slide"
                   data-tone={v.tone.light ? "light" : "dark"}
                   style={{ "--edge": v.tone.light ? "var(--ink-950)" : v.tone.edge } as CSSProperties}
@@ -198,7 +212,7 @@ export function PieceShowcase({
             {views.length > 1 ? (
               <div className="ro-sc__thumbs" role="group" aria-label={copy.views}>
                 {views.map((v, i) => (
-                  <button key={v.path} type="button" aria-current={i === at ? "true" : undefined} aria-label={v.label} onClick={() => goPhoto(i)}>
+                  <button key={`${i}:${v.path}`} type="button" aria-current={i === at ? "true" : undefined} aria-label={v.label} onClick={() => goPhoto(i)}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={v.path} alt="" loading="lazy" decoding="async" />
                   </button>
@@ -215,6 +229,7 @@ export function PieceShowcase({
       {hasAnatomy ? (
         <div id="sc-panel-anatomy" role="tabpanel" aria-labelledby="sc-anatomy" className="ro-sc__panel ro-sc__anatomy" hidden={tab !== "anatomy"}>
           {shown.includes("anatomy") ? <OudTeardown params={piece.oud!} chapters={chapters} label={`${copy.anatomy}: ${piece.name}`} step={step} /> : null}
+          <div className="ro-sc__sheet" onPointerDown={swipeStart} onPointerUp={swipeEnd} onPointerCancel={() => (swipe.current = null)}>
           <div className="ro-sc__story" aria-live="polite">
             <p className="ro-sc__kicker">
               {chapter ? (
@@ -242,9 +257,24 @@ export function PieceShowcase({
                 </button>
               ))}
             </div>
+            {/* phone: where we are, as dots that can be tapped */}
+            <div className="ro-sc__dots" role="group" aria-label={copy.anatomy}>
+              {[-1, ...chapters.map((_, i) => i)].map((i) => (
+                <button
+                  key={i}
+                  type="button"
+                  aria-pressed={step === i}
+                  aria-label={i < 0 ? copy.anatomyWholeShort : chapters[i]!.title}
+                  onClick={() => goStep(i)}
+                >
+                  <span aria-hidden />
+                </button>
+              ))}
+            </div>
             <button type="button" className="ro-sc__round" onClick={() => goStep(step + 1)} disabled={step >= chapters.length - 1} aria-label={copy.next}>
               <Next className="size-5" strokeWidth={1.5} aria-hidden />
             </button>
+          </div>
           </div>
         </div>
       ) : null}

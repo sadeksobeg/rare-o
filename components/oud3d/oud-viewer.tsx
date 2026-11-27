@@ -32,10 +32,12 @@ export const OudViewer = forwardRef<
     compare: boolean;
     label: string;
     intro?: boolean;
+    /** Keep the camera still when the measures change, so a bigger or smaller oud reads as such. */
+    steady?: boolean;
     className?: string;
     onPose?: (p: OudPose | null) => void;
   }
->(function OudViewer({ params, dims, showDims, focus, focusDim, compare, label, intro = true, className, onPose }, ref) {
+>(function OudViewer({ params, dims, showDims, focus, focusDim, compare, label, intro = true, steady = false, className, onPose }, ref) {
   const host = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const [ready, setReady] = useState(false);
@@ -43,10 +45,16 @@ export const OudViewer = forwardRef<
   const [epoch, setEpoch] = useState(0);
   const live = useRef({ dims, showDims, focus, focusDim, compare, onPose, dirty: true });
   Object.assign(live.current, { dims, showDims, focus, focusDim, compare, onPose, dirty: true });
-  const ctl = useRef<OudViewerHandle>({ pose() {}, nudge() {} });
+  const ctl = useRef<OudViewerHandle & { resize: (p: OudParams) => void }>({ pose() {}, nudge() {}, resize() {} });
   const keepPose = useRef<{ y: number; x: number; e: number } | null>(null);
   useImperativeHandle(ref, () => ({ pose: (p) => ctl.current.pose(p), nudge: (d) => ctl.current.nudge(d) }));
   const key = JSON.stringify(params);
+  const latest = useRef(params);
+  latest.current = params;
+  // New measures reshape the oud inside the running scene: same angle, no flash.
+  useEffect(() => {
+    ctl.current.resize(latest.current);
+  }, [key]);
 
   useEffect(() => {
     const el = host.current;
@@ -102,20 +110,13 @@ export const OudViewer = forwardRef<
       const cam = new THREE.PerspectiveCamera(26, 1, 0.1, 100);
 
       let dirty = true;
-      const model: OudModel = buildOud(THREE, params, {
-        fine: !phone,
-        aniso: Math.min(8, renderer.capabilities.getMaxAnisotropy()),
-        onTexture: () => {
-          dirty = true;
-        },
-      });
+      let params = latest.current;
+      const textures = new Map<string, InstanceType<typeof THREE.Texture>>();
       const pivot = new THREE.Group();
-      const top = (params.N + 78) * U;
-      const bottom = -params.L * U;
-      const mid = (top + bottom) / 2;
-      model.group.position.set(0, -mid + 0.14, (params.D * U) / 2);
-      pivot.add(model.group);
       scene.add(pivot);
+      let model!: OudModel;
+      let top = 0;
+      let bottom = 0;
 
       // the common size, as a dashed outline round the face
       const ghostPts: InstanceType<typeof THREE.Vector3>[] = [];
@@ -136,7 +137,78 @@ export const OudViewer = forwardRef<
       const ghostMat = new THREE.LineDashedMaterial({ color: 0xc4a574, dashSize: 0.09, gapSize: 0.06, transparent: true, opacity: 0.95 });
       const ghost = new THREE.Line(ghostGeo, ghostMat);
       ghost.computeLineDistances();
-      model.group.add(ghost);
+
+      const anchor = {} as Record<OudDim["key"], [number, number, number][]>;
+      const from = {} as Record<OudDim["key"], [number, number, number][]>;
+      // (re)builds the oud at `params`, keeping the scene, the camera's angle and the shared wood
+      const mount = () => {
+        if (model) {
+          model.group.remove(ghost);
+          pivot.remove(model.group);
+          model.dispose();
+        }
+        model = buildOud(THREE, params, {
+          fine: !phone,
+          aniso: Math.min(8, renderer.capabilities.getMaxAnisotropy()),
+          textures,
+          onTexture: () => {
+            dirty = true;
+          },
+        });
+        top = (params.N + 78) * U;
+        bottom = -params.L * U;
+        const mid = (top + bottom) / 2;
+        model.group.position.set(0, -mid + 0.14, (params.D * U) / 2);
+        model.group.add(ghost);
+        pivot.add(model.group);
+        const td = tailDepth(params);
+        Object.assign(anchor, {
+          W: [
+            [-params.W / 2, -params.L - 34, 0],
+            [params.W / 2, -params.L - 34, 0],
+          ],
+          D: [
+            [0, -params.L - 36, 0],
+            [0, -params.L - 36, -params.D],
+          ],
+          L: [
+            [-params.W / 2 - 54, 0, 0],
+            [-params.W / 2 - 54, -params.L, 0],
+          ],
+          N: [
+            [-params.W / 2 - 54, params.N, 0],
+            [-params.W / 2 - 54, 0, 0],
+          ],
+          S: [
+            [params.W / 2 + 54, params.N, 0],
+            [params.W / 2 + 54, -bridgeY(params), 0],
+          ],
+        });
+        Object.assign(from, {
+          W: [
+            [-params.W / 2, -(params.L - td), 0],
+            [params.W / 2, -(params.L - td), 0],
+          ],
+          D: [
+            [0, -params.L, 0],
+            [0, -(params.L - td), -params.D],
+          ],
+          L: [
+            [0, 0, 0],
+            [0, -params.L, 0],
+          ],
+          N: [
+            [0, params.N, 0],
+            [0, 0, 0],
+          ],
+          S: [
+            [0, params.N, 0],
+            [0, -bridgeY(params), 0],
+          ],
+        });
+        dirty = true;
+      };
+      mount();
 
       const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const was = keepPose.current;
@@ -154,10 +226,14 @@ export const OudViewer = forwardRef<
         const h = el.clientHeight;
         renderer.setSize(w, h, false);
         cam.aspect = w / Math.max(1, h);
-        const H = top - bottom + 1.3;
-        const Wd = Math.max(params.W, COMMON_OUD.W) * U + (phone ? 1.9 : 2.6);
+        // steady: frame a roomy common oud (and only grow past it), not this one
+        const fr = steady
+          ? { N: Math.max(params.N, COMMON_OUD.N * 1.2), L: Math.max(params.L, COMMON_OUD.L * 1.15), W: Math.max(params.W, COMMON_OUD.W * 1.15), D: Math.max(params.D, COMMON_OUD.D) }
+          : params;
+        const H = (fr.N + 78) * U + fr.L * U + 1.3;
+        const Wd = Math.max(fr.W, COMMON_OUD.W) * U + (phone ? 1.9 : 2.6);
         const t = Math.tan((cam.fov * Math.PI) / 360);
-        cam.position.set(0, 0, Math.max(H / (2 * t), Wd / (2 * t * cam.aspect)) + params.D * U * 0.5);
+        cam.position.set(0, 0, Math.max(H / (2 * t), Wd / (2 * t * cam.aspect)) + fr.D * U * 0.5);
         cam.updateProjectionMatrix();
         svg.current?.setAttribute("viewBox", `0 0 ${w} ${h}`);
         dirty = true;
@@ -166,51 +242,7 @@ export const OudViewer = forwardRef<
       ro.observe(el);
       fit();
 
-      // ---- dimension lines
-      const anchor: Record<OudDim["key"], [number, number, number][]> = {
-        W: [
-          [-params.W / 2, -params.L - 34, 0],
-          [params.W / 2, -params.L - 34, 0],
-        ],
-        D: [
-          [0, -params.L - 36, 0],
-          [0, -params.L - 36, -params.D],
-        ],
-        L: [
-          [-params.W / 2 - 54, 0, 0],
-          [-params.W / 2 - 54, -params.L, 0],
-        ],
-        N: [
-          [-params.W / 2 - 54, params.N, 0],
-          [-params.W / 2 - 54, 0, 0],
-        ],
-        S: [
-          [params.W / 2 + 54, params.N, 0],
-          [params.W / 2 + 54, -bridgeY(params), 0],
-        ],
-      };
-      const from: Record<OudDim["key"], [number, number, number][]> = {
-        W: [
-          [-params.W / 2, -(params.L - tailDepth(params)), 0],
-          [params.W / 2, -(params.L - tailDepth(params)), 0],
-        ],
-        D: [
-          [0, -params.L, 0],
-          [0, -(params.L - tailDepth(params)), -params.D],
-        ],
-        L: [
-          [0, 0, 0],
-          [0, -params.L, 0],
-        ],
-        N: [
-          [0, params.N, 0],
-          [0, 0, 0],
-        ],
-        S: [
-          [0, params.N, 0],
-          [0, -bridgeY(params), 0],
-        ],
-      };
+      // ---- dimension lines (their ends are set by mount)
       const upright = new Set<string>(["L", "N", "S"]);
       const v = new THREE.Vector3();
       const project = (q: [number, number, number]) => {
@@ -343,6 +375,13 @@ export const OudViewer = forwardRef<
           dirty = true;
           wakeRef();
         },
+        resize(np) {
+          if (JSON.stringify(np) === JSON.stringify(params)) return;
+          params = np;
+          mount();
+          fit();
+          wakeRef();
+        },
       };
       let wakeRef = () => {};
 
@@ -414,6 +453,8 @@ export const OudViewer = forwardRef<
       window.addEventListener("scroll", wake, { passive: true });
       wakeRef = wake;
       wake();
+      // measures that changed while the scene was loading
+      ctl.current.resize(latest.current);
       setReady(true);
 
       const svgEl = svg.current;
@@ -426,13 +467,14 @@ export const OudViewer = forwardRef<
         cv.removeEventListener("webglcontextlost", lost);
         cv.removeEventListener("webglcontextrestored", back);
         model.dispose();
+        textures.forEach((t) => t.dispose());
         ghostGeo.dispose();
         ghostMat.dispose();
         pm.dispose();
         renderer.dispose();
         renderer.forceContextLoss();
         cv.remove();
-        ctl.current = { pose() {}, nudge() {} };
+        ctl.current = { pose() {}, nudge() {}, resize() {} };
       };
     }
     return () => {
@@ -440,8 +482,8 @@ export const OudViewer = forwardRef<
       io.disconnect();
       cleanup();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for params
-  }, [key, epoch, intro]);
+    // the scene is built once; new measures go through `resize` above
+  }, [epoch, intro, steady]);
 
   return (
     <div ref={host} className={`ro-oud3 ${className ?? ""}`} data-ready={ready || undefined} role="img" aria-label={label} dir="ltr">

@@ -324,12 +324,21 @@ export function ProductForm({
       <h3 className="text-base font-semibold" style={{ color: "var(--rad-tx)" }}>
         {ar ? "الأخشاب والمقاسات — تظهر كتشريح تفاعلي" : "Woods & measures — shown as the interactive anatomy"}
       </h3>
-      <OudLiveModel ar={ar} />
-      <OudSpecsFields
-        labels={f}
-        values={product?.oudSpecs ?? EMPTY_OUD_SPECS_FORM}
-        translate={translateLabels}
-      />
+      {/* the model stays beside the measures while they are typed */}
+      <div className="rad-oudwork">
+        <div className="rad-oudwork__in">
+        <div className="rad-oudwork__model">
+          <OudLiveModel ar={ar} />
+        </div>
+        <div className="rad-oudwork__fields">
+          <OudSpecsFields
+            labels={f}
+            values={product?.oudSpecs ?? EMPTY_OUD_SPECS_FORM}
+            translate={translateLabels}
+          />
+        </div>
+        </div>
+      </div>
       <SuggestEnTextAreaPair
         arName="specsTextAr"
         enName="specsTextEn"
