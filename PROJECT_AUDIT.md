@@ -707,3 +707,9 @@ Open (awaiting owner direction):
 - **Fixes:** the inner neck and tail blocks are sized to the bowl (a corner used to show through), and in the explorer's "take apart" view they go with the bowl instead of floating. The bowl shows pale lines between its ribs outside and is dark inside.
 - **Teardown:** the face chapter labels the large rose and its diameter; the last chapter ends face on with tags for width, face length, neck and string length.
 
+## 2026-11-27 — Picture cut-out removed (local, not published)
+- At the owner's request the studio cut-out is gone: the button, `lib/catalog/cutout.ts`, `lib/catalog/studio.ts`, `scripts/fetch-models.mjs`, the `onnxruntime-node` dependency, and the model step in the Dockerfile (back to the live version). The seal (watermark) stays.
+- Pictures already cut out on the live site (names ending `-st.webp` / `-st-wm.webp`) stay as they are and still work with the seal; an admin who wants the photograph back replaces the picture.
+- The live preview in the admin also wakes on scroll and on a view change (it could stay blank after a fast scroll), and starts on the view its buttons show.
+- Client deliverables (not in git): `deliverables/تشريح-القطعة-عرض.mp4` (3:10) and `deliverables/تقرير-ميزة-تشريح-القطعة.pdf` (6 pages).
+
