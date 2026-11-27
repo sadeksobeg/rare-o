@@ -700,3 +700,10 @@ Open (awaiting owner direction):
 - **Traders:** the sign-in email is made from the name (`lib/deals/trader-email.ts`): common Arabic names keep their usual spelling, others are transliterated; always `@rareoud.com`, never repeated (`name2@`, `name3@` …). No mail is sent to these addresses.
 - **Deploy notes:** the Docker build fetches the model (`scripts/fetch-models.mjs`, pinned revision + SHA-256, 176 MB) and skips CUDA; the image grows by about 250 MB. One picture at a time, 2 threads (`RO_CUTOUT_THREADS`). Locally the compact 44 MB model was used (slow connection); the full model is untested.
 - Checks: `npm run test:oud-geometry`, `npm run test:trader-email`.
+
+## 2026-11-27 — Anatomy: the three roses, exact measures (local, not published)
+- **Roses:** the face has its three openings cut through the board, each with a carved lattice set inside and an inlaid ring; the dark of the bowl shows through. The admin places them (centre from the joint, offset from the centre line, diameter) in a new "الشمسيات الثلاث" section of the oud specs (`oudSpecs.roses`, JSON, additive); empty = the usual place. Values that would put a rose off the face or over another are brought back to where it fits.
+- **Exactness:** the bridge now sits at string length − neck length anywhere on the lower face (was clamped to 70–130 mm from the tail). `npm run test:oud-geometry` checks entered roses land exactly (28 checks).
+- **Fixes:** the inner neck and tail blocks are sized to the bowl (a corner used to show through), and in the explorer's "take apart" view they go with the bowl instead of floating. The bowl shows pale lines between its ribs outside and is dark inside.
+- **Teardown:** the face chapter labels the large rose and its diameter; the last chapter ends face on with tags for width, face length, neck and string length.
+
