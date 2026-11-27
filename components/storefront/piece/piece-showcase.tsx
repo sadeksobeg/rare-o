@@ -80,12 +80,14 @@ export function PieceShowcase({
   // full screen: the panel takes the whole screen, the page behind stays still
   useEffect(() => {
     document.documentElement.classList.toggle("ro-pc-lock", full);
+    // the site's own bars step aside while the piece has the screen
+    document.documentElement.classList.toggle("ro-sc-full", full);
     if (!full) return;
     const key = (e: KeyboardEvent) => e.key === "Escape" && setFull(false);
     window.addEventListener("keydown", key);
     return () => {
       window.removeEventListener("keydown", key);
-      document.documentElement.classList.remove("ro-pc-lock");
+      document.documentElement.classList.remove("ro-pc-lock", "ro-sc-full");
     };
   }, [full]);
   // keep the same photograph in view when the panel changes size

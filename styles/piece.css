@@ -1956,3 +1956,9 @@ html.ro-pc-lock {
   font-size: 0.82rem;
   color: color-mix(in srgb, var(--sand-200) 74%, transparent);
 }
+
+html.ro-sc-full header,
+html.ro-sc-full .ro-pc-dock,
+html.ro-sc-full [data-story-cursor] {
+  visibility: hidden;
+}
