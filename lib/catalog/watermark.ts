@@ -8,7 +8,7 @@
  * clean original is kept outside the public folder, so the signature can be
  * taken off or redrawn at any time. Marked files end in `-wm.webp`.
  */
-import { copyFile, mkdir, readFile, unlink, writeFile } from "node:fs/promises";
+import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 
@@ -103,14 +103,7 @@ export async function setWatermark(productId: string, publicPath: string, on: bo
   const dir = path.posix.dirname(publicPath);
   const name = path.posix.basename(publicPath).replace(/(-wm)?\.[a-z0-9]+$/i, "");
   // A fresh name each time: the old address is cached for a month.
-  // a studio picture keeps its mark, and the photograph it was cut from
-  const studio = /-st$/.test(name);
-  const base = name.replace(/-st$/, "");
-  const fresh = `${base.replace(/-r\d+$/, "")}-r${Date.now().toString().slice(-7)}`;
-  const stem = studio ? `${fresh}-st` : fresh;
-  if (studio) {
-    await copyFile(path.join(originalsDir(productId), `${base}-src.webp`), path.join(originalsDir(productId), `${fresh}-src.webp`)).catch(() => {});
-  }
+  const stem = `${name.replace(/-r\d+$/, "")}-r${Date.now().toString().slice(-7)}`;
   let next: string;
   if (on) {
     const clean = await readFile(publicFile(publicPath));

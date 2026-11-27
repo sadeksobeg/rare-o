@@ -1253,20 +1253,3 @@ export async function adminUpdateCustomerAction(
   revalidatePath(`/admin/customers/${existing.id}`);
   return { ok: true, message: "Customer updated" };
 }
-
-/** Piece studio: cut a picture out onto the black studio, or put the photograph back. */
-export async function setProductStudioAction(formData: FormData): Promise<ActionResult> {
-  try {
-    await requireAdminSession();
-  } catch (e) {
-    return handleAdminSessionError(e);
-  }
-  const productId = String(formData.get("productId") || "");
-  const imageId = String(formData.get("imageId") || "");
-  const { setStudio } = await import("@/lib/catalog/studio");
-  const res = await setStudio(productId, imageId, formData.get("on") === "1");
-  if (!res.ok) return { ok: false, error: res.error };
-  revalidatePath(`/admin/products/${productId}`);
-  revalidateProductStorefront();
-  return { ok: true };
-}

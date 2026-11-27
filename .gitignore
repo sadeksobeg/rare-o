@@ -70,5 +70,3 @@ docs/ui-planning/wave1-capture/videos/
 # heavy binaries stay out of git; only text summaries in docs/ui-planning/evidence/ are committed.
 artifacts/
 
-# local AI model files (fetched by scripts/fetch-models.mjs)
-/.models/
