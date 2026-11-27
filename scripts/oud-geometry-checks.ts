@@ -1,5 +1,5 @@
 /** The drawn oud keeps the measures that were entered. */
-import { FACE_JOINT_HALF, bowlDepth, bridgeY, halfWidth, oudParams, tailDepth, woodFromText } from "../lib/catalog/oud-geometry";
+import { FACE_JOINT_HALF, bowlDepth, bridgeY, soundHoles, halfWidth, oudParams, tailDepth, woodFromText } from "../lib/catalog/oud-geometry";
 
 let n = 0;
 let bad = 0;
@@ -29,6 +29,25 @@ for (const [W, D, L, N, S] of [
   let max = 0;
   for (let y = 0; y <= L; y++) max = Math.max(max, halfWidth(p, y));
   ok(max * 2 <= W + 0.5, "never wider than entered");
+}
+// the roses go exactly where the admin puts them, when they fit
+{
+  const p = oudParams({
+    measures: { faceWidthMm: 365, faceLengthMm: 490, neckLengthMm: 200, stringLengthMm: 600 },
+    roses: { mainYMm: 165, mainDMm: 90, smallYMm: 265, smallXMm: 92, smallDMm: 44 },
+  });
+  const h = soundHoles(p);
+  ok(near(h.main.y, 165) && near(h.main.r * 2, 90), "large rose as entered");
+  ok(near(h.small.y, 265) && near(h.small.x, 92) && near(h.small.r * 2, 44), "small roses as entered");
+  ok(near(bridgeY(p), 400), "bridge at string length less neck");
+  // one entered off the face is brought back onto it, whole
+  const q = oudParams({ measures: { faceWidthMm: 365, faceLengthMm: 490 }, roses: { smallXMm: 400, smallYMm: 470 } });
+  const s = soundHoles(q);
+  ok(s.small.x + s.small.ring <= halfWidth(q, s.small.y) - 9, "a rose never leaves the face");
+  ok(Math.hypot(s.small.x, s.small.y - s.main.y) >= s.small.ring + s.main.ring, "roses never overlap");
+  // nothing entered: the usual places
+  const u = soundHoles(oudParams({ measures: { faceWidthMm: 365, faceLengthMm: 490 } }));
+  ok(near(u.main.y, 490 * 0.34) && near(u.main.r, 365 * 0.12), "usual large rose");
 }
 ok(oudParams(null).given.length === 0, "no measures: common size");
 ok(oudParams({ measures: { faceWidthMm: 36 } }).W === 360, "centimetres read as such");

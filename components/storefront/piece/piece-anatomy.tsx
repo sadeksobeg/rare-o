@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { OudPart } from "@/components/oud3d/build-oud";
 import { OudViewer, type OudDim, type OudPose, type OudViewerHandle } from "@/components/oud3d/oud-viewer";
 import { OudTeardown, type TeardownChapter } from "@/components/oud3d/oud-teardown";
+import { soundHoles } from "@/lib/catalog/oud-geometry";
 import type { Piece } from "@/lib/catalog/piece";
 import type { PieceCopy } from "@/lib/storefront/piece-copy";
 
@@ -81,6 +82,7 @@ export function PieceAnatomy({ piece, copy }: { piece: Piece; copy: PieceCopy })
       lines: [copy.tdFaceLine, join(val("face"), val("faceWidth") && val("faceLength") && `${val("faceWidth")} × ${val("faceLength")}`)].filter(Boolean),
       labels: [
         { at: "face", text: tag(copy.tdFace, val("face")) },
+        { at: "rose", text: `${copy.tdRose} · ⌀ ${Math.round(soundHoles(piece.oud).main.r * 2)} ${copy.mm}` },
         { at: "braces", text: copy.tdBraces },
       ],
     },
@@ -108,7 +110,16 @@ export function PieceAnatomy({ piece, copy }: { piece: Piece; copy: PieceCopy })
     {
       title: copy.tdWhole,
       lines: [copy.tdWholeLine, join(val("finish"))].filter(Boolean),
-      labels: [],
+      labels: (
+        [
+          ["widest", copy.tdWidth, val("faceWidth")],
+          ["tail", copy.tdLength, val("faceLength")],
+          ["nut", copy.tdNeckLen, val("neckLength")],
+          ["bridge", copy.tdString, val("stringLength")],
+        ] as const
+      )
+        .filter(([, , v]) => v)
+        .map(([at, name, v]) => ({ at, text: `${name} ${v}` })),
     },
   ];
   const groups = (

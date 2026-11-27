@@ -1,10 +1,13 @@
 /** Builds the oud in three.js from its measures. 1 unit = 100 mm. */
 import type * as THREE_NS from "three";
+import { buildHoles } from "@/components/storefront/story/rose-geometry";
 import {
   bowlDepth,
+  soundHoles,
   bridgeOutline,
   bridgeY,
   OUD_LAYOUT,
+  tailDepth,
   halfWidth,
   NECK_HALF,
   type OudParams,
@@ -39,7 +42,10 @@ export type OudModel = {
   /** the face's centre, for setting it beside the body */
   faceSpan: number;
   /** Points to pin a label to, in the model's own space (units). */
-  anchors: Record<"face" | "braces" | "ribs" | "neck" | "board" | "head" | "bridge" | "block", THREE_NS.Vector3>;
+  anchors: Record<
+    "face" | "braces" | "ribs" | "neck" | "board" | "head" | "bridge" | "block" | "rose" | "widest" | "tail" | "nut" | "depth",
+    THREE_NS.Vector3
+  >;
   /** Highlights one part (null = none), eased by the caller with k 0…1. */
   focus: (part: OudPart | null, k: number) => void;
   strings: { mesh: THREE_NS.Mesh; course: number; x0: number; x1: number }[];
@@ -120,10 +126,16 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
     g.computeVertexNormals();
     return g;
   };
-  const seam = new THREE.Mesh(
-    ribGeo(0.01, Math.PI - 0.01, 0.988, 0),
-    keep(new THREE.MeshStandardMaterial({ color: 0x3a2418, roughness: 0.9, side: THREE.DoubleSide }))
-  );
+  // one shell under the ribs: pale lines between them outside, the dark of the
+  // hollow inside (what the roses open onto)
+  const seamMat = keep(new THREE.MeshStandardMaterial({ color: 0xc9a878, roughness: 0.75, side: THREE.DoubleSide }));
+  seamMat.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace(
+      "#include <map_fragment>",
+      "#include <map_fragment>\n  if (gl_FrontFacing) diffuseColor.rgb = vec3(0.045, 0.03, 0.025);"
+    );
+  };
+  const seam = new THREE.Mesh(ribGeo(0.01, Math.PI - 0.01, 0.988, 0), seamMat);
   bowl.add(seam);
   const ribs: { o: THREE_NS.Mesh; mid: number; order: number }[] = [];
   const ribMats = [mat(p.wood.back), mat(p.wood.back, p.gloss, 0.86)];
@@ -137,13 +149,18 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
   }
 
   // inside: the neck block at the joint and the small tail block
-  const blockMat = mat("spruce", 0, 0.8);
-  const nb = new THREE.Mesh(keep(new THREE.BoxGeometry(62 * U, 42 * U, bowlDepth(p, 20) * 0.8 * U)), blockMat);
-  nb.position.set(0, -21 * U, -bowlDepth(p, 20) * 0.4 * U);
-  put("braces", nb, bowl);
-  const tb = new THREE.Mesh(keep(new THREE.BoxGeometry(48 * U, 14 * U, bowlDepth(p, p.L - 20) * 0.9 * U)), blockMat);
-  tb.position.set(0, -(p.L - 9) * U, -bowlDepth(p, p.L - 20) * 0.45 * U);
-  put("braces", tb, bowl);
+  // sized to the bowl where they sit, so no corner ever shows through it
+  const blockMat = mat("spruce", 0, 0.62);
+  const block = (y0: number, y1: number) => {
+    const w = Math.min(halfWidth(p, y0), halfWidth(p, y1));
+    const d = Math.min(bowlDepth(p, y0), bowlDepth(p, y1));
+    const m = new THREE.Mesh(keep(new THREE.BoxGeometry(w * 1.3 * U, (y1 - y0) * U, d * 0.62 * U)), blockMat);
+    m.position.set(0, -((y0 + y1) / 2) * U, -d * 0.33 * U);
+    put("braces", m, bowl);
+    return m;
+  };
+  block(4, 44);
+  block(p.L - 30, p.L - 12);
 
   // ---------- soundboard
   const shape = new THREE.Shape();
@@ -158,7 +175,18 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
     const y = p.L * (1 - Math.pow(1 - i / N_OUT, 1.6));
     shape.lineTo(-halfWidth(p, y) * 1.004 * U, -y * U);
   }
-  const faceGeo = keep(new THREE.ExtrudeGeometry(shape, { depth: 0.022, bevelEnabled: false, curveSegments: 24 }));
+  const holes = soundHoles(p);
+  const openings = [
+    { x: 0, y: holes.main.y, r: holes.main.r },
+    { x: -holes.small.x, y: holes.small.y, r: holes.small.r },
+    { x: holes.small.x, y: holes.small.y, r: holes.small.r },
+  ];
+  for (const o of openings) {
+    const h = new THREE.Path();
+    h.absarc(o.x * U, -o.y * U, o.r * U, 0, Math.PI * 2, true);
+    shape.holes.push(h);
+  }
+  const faceGeo = keep(new THREE.ExtrudeGeometry(shape, { depth: 0.022, bevelEnabled: false, curveSegments: 48 }));
   const uvA = faceGeo.getAttribute("uv") as THREE_NS.BufferAttribute;
   const posA = faceGeo.getAttribute("position") as THREE_NS.BufferAttribute;
   for (let i = 0; i < uvA.count; i++) {
@@ -183,8 +211,49 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
   };
   img.src = `/story/wood/${TEX[p.wood.face].file}-1k.webp`;
 
+  // the roses: carved lattices set into the openings, a little below the top
+  const lattice = document.createElement("canvas");
+  lattice.width = lattice.height = 512;
+  {
+    const g = lattice.getContext("2d")!;
+    g.translate(256, 256);
+    g.scale(2.56, 2.56);
+    g.fillStyle = "#fff";
+    g.beginPath();
+    g.arc(0, 0, 100, 0, Math.PI * 2);
+    g.fill();
+    g.globalCompositeOperation = "destination-out";
+    // a lace of openings, a little wider than drawn so it reads at small sizes
+    g.lineWidth = 2.6;
+    g.lineJoin = "round";
+    buildHoles().forEach((hole) => {
+      const p2 = new Path2D(hole.d);
+      g.fill(p2);
+      g.stroke(p2);
+    });
+  }
+  const latticeTex = keep(new THREE.CanvasTexture(lattice));
+  const roseMat = keep(
+    new THREE.MeshStandardMaterial({
+      map: wood(p.wood.face),
+      color: new THREE.Color(TEX[p.wood.face].tint).multiplyScalar(0.62),
+      alphaMap: latticeTex,
+      alphaTest: 0.5,
+      side: THREE.DoubleSide,
+      roughness: 0.8,
+    })
+  );
+  const disc = keep(new THREE.CircleGeometry(1, 64));
+  for (const o of openings) {
+    const r = new THREE.Mesh(disc, roseMat);
+    r.scale.set(o.r * U, o.r * U, 1);
+    r.position.set(o.x * U, -o.y * U, 0.006);
+    put("face", r, face);
+  }
+
   // under the face: the bars that hold it (seven, as on most Arabic ouds)
-  const braceMat = mat("spruce", 0, 0.92);
+  // in the shadow of the bowl
+  const braceMat = mat("spruce", 0, 0.55);
   const braceAt = [0.1, 0.22, 0.34, 0.47, 0.6, 0.73, 0.86];
   for (const f of braceAt) {
     const y = p.L * f;
@@ -407,7 +476,12 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
       board: new THREE.Vector3(NECK_HALF.joint * 0.8 * U, p.N * 0.6 * U, 0.05),
       head: new THREE.Vector3(0, (p.N + 90) * U, -1.1),
       bridge: new THREE.Vector3(p.W * 0.2 * U, -by * U, 0.12),
-      block: new THREE.Vector3(0, -21 * U, -bowlDepth(p, 20) * 0.6 * U),
+      block: new THREE.Vector3(0, -24 * U, -bowlDepth(p, 24) * 0.4 * U),
+      rose: new THREE.Vector3(holes.main.r * 0.7 * U, -(holes.main.y - holes.main.r * 0.7) * U, 0.03),
+      widest: new THREE.Vector3(p.W * 0.5 * U, -(p.L - tailDepth(p)) * U, 0.02),
+      tail: new THREE.Vector3(0, -p.L * U, 0.02),
+      nut: new THREE.Vector3(0, p.N * U, 0.06),
+      depth: new THREE.Vector3(0, -(p.L - tailDepth(p)) * U, -p.D * U),
     },
     faceSpan: p.W * U,
     apart(k) {
@@ -522,6 +596,25 @@ function paintFace(c: HTMLCanvasElement, p: OudParams, wood: HTMLImageElement | 
   ring(8.2, "#f2e2bd");
   ring(6.6, "#2a1511");
   ring(2, "#5b3020");
+  // a thin inlaid ring round each opening (the opening itself is cut in the board)
+  const sh = soundHoles(p);
+  for (const [x, y, r, ring] of [
+    [0, sh.main.y, sh.main.r, sh.main.ring],
+    [-sh.small.x, sh.small.y, sh.small.r, sh.small.ring],
+    [sh.small.x, sh.small.y, sh.small.r, sh.small.ring],
+  ] as const) {
+    const band = (rad: number, width: number, color: string) => {
+      g.strokeStyle = color;
+      g.lineWidth = width;
+      g.beginPath();
+      g.arc(x, y, rad, 0, Math.PI * 2);
+      g.stroke();
+    };
+    band(r + 1.2, 2.4, "#2a1511");
+    band(ring - 1.5, 3, "#2a1511");
+    band(ring - 4, 2, "#f0dfb8");
+    band(ring - 6, 1.6, "#2a1511");
+  }
   // what stands on the board shades it
   const by = bridgeY(p);
   g.filter = "blur(3px)";

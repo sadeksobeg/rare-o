@@ -20,7 +20,8 @@ const KEYS: Key[] = [
   { t: 0.4, y: -0.95, x: 0.12, apart: { ...ZERO, face: 1, ribs: 1 } },
   { t: 0.6, y: -0.7, x: 0.1, apart: { ...ZERO, neck: 1, board: 1, head: 1 } },
   { t: 0.8, y: -0.18, x: 0.02, apart: { ...ZERO, bridge: 0.5 } },
-  { t: 1.0, y: -0.62 + Math.PI * 2, x: 0.06, apart: ZERO },
+  // a full turn, ending face on, where the measures are read
+  { t: 1.0, y: Math.PI * 2, x: 0, apart: ZERO },
 ];
 const smooth = (x: number) => x * x * (3 - 2 * x);
 

@@ -6,7 +6,7 @@
  * The bowl's depth follows the width, the bridge stands where the string length
  * puts it. Origin: the neck joint; y grows toward the tail.
  */
-import { parseOudSpecs } from "@/lib/catalog/oud-specs";
+import { parseOudSpecs, type OudRoseSpecs } from "@/lib/catalog/oud-specs";
 
 export type OudWood = "rosewood" | "walnut" | "mahogany" | "ebony" | "maple" | "spruce" | "cedar";
 
@@ -22,6 +22,8 @@ export type OudParams = {
   wood: { back: OudWood; face: OudWood; pegs: OudWood; fingerboard: OudWood; bridge: OudWood };
   /** 0 matte … 1 mirror */
   gloss: number;
+  /** the roses as entered in the admin (mm); empty = their usual place */
+  roses?: OudRoseSpecs;
 };
 
 /** A common Arabic oud, for what was not given and for the comparison outline. */
@@ -89,6 +91,7 @@ export function oudParams(specsRaw: unknown): OudParams {
       fingerboard: woodFromText(t("fingerboard"), "ebony"),
       bridge: woodFromText(t("bridge"), "rosewood"),
     },
+    ...(specs?.roses ? { roses: specs.roses } : {}),
     gloss: /مطف|مات|زيت|شمع|matte|satin|oil|wax/i.test(finish) ? 0.2 : /لامع|لكر|gloss|lacquer|poly/i.test(finish) ? 1 : 0.7,
   };
 }
@@ -108,7 +111,6 @@ export const OUD_LAYOUT = {
   widest: 0.66,
   rose: { y: 0.34, r: 0.12, ring: 0.155 },
   small: { y: 0.51, x: 0.235, r: 0.055, ring: 0.078 },
-  guard: { top: 0.45, bottom: 0.7, half: 0.25 },
   bridge: { half: 0.15, wings: 0.235 },
   /** how far the fingerboard's heart runs onto the face */
   heart: 0.075,
@@ -145,47 +147,37 @@ export function bowlDepth(p: { W: number; L: number; D: number }, y: number): nu
   return (halfWidth(p, y) / (p.W / 2)) * p.D;
 }
 
-/** Where the bridge stands below the neck joint (kept on the soundboard, 70–110 mm from the tail). */
+/** Where the bridge stands below the neck joint: string length less neck length, as long as that is on the face. */
 export function bridgeY(p: { L: number; N: number; S: number }): number {
-  return Math.min(p.L - 70, Math.max(p.L - 130, p.S - p.N));
+  return Math.min(p.L - 40, Math.max(p.L * 0.6, p.S - p.N));
 }
 
 /** Sound holes: the great rose and the two small ones. */
-export function soundHoles(p: { W: number; L: number }) {
+export function soundHoles(p: { W: number; L: number; roses?: OudRoseSpecs }) {
   const { rose, small } = OUD_LAYOUT;
+  const g = p.roses ?? {};
+  const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+  // the large rose: as entered, kept whole on the face with a margin for its ring
+  const mr = clamp((g.mainDMm ?? p.W * rose.r * 2) / 2, 18, p.W * 0.24);
+  const mRing = mr + p.W * (rose.ring - rose.r);
+  let my = clamp(g.mainYMm ?? p.L * rose.y, p.L * 0.14, p.L * 0.66);
+  while (my < p.L * 0.66 && halfWidth(p, my) - 10 < mRing) my += 2;
+  // the small pair: the same, and never over the large one
+  const sr = clamp((g.smallDMm ?? p.W * small.r * 2) / 2, 10, p.W * 0.12);
+  const sRing = sr + p.W * (small.ring - small.r);
+  let sy = clamp(g.smallYMm ?? p.L * small.y, p.L * 0.22, p.L * 0.84);
+  let sx = clamp(g.smallXMm ?? p.W * small.x, sRing + 4, p.W * 0.45);
+  sx = Math.min(sx, halfWidth(p, sy) - sRing - 10);
+  if (sx < sRing + 4) {
+    // too far toward the tail or neck to fit: bring the pair to where it does
+    sy = p.L * small.y;
+    sx = Math.min(p.W * small.x, halfWidth(p, sy) - sRing - 10);
+  }
+  if (Math.hypot(sx, sy - my) < mRing + sRing + 6) sy = my + Math.sqrt(Math.max(0, (mRing + sRing + 6) ** 2 - sx * sx));
   return {
-    main: { y: p.L * rose.y, r: p.W * rose.r, ring: p.W * rose.ring },
-    small: { y: p.L * small.y, x: p.W * small.x, r: p.W * small.r, ring: p.W * small.ring },
+    main: { y: my, r: mr, ring: mRing },
+    small: { y: sy, x: sx, r: sr, ring: sRing },
   };
-}
-
-/** The pick guard between the small roses: a broad shape with four lobes, as on Arabic ouds. */
-export function guardPath(p: { W: number; L: number }): string {
-  const { top, bottom, half } = OUD_LAYOUT.guard;
-  const t = p.L * top;
-  const b = p.L * bottom;
-  const h = b - t;
-  const w = p.W * half;
-  const f = (n: number) => n.toFixed(1);
-  // centred on x = 0, y grows toward the tail. Narrow between the small
-  // roses, it opens only below them, so it never runs over their rings.
-  const P = (x: number, y: number) => `${f(x * w)} ${f(t + y * h)}`;
-  const right = [
-    `C${P(0.12, 0.1)} ${P(0.26, -0.02)} ${P(0.48, 0.05)}`,
-    `C${P(0.58, 0.09)} ${P(0.48, 0.36)} ${P(0.56, 0.5)}`,
-    `C${P(0.7, 0.62)} ${P(1.02, 0.64)} ${P(1, 0.82)}`,
-    `C${P(0.98, 1.0)} ${P(0.7, 1.01)} ${P(0.46, 0.97)}`,
-    `C${P(0.22, 0.93)} ${P(0.1, 0.8)} ${P(0, 0.88)}`,
-  ];
-  const left = [
-    `C${P(-0.1, 0.8)} ${P(-0.22, 0.93)} ${P(-0.46, 0.97)}`,
-    `C${P(-0.7, 1.01)} ${P(-0.98, 1.0)} ${P(-1, 0.82)}`,
-    `C${P(-1.02, 0.64)} ${P(-0.7, 0.62)} ${P(-0.56, 0.5)}`,
-    `C${P(-0.48, 0.36)} ${P(-0.58, 0.09)} ${P(-0.48, 0.05)}`,
-    `C${P(-0.26, -0.02)} ${P(-0.12, 0.1)} ${P(0, 0.06)}`,
-  ];
-  void b;
-  return [`M${P(0, 0.06)}`, ...right, ...left, "Z"].join("");
 }
 
 /**

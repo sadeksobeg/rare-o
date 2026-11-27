@@ -1085,6 +1085,14 @@ type Dict = {
       oudFaceLength: string;
       oudNeckLength: string;
       oudStringLength: string;
+      oudRosesTitle: string;
+      oudRosesHint: string;
+      oudRoseMainY: string;
+      oudRoseMainD: string;
+      oudRoseSmallY: string;
+      oudRoseSmallX: string;
+      oudRoseSmallD: string;
+      oudAuto: string;
       oudStandardNeck: string;
       oudStandardNeckUnset: string;
       oudStandardNeckYes: string;
@@ -2936,6 +2944,14 @@ const ar: Dict = {
       oudFaceLength: "طول الوجه",
       oudNeckLength: "طول الزند",
       oudStringLength: "طول الوتر",
+      oudRosesTitle: "الشمسيات الثلاث",
+      oudRosesHint: "مواضعها وأقطارها بالمليمتر، تُقاس المسافات من مفصل الزند وخط الوسط. اترك الخانة فارغة لتُرسم في موضعها الشائع.",
+      oudRoseMainY: "الكبرى: بعد مركزها عن المفصل",
+      oudRoseMainD: "الكبرى: القطر",
+      oudRoseSmallY: "الصغيرتان: بعد مركزهما عن المفصل",
+      oudRoseSmallX: "الصغيرتان: بعد كل منهما عن خط الوسط",
+      oudRoseSmallD: "الصغيرتان: القطر",
+      oudAuto: "تلقائي",
       oudStandardNeck: "الزند عياري",
       oudStandardNeckUnset: "غير محدد",
       oudStandardNeckYes: "عياري",
@@ -4862,6 +4878,14 @@ const en: Dict = {
       oudFaceLength: "Face length",
       oudNeckLength: "Neck length",
       oudStringLength: "String length",
+      oudRosesTitle: "The three roses",
+      oudRosesHint: "Positions and sizes in mm, measured from the neck joint and the centre line. Leave a field empty to draw it in its usual place.",
+      oudRoseMainY: "Large: centre from the joint",
+      oudRoseMainD: "Large: diameter",
+      oudRoseSmallY: "Small pair: centres from the joint",
+      oudRoseSmallX: "Small pair: each from the centre line",
+      oudRoseSmallD: "Small pair: diameter",
+      oudAuto: "auto",
       oudStandardNeck: "Standard neck",
       oudStandardNeckUnset: "Not set",
       oudStandardNeckYes: "Standard",

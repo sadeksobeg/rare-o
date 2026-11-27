@@ -18,9 +18,19 @@ export type OudMeasureSpecs = {
   stringLengthMm?: number;
 };
 
+/** Where the three roses sit, in mm: centres from the neck joint, offsets from the centre line. */
+export type OudRoseSpecs = {
+  mainYMm?: number;
+  mainDMm?: number;
+  smallYMm?: number;
+  smallXMm?: number;
+  smallDMm?: number;
+};
+
 export type OudSpecs = {
   wood?: OudWoodSpecs;
   measures?: OudMeasureSpecs;
+  roses?: OudRoseSpecs;
   standardNeck?: boolean;
   finish?: BilingualText;
 };
@@ -55,6 +65,8 @@ const WOOD_KEYS = [
   "bridge",
 ] as const;
 
+const ROSE_KEYS = ["mainYMm", "mainDMm", "smallYMm", "smallXMm", "smallDMm"] as const;
+
 const MEASURE_KEYS = [
   ["faceWidthMm", "faceWidth"],
   ["faceDepthMm", "faceDepth"],
@@ -79,6 +91,11 @@ export type OudSpecsFormValues = {
   faceLengthMm: string;
   neckLengthMm: string;
   stringLengthMm: string;
+  roseMainYMm: string;
+  roseMainDMm: string;
+  roseSmallYMm: string;
+  roseSmallXMm: string;
+  roseSmallDMm: string;
   standardNeck: "" | "yes" | "no";
   finishAr: string;
   finishEn: string;
@@ -100,6 +117,11 @@ export const EMPTY_OUD_SPECS_FORM: OudSpecsFormValues = {
   faceLengthMm: "",
   neckLengthMm: "",
   stringLengthMm: "",
+  roseMainYMm: "",
+  roseMainDMm: "",
+  roseSmallYMm: "",
+  roseSmallXMm: "",
+  roseSmallDMm: "",
   standardNeck: "",
   finishAr: "",
   finishEn: "",
@@ -169,6 +191,13 @@ export function parseOudSpecs(value: unknown): OudSpecs | null {
   const specs: OudSpecs = {};
   if (Object.keys(wood).length > 0) specs.wood = wood;
   if (Object.keys(measures).length > 0) specs.measures = measures;
+  const rosesRaw = raw.roses && typeof raw.roses === "object" && !Array.isArray(raw.roses) ? (raw.roses as Record<string, unknown>) : {};
+  const roses: OudRoseSpecs = {};
+  for (const k of ROSE_KEYS) {
+    const n = asMm(rosesRaw[k]);
+    if (n != null && n > 0) roses[k] = n;
+  }
+  if (Object.keys(roses).length > 0) specs.roses = roses;
   if (standardNeck !== undefined) specs.standardNeck = standardNeck;
   if (finish) specs.finish = finish;
   return Object.keys(specs).length > 0 ? specs : null;
@@ -205,6 +234,13 @@ export function oudSpecsFromFormData(formData: FormData): OudSpecs | null {
       neckLengthMm: String(formData.get("oudNeckLengthMm") ?? ""),
       stringLengthMm: String(formData.get("oudStringLengthMm") ?? ""),
     },
+    roses: {
+      mainYMm: String(formData.get("oudRoseMainYMm") ?? ""),
+      mainDMm: String(formData.get("oudRoseMainDMm") ?? ""),
+      smallYMm: String(formData.get("oudRoseSmallYMm") ?? ""),
+      smallXMm: String(formData.get("oudRoseSmallXMm") ?? ""),
+      smallDMm: String(formData.get("oudRoseSmallDMm") ?? ""),
+    },
     standardNeck: String(formData.get("oudStandardNeck") ?? ""),
     finish: {
       ar: String(formData.get("oudFinishAr") ?? ""),
@@ -235,6 +271,11 @@ export function oudSpecsFormDefaults(
     faceLengthMm: mm(parsed.measures?.faceLengthMm),
     neckLengthMm: mm(parsed.measures?.neckLengthMm),
     stringLengthMm: mm(parsed.measures?.stringLengthMm),
+    roseMainYMm: mm(parsed.roses?.mainYMm),
+    roseMainDMm: mm(parsed.roses?.mainDMm),
+    roseSmallYMm: mm(parsed.roses?.smallYMm),
+    roseSmallXMm: mm(parsed.roses?.smallXMm),
+    roseSmallDMm: mm(parsed.roses?.smallDMm),
     standardNeck:
       parsed.standardNeck === true
         ? "yes"

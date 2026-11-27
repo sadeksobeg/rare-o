@@ -2,7 +2,7 @@
 
 import { useEffect, useImperativeHandle, useRef, useState, forwardRef } from "react";
 import { U, type OudModel, type OudPart } from "@/components/oud3d/build-oud";
-import { COMMON_OUD, facePath, guardPath, bridgeOutline, bowlDepth, bridgeY, halfWidth, soundHoles, tailDepth, NECK_HALF, type OudParams } from "@/lib/catalog/oud-geometry";
+import { COMMON_OUD, facePath, bridgeOutline, bowlDepth, bridgeY, halfWidth, soundHoles, tailDepth, NECK_HALF, type OudParams } from "@/lib/catalog/oud-geometry";
 
 export type OudPose = "three" | "face" | "side" | "back" | "apart";
 export type OudDim = { key: "W" | "D" | "L" | "N" | "S"; text: string };
@@ -453,7 +453,6 @@ export function FlatOud({ params: p, dims }: { params: OudParams; dims: OudDim[]
         <circle cx="0" cy={sh.main.y} r={sh.main.ring} strokeWidth="1" />
         <circle cx={-sh.small.x} cy={sh.small.y} r={sh.small.r} />
         <circle cx={sh.small.x} cy={sh.small.y} r={sh.small.r} />
-        <path d={guardPath(p)} strokeWidth="1" />
         <path d={`M${bridgeOutline(p.W).map(([x, y]) => `${x.toFixed(1)} ${(bridgeY(p) - y).toFixed(1)}`).join("L")}Z`} />
         <g transform={`translate(${x2} 0)`}>
           <path d={`M0 0L${side.join("L")}Z`} />
