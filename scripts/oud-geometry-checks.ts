@@ -25,7 +25,7 @@ for (const [W, D, L, N, S] of [
   ok(near(halfWidth(p, widest) * 2, W), "width");
   ok(near(bowlDepth(p, widest), D), "depth");
   ok(near(halfWidth(p, 0), FACE_JOINT_HALF) && near(halfWidth(p, L), 0), "closes at joint and tail");
-  ok(near(bridgeY(p) + p.N, S), "string length");
+  ok(near(bridgeY(p) + p.N, p.N * 3), "bridge three neck lengths from the nut");
   let max = 0;
   for (let y = 0; y <= L; y++) max = Math.max(max, halfWidth(p, y));
   ok(max * 2 <= W + 0.5, "never wider than entered");
@@ -39,7 +39,7 @@ for (const [W, D, L, N, S] of [
   const h = soundHoles(p);
   ok(near(h.main.y, 165) && near(h.main.r * 2, 90), "large rose as entered");
   ok(near(h.small.y, 265) && near(h.small.x, 92) && near(h.small.r * 2, 44), "small roses as entered");
-  ok(near(bridgeY(p), 400), "bridge at string length less neck");
+  ok(near(bridgeY(p), 400), "bridge twice the neck below the joint");
   // one entered off the face is brought back onto it, whole
   const q = oudParams({ measures: { faceWidthMm: 365, faceLengthMm: 490 }, roses: { smallXMm: 400, smallYMm: 470 } });
   const s = soundHoles(q);

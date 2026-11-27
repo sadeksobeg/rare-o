@@ -71,7 +71,7 @@ export function oudParams(specsRaw: unknown): OudParams {
   L ??= COMMON_OUD.L;
   const D = pick("D", m.faceDepthMm) ?? (W * COMMON_OUD.D) / COMMON_OUD.W;
   const N = pick("N", m.neckLengthMm) ?? COMMON_OUD.N;
-  const S = pick("S", m.stringLengthMm) ?? N + L * 0.83;
+  const S = pick("S", m.stringLengthMm) ?? N * 3;
   const t = (k: "back" | "face" | "pegs" | "fingerboard" | "bridge") => {
     const v = specs?.wood?.[k];
     return v ? `${v.ar} ${v.en}` : undefined;
@@ -147,9 +147,11 @@ export function bowlDepth(p: { W: number; L: number; D: number }, y: number): nu
   return (halfWidth(p, y) / (p.W / 2)) * p.D;
 }
 
-/** Where the bridge stands below the neck joint: string length less neck length, as long as that is on the face. */
+/** Where the bridge stands below the neck joint: three neck lengths from the nut, kept on the face. */
 export function bridgeY(p: { L: number; N: number; S: number }): number {
-  return Math.min(p.L - 40, Math.max(p.L * 0.6, p.S - p.N));
+  // the oud maker's rule: from the nut, the bridge stands three neck lengths away
+  // (the neck is a third of the string), so twice the neck below the joint
+  return Math.min(p.L - 40, Math.max(p.L * 0.6, p.N * 2));
 }
 
 /** Sound holes: the great rose and the two small ones. */

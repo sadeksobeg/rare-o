@@ -3465,6 +3465,13 @@ body:has(.ro-portal-admin) {
   padding-inline-end: 2.25rem !important;
   text-overflow: ellipsis;
 }
+/* A select that reads in its own direction (a currency code on an Arabic page) keeps its arrow on its own end. */
+.ro-portal[data-portal] select[dir="ltr"] {
+  background-position: right 0.75rem center !important;
+}
+.ro-portal[data-portal] select[dir="rtl"] {
+  background-position: left 0.75rem center !important;
+}
 .ro-portal[data-portal="admin"] select.ro-select,
 .ro-portal[data-portal="trader"] select.ro-select,
 .ro-portal[data-portal="admin"] .rad-slc-wrap select,
