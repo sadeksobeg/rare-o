@@ -238,7 +238,7 @@ export function RequestStatusMenu({
               });
             }}
           >
-            اختبار الرابط (يفتح واتساب)
+            افتح الرابط في واتساب
           </button>
         ) : null}
           </div>

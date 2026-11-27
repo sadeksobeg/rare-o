@@ -50,11 +50,17 @@ export function OudTeardown({
   chapters,
   label,
   heading,
+  step,
 }: {
   params: OudParams;
   chapters: TeardownChapter[];
   label: string;
   heading?: ReactNode;
+  /**
+   * Embedded: the piece moves to a chapter when asked (-1 = whole), not with
+   * the page's scroll, and turns under a finger or the mouse.
+   */
+  step?: number;
 }) {
   const root = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -64,6 +70,13 @@ export function OudTeardown({
   const [ready, setReady] = useState(false);
   const [epoch, setEpoch] = useState(0);
   const key = JSON.stringify(params);
+  const embedded = step !== undefined;
+  const stepRef = useRef(step ?? -1);
+  const wakeRef = useRef(() => {});
+  stepRef.current = step ?? -1;
+  useEffect(() => {
+    wakeRef.current();
+  }, [step]);
 
   useEffect(() => {
     const host = stage.current;
@@ -145,8 +158,10 @@ export function OudTeardown({
         const Wd = params.W * U * (w >= 900 ? 3.6 : 2.4) + 1;
         const t = Math.tan((cam.fov * Math.PI) / 360);
         cam.position.set(0, 0, Math.max(H / (2 * t), Wd / (2 * t * cam.aspect)) + params.D * U * 0.5);
-        // words on one side (desktop), below (phone)
-        if (w >= 900) cam.setViewOffset(w, h, (document.dir === "rtl" ? 1 : -1) * w * 0.09, 0, w, h);
+        // embedded: centred, a little high for the controls below;
+        // in the page: words on one side (desktop), below (phone)
+        if (embedded) cam.setViewOffset(w, h, 0, h * 0.04, w, h);
+        else if (w >= 900) cam.setViewOffset(w, h, (document.dir === "rtl" ? 1 : -1) * w * 0.09, 0, w, h);
         else cam.setViewOffset(w, h, 0, h * 0.1, w, h);
         cam.updateProjectionMatrix();
         dirty = true;
@@ -199,16 +214,58 @@ export function OudTeardown({
       let target = 0;
       let p = 0;
       const progress = () => {
+        if (embedded) {
+          const s = stepRef.current;
+          return s < 0 ? 0 : (KEYS[Math.min(KEYS.length - 1, s + 1)]?.t ?? 1);
+        }
         const r = sec.getBoundingClientRect();
         const run = r.height - window.innerHeight;
         return run > 0 ? Math.min(1, Math.max(0, -r.top / run)) : 0;
       };
       const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       let lastDraw = 0;
+      // a finger or the mouse turns it (embedded); a vertical swipe still scrolls
+      let spin = 0;
+      let spinAim = 0;
+      let lastStep = stepRef.current;
+      let drag: { id: number; x: number; y: number; axis: "" | "x" | "y" } | null = null;
+      const down = (e: PointerEvent) => {
+        drag = { id: e.pointerId, x: e.clientX, y: e.clientY, axis: "" };
+      };
+      const move = (e: PointerEvent) => {
+        if (!drag || drag.id !== e.pointerId) return;
+        const dx = e.clientX - drag.x;
+        if (!drag.axis && Math.hypot(dx, e.clientY - drag.y) > 6) {
+          drag.axis = Math.abs(dx) > Math.abs(e.clientY - drag.y) || e.pointerType === "mouse" ? "x" : "y";
+          if (drag.axis === "x") cv.setPointerCapture(e.pointerId);
+        }
+        if (drag.axis !== "x") return;
+        spinAim += dx * 0.009;
+        drag.x = e.clientX;
+        wake();
+      };
+      const up = () => {
+        drag = null;
+      };
+      if (embedded) {
+        cv.style.touchAction = "pan-y";
+        cv.style.cursor = "grab";
+        cv.addEventListener("pointerdown", down);
+        cv.addEventListener("pointermove", move);
+        cv.addEventListener("pointerup", up);
+        cv.addEventListener("pointercancel", up);
+      }
       const tick = (now: number) => {
         raf = 0;
         target = progress();
-        const moving = Math.abs(target - p) > 0.0004;
+        // a new chapter brings the piece back to its own angle
+        if (stepRef.current !== lastStep) {
+          lastStep = stepRef.current;
+          spinAim = 0;
+        }
+        spin += (spinAim - spin) * (calm ? 1 : 0.14);
+        const spinning = Math.abs(spinAim - spin) > 0.0008;
+        const moving = Math.abs(target - p) > 0.0004 || spinning;
         p += (target - p) * (calm ? 1 : 0.12);
         if (!moving) p = target;
         // still: phones rest, desktops breathe at a slow 30 fps
@@ -220,7 +277,7 @@ export function OudTeardown({
         cur = at(p);
         // a slow breath when the scroll rests
         const sway = phone || calm ? 0 : Math.sin(now / 2400) * 0.04;
-        pivot.rotation.set(cur.x, cur.y + sway, 0);
+        pivot.rotation.set(cur.x, cur.y + sway + spin, 0);
         // the body and its face, side by side, stay centred together
         pivot.position.x = -(rtl ? 1 : -1) * cur.apart.face * params.W * 1.12 * U * 0.5;
         // toward the middle of the screen, where there is room
@@ -230,6 +287,10 @@ export function OudTeardown({
         // which chapters are on screen, and how much
         const n = chapters.length;
         const weight = chapters.map((_, i) => {
+          if (embedded) {
+            const c = KEYS[Math.min(KEYS.length - 1, i + 1)]!.t;
+            return Math.max(0, 1 - Math.abs(p - c) * 9);
+          }
           const c = (i + 0.5) / n;
           // the last chapter stays to the end
           if (i === n - 1 && p >= c) return 1;
@@ -250,12 +311,24 @@ export function OudTeardown({
         if (visible && !raf) raf = requestAnimationFrame(tick);
       });
       vis.observe(host);
+      function wake() {
+        const r = host!.getBoundingClientRect();
+        if (r.bottom > 0 && r.top < window.innerHeight && r.width > 0) visible = true;
+        if (visible && !raf) raf = requestAnimationFrame(tick);
+      }
+      wakeRef.current = wake;
+      wake();
       setReady(true);
 
       cleanup = () => {
         cancelAnimationFrame(raf);
         vis.disconnect();
         ro.disconnect();
+        wakeRef.current = () => {};
+        cv.removeEventListener("pointerdown", down);
+        cv.removeEventListener("pointermove", move);
+        cv.removeEventListener("pointerup", up);
+        cv.removeEventListener("pointercancel", up);
         cv.removeEventListener("webglcontextlost", lost);
         cv.removeEventListener("webglcontextrestored", back);
         model.dispose();
@@ -273,6 +346,25 @@ export function OudTeardown({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for params
   }, [key, epoch]);
+
+  if (embedded) {
+    return (
+      <section ref={root} className="ro-td ro-td--embed" data-ready={ready || undefined} aria-label={label}>
+        <div ref={stage} className="ro-td__stage" dir="ltr">
+          <svg ref={lines} className="ro-td__lines" aria-hidden />
+          <div ref={tags} className="ro-td__tags" aria-hidden>
+            {chapters.flatMap((c, ci) =>
+              c.labels.map((l) => (
+                <span key={`${ci}-${l.at}`} data-tag data-ch={ci} data-at={l.at} dir="auto">
+                  {l.text}
+                </span>
+              ))
+            )}
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section ref={root} className="ro-td" style={{ ["--ch" as string]: chapters.length }} data-ready={ready || undefined} aria-label={label}>

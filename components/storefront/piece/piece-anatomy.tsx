@@ -1,82 +1,17 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import type { OudPart } from "@/components/oud3d/build-oud";
-import { OudViewer, type OudDim, type OudPose, type OudViewerHandle } from "@/components/oud3d/oud-viewer";
-import { OudTeardown, type TeardownChapter } from "@/components/oud3d/oud-teardown";
+import type { TeardownChapter } from "@/components/oud3d/oud-teardown";
 import { soundHoles } from "@/lib/catalog/oud-geometry";
 import type { Piece } from "@/lib/catalog/piece";
 import type { PieceCopy } from "@/lib/storefront/piece-copy";
 
-const PART: Record<string, OudPart | null> = {
-  face: "face",
-  back: "back",
-  pegs: "pegs",
-  fingerboard: "fingerboard",
-  bridge: "bridge",
-  standardNeck: "neck",
-  finish: "back",
-};
-const DIM: Record<string, OudDim["key"]> = {
-  faceWidth: "W",
-  faceDepth: "D",
-  faceLength: "L",
-  neckLength: "N",
-  stringLength: "S",
-};
-/** The angle each thing is best seen from. */
-const SEEN: Record<string, OudPose> = {
-  face: "face",
-  back: "back",
-  pegs: "three",
-  fingerboard: "face",
-  bridge: "face",
-  standardNeck: "three",
-  finish: "back",
-  faceWidth: "face",
-  faceDepth: "side",
-  faceLength: "face",
-  neckLength: "face",
-  stringLength: "face",
-};
-
-/** Anatomy: the oud built from the figures of this very piece; every figure answers on the model. */
-export function PieceAnatomy({ piece, copy }: { piece: Piece; copy: PieceCopy }) {
-  const viewer = useRef<OudViewerHandle>(null);
-  const [on, setOn] = useState<string | null>(null);
-  const [pose, setPose] = useState<OudPose | null>("three");
-  const [compare, setCompare] = useState(false);
-  const [dimsOn, setDimsOn] = useState(true);
-  if (piece.specs.length === 0 || !piece.oud) return null;
-
-  const dims: OudDim[] = piece.specs
-    .filter((s) => DIM[s.key] && piece.oud!.given.includes(DIM[s.key]!))
-    .map((s) => ({ key: DIM[s.key]!, text: s.value }));
-  const go = (p: OudPose) => {
-    setPose(p);
-    viewer.current?.pose(p);
-  };
-  const choose = (key: string) => {
-    if (on === key) {
-      setOn(null);
-      return;
-    }
-    setOn(key);
-    const p = SEEN[key];
-    if (p) go(p);
-  };
-  const poses: [OudPose, string][] = [
-    ["three", copy.poseThree],
-    ["face", copy.poseFace],
-    ["side", copy.poseSide],
-    ["back", copy.poseBack],
-    ["apart", copy.poseApart],
-  ];
+/** The anatomy's chapters for this piece: its own woods and measures on each part. */
+export function pieceChapters(piece: Piece, copy: PieceCopy): TeardownChapter[] {
+  if (!piece.oud) return [];
   const val = (k: string) => piece.specs.find((s) => s.key === k)?.value;
   const join = (...xs: (string | undefined | false)[]) => xs.filter(Boolean).join(" · ");
   const tag = (name: string, wood?: string) => (wood ? `${name} · ${wood}` : name);
-  const chapters: TeardownChapter[] = [
+  return [
     {
       title: copy.tdFace,
       lines: [copy.tdFaceLine, join(val("face"), val("faceWidth") && val("faceLength") && `${val("faceWidth")} × ${val("faceLength")}`)].filter(Boolean),
@@ -122,6 +57,11 @@ export function PieceAnatomy({ piece, copy }: { piece: Piece; copy: PieceCopy })
         .map(([at, name, v]) => ({ at, text: `${name} ${v}` })),
     },
   ];
+}
+
+/** The piece's specification, read at a glance. */
+export function PieceSpecs({ piece, copy }: { piece: Piece; copy: PieceCopy }) {
+  if (piece.specs.length === 0) return null;
   const groups = (
     [
       ["measures", copy.measures],
@@ -131,107 +71,27 @@ export function PieceAnatomy({ piece, copy }: { piece: Piece; copy: PieceCopy })
   )
     .map(([g, title]) => ({ title, rows: piece.specs.filter((s) => s.group === g) }))
     .filter((g) => g.rows.length);
-
   return (
-    <div className="ro-pc-anatomy ro-story-dark">
-    <OudTeardown
-      params={piece.oud}
-      chapters={chapters}
-      label={`${copy.anatomy}: ${piece.name}`}
-      heading={
-        <header className="ro-td__head">
-          <h2 id="piece-anatomy" className="ro-pc-h2">
-            {copy.anatomy}
-          </h2>
-          <p className="ro-story-lede">{copy.tdLead}</p>
-        </header>
-      }
-    />
-    <section className="ro-pc-anat" aria-labelledby="piece-explore">
-      <header className="ro-pc-anat__head">
-        <h3 id="piece-explore" className="ro-pc-h2 ro-pc-h2--sm">
-          {copy.tdExplore}
-        </h3>
-        <p className="ro-story-lede">{copy.anatomyLead}</p>
-      </header>
-
-      <div className="ro-pc-anat__stage">
-        <OudViewer
-          ref={viewer}
-          params={piece.oud}
-          dims={dims}
-          showDims={dimsOn}
-          focus={on ? (PART[on] ?? null) : null}
-          focusDim={on ? (DIM[on] ?? null) : null}
-          compare={compare}
-          label={`${copy.anatomy}: ${piece.name}`}
-          onPose={(p) => {
-            setPose(p);
-            setOn(null);
-          }}
-        />
-        <div className="ro-pc-anat__poses" role="group" aria-label={copy.poses}>
-          <button type="button" className="turn" aria-label={copy.turnLeft} onClick={() => viewer.current?.nudge(-0.6)}>
-            <ChevronLeft className="size-4" strokeWidth={1.75} aria-hidden />
-          </button>
-          {poses.map(([p, label]) => (
-            <button
-              key={p}
-              type="button"
-              aria-pressed={pose === p}
-              onClick={() => {
-                setOn(null);
-                go(p);
-              }}
-            >
-              {label}
-            </button>
-          ))}
-          <button type="button" className="turn" aria-label={copy.turnRight} onClick={() => viewer.current?.nudge(0.6)}>
-            <ChevronRight className="size-4" strokeWidth={1.75} aria-hidden />
-          </button>
-        </div>
-      </div>
-
-      <div className="ro-pc-anat__copy">
-        <div className="ro-pc-anat__list">
+    <section className="ro-pc-specs ro-story-dark" aria-labelledby="piece-specs">
+      <h2 id="piece-specs" className="ro-pc-h2 ro-pc-h2--sm">
+        {copy.specsTitle}
+      </h2>
+      <div className="ro-pc-specs__grid">
         {groups.map((g) => (
-          <div key={g.title} className="ro-pc-anat__group">
+          <div key={g.title} className="ro-pc-specs__group">
             <h3>{g.title}</h3>
-            <ul>
+            <dl>
               {g.rows.map((s) => (
-                <li key={s.key}>
-                  <button type="button" aria-pressed={on === s.key} onClick={() => choose(s.key)}>
-                    <span>{s.label}</span>
-                    <b>{s.value}</b>
-                  </button>
-                </li>
+                <div key={s.key}>
+                  <dt>{s.label}</dt>
+                  <dd>{s.value}</dd>
+                </div>
               ))}
-            </ul>
+            </dl>
           </div>
         ))}
-        </div>
-        <div className="ro-pc-anat__opts">
-          {dims.length ? (
-            <label>
-              <input type="checkbox" checked={dimsOn} onChange={(e) => setDimsOn(e.target.checked)} /> {copy.showDims}
-            </label>
-          ) : null}
-          <label>
-            <input
-              type="checkbox"
-              checked={compare}
-              onChange={(e) => {
-                setCompare(e.target.checked);
-                if (e.target.checked) go("face");
-              }}
-            />{" "}
-            {copy.compare}
-          </label>
-        </div>
-        <p className="ro-pc-anat__note">{piece.oud.given.length === 5 ? copy.modelFull : copy.modelPart}</p>
       </div>
+      {piece.oud ? <p className="ro-pc-specs__note">{piece.oud.given.length === 5 ? copy.modelFull : copy.modelPart}</p> : null}
     </section>
-    </div>
   );
 }

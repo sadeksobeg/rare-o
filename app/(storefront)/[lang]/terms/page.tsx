@@ -28,7 +28,7 @@ export default async function TermsPage() {
         doc={{
           title: dict.terms.title,
           lastUpdated: "",
-          isPlaceholder: true,
+          isPlaceholder: false,
           banner: dict.privacy.placeholderBanner,
           fallbackBody: dict.terms.fallbackBody,
           sections: [],

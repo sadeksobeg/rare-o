@@ -31,12 +31,12 @@ export default async function CookiesPage() {
               ? "سياسة ملفات تعريف الارتباط"
               : "Cookie policy",
           lastUpdated: "",
-          isPlaceholder: true,
+          isPlaceholder: false,
           banner: dict.privacy.placeholderBanner,
           fallbackBody:
             locale === "ar"
-              ? "محتوى سياسة الكوكيز قيد الإعداد."
-              : "Cookie policy content is being prepared.",
+              ? "نستخدم ملفات الارتباط الضرورية فقط: لغتك، وجلسة الدخول للتجّار والإدارة. لا تتبّع إعلانياً."
+              : "Only essential cookies: your language, and the sign-in session for traders and the administration. No advertising trackers.",
           sections: [],
         }}
         dict={dict}

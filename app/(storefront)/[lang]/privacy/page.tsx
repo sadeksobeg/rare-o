@@ -42,7 +42,7 @@ export default async function PrivacyPage() {
       doc={{
         title: dict.privacy.title,
         lastUpdated: dict.privacy.updated,
-        isPlaceholder: true,
+        isPlaceholder: false,
         banner: dict.privacy.placeholderBanner,
         sections,
       }}

@@ -34,7 +34,7 @@ export default async function TraderLoginPage({
       tagline={a.tagline}
       headline={a.headline}
       title={a.traderTitle}
-      subtitle={`${a.traderSubtitle} — ${a.traderHint}`}
+      subtitle={a.traderSubtitle}
       footer={
         <a
           href={accountRequestHref}

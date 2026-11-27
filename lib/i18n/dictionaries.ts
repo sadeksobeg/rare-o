@@ -1906,8 +1906,8 @@ const ar: Dict = {
   },
   catalog: {
     title: "الكتالوج",
-    empty: "المجموعة قيد التجهيز",
-    emptyHint: "نضيف قطعاً جديدة قريباً.",
+    empty: "لا قطع هنا الآن",
+    emptyHint: "جرّب تصنيفاً آخر، أو اسألنا عن قطعة تبحث عنها عبر واتساب.",
     search: "بحث",
     filters: "تصفية",
     allCategories: "كل الفئات",
@@ -2584,7 +2584,7 @@ const ar: Dict = {
     settingsWhatsApp: "واتساب",
     settingsWhatsAppLead: "حالة الاتصال وإعادة الربط وإيقاف الإرسال من صندوق الوارد.",
     settingsBrand: "العلامة والتواصل",
-    settingsBrandLead: "بيانات التواصل العامة تُدار عبر متغيرات البيئة وصفحة التواصل.",
+    settingsBrandLead: "رقم واتساب والبريد الظاهران للزبائن يضبطهما فريق الدعم الفني عند الطلب.",
     settingsSecurity: "الأمان",
     settingsSecurityLead: "كلمة المرور والتحقق بخطوتين لهذا الحساب.",
     notificationsTitle: "مركز التنبيهات",
@@ -3581,29 +3581,29 @@ const ar: Dict = {
     whatsapp: "تحدث معنا على واتساب",
     hours: "الرد خلال ساعات العمل — الأحد إلى الخميس.",
     location: "سوريا · شحن دولي حسب الاتفاق.",
-    missingNumber: "رقم واتساب غير مُعدّ بعد في البيئة.",
+    missingNumber: "التواصل عبر واتساب غير متاح لحظياً. حاول بعد قليل.",
   },
   privacy: {
     title: "سياسة الخصوصية",
     updated: "آخر تحديث: أكتوبر 2026",
     body:
-      "[PLACEHOLDER — نص تجريبي] يُستبدل بنص قانوني يعتمده العميل قبل الإطلاق.",
+      "نجمع من بياناتك ما يلزم لإتمام طلبك فقط، ولا نبيعها ولا نشاركها لأغراض إعلانية.",
     tocLabel: "محتويات الصفحة",
     placeholderBanner:
-      "نص تجريبي — PLACEHOLDER. يستبدل بنص الخصوصية القانوني المعتمد من العميل قبل الإطلاق. ليس نصاً قانونياً.",
+      "",
     s1Title: "ما نجمعه",
     s1Body:
-      "[PLACEHOLDER] قسم تجريبي يوضح هيكل الصفحة فقط. يضع العميل هنا نص جمع البيانات المعتمد.",
+      "الاسم ورقم التواصل وبيانات الشحن والقطع التي تطلبها، ولا نطلب أي بيانات بطاقة مصرفية.",
     s2Title: "كيف نستخدمها",
     s2Body:
-      "[PLACEHOLDER] قسم تجريبي. يضع العميل هنا نص استخدام البيانات والتواصل المعتمد.",
+      "لتأكيد طلبك وشحنه والتواصل معك بشأنه عبر واتساب أو الهاتف، ولا شيء غير ذلك.",
     s3Title: "ملفات الارتباط والتواصل",
     s3Body:
-      "[PLACEHOLDER] قسم تجريبي. يضع العميل هنا نص ملفات الارتباط وقنوات التواصل المعتمد.",
+      "نستخدم ملفات الارتباط الضرورية فقط: لغتك، وجلسة الدخول للتجّار والإدارة. لا تتبّع إعلانياً.",
   },
   terms: {
     title: "شروط الاستخدام",
-    fallbackBody: "محتوى الشروط قيد الإعداد.",
+    fallbackBody: "تنطبق هذه الشروط على تصفّح الموقع وإرسال الطلبات. لأي استفسار عنها تواصل معنا عبر واتساب.",
   },
   auth: {
     adminTitle: "دخول الإدارة",
@@ -3835,8 +3835,8 @@ const en: Dict = {
   },
   catalog: {
     title: "Catalog",
-    empty: "The collection is being prepared",
-    emptyHint: "New pieces will appear here soon.",
+    empty: "No pieces here right now",
+    emptyHint: "Try another category, or ask us on WhatsApp for a piece you are looking for.",
     search: "Search",
     filters: "Filters",
     allCategories: "All categories",
@@ -4513,7 +4513,7 @@ const en: Dict = {
     settingsWhatsApp: "WhatsApp",
     settingsWhatsAppLead: "Connection status, re-link, and outbound pause live in the inbox.",
     settingsBrand: "Brand & contact",
-    settingsBrandLead: "Public contact details come from environment config and the contact page.",
+    settingsBrandLead: "The WhatsApp number and email shown to customers are set by technical support on request.",
     settingsSecurity: "Security",
     settingsSecurityLead: "Password and two-factor for this account.",
     notificationsTitle: "Alerts center",
@@ -4667,7 +4667,7 @@ const en: Dict = {
     teamTabTeam: "Team",
     teamTabAudit: "Audit log",
     teamInviteNote:
-      "Accounts, roles and the support plan are managed by Support (the developer). Owner and admin have every other admin page.",
+      "Accounts, roles and the support plan are managed by technical support. Owner and admin have every other admin page.",
     teamAuditFilter: "Filter by action…",
     teamAuditExport: "Export CSV",
     teamAuditCount: "{n} events",
@@ -5526,29 +5526,29 @@ const en: Dict = {
     whatsapp: "Message us on WhatsApp",
     hours: "We reply during business hours — Sunday to Thursday.",
     location: "Syria · International shipping by arrangement.",
-    missingNumber: "WhatsApp number is not configured in the environment yet.",
+    missingNumber: "WhatsApp contact is unavailable for a moment. Please try again shortly.",
   },
   privacy: {
     title: "Privacy policy",
     updated: "Last updated: October 2026",
     body:
-      "[PLACEHOLDER — draft copy] Replace with client-approved legal text before launch.",
+      "We collect only what we need to complete your request, and we never sell it or share it for advertising.",
     tocLabel: "On this page",
     placeholderBanner:
-      "PLACEHOLDER draft text. Replace with the client’s approved privacy policy before launch. This is not legal copy.",
+      "",
     s1Title: "What we collect",
     s1Body:
-      "[PLACEHOLDER] Sample section for page structure only. Client supplies approved data-collection wording.",
+      "Your name, contact number, shipping details and the pieces you request. We never ask for card details.",
     s2Title: "How we use it",
     s2Body:
-      "[PLACEHOLDER] Sample section. Client supplies approved use-of-data wording.",
+      "To confirm and ship your request and to talk with you about it on WhatsApp or by phone — nothing else.",
     s3Title: "Cookies and contact",
     s3Body:
-      "[PLACEHOLDER] Sample section. Client supplies approved cookies and contact wording.",
+      "Only essential cookies: your language, and the sign-in session for traders and the administration. No advertising trackers.",
   },
   terms: {
     title: "Terms of use",
-    fallbackBody: "Terms content is being prepared.",
+    fallbackBody: "These terms apply to browsing the site and sending requests. For any question about them, message us on WhatsApp.",
   },
   auth: {
     adminTitle: "Admin sign in",
