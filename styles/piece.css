@@ -2017,16 +2017,10 @@ html.ro-pc-lock {
     background: var(--sand-100);
     opacity: 0.38;
     transform: scaleX(0.35);
-    transition: transform 0.3s ease, opacity 0.3s ease;
   }
   .ro-sc__dots button[aria-pressed="true"] span {
     opacity: 1;
     transform: none;
-  }
-}
-@media (max-width: 899px) and (prefers-reduced-motion: reduce) {
-  .ro-sc__dots span {
-    transition: none;
   }
 }
 
