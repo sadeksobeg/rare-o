@@ -231,6 +231,8 @@ export function OudTeardown({
         const n = chapters.length;
         const weight = chapters.map((_, i) => {
           const c = (i + 0.5) / n;
+          // the last chapter stays to the end
+          if (i === n - 1 && p >= c) return 1;
           return Math.max(0, 1 - Math.abs(p - c) * n * 1.6);
         });
         place(weight);

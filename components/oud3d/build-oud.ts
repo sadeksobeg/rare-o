@@ -159,8 +159,7 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
     put("braces", m, bowl);
     return m;
   };
-  block(4, 44);
-  block(p.L - 30, p.L - 12);
+  const blocks = [block(4, 44), block(p.L - 30, p.L - 12)];
 
   // ---------- soundboard
   const shape = new THREE.Shape();
@@ -492,6 +491,7 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
         r.o.position.set(Math.cos(r.mid) * d * 0.9, 0, -Math.sin(r.mid) * d * 1.15);
       }
       seam.visible = k.ribs < 0.04;
+      for (const b of blocks) b.visible = true;
       // the face lifts off, turns over and lies beside the body, bars up
       const f = e(k.face);
       const s = k.side ?? 1;
@@ -516,6 +516,8 @@ export function buildOud(THREE: T, p: OudParams, opts: { fine: boolean; aniso: n
         r.o.position.set(Math.cos(r.mid) * d * 0.9, 0, -Math.sin(r.mid) * d * 1.15);
       }
       seam.visible = e < 0.04;
+      // taken apart by hand, the inner blocks would float alone: they go with the bowl
+      for (const b of blocks) b.visible = e < 0.04;
       face.rotation.set(0, 0, 0);
       bridge.rotation.set(0, 0, 0);
       face.position.set(0, 0, q * 1.0);
