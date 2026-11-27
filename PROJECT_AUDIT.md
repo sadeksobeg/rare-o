@@ -720,3 +720,9 @@ Open (awaiting owner direction):
 - **Data:** the test product `shipping-calc-demo-oud` ("عود تجريبي — حاسبة الشحن") was moved back to draft on production (not deleted).
 - **Follow-up (a15bd67, published 2026-11-27 18:45 UTC):** bridge stands three neck lengths from the nut; the password eye and the select arrows follow the field's own direction (a left-to-right currency select on an Arabic page no longer hides its text). Checks: tsc, lint, week3 63/63, wholesale-security, security-storage, oud-geometry 28/28, staff 34, trader-ops 37, d1-axe 36 scans 0 failed. Live: health shows `a15bd67`, the test product returns 404 and is absent from the catalog, WhatsApp worker untouched.
 
+## 2026-11-27 — Live model beside the admin measures; phone anatomy redesign (published d00bceb)
+- **Admin product form:** the 3D model sits beside the measures and roses (pinned above them on a phone), reshapes on the next frame inside the running scene (no rebuild, no flash), keeps a steady camera against a dashed common oud so a size change reads as one, and turns to the field being typed (a measure lights its line, the roses turn the face).
+- **Product page, phone:** the stage fits between the header and the order bar; the anatomy's text is a card under the oud (no overlap, part labels hidden on phones), stepped by arrows, dots or a swipe. The order bar shows whenever the main button is out of sight. Desktop unchanged.
+- Checks: tsc, lint, week3 63/63, wholesale-security, security-storage, oud-geometry 28/28, staff 34, trader-ops 37, d1-axe 36 scans 0 failed. Live: health `d00bceb`, Farabi anatomy walked on a phone (390×664), WhatsApp worker untouched.
+- **Open (content, not code):** Farabi's story text reads "Null" and its measures (face width 68 mm, length 66 mm) look like placeholders; to be corrected in the admin.
+
