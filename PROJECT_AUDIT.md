@@ -718,4 +718,5 @@ Open (awaiting owner direction):
 - **Sign-in (admin and trader):** one dark brand screen with a glass panel; security behaviour unchanged.
 - **No draft wording:** placeholder legal fallbacks, "being prepared" texts and environment wording removed from what customers and staff can read.
 - **Data:** the test product `shipping-calc-demo-oud` ("عود تجريبي — حاسبة الشحن") was moved back to draft on production (not deleted).
+- **Follow-up (a15bd67, published 2026-11-27 18:45 UTC):** bridge stands three neck lengths from the nut; the password eye and the select arrows follow the field's own direction (a left-to-right currency select on an Arabic page no longer hides its text). Checks: tsc, lint, week3 63/63, wholesale-security, security-storage, oud-geometry 28/28, staff 34, trader-ops 37, d1-axe 36 scans 0 failed. Live: health shows `a15bd67`, the test product returns 404 and is absent from the catalog, WhatsApp worker untouched.
 
