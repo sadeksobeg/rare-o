@@ -334,14 +334,17 @@ export const OudViewer = forwardRef<
           idleFrom = hold;
           if (calm) Object.assign(cur, aim);
           dirty = true;
+          wakeRef();
         },
         nudge(d) {
           aim.y += d;
           idleFrom = performance.now();
           if (calm) cur.y = aim.y;
           dirty = true;
+          wakeRef();
         },
       };
+      let wakeRef = () => {};
 
       let visible = false;
       let raf = 0;
@@ -397,11 +400,26 @@ export const OudViewer = forwardRef<
         { threshold: was ? 0 : 0.2 }
       );
       vis.observe(el);
+      // The visibility notice can be late (or not come) when the page moves
+      // fast: look for ourselves on scroll, and whenever the model is asked to move.
+      const wake = () => {
+        const r = el.getBoundingClientRect();
+        const seen = r.bottom > 0 && r.top < window.innerHeight && r.width > 0;
+        if (seen) visible = true;
+        if (visible && !raf) {
+          lastNow = performance.now();
+          raf = requestAnimationFrame(tick);
+        }
+      };
+      window.addEventListener("scroll", wake, { passive: true });
+      wakeRef = wake;
+      wake();
       setReady(true);
 
       const svgEl = svg.current;
       cleanup = () => {
         cancelAnimationFrame(raf);
+        window.removeEventListener("scroll", wake);
         vis.disconnect();
         ro.disconnect();
         svgEl?.replaceChildren();
