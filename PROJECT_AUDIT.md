@@ -713,3 +713,9 @@ Open (awaiting owner direction):
 - The live preview in the admin also wakes on scroll and on a view change (it could stay blank after a fast scroll), and starts on the view its buttons show.
 - Client deliverables (not in git): `deliverables/تشريح-القطعة-عرض.mp4` (3:10) and `deliverables/تقرير-ميزة-تشريح-القطعة.pdf` (6 pages).
 
+## 2026-11-27 — Launch polish (published)
+- **Product page:** the photographs and the anatomy now live in one app-like showcase at the top (tabs, swipe, arrows, thumbnails, tap to zoom, full screen; anatomy in steps by chips or arrows, drag to turn). Nothing waits on the page's scroll; the 3D loads only when its tab is opened. The long scroll sections (views, teardown, explorer) are gone; a plain specification list follows the story.
+- **Sign-in (admin and trader):** one dark brand screen with a glass panel; security behaviour unchanged.
+- **No draft wording:** placeholder legal fallbacks, "being prepared" texts and environment wording removed from what customers and staff can read.
+- **Data:** the test product `shipping-calc-demo-oud` ("عود تجريبي — حاسبة الشحن") was moved back to draft on production (not deleted).
+
