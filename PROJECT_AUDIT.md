@@ -726,3 +726,8 @@ Open (awaiting owner direction):
 - Checks: tsc, lint, week3 63/63, wholesale-security, security-storage, oud-geometry 28/28, staff 34, trader-ops 37, d1-axe 36 scans 0 failed. Live: health `d00bceb`, Farabi anatomy walked on a phone (390×664), WhatsApp worker untouched.
 - **Open (content, not code):** Farabi's story text reads "Null" and its measures (face width 68 mm, length 66 mm) look like placeholders; to be corrected in the admin.
 
+## 2026-11-28 — Placeholder descriptions hidden (published 0fc6ce3)
+- Cause of "Null" on Farabi: the Arabic description "فارغ" was filtered as a stand-in, then the English "Null" was shown in its place. "null/undefined/nil/nan" are now stand-ins too; the filter (`lib/catalog/meaningful.ts`, browser-safe) also guards the page metadata, JSON-LD, featured card and quick view. The story section hides when nothing real is left.
+- Live: health `0fc6ce3`; Farabi AR/EN show no "Null", meta description falls back to the house sentence; WhatsApp worker untouched.
+- Still open before launch (owner): Farabi's real measures and description; legal texts reviewed; a pass on a real iPhone/Android; code only on this PC and the server (no private remote); backups only on the server.
+
