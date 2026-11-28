@@ -5,7 +5,7 @@
  * Weight-table rates (imported sheets) are shown, kept and never rewritten here.
  */
 import { prisma as defaultPrisma } from "@/lib/db/prisma";
-import { saveRate, setRatesActive, saveCountry } from "@/lib/shipping/admin-service";
+import { saveRate, setRatesActive, saveCountry, saveMethod } from "@/lib/shipping/admin-service";
 import type { RateInput } from "@/lib/shipping/admin-validate";
 import type { RateTier } from "@/lib/shipping/engine-core";
 
@@ -34,11 +34,31 @@ export type BoardRate = {
   currency: string;
   active: boolean;
   verified: boolean;
-  /** imported weight table: shown, not edited here */
+  /** imported per-kg weight table: shown, not edited here */
   tiered: boolean;
   tierCount: number;
+  /** simple weight bands (flat price per band), editable here */
+  bands: Band[] | null;
   audience: string;
 };
+
+/** A weight band as the board edits it: "up to N kg costs X" (the last one may be open-ended). */
+export type Band = { upTo: number | null; amount: number };
+
+function bandsFromTiers(tiers: RateTier[] | null): Band[] | null {
+  if (!tiers?.length) return null;
+  return [...tiers].sort((a, b) => a.minKg - b.minKg).map((x) => ({ upTo: x.maxKg, amount: Number(x.amount ?? 0) }));
+}
+
+/** Bands back to the engine's tiers: each starts just above the previous one. */
+export function tiersFromBands(bands: Band[]): RateTier[] {
+  const sorted = [...bands].sort((a, b) => (a.upTo ?? Infinity) - (b.upTo ?? Infinity));
+  return sorted.map((b, i) => ({
+    minKg: i === 0 ? 0 : Math.round(((sorted[i - 1]!.upTo ?? 0) + 0.001) * 1000) / 1000,
+    maxKg: b.upTo,
+    amount: b.amount,
+  }));
+}
 
 export type BoardCountry = {
   code: string;
@@ -106,7 +126,7 @@ export async function loadDestinationBoard(db: Db = defaultPrisma): Promise<{ co
         if (!cur || rank(r) > rank(cur)) best.set(r.methodId, r);
       }
       const picked = [...best.values()];
-      const live = picked.filter((r) => r.active && !r.basis.startsWith("TIERED"));
+      const live = picked.filter((r) => r.active && r.basis !== "TIERED_PER_KG");
       const currencies = [...new Set((live.length ? live : picked).map((r) => r.currency))];
       return {
         code: c.code,
@@ -125,8 +145,9 @@ export async function loadDestinationBoard(db: Db = defaultPrisma): Promise<{ co
           currency: r.currency,
           active: r.active,
           verified: r.verified,
-          tiered: r.basis.startsWith("TIERED"),
+          tiered: r.basis === "TIERED_PER_KG",
           tierCount: Array.isArray(r.tiers) ? (r.tiers as unknown as RateTier[]).length : 0,
+          bands: r.basis === "TIERED_PER_PARCEL" && Array.isArray(r.tiers) ? bandsFromTiers(r.tiers as unknown as RateTier[]) : null,
           audience: r.audience,
         })),
       };
@@ -141,8 +162,10 @@ export type DestinationPlan = {
   methods: {
     methodId: string;
     on: boolean;
-    basis: "PER_PARCEL" | "PER_KG";
+    basis: "PER_PARCEL" | "PER_KG" | "TIERED_PER_PARCEL";
     amount: number;
+    /** TIERED_PER_PARCEL only */
+    bands?: Band[];
     firstKgAmount: number | null;
     additionalKgAmount: number | null;
     /** approve an existing unapproved rate as it is */
@@ -212,19 +235,28 @@ export async function saveDestinationPlan(plan: DestinationPlan, actor: string, 
       }
       continue;
     }
-    if (best && best.basis.startsWith("TIERED")) {
-      // an imported weight table: switch it on, leave its prices alone
+    if (best && best.basis === "TIERED_PER_KG") {
+      // an imported per-kg weight table: switch it on, leave its prices alone
       if (!best.active) {
         await setRatesActive([best.id], true, actor, db);
         changed++;
       }
       continue;
     }
+    const bandTiers = m.basis === "TIERED_PER_PARCEL" ? tiersFromBands(m.bands ?? []) : null;
     const priced = {
       basis: m.basis,
-      amount: m.basis === "PER_PARCEL" ? m.amount : m.firstKgAmount != null && m.additionalKgAmount != null ? m.additionalKgAmount : m.amount,
+      amount:
+        m.basis === "TIERED_PER_PARCEL"
+          ? Number(bandTiers?.[0]?.amount ?? 0)
+          : m.basis === "PER_PARCEL"
+            ? m.amount
+            : m.firstKgAmount != null && m.additionalKgAmount != null
+              ? m.additionalKgAmount
+              : m.amount,
       firstKgAmount: m.basis === "PER_KG" ? m.firstKgAmount : null,
       additionalKgAmount: m.basis === "PER_KG" ? m.additionalKgAmount : null,
+      tiers: bandTiers,
     };
     if (best) {
       const before = toInput(best);
@@ -232,7 +264,8 @@ export async function saveDestinationPlan(plan: DestinationPlan, actor: string, 
         before.basis !== priced.basis ||
         before.amount !== priced.amount ||
         before.firstKgAmount !== priced.firstKgAmount ||
-        before.additionalKgAmount !== priced.additionalKgAmount;
+        before.additionalKgAmount !== priced.additionalKgAmount ||
+        JSON.stringify(before.basis === "TIERED_PER_PARCEL" ? before.tiers : null) !== JSON.stringify(priced.tiers);
       // a typed price is the admin's approval; an untouched unapproved rate stays hidden unless ticked
       const verified = before.verified || priceChanged || Boolean(m.approve);
       const same = !priceChanged && before.currency === plan.currency && before.active && before.verified === verified;
@@ -247,7 +280,6 @@ export async function saveDestinationPlan(plan: DestinationPlan, actor: string, 
           methodId: m.methodId,
           ...priced,
           currency: plan.currency,
-          tiers: null,
           minCharge: null,
           maxWeightKg: null,
           minChargeableWeightKg: null,
@@ -272,9 +304,42 @@ export async function saveDestinationPlan(plan: DestinationPlan, actor: string, 
   // the destination's other simple rates follow its currency too
   const planned = new Set(plan.methods.map((m) => m.methodId));
   for (const r of rates) {
-    if (planned.has(r.methodId) || r.basis.startsWith("TIERED") || r.currency === plan.currency) continue;
+    if (planned.has(r.methodId) || r.basis === "TIERED_PER_KG" || r.currency === plan.currency) continue;
     const res = await saveRate({ ...toInput(r), currency: plan.currency }, actor, db);
     if (res.ok) changed++;
   }
   return { ok: true, changed };
+}
+
+/** A new shipping method made from the board: a name, a kind and the delivery days. */
+export async function createBoardMethod(
+  input: { labelAr: string; labelEn: string; mode: string; etaMinDays: number | null; etaMaxDays: number | null },
+  db: Db = defaultPrisma
+) {
+  const labelAr = input.labelAr.trim().slice(0, 80);
+  if (!labelAr) return { ok: false as const, error: "NAME" };
+  const mode = ["AIR", "LAND", "SEA", "OTHER"].includes(input.mode) ? input.mode : "OTHER";
+  const code = `custom:${Date.now().toString(36)}`;
+  const res = await saveMethod(
+    {
+      code,
+      labelAr,
+      labelEn: input.labelEn.trim().slice(0, 80),
+      mode,
+      speed: null,
+      security: null,
+      consolidation: false,
+      consolidationNote: "",
+      carrierLabel: "",
+      trackingUrlTemplate: null,
+      etaMinDays: input.etaMinDays,
+      etaMaxDays: input.etaMaxDays,
+      description: "",
+      allowedClasses: [],
+      active: true,
+      sortOrder: 100,
+    },
+    db
+  );
+  return res.ok ? { ok: true as const, id: res.data.id } : { ok: false as const, error: res.error };
 }

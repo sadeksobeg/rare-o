@@ -514,3 +514,16 @@ export async function shippingSaveDestinationAction(plan: import("@/lib/shipping
     return res;
   });
 }
+
+/** The board's "new shipping method": made active, ready to switch on for a destination. */
+export async function shippingCreateBoardMethodAction(input: { labelAr: string; labelEn: string; mode: string; etaMinDays: number | null; etaMaxDays: number | null }) {
+  return withAdmin(async (_actor, adminId) => {
+    const { createBoardMethod } = await import("@/lib/shipping/destination-board");
+    const res = await createBoardMethod(input);
+    if (res.ok) {
+      await audit(adminId, "shipping.method.create", "ShippingMethod", res.id, { labelAr: input.labelAr, mode: input.mode });
+      revalidateShipping();
+    }
+    return res;
+  });
+}

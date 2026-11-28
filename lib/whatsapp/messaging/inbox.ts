@@ -40,6 +40,8 @@ export type InboxConversationListItem = {
   name: string | null;
   /** Masked phone only — full E.164 only via audited reveal action. */
   participantE164: string | null;
+  /** full number, digits only — stripped (phone-visibility) before a viewer who may not see it */
+  phoneFull?: string | null;
   /** True when a full number exists server-side (enables reveal). */
   hasPhone: boolean;
   lastMessagePreview: string;
@@ -123,6 +125,8 @@ export type InboxConversationDetail = {
   waChatId: string;
   /** Masked phone only — full E.164 only via audited reveal action. */
   participantE164: string | null;
+  /** full number, digits only — stripped (phone-visibility) before a viewer who may not see it */
+  phoneFull?: string | null;
   hasPhone: boolean;
   unreadCount: number;
   archived: boolean;
@@ -302,6 +306,7 @@ async function listInboxConversationsImpl(
         }),
         name: r.displayName?.trim() || null,
         participantE164: formatMaskedPhone(phoneDigits),
+        phoneFull: phoneDigits || null,
         hasPhone: Boolean(phoneDigits),
         // Raw tags — UI humanizes via humanizeInboxPreview.
         lastMessagePreview: derivedPreview,
@@ -406,6 +411,7 @@ export async function getInboxConversation(
     name: row.displayName?.trim() || null,
     waChatId: row.waChatId,
     participantE164: formatMaskedPhone(phoneDigits),
+    phoneFull: phoneDigits || null,
     hasPhone: Boolean(phoneDigits),
     unreadCount: row.unreadCount,
     archived: Boolean(row.archivedAt),

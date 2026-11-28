@@ -283,3 +283,33 @@ export async function resolveStaffIssueAction(formData: FormData): Promise<void>
   await prisma.staffMessage.updateMany({ where: { id, kind: "issue" }, data: { kind: "done" } });
   revalidatePath("/admin/channel");
 }
+
+/**
+ * Support marks a month unpaid again (a payment recorded by mistake). The
+ * payment row goes; everything it held is kept in the audit row.
+ */
+export async function undoStaffPaymentAction(formData: FormData): Promise<void> {
+  const gate = await supportOrFail();
+  if ("error" in gate) return;
+  const id = String(formData.get("paymentId") || "");
+  if (!id) return;
+  const pay = await prisma.staffPayment.findUnique({ where: { id }, include: { subscription: { select: { adminId: true } } } });
+  if (!pay) return;
+  await prisma.staffPayment.delete({ where: { id } });
+  await writeAdminAudit({
+    adminId: gate.session.sub,
+    action: "staff.payment.undo",
+    targetType: "admin",
+    targetId: pay.subscription.adminId,
+    meta: {
+      month: pay.periodMonth,
+      amount: Number(pay.amount),
+      currency: pay.currency,
+      paidAt: pay.paidAt.toISOString(),
+      method: pay.method,
+      reference: pay.reference,
+      note: pay.note,
+    },
+  });
+  revalidatePath("/admin/support-plan");
+}

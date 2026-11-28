@@ -2,6 +2,7 @@ import { Info } from "lucide-react";
 import { Avatar, Card, Pill } from "@/components/ui-kit";
 import type { PillTone } from "@/components/ui-kit/pill";
 import { RecordPaymentButton } from "@/components/admin/staff/record-payment-button";
+import { undoStaffPaymentAction } from "@/app/staff-actions";
 import { SubscriptionForm } from "@/components/admin/staff/subscription-form";
 import { PlanHero } from "@/components/admin/staff/plan-hero";
 import { requireAdminSessionOrRedirect } from "@/lib/auth/admin-session";
@@ -107,7 +108,9 @@ export default async function SupportPlanPage() {
         const fee = sub ? Number(sub.monthlyFee) : 125;
         const currency = sub?.currency ?? "USD";
         const paidSet = new Set(sub?.payments.map((p) => p.periodMonth) ?? []);
-        const lastMonth = sub?.active === false && sub.endedAt ? sub.endedAt : now;
+        // through next month: a plan starting next month already shows, as "upcoming"
+        const ahead = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+        const lastMonth = sub?.active === false && sub.endedAt ? sub.endedAt : ahead;
         const months = sub ? billedMonths(sub.startDate, lastMonth) : [];
         const rows = months
           .map((m) => ({ m, status: monthStatus(m, paidSet.has(m), sub?.dueDay ?? 1, now) }))
@@ -194,6 +197,26 @@ export default async function SupportPlanPage() {
                         {r.m}
                       </bdi>
                       <Pill tone={TONE[r.status]}>{c.status[r.status]}</Pill>
+                      {canManage && sub ? (
+                        r.status === "paid" ? (
+                          <form action={undoStaffPaymentAction}>
+                            <input type="hidden" name="paymentId" value={sub.payments.find((p) => p.periodMonth === r.m)?.id ?? ""} />
+                            <button type="submit" className="rad-btn rad-gh rad-sm">
+                              {locale === "ar" ? "اجعله غير مدفوع" : "Mark unpaid"}
+                            </button>
+                          </form>
+                        ) : (
+                          <RecordPaymentButton
+                            subscriptionId={sub.id}
+                            unpaidMonths={[r.m]}
+                            defaultMonth={r.m}
+                            amount={fee.toFixed(2)}
+                            currency={currency}
+                            today={today}
+                            c={c}
+                          />
+                        )
+                      ) : null}
                     </li>
                   ))}
                 </ul>

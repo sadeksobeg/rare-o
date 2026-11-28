@@ -9,7 +9,6 @@ import type { InboxHealthView } from "@/lib/whatsapp/messaging/inbox";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/lib/i18n/config";
 import { formatCompactChatTime } from "@/lib/i18n/format";
-import { formatMaskedPhone } from "@/lib/whatsapp/messaging/phone-format";
 import { humanizeInboxPreview } from "@/lib/whatsapp/messaging/preview-label";
 import { inboxPreviewLabels } from "@/lib/whatsapp/messaging/preview-labels-from-dict";
 import { RadAvatar } from "@/components/admin/rad/inbox/rad-avatar";
@@ -183,7 +182,7 @@ export function RadConversationList({
           </div>
         ) : (
           filtered.map((r, i) => {
-            const title = r.name || formatMaskedPhone(r.participantE164) || r.displayLabel;
+            const title = r.name || r.participantE164 || r.displayLabel;
             const previewRaw = humanizeInboxPreview(r.lastMessagePreview, previewLabels);
             const hasPreview =
               Boolean(r.lastMessagePreview?.trim()) &&

@@ -3,7 +3,6 @@ import { LinkedRecordPanel } from "@/components/admin/linked-record-panel";
 import type { InboxConversationDetail } from "@/lib/whatsapp/messaging/inbox";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/lib/i18n/config";
-import { formatMaskedPhone } from "@/lib/whatsapp/messaging/phone-format";
 import { RadAvatar } from "@/components/admin/rad/inbox/rad-avatar";
 import { RadNotesSection } from "@/components/admin/rad/inbox/notes-section";
 import { RadTagsSection } from "@/components/admin/rad/inbox/tags-section";
@@ -36,9 +35,11 @@ export function RadContextPanel({
   const ib = dict.ib;
   const title =
     conversation.name ||
-    formatMaskedPhone(conversation.participantE164) ||
+    conversation.participantE164 ||
     conversation.displayLabel;
-  const maskedPhone = formatMaskedPhone(conversation.participantE164);
+  // the server already decided: the full number for the store's people, masked for support
+  const maskedPhone = conversation.participantE164;
+  const fullDigits = conversation.phoneFull ? conversation.phoneFull.replace(/\D/g, "") : null;
 
   return (
     <aside className="rad-xp" aria-label={ib.moreInfo}>
@@ -53,6 +54,11 @@ export function RadContextPanel({
         <span>
           <bdi dir="ltr">{maskedPhone ?? ""}</bdi>
         </span>
+        {fullDigits ? (
+          <a className="rad-pf2-wa" href={`https://wa.me/${fullDigits}`} target="_blank" rel="noopener noreferrer">
+            {locale === "ar" ? "فتح في واتساب" : "Open in WhatsApp"}
+          </a>
+        ) : null}
         <div className="rad-pf2-chips">
           {conversation.crm.trader ? (
             <span className="rad-chipl rad-ok">

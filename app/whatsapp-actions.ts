@@ -1,5 +1,7 @@
 "use server";
 
+import { applyPhoneVisibility, viewerSeesFullPhones } from "@/lib/whatsapp/messaging/phone-visibility";
+
 import { revalidatePath } from "next/cache";
 import { randomUUID } from "node:crypto";
 
@@ -88,7 +90,8 @@ export async function adminListInboxConversationsAction(): Promise<
   } catch (e) {
     return handleAdminSessionError(e, "UNAUTHORIZED");
   }
-  const data = await listInboxConversations();
+  const full = await viewerSeesFullPhones();
+  const data = (await listInboxConversations()).map((r) => applyPhoneVisibility(r, full));
   return { ok: true, data };
 }
 
@@ -104,8 +107,9 @@ export async function adminGetInboxConversationAction(
   } catch (e) {
     return handleAdminSessionError(e, "UNAUTHORIZED");
   }
-  const data = await getInboxConversation(conversationId);
-  if (!data) return { ok: false, error: "NOT_FOUND" };
+  const raw = await getInboxConversation(conversationId);
+  if (!raw) return { ok: false, error: "NOT_FOUND" };
+  const data = applyPhoneVisibility(raw, await viewerSeesFullPhones());
   return { ok: true, data };
 }
 
