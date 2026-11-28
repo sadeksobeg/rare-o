@@ -1,3 +1,4 @@
+import { lastCalendarDayKeys } from "@/lib/i18n/format";
 import { notFound } from "next/navigation";
 import {
   AdminDashboardContent,
@@ -32,11 +33,15 @@ function buildRichFixture(): AdminHomeData {
   const inbox30 = wave(4, 5, 6);
   const trend30 = retail30.map((v, i) => v + deal30[i]! + wholesale30[i]!);
 
+  const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
   const series = (points: number[]) => ({
     points: points.slice(-7),
     today: points[points.length - 1] ?? 0,
     yesterday: points[points.length - 2] ?? 0,
+    week: sum(points.slice(-7)),
+    prevWeek: sum(points.slice(-14, -7)),
   });
+  const days30 = lastCalendarDayKeys(30);
 
   return {
     kpis: {
@@ -47,12 +52,20 @@ function buildRichFixture(): AdminHomeData {
       activeBrokerage: 4,
     },
     series: {
+      days: days30.slice(-7),
+      brokerage: series(wave(5, 1, 1)),
       retail: series(retail30),
       deals: series(deal30),
       wholesale: series(wholesale30),
       inbox: series(inbox30),
     },
-    requestsTrend: { points: trend30, total: trend30.reduce((a, b) => a + b, 0) },
+    requestsTrend: {
+      days: days30,
+      points: trend30,
+      byDomain: { retail: retail30, deal: deal30, wholesale: wholesale30 },
+      total: sum(trend30),
+      items: [],
+    },
     catalogHealth: { published: 46, withPhoto: 41, missingPhoto: 5 },
     manageHub: {
       publishedProducts: 46,

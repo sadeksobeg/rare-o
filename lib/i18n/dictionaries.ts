@@ -446,6 +446,22 @@ type Dict = {
     waDescriptionZero: string;
     waOpenInbox: string;
     activityTitle: string;
+    kpiWeek: string;
+    kpiWeekNone: string;
+    kpiVsPrev: string;
+    kpiOpen: string;
+    chartHint: string;
+    chartDayEmpty: string;
+    chartLegend: string;
+    actCreatedRetail: string;
+    actCreatedDeal: string;
+    actCreatedWholesale: string;
+    actCreatedTrader: string;
+    actTimes: string;
+    actBy: string;
+    exportName: string;
+    exportEmpty: string;
+    kpiBrokerage: string;
     userRole: string;
     paletteSearchPlaceholder: string;
     paletteEmpty: string;
@@ -2232,6 +2248,22 @@ const ar: Dict = {
     waDescriptionZero: "الإرسال غير مفعّل حالياً.",
     waOpenInbox: "فتح الصندوق",
     activityTitle: "آخر النشاط",
+    kpiWeek: "{n} هذا الأسبوع",
+    kpiWeekNone: "لا جديد هذا الأسبوع",
+    kpiVsPrev: "{d} عن الأسبوع الماضي",
+    kpiOpen: "افتح القائمة",
+    chartHint: "اضغط على يوم لعرض طلباته",
+    chartDayEmpty: "لا طلبات في هذا اليوم",
+    chartLegend: "إظهار أو إخفاء النوع",
+    actCreatedRetail: "طلب تجزئة جديد",
+    actCreatedDeal: "صفقة جديدة",
+    actCreatedWholesale: "طلب جملة جديد",
+    actCreatedTrader: "انضم تاجر جديد",
+    actTimes: "× {n}",
+    actBy: "بواسطة",
+    exportName: "طلبات-آخر-30-يوماً",
+    exportEmpty: "لا طلبات في آخر 30 يوماً للتصدير",
+    kpiBrokerage: "وساطة نشطة",
     userRole: "مدير النظام",
     paletteSearchPlaceholder: "ابحث عن طلب أو عميل أو منتج، أو اكتب أمراً…",
     paletteEmpty: "لا نتائج لـ «{q}»",
@@ -4161,6 +4193,22 @@ const en: Dict = {
     waDescriptionZero: "Sending is currently disabled.",
     waOpenInbox: "Open inbox",
     activityTitle: "Recent activity",
+    kpiWeek: "{n} this week",
+    kpiWeekNone: "Nothing new this week",
+    kpiVsPrev: "{d} vs last week",
+    kpiOpen: "Open the list",
+    chartHint: "Click a day to see its requests",
+    chartDayEmpty: "No requests this day",
+    chartLegend: "Show or hide a type",
+    actCreatedRetail: "New retail request",
+    actCreatedDeal: "New deal",
+    actCreatedWholesale: "New wholesale request",
+    actCreatedTrader: "New trader joined",
+    actTimes: "× {n}",
+    actBy: "by",
+    exportName: "requests-last-30-days",
+    exportEmpty: "No requests in the last 30 days to export",
+    kpiBrokerage: "Active brokerage",
     userRole: "System admin",
     paletteSearchPlaceholder: "Search a request, customer, or product, or type a command…",
     paletteEmpty: "No results for “{q}”",
