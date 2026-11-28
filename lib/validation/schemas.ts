@@ -102,6 +102,9 @@ export const productUpsertSchema = z.object({
 });
 
 const PROMO_TONES = ["ink", "plum", "sand"] as const;
+export const PROMO_AUDIENCES = ["public", "trader", "both"] as const;
+export const PROMO_THEMES = ["", "christmas", "ramadan", "eid", "newyear", "blackfriday", "winter", "launch"] as const;
+export const PROMO_LAYOUTS = ["split", "full", "center"] as const;
 const PROMO_STATUSES = ["draft", "published"] as const;
 
 export const promoBandUpsertSchema = z
@@ -133,6 +136,15 @@ export const promoBandUpsertSchema = z
       .transform((v) => (v ? v : null)),
     sortOrder: z.coerce.number().int().min(0).max(999).default(0),
     status: z.enum(PROMO_STATUSES).default("draft"),
+    audience: z.enum(PROMO_AUDIENCES).default("public"),
+    theme: z.enum(PROMO_THEMES).default(""),
+    layout: z.enum(PROMO_LAYOUTS).default("split"),
+    eyebrowAr: z.string().max(80).default(""),
+    eyebrowEn: z.string().max(80).default(""),
+    countdown: z
+      .union([z.boolean(), z.string()])
+      .optional()
+      .transform((v) => v === true || v === "on" || v === "true" || v === "1"),
     startsAt: z
       .string()
       .optional()

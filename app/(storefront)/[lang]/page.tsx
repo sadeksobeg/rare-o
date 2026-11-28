@@ -24,6 +24,7 @@ import {
   ChapterTraders,
 } from "@/components/storefront/story/chapter-closing";
 import { StoryCursor } from "@/components/storefront/story/story-cursor";
+import { PromoCarouselSection } from "@/components/promo/promo-carousel-section";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale, dict } = await getRequestDictionary();
@@ -64,6 +65,8 @@ export default async function HomePage() {
         dangerouslySetInnerHTML={{ __html: jsonLdString(websiteJsonLd()) }}
       />
       <div data-page="home" data-skin="story" className="ro-story">
+        {/* occasion slides set by the house (nothing when none is running) */}
+        <PromoCarouselSection audience="public" locale={locale} />
         <StoryFrame>
         <ChapterOverture copy={copy} locale={locale} />
         <ChapterWood copy={copy} locale={locale} />

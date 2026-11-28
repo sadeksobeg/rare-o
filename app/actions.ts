@@ -38,8 +38,11 @@ import { ensureUniqueProductSlug } from "@/lib/catalog/slug-unique";
 import {
   createPromoBand,
   deletePromoBand,
+  movePromoBand,
+  setPromoBandStatus,
   updatePromoBand,
 } from "@/lib/promos/service";
+import { storePromoImage } from "@/lib/promos/media";
 import {
   attachProductImage,
   removeProductImage,
@@ -1159,6 +1162,12 @@ export async function upsertPromoBandAction(
     status: formData.get("status") || "draft",
     startsAt: formData.get("startsAt") || "",
     endsAt: formData.get("endsAt") || "",
+    audience: formData.get("audience") || "public",
+    theme: formData.get("theme") || "",
+    layout: formData.get("layout") || "split",
+    eyebrowAr: formData.get("eyebrowAr") || "",
+    eyebrowEn: formData.get("eyebrowEn") || "",
+    countdown: formData.get("countdown") || "",
   });
 
   if (!parsed.success) {
@@ -1168,15 +1177,31 @@ export async function upsertPromoBandAction(
     };
   }
 
+  // a new picture chosen in the editor replaces the path
+  const file = formData.get("imageFile");
+  if (file instanceof File && file.size > 0) {
+    const stored = await storePromoImage(file);
+    if (!stored.ok) {
+      return {
+        ok: false,
+        error:
+          stored.error === "SIZE"
+            ? "الصورة أكبر من 10 ميغابايت · Image over 10 MB"
+            : "صيغة الصورة غير مدعومة (JPG أو PNG أو WebP) · Use JPG, PNG or WebP",
+      };
+    }
+    parsed.data.imagePath = stored.path;
+  }
+
   try {
     if (id) {
       await updatePromoBand(id, parsed.data);
     } else {
       await createPromoBand(parsed.data);
     }
-    revalidatePath("/");
-    revalidatePath("/admin/promos");
-    redirect("/admin/promos");
+    revalidatePath("/", "layout");
+    revalidatePath("/admin/offers/carousel");
+    redirect("/admin/offers/carousel");
   } catch (e) {
     if (typeof e === "object" && e && "digest" in e) throw e;
     const msg = e instanceof Error ? e.message : "Save failed";
@@ -1192,9 +1217,31 @@ export async function deletePromoBandAction(formData: FormData): Promise<void> {
   const id = String(formData.get("id") || "");
   if (!id) return;
   await deletePromoBand(id);
-  revalidatePath("/");
-  revalidatePath("/admin/promos");
-  redirect("/admin/promos");
+  revalidatePath("/", "layout");
+  revalidatePath("/admin/offers/carousel");
+  redirect("/admin/offers/carousel");
+}
+
+/** Carousel order: one place up (-1) or down (1). */
+export async function movePromoBandAction(formData: FormData): Promise<void> {
+  await requireAdminSession();
+  const id = String(formData.get("id") || "");
+  const dir = formData.get("dir") === "1" ? 1 : -1;
+  if (!id) return;
+  await movePromoBand(id, dir);
+  revalidatePath("/", "layout");
+  revalidatePath("/admin/offers/carousel");
+}
+
+/** Show or hide a slide without opening it. */
+export async function setPromoBandStatusAction(formData: FormData): Promise<void> {
+  await requireAdminSession();
+  const id = String(formData.get("id") || "");
+  const status = formData.get("status") === "published" ? "published" : "draft";
+  if (!id) return;
+  await setPromoBandStatus(id, status);
+  revalidatePath("/", "layout");
+  revalidatePath("/admin/offers/carousel");
 }
 
 export async function adminUpdateCustomerAction(

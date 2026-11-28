@@ -1,6 +1,7 @@
 @import "../styles/tokens.css";
 @import "../styles/admin-dashboard.css";
 @import "../styles/admin-inbox.css";
+@import "../styles/admin-promo.css";
 @import "../styles/ui-kit.css";
 @import "../styles/story.css";
 @import "../styles/story-sections.css";
@@ -11,6 +12,7 @@
 @import "../styles/piece.css";
 @import "../styles/mobile-filters.css";
 @import "../styles/mobile-menu.css";
+@import "../styles/promo-carousel.css";
 @import "tailwindcss";
 
 :root {

@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { Rings } from "@/components/brand/rings";
+import { PromoCarouselSection } from "@/components/promo/promo-carousel-section";
 import { CountUp } from "@/components/motion/count-up";
 import { DrawIn, RosetteMark } from "@/components/motion/draw-in";
 import { PressLink } from "@/components/portal/press-link";
@@ -728,6 +729,11 @@ export default async function TraderHomePage() {
           locale={locale}
           dict={dict}
         />
+      </Suspense>
+
+      {/* the house's occasion slides for traders (nothing when none is running) */}
+      <Suspense fallback={null}>
+        <PromoCarouselSection audience="trader" locale={locale} />
       </Suspense>
 
       <PortalReveal eager>
