@@ -496,3 +496,21 @@ export async function shippingSimulateQuoteAction(
   });
   return out as ActionResult;
 }
+
+/** The simple board: one destination's currency, methods and prices in one save. */
+export async function shippingSaveDestinationAction(plan: import("@/lib/shipping/destination-board").DestinationPlan) {
+  return withAdmin(async (actor, adminId) => {
+    const { saveDestinationPlan } = await import("@/lib/shipping/destination-board");
+    const res = await saveDestinationPlan(plan, actor);
+    if (res.ok) {
+      await audit(adminId, "shipping.destination", "ShippingCountry", plan.countryCode, {
+        currency: plan.currency,
+        active: plan.active,
+        methodsOn: plan.methods.filter((m) => m.on).length,
+        changed: res.changed,
+      });
+      revalidateShipping();
+    }
+    return res;
+  });
+}

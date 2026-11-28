@@ -17,13 +17,16 @@ export default async function ShippingLayout({
           <h1>{dict.admin.shipping}</h1>
           <p>
             {ar
-              ? "السعر الذي يراه العميل أو التاجر يُؤخذ من جدول معتمد هنا، ثم يُحفظ مع الطلب."
-              : "The price a customer or trader sees is taken from a verified rate here, then stored on the request."}
+              ? "اختر الوجهة، عملتها، وطرق الشحن وأسعارها. العميل والتاجر يرون السعر بعملة الوجهة ويُحفظ مع الطلب."
+              : "Pick a destination, its currency, its methods and prices. Customers and traders see the price in that currency, stored on the request."}
           </p>
         </div>
       </header>
-      <ShippingGuide ar={ar} />
       <ShippingSubnav locale={locale} />
+      <details className="rad-shipguide">
+        <summary>{ar ? "كيف يعمل الشحن؟" : "How does shipping work?"}</summary>
+        <ShippingGuide ar={ar} />
+      </details>
       {children}
     </section>
   );
