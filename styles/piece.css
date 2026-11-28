@@ -1950,9 +1950,10 @@ html.ro-pc-lock {
     min-block-size: 0;
     margin-block-start: 3.9rem;
   }
-  .ro-sc__anatomy .ro-td__tags,
-  .ro-sc__anatomy .ro-td__lines {
-    display: none;
+  /* Measure tags stay visible on the assembled model; chapter copy lives in the sheet below. */
+  .ro-sc__anatomy .ro-td__tags span[data-measure] {
+    font-size: 0.72rem;
+    padding: 0.22rem 0.5rem;
   }
   .ro-sc__sheet {
     position: relative;

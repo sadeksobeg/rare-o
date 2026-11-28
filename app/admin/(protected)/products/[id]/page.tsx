@@ -10,7 +10,6 @@ import {
 } from "@/components/ui-kit";
 import { oudSpecsFormDefaults, parseOudSpecs } from "@/lib/catalog/oud-specs";
 import { getProductById, listAllCategories } from "@/lib/catalog/service";
-import { isPromoFeaturesEnabled } from "@/lib/config/feature-flags";
 import { formatAdminMoney } from "@/lib/i18n/admin-format";
 import { getRequestDictionary } from "@/lib/i18n/server";
 import { statusToneToPill } from "@/lib/ui/pill-tone";
@@ -166,7 +165,7 @@ export default async function EditProductPage({
                 labels={dict.adminUi}
                 locale={locale}
                 categories={categories}
-                showCompareAtPrice={isPromoFeaturesEnabled()}
+                showCompareAtPrice
                 imageCount={product.images.filter((i) => i.kind === "image").length}
                 media={{
                   images: product.images.filter((i) => i.kind === "image").length,
@@ -179,6 +178,9 @@ export default async function EditProductPage({
                   slug: product.slug,
                   nameAr: product.nameAr,
                   nameEn: product.nameEn,
+                  modelNameAr: product.modelNameAr,
+                  modelNameEn: product.modelNameEn,
+                  modelNumber: product.modelNumber,
                   descriptionAr: product.descriptionAr,
                   descriptionEn: product.descriptionEn,
                   specsTextAr: product.specsTextAr,

@@ -509,10 +509,10 @@ export function FlatOud({ params: p, dims }: { params: OudParams; dims: OudDim[]
         <path d={facePath(p)} />
         <path d={`M${-NECK_HALF.joint} 0L${-NECK_HALF.nut} ${-p.N}H${NECK_HALF.nut}L${NECK_HALF.joint} 0`} />
         <path d={`M${-NECK_HALF.nut} ${-p.N}l5 -78q14 -14 27 0l5 78`} />
-        <circle cx="0" cy={sh.main.y} r={sh.main.r} />
-        <circle cx="0" cy={sh.main.y} r={sh.main.ring} strokeWidth="1" />
-        <circle cx={-sh.small.x} cy={sh.small.y} r={sh.small.r} />
-        <circle cx={sh.small.x} cy={sh.small.y} r={sh.small.r} />
+        <ellipse cx="0" cy={sh.main.y} rx={sh.main.rx} ry={sh.main.ry} />
+        <ellipse cx="0" cy={sh.main.y} rx={sh.main.ring} ry={sh.main.ring * (sh.main.ry / sh.main.rx)} strokeWidth="1" />
+        <ellipse cx={-sh.small.x} cy={sh.small.y} rx={sh.small.rx} ry={sh.small.ry} />
+        <ellipse cx={sh.small.x} cy={sh.small.y} rx={sh.small.rx} ry={sh.small.ry} />
         <path d={`M${bridgeOutline(p.W).map(([x, y]) => `${x.toFixed(1)} ${(bridgeY(p) - y).toFixed(1)}`).join("L")}Z`} />
         <g transform={`translate(${x2} 0)`}>
           <path d={`M0 0L${side.join("L")}Z`} />

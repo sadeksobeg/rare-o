@@ -44,6 +44,9 @@ type ProductValues = {
   slug?: string;
   nameAr?: string;
   nameEn?: string;
+  modelNameAr?: string;
+  modelNameEn?: string;
+  modelNumber?: string;
   descriptionAr?: string;
   descriptionEn?: string;
   specsTextAr?: string;
@@ -70,7 +73,7 @@ export function ProductForm({
   product,
   labels,
   locale,
-  showCompareAtPrice = false,
+  showCompareAtPrice = true,
   imageCount = 0,
   previewImagePath = null,
   media = { images: 0, video: false, audio: false },
@@ -79,7 +82,7 @@ export function ProductForm({
   product?: ProductValues;
   labels: Dictionary["adminUi"];
   locale: Locale;
-  /** Gated by RO_PROMO_FEATURES — default hidden. */
+  /** Compare-at / discount field — on by default for real sales. */
   showCompareAtPrice?: boolean;
   /** Images already attached to the product (0 on create). */
   imageCount?: number;
@@ -267,6 +270,30 @@ export function ProductForm({
           />
         </div>
       </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <TextField
+          name="modelNameAr"
+          label={f.modelNameAr}
+          defaultValue={product?.modelNameAr ?? ""}
+          dir="rtl"
+          dense
+        />
+        <TextField
+          name="modelNameEn"
+          label={f.modelNameEn}
+          defaultValue={product?.modelNameEn ?? ""}
+          dir="ltr"
+          dense
+        />
+        <TextField
+          name="modelNumber"
+          label={f.modelNumber}
+          helper={f.modelNumberHelp}
+          defaultValue={product?.modelNumber ?? ""}
+          dir="ltr"
+          dense
+        />
+      </div>
       <TextArea
         name="descriptionAr"
         label={f.descriptionAr}
@@ -358,11 +385,7 @@ export function ProductForm({
       >
         {ar ? "التسعير والحالة" : "Pricing & status"}
       </h3>
-      <div
-        className={
-          showCompareAtPrice ? "grid gap-3 sm:grid-cols-2" : "grid gap-3"
-        }
-      >
+      <div className="grid gap-3 sm:grid-cols-2">
         <TextField
           name="retailPrice"
           label={f.retailPrice}

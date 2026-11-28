@@ -50,6 +50,7 @@ export async function POST(req: Request) {
       removed: [] as string[],
       limits: {} as Record<string, number | null>,
       capped: [] as { productId: string; maxQuantity: number }[],
+      hasOud: false,
     });
   }
 
@@ -62,6 +63,8 @@ export async function POST(req: Request) {
       retailPrice: true,
       currency: true,
       stockQuantity: true,
+      shippingClass: true,
+      category: { select: { slug: true } },
     },
   });
   const byId = new Map(products.map((p) => [p.id, p]));
@@ -70,6 +73,7 @@ export async function POST(req: Request) {
   const removed: string[] = [];
   const limits: Record<string, number | null> = {};
   const capped: { productId: string; maxQuantity: number }[] = [];
+  let hasOud = false;
 
   for (const id of productIds) {
     const p = byId.get(id);
@@ -87,6 +91,13 @@ export async function POST(req: Request) {
     }
     available.push(id);
     limits[id] = p.stockQuantity == null ? null : p.stockQuantity;
+    if (
+      p.shippingClass === "oud" ||
+      p.shippingClass === "instrument" ||
+      (p.category?.slug ?? "").includes("oud")
+    ) {
+      hasOud = true;
+    }
   }
 
   for (const line of fromLines) {
@@ -97,5 +108,5 @@ export async function POST(req: Request) {
     }
   }
 
-  return NextResponse.json({ available, removed, limits, capped });
+  return NextResponse.json({ available, removed, limits, capped, hasOud });
 }

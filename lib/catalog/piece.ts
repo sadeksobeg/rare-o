@@ -13,6 +13,8 @@ export type Piece = {
   id: string;
   slug: string;
   name: string;
+  modelName: string;
+  modelNumber: string;
   category: string;
   categorySlug: string | null;
   isOud: boolean;
@@ -35,6 +37,9 @@ type Row = {
   slug: string;
   nameAr: string;
   nameEn: string;
+  modelNameAr?: string | null;
+  modelNameEn?: string | null;
+  modelNumber?: string | null;
   descriptionAr: string;
   descriptionEn: string;
   specsTextAr: string;
@@ -57,9 +62,16 @@ export async function buildPiece(row: Row, locale: Locale, dict: Dictionary): Pr
   const ar = locale === "ar";
   const name = localizedName(locale, row.nameAr, row.nameEn) || row.slug;
   const copy = dict.product.oudSpecs;
-  const specs = collectOudSpecItems(parseOudSpecs(row.oudSpecs), locale, copy.mm, copy.standardNeckYes, copy.standardNeckNo).map(
-    (s) => ({ ...s, label: copy[s.key] })
-  );
+  const specs = collectOudSpecItems(
+    parseOudSpecs(row.oudSpecs),
+    locale,
+    copy.mm,
+    copy.standardNeckYes,
+    copy.standardNeckNo,
+    { fixed: copy.bridgeMountFixed, floating: copy.bridgeMountFloating }
+  ).map((s) => ({ ...s, label: copy[s.key] }));
+  const modelName = localizedName(locale, row.modelNameAr ?? "", row.modelNameEn ?? "");
+  const modelNumber = (row.modelNumber ?? "").trim();
   const pictures = row.images.filter((i) => i.kind === "image");
   const views = await Promise.all(
     pictures.map(async (i, n) => {
@@ -75,10 +87,16 @@ export async function buildPiece(row: Row, locale: Locale, dict: Dictionary): Pr
     })
   );
   const pick = (a: string, e: string) => meaningful(ar ? a : e) || meaningful(ar ? e : a);
+  const oud = specs.length ? oudParams(row.oudSpecs) : null;
+  if (oud && (modelName || modelNumber)) {
+    oud.mark = { name: modelName, number: modelNumber };
+  }
   return {
     id: row.id,
     slug: row.slug,
     name,
+    modelName,
+    modelNumber,
     category: row.category ? localizedName(locale, row.category.nameAr, row.category.nameEn) : "",
     categorySlug: row.category?.slug ?? null,
     isOud: Boolean(row.category?.slug.includes("oud")) || specs.length > 0,
@@ -91,6 +109,6 @@ export async function buildPiece(row: Row, locale: Locale, dict: Dictionary): Pr
       .map((l) => meaningful(l.replace(/^[-–*]\s*/, "")))
       .filter((l, i, all) => l && all.indexOf(l) === i),
     specs,
-    oud: specs.length ? oudParams(row.oudSpecs) : null,
+    oud,
   };
 }

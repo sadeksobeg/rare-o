@@ -7,6 +7,10 @@ import {
   markRetailHandoffOpenedAction,
   type ActionResult,
 } from "@/app/actions";
+import {
+  AccessorySuggest,
+  type AccessorySuggestItem,
+} from "@/components/storefront/accessory-suggest";
 import { useCart } from "@/components/storefront/cart-provider";
 import {
   HandoffSuccess,
@@ -63,6 +67,8 @@ export function RequestForm({
   locale,
   labels,
   notesDefault = "",
+  accessories = [],
+  priceCopy,
 }: {
   locale: Locale;
   labels: {
@@ -97,8 +103,19 @@ export function RequestForm({
     backToCart: string;
     catalog: string;
     itemsCount: string;
+    accessoryTitle?: string;
+    accessoryBody?: string;
+    accessoryAdd?: string;
+    accessoryAdded?: string;
   };
   notesDefault?: string;
+  accessories?: AccessorySuggestItem[];
+  priceCopy?: {
+    onRequest: string;
+    was: string;
+    now: string;
+    onSale: string;
+  };
 }) {
   const { items, clear, removeItem, applyStockLimits, hydrated } = useCart();
   const [result, setResult] = useState<ActionResult | null>(null);
@@ -108,6 +125,7 @@ export function RequestForm({
   const [openError, setOpenError] = useState<string | null>(null);
   const [shipping, setShipping] = useState<ShippingSelection | null>(null);
   const [cartNotice, setCartNotice] = useState<string | null>(null);
+  const [cartHasOud, setCartHasOud] = useState(false);
   const validatedRef = useRef(false);
   const showMobileSticky =
     Boolean(shipping && !shipping.inquiry && shipping.amount > 0);
@@ -130,8 +148,9 @@ export function RequestForm({
 
   /** Drop draft / missing / unpublished cart lines with a clear Arabic notice. */
   useEffect(() => {
-    if (!hydrated || restoring || validatedRef.current) return;
+    if (!hydrated || restoring) return;
     if (items.length === 0) {
+      setCartHasOud(false);
       validatedRef.current = true;
       return;
     }
@@ -155,26 +174,30 @@ export function RequestForm({
           removed?: string[];
           limits?: Record<string, number | null>;
           capped?: { productId: string; maxQuantity: number }[];
+          hasOud?: boolean;
         };
         const removed = Array.isArray(data.removed) ? data.removed : [];
         const limits = data.limits ?? {};
         const capped = Array.isArray(data.capped) ? data.capped : [];
-        validatedRef.current = true;
-        if (Object.keys(limits).length > 0 || removed.length > 0) {
-          applyStockLimits(limits, removed);
-        }
-        if (removed.length > 0) {
-          setCartNotice(
-            locale === "ar"
-              ? "أزلنا من السلة منتجات نفدت أو لم تعد متاحة للطلب."
-              : "We removed out-of-stock or unavailable products from your cart."
-          );
-        } else if (capped.length > 0) {
-          setCartNotice(
-            locale === "ar"
-              ? "عدّلنا الكميات لتطابق المخزون المتاح حالياً."
-              : "We adjusted quantities to match current stock."
-          );
+        setCartHasOud(Boolean(data.hasOud));
+        if (!validatedRef.current) {
+          validatedRef.current = true;
+          if (Object.keys(limits).length > 0 || removed.length > 0) {
+            applyStockLimits(limits, removed);
+          }
+          if (removed.length > 0) {
+            setCartNotice(
+              locale === "ar"
+                ? "أزلنا من السلة منتجات نفدت أو لم تعد متاحة للطلب."
+                : "We removed out-of-stock or unavailable products from your cart."
+            );
+          } else if (capped.length > 0) {
+            setCartNotice(
+              locale === "ar"
+                ? "عدّلنا الكميات لتطابق المخزون المتاح حالياً."
+                : "We adjusted quantities to match current stock."
+            );
+          }
         }
       } catch {
         validatedRef.current = true;
@@ -292,6 +315,10 @@ export function RequestForm({
   // Privacy consent line: split on the {link} placeholder to inline a real link.
   const [consentBefore, consentAfter = ""] = labels.privacyConsent.split("{link}");
   const pieces = items.reduce((n, i) => n + i.quantity, 0);
+  const cartItems = useMemo(
+    () => items.map((i) => ({ productId: i.productId, qty: i.quantity })),
+    [items]
+  );
 
   return (
     <section className="mx-auto max-w-xl space-y-6 pb-20 md:pb-0">
@@ -341,6 +368,27 @@ export function RequestForm({
           </div>
         ) : null}
       </div>
+
+      {accessories.length > 0 && priceCopy ? (
+        <AccessorySuggest
+          locale={locale}
+          enabled={cartHasOud}
+          items={accessories}
+          title={labels.accessoryTitle ?? (locale === "ar" ? "إكسسوارات مناسبة" : "Matching accessories")}
+          body={
+            labels.accessoryBody ??
+            (locale === "ar"
+              ? "قطع متوفرة لدينا الآن — أضف ما يناسب عودك قبل إرسال الطلب."
+              : "Pieces we have in stock now — add what fits your oud before you submit.")
+          }
+          addLabel={labels.accessoryAdd ?? (locale === "ar" ? "إضافة" : "Add")}
+          addedLabel={labels.accessoryAdded ?? (locale === "ar" ? "في السلة" : "In cart")}
+          priceOnRequest={priceCopy.onRequest}
+          wasLabel={priceCopy.was}
+          nowLabel={priceCopy.now}
+          onSaleLabel={priceCopy.onSale}
+        />
+      ) : null}
 
       <form
         className="space-y-5"
@@ -404,6 +452,7 @@ export function RequestForm({
         <ShippingCostSelector
           locale={locale}
           oudUnitCount={pieces}
+          cartItems={cartItems}
           onChange={setShipping}
           showStickyHint
         />

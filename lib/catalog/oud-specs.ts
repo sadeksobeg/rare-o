@@ -18,19 +18,31 @@ export type OudMeasureSpecs = {
   stringLengthMm?: number;
 };
 
+/** Round or oval rose openings. Empty shape reads as round. */
+export type OudRoseShape = "round" | "oval";
+
 /** Where the three roses sit, in mm: centres from the neck joint, offsets from the centre line. */
 export type OudRoseSpecs = {
+  shape?: OudRoseShape;
   mainYMm?: number;
   mainDMm?: number;
+  /** Oval only: minor axis (across the face). Empty = major × 0.72. */
+  mainHMm?: number;
   smallYMm?: number;
   smallXMm?: number;
   smallDMm?: number;
+  /** Oval only: minor axis for the small pair. Empty = major × 0.72. */
+  smallHMm?: number;
 };
+
+/** Fixed glued bridge, or a floating bridge lifted off the face. */
+export type OudBridgeMount = "fixed" | "floating";
 
 export type OudSpecs = {
   wood?: OudWoodSpecs;
   measures?: OudMeasureSpecs;
   roses?: OudRoseSpecs;
+  bridgeMount?: OudBridgeMount;
   standardNeck?: boolean;
   finish?: BilingualText;
 };
@@ -41,6 +53,7 @@ export type OudSpecIconKey =
   | "pegs"
   | "fingerboard"
   | "bridge"
+  | "bridgeMount"
   | "faceWidth"
   | "faceDepth"
   | "faceLength"
@@ -65,7 +78,7 @@ const WOOD_KEYS = [
   "bridge",
 ] as const;
 
-const ROSE_KEYS = ["mainYMm", "mainDMm", "smallYMm", "smallXMm", "smallDMm"] as const;
+const ROSE_KEYS = ["mainYMm", "mainDMm", "mainHMm", "smallYMm", "smallXMm", "smallDMm", "smallHMm"] as const;
 
 const MEASURE_KEYS = [
   ["faceWidthMm", "faceWidth"],
@@ -91,11 +104,15 @@ export type OudSpecsFormValues = {
   faceLengthMm: string;
   neckLengthMm: string;
   stringLengthMm: string;
+  roseShape: "" | OudRoseShape;
   roseMainYMm: string;
   roseMainDMm: string;
+  roseMainHMm: string;
   roseSmallYMm: string;
   roseSmallXMm: string;
   roseSmallDMm: string;
+  roseSmallHMm: string;
+  bridgeMount: "" | OudBridgeMount;
   standardNeck: "" | "yes" | "no";
   finishAr: string;
   finishEn: string;
@@ -117,11 +134,15 @@ export const EMPTY_OUD_SPECS_FORM: OudSpecsFormValues = {
   faceLengthMm: "",
   neckLengthMm: "",
   stringLengthMm: "",
+  roseShape: "",
   roseMainYMm: "",
   roseMainDMm: "",
+  roseMainHMm: "",
   roseSmallYMm: "",
   roseSmallXMm: "",
   roseSmallDMm: "",
+  roseSmallHMm: "",
+  bridgeMount: "",
   standardNeck: "",
   finishAr: "",
   finishEn: "",
@@ -193,11 +214,15 @@ export function parseOudSpecs(value: unknown): OudSpecs | null {
   if (Object.keys(measures).length > 0) specs.measures = measures;
   const rosesRaw = raw.roses && typeof raw.roses === "object" && !Array.isArray(raw.roses) ? (raw.roses as Record<string, unknown>) : {};
   const roses: OudRoseSpecs = {};
+  const shapeRaw = String(rosesRaw.shape ?? "").trim().toLowerCase();
+  if (shapeRaw === "oval" || shapeRaw === "round") roses.shape = shapeRaw;
   for (const k of ROSE_KEYS) {
     const n = asMm(rosesRaw[k]);
     if (n != null && n > 0) roses[k] = n;
   }
   if (Object.keys(roses).length > 0) specs.roses = roses;
+  const mountRaw = String(raw.bridgeMount ?? "").trim().toLowerCase();
+  if (mountRaw === "fixed" || mountRaw === "floating") specs.bridgeMount = mountRaw;
   if (standardNeck !== undefined) specs.standardNeck = standardNeck;
   if (finish) specs.finish = finish;
   return Object.keys(specs).length > 0 ? specs : null;
@@ -235,12 +260,16 @@ export function oudSpecsFromFormData(formData: FormData): OudSpecs | null {
       stringLengthMm: String(formData.get("oudStringLengthMm") ?? ""),
     },
     roses: {
+      shape: String(formData.get("oudRoseShape") ?? ""),
       mainYMm: String(formData.get("oudRoseMainYMm") ?? ""),
       mainDMm: String(formData.get("oudRoseMainDMm") ?? ""),
+      mainHMm: String(formData.get("oudRoseMainHMm") ?? ""),
       smallYMm: String(formData.get("oudRoseSmallYMm") ?? ""),
       smallXMm: String(formData.get("oudRoseSmallXMm") ?? ""),
       smallDMm: String(formData.get("oudRoseSmallDMm") ?? ""),
+      smallHMm: String(formData.get("oudRoseSmallHMm") ?? ""),
     },
+    bridgeMount: String(formData.get("oudBridgeMount") ?? ""),
     standardNeck: String(formData.get("oudStandardNeck") ?? ""),
     finish: {
       ar: String(formData.get("oudFinishAr") ?? ""),
@@ -271,11 +300,15 @@ export function oudSpecsFormDefaults(
     faceLengthMm: mm(parsed.measures?.faceLengthMm),
     neckLengthMm: mm(parsed.measures?.neckLengthMm),
     stringLengthMm: mm(parsed.measures?.stringLengthMm),
+    roseShape: parsed.roses?.shape ?? "",
     roseMainYMm: mm(parsed.roses?.mainYMm),
     roseMainDMm: mm(parsed.roses?.mainDMm),
+    roseMainHMm: mm(parsed.roses?.mainHMm),
     roseSmallYMm: mm(parsed.roses?.smallYMm),
     roseSmallXMm: mm(parsed.roses?.smallXMm),
     roseSmallDMm: mm(parsed.roses?.smallDMm),
+    roseSmallHMm: mm(parsed.roses?.smallHMm),
+    bridgeMount: parsed.bridgeMount ?? "",
     standardNeck:
       parsed.standardNeck === true
         ? "yes"
@@ -292,7 +325,8 @@ export function collectOudSpecItems(
   locale: Locale,
   unit: string,
   yesLabel: string,
-  noLabel: string
+  noLabel: string,
+  bridgeLabels?: { fixed: string; floating: string }
 ): OudSpecItem[] {
   const parsed = parseOudSpecs(specs);
   if (!parsed) return [];
@@ -306,6 +340,13 @@ export function collectOudSpecItems(
     if (n != null) {
       items.push({ key, group: "measures", value: formatMm(n, unit) });
     }
+  }
+  if (parsed.bridgeMount && bridgeLabels) {
+    items.push({
+      key: "bridgeMount",
+      group: "details",
+      value: parsed.bridgeMount === "floating" ? bridgeLabels.floating : bridgeLabels.fixed,
+    });
   }
   if (parsed.standardNeck !== undefined) {
     items.push({

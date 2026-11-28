@@ -183,13 +183,17 @@ export function buildOud(
   }
   const holes = soundHoles(p);
   const openings = [
-    { x: 0, y: holes.main.y, r: holes.main.r },
-    { x: -holes.small.x, y: holes.small.y, r: holes.small.r },
-    { x: holes.small.x, y: holes.small.y, r: holes.small.r },
+    { x: 0, y: holes.main.y, rx: holes.main.rx, ry: holes.main.ry },
+    { x: -holes.small.x, y: holes.small.y, rx: holes.small.rx, ry: holes.small.ry },
+    { x: holes.small.x, y: holes.small.y, rx: holes.small.rx, ry: holes.small.ry },
   ];
   for (const o of openings) {
     const h = new THREE.Path();
-    h.absarc(o.x * U, -o.y * U, o.r * U, 0, Math.PI * 2, true);
+    if (Math.abs(o.rx - o.ry) < 0.05) {
+      h.absarc(o.x * U, -o.y * U, o.rx * U, 0, Math.PI * 2, true);
+    } else {
+      h.absellipse(o.x * U, -o.y * U, o.rx * U, o.ry * U, 0, Math.PI * 2, true);
+    }
     shape.holes.push(h);
   }
   const faceGeo = keep(new THREE.ExtrudeGeometry(shape, { depth: 0.022, bevelEnabled: false, curveSegments: 48 }));
@@ -252,7 +256,7 @@ export function buildOud(
   const disc = keep(new THREE.CircleGeometry(1, 64));
   for (const o of openings) {
     const r = new THREE.Mesh(disc, roseMat);
-    r.scale.set(o.r * U, o.r * U, 1);
+    r.scale.set(o.rx * U, o.ry * U, 1);
     r.position.set(o.x * U, -o.y * U, 0.006);
     put("face", r, face);
   }
@@ -423,6 +427,7 @@ export function buildOud(
 
   // ---------- bridge and strings
   const by = bridgeY(p);
+  const floating = p.bridgeMount === "floating";
   const bridge = new THREE.Group();
   group.add(bridge);
   const bShape = new THREE.Shape(bridgeOutline(p.W).map(([x, y]) => new THREE.Vector2(x * U, y * U)));
@@ -430,8 +435,19 @@ export function buildOud(
     keep(new THREE.ExtrudeGeometry(bShape, { depth: 0.085, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2, curveSegments: 6 })),
     mat(p.wood.bridge, 0.5)
   );
-  bar.position.set(0, -by * U, 0.022);
+  // floating: same outline, lifted clear of the face so it reads as free
+  bar.position.set(0, -by * U, floating ? 0.055 : 0.022);
   put("bridge", bar, bridge);
+  if (floating) {
+    // two small feet under the wings, as on a movable bridge
+    const footGeo = keep(new THREE.BoxGeometry(8 * U, 6 * U, 0.028));
+    const footMat = mat(p.wood.bridge, 0.4);
+    for (const sx of [-1, 1]) {
+      const foot = new THREE.Mesh(footGeo, footMat);
+      foot.position.set(sx * p.W * 0.11 * U, -by * U, 0.024);
+      put("bridge", foot, bridge);
+    }
+  }
   const strings: OudModel["strings"] = [];
   const stringGroup = new THREE.Group();
   group.add(stringGroup);
@@ -609,25 +625,43 @@ function paintFace(c: HTMLCanvasElement, p: OudParams, wood: HTMLImageElement | 
   ring(2, "#5b3020");
   // a thin inlaid ring round each opening (the opening itself is cut in the board)
   const sh = soundHoles(p);
-  for (const [x, y, r, ring] of [
-    [0, sh.main.y, sh.main.r, sh.main.ring],
-    [-sh.small.x, sh.small.y, sh.small.r, sh.small.ring],
-    [sh.small.x, sh.small.y, sh.small.r, sh.small.ring],
-  ] as const) {
-    const band = (rad: number, width: number, color: string) => {
+  const by = bridgeY(p);
+  for (const o of [
+    { x: 0, y: sh.main.y, rx: sh.main.rx, ry: sh.main.ry, ring: sh.main.ring },
+    { x: -sh.small.x, y: sh.small.y, rx: sh.small.rx, ry: sh.small.ry, ring: sh.small.ring },
+    { x: sh.small.x, y: sh.small.y, rx: sh.small.rx, ry: sh.small.ry, ring: sh.small.ring },
+  ]) {
+    const band = (sx: number, sy: number, width: number, color: string) => {
       g.strokeStyle = color;
       g.lineWidth = width;
       g.beginPath();
-      g.arc(x, y, rad, 0, Math.PI * 2);
+      g.ellipse(o.x, o.y, sx, sy, 0, 0, Math.PI * 2);
       g.stroke();
     };
-    band(r + 1.2, 2.4, "#2a1511");
-    band(ring - 1.5, 3, "#2a1511");
-    band(ring - 4, 2, "#f0dfb8");
-    band(ring - 6, 1.6, "#2a1511");
+    const pad = o.ring - Math.max(o.rx, o.ry);
+    band(o.rx + 1.2, o.ry + 1.2, 2.4, "#2a1511");
+    band(o.rx + pad - 1.5, o.ry + pad - 1.5, 3, "#2a1511");
+    band(o.rx + pad - 4, o.ry + pad - 4, 2, "#f0dfb8");
+    band(o.rx + pad - 6, o.ry + pad - 6, 1.6, "#2a1511");
+  }
+  // model name and number engraved below the roses, clear of the bridge
+  const markName = (p.mark?.name ?? "").trim();
+  const markNo = (p.mark?.number ?? "").trim();
+  if (markName || markNo) {
+    const markY = Math.min(by - 36, Math.max(sh.main.y + sh.main.ry + 28, p.L * 0.58));
+    g.fillStyle = "rgba(42, 21, 17, 0.55)";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    if (markName) {
+      g.font = `600 ${Math.max(11, Math.min(18, p.W * 0.038))}px "Amiri", "Cormorant Garamond", serif`;
+      g.fillText(markName, 0, markY);
+    }
+    if (markNo) {
+      g.font = `500 ${Math.max(9, Math.min(14, p.W * 0.028))}px "Source Sans 3", "IBM Plex Sans Arabic", sans-serif`;
+      g.fillText(markNo, 0, markY + (markName ? 16 : 0));
+    }
   }
   // what stands on the board shades it
-  const by = bridgeY(p);
   g.filter = "blur(3px)";
   g.strokeStyle = "rgba(48,22,6,0.34)";
   g.lineWidth = 1.5;

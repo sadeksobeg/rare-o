@@ -63,6 +63,7 @@ export function ShippingCostSelector({
   audience = "CUSTOMER",
   weightKind = "oud-box",
   weightKgOverride,
+  cartItems,
   onChange,
   showStickyHint = false,
   compact = false,
@@ -74,6 +75,8 @@ export function ShippingCostSelector({
   audience?: "CUSTOMER" | "TRADER";
   weightKind?: "oud-box" | "generic";
   weightKgOverride?: number | null;
+  /** When set, quote uses real productIds so shippingClass rules apply. */
+  cartItems?: { productId: string; qty: number }[];
   onChange?: (selection: ShippingSelection | null) => void;
   showStickyHint?: boolean;
   compact?: boolean;
@@ -102,6 +105,14 @@ export function ShippingCostSelector({
 
   const { lite } = useMotion();
   const safeOudCount = Math.max(1, oudUnitCount);
+  const cartKey = useMemo(
+    () =>
+      (cartItems ?? [])
+        .map((i) => `${i.productId}:${i.qty}`)
+        .sort()
+        .join("|"),
+    [cartItems]
+  );
   const weightKg = useMemo(() => {
     if (weightKgOverride != null && Number.isFinite(weightKgOverride)) {
       return Math.max(0, weightKgOverride);
@@ -222,9 +233,12 @@ export function ShippingCostSelector({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         destinationCode: quoteableCode,
-        weightKg,
+        weightKg: cartItems && cartItems.length > 0 ? undefined : weightKg,
         audience,
-        items: [{ qty: safeOudCount }],
+        items:
+          cartItems && cartItems.length > 0
+            ? cartItems.map((i) => ({ productId: i.productId, qty: i.qty }))
+            : [{ qty: safeOudCount }],
       }),
       signal: ac.signal,
     })
@@ -265,7 +279,7 @@ export function ShippingCostSelector({
       });
     return () => ac.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quoteableCode, weightKg, audience, safeOudCount]);
+  }, [quoteableCode, weightKg, audience, safeOudCount, cartKey]);
 
   const showInquiryCard =
     Boolean(quoteableCode) &&

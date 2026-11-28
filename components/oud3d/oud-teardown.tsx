@@ -8,7 +8,7 @@ export type TeardownChapter = {
   title: string;
   lines: string[];
   /** labels pinned to the parts this chapter shows */
-  labels: { at: keyof OudModel["anchors"]; text: string }[];
+  labels: { at: keyof OudModel["anchors"]; text: string; measure?: boolean }[];
 };
 
 type Key = { t: number; y: number; x: number; apart: OudApart };
@@ -288,6 +288,9 @@ export function OudTeardown({
         const n = chapters.length;
         const weight = chapters.map((_, i) => {
           if (embedded) {
+            const s = stepRef.current;
+            // whole piece: show the last chapter's measure tags
+            if (s < 0) return i === n - 1 ? 1 : 0;
             const c = KEYS[Math.min(KEYS.length - 1, i + 1)]!.t;
             return Math.max(0, 1 - Math.abs(p - c) * 9);
           }
@@ -355,7 +358,14 @@ export function OudTeardown({
           <div ref={tags} className="ro-td__tags" aria-hidden>
             {chapters.flatMap((c, ci) =>
               c.labels.map((l) => (
-                <span key={`${ci}-${l.at}`} data-tag data-ch={ci} data-at={l.at} dir="auto">
+                <span
+                  key={`${ci}-${l.at}`}
+                  data-tag
+                  data-ch={ci}
+                  data-at={l.at}
+                  data-measure={l.measure || undefined}
+                  dir="auto"
+                >
                   {l.text}
                 </span>
               ))
@@ -375,7 +385,14 @@ export function OudTeardown({
           <div ref={tags} className="ro-td__tags" aria-hidden>
             {chapters.flatMap((c, ci) =>
               c.labels.map((l) => (
-                <span key={`${ci}-${l.at}`} data-tag data-ch={ci} data-at={l.at} dir="auto">
+                <span
+                  key={`${ci}-${l.at}`}
+                  data-tag
+                  data-ch={ci}
+                  data-at={l.at}
+                  data-measure={l.measure || undefined}
+                  dir="auto"
+                >
                   {l.text}
                 </span>
               ))

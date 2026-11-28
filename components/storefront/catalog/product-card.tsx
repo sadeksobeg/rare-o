@@ -15,6 +15,9 @@ export type CatalogCardProduct = {
   slug: string;
   nameAr: string;
   nameEn: string;
+  modelNameAr?: string | null;
+  modelNameEn?: string | null;
+  modelNumber?: string | null;
   retailPrice: { toString(): string } | number | string | null;
   compareAtPrice?: { toString(): string } | number | string | null;
   currency: string | null;
@@ -43,6 +46,9 @@ export function CatalogProductCard({
   className?: string;
 }) {
   const name = localizedName(locale, product.nameAr, product.nameEn, product.slug);
+  const modelName = localizedName(locale, product.modelNameAr ?? "", product.modelNameEn ?? "");
+  const modelNumber = (product.modelNumber ?? "").trim();
+  const modelLine = [modelName, modelNumber].filter(Boolean).join(" · ");
   const stills = product.images.filter((img) => !img.kind || img.kind === "image");
   const primary = stills[0] ?? product.images[0];
   const secondary = stills[1] ?? product.images[1];
@@ -125,6 +131,17 @@ export function CatalogProductCard({
             {name}
           </Link>
         </h3>
+        {modelLine ? (
+          <p className="text-xs tracking-wide text-ro-muted">
+            {modelName ? <span>{modelName}</span> : null}
+            {modelName && modelNumber ? <span aria-hidden> · </span> : null}
+            {modelNumber ? (
+              <bdi dir="ltr" className="tabular-nums">
+                {modelNumber}
+              </bdi>
+            ) : null}
+          </p>
+        ) : null}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <PriceBlock
             price={price}

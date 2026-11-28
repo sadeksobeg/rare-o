@@ -230,6 +230,7 @@ type Dict = {
       pegs: string;
       fingerboard: string;
       bridge: string;
+      bridgeMount: string;
       faceWidth: string;
       faceDepth: string;
       faceLength: string;
@@ -240,6 +241,8 @@ type Dict = {
       standardNeckNo: string;
       finish: string;
       mm: string;
+      bridgeMountFixed: string;
+      bridgeMountFloating: string;
     };
   };
   cart: {
@@ -1096,6 +1099,10 @@ type Dict = {
       oudWoodPegs: string;
       oudWoodFingerboard: string;
       oudWoodBridge: string;
+      modelNameAr: string;
+      modelNameEn: string;
+      modelNumber: string;
+      modelNumberHelp: string;
       oudFaceWidth: string;
       oudFaceDepth: string;
       oudFaceLength: string;
@@ -1103,11 +1110,19 @@ type Dict = {
       oudStringLength: string;
       oudRosesTitle: string;
       oudRosesHint: string;
+      oudRoseShape: string;
+      oudRoseShapeRound: string;
+      oudRoseShapeOval: string;
       oudRoseMainY: string;
       oudRoseMainD: string;
+      oudRoseMainH: string;
       oudRoseSmallY: string;
       oudRoseSmallX: string;
       oudRoseSmallD: string;
+      oudRoseSmallH: string;
+      oudBridgeMount: string;
+      oudBridgeMountFixed: string;
+      oudBridgeMountFloating: string;
       oudAuto: string;
       oudStandardNeck: string;
       oudStandardNeckUnset: string;
@@ -2028,6 +2043,9 @@ const ar: Dict = {
       pegs: "المفاتيح",
       fingerboard: "لوحة الأصابع",
       bridge: "مربط الأوتار",
+      bridgeMount: "الفرس",
+      bridgeMountFixed: "ثابت",
+      bridgeMountFloating: "متحرك",
       faceWidth: "عرض الوجه",
       faceDepth: "عمق الظهر",
       faceLength: "طول الوجه",
@@ -2971,18 +2989,30 @@ const ar: Dict = {
       oudWoodPegs: "المفاتيح",
       oudWoodFingerboard: "لوحة الأصابع",
       oudWoodBridge: "مربط الأوتار",
+      modelNameAr: "اسم الموديل (عربي)",
+      modelNameEn: "اسم الموديل (إنجليزي)",
+      modelNumber: "رقم الموديل",
+      modelNumberHelp: "مثل FR-01 — يظهر على العود وفي بطاقة الكتالوج.",
       oudFaceWidth: "عرض الوجه",
       oudFaceDepth: "عمق الظهر",
       oudFaceLength: "طول الوجه",
       oudNeckLength: "طول الزند",
       oudStringLength: "طول الوتر",
       oudRosesTitle: "الشمسيات الثلاث",
-      oudRosesHint: "مواضعها وأقطارها بالمليمتر، تُقاس المسافات من مفصل الزند وخط الوسط. اترك الخانة فارغة لتُرسم في موضعها الشائع.",
+      oudRosesHint: "مواضعها وأقطارها بالمليمتر، تُقاس المسافات من مفصل الزند وخط الوسط. اترك الخانة فارغة لتُرسم في موضعها الشائع. للبيضوي: القطر هو المحور الأطول على طول الوجه.",
+      oudRoseShape: "شكل الشمسية",
+      oudRoseShapeRound: "دائري",
+      oudRoseShapeOval: "بيضوي",
       oudRoseMainY: "الكبرى: بعد مركزها عن المفصل",
-      oudRoseMainD: "الكبرى: القطر",
+      oudRoseMainD: "الكبرى: القطر (المحور الأطول)",
+      oudRoseMainH: "الكبرى: العرض (بيضوي، اختياري)",
       oudRoseSmallY: "الصغيرتان: بعد مركزهما عن المفصل",
       oudRoseSmallX: "الصغيرتان: بعد كل منهما عن خط الوسط",
-      oudRoseSmallD: "الصغيرتان: القطر",
+      oudRoseSmallD: "الصغيرتان: القطر (المحور الأطول)",
+      oudRoseSmallH: "الصغيرتان: العرض (بيضوي، اختياري)",
+      oudBridgeMount: "الفرس",
+      oudBridgeMountFixed: "ثابت",
+      oudBridgeMountFloating: "متحرك",
       oudAuto: "تلقائي",
       oudStandardNeck: "الزند عياري",
       oudStandardNeckUnset: "غير محدد",
@@ -3973,6 +4003,9 @@ const en: Dict = {
       pegs: "Keys",
       fingerboard: "Fingerboard",
       bridge: "String holder",
+      bridgeMount: "Bridge",
+      bridgeMountFixed: "Fixed",
+      bridgeMountFloating: "Floating",
       faceWidth: "Face width",
       faceDepth: "Back depth",
       faceLength: "Face length",
@@ -4921,18 +4954,30 @@ const en: Dict = {
       oudWoodPegs: "Keys",
       oudWoodFingerboard: "Fingerboard",
       oudWoodBridge: "String holder",
+      modelNameAr: "Model name (Arabic)",
+      modelNameEn: "Model name (English)",
+      modelNumber: "Model number",
+      modelNumberHelp: "e.g. FR-01 — shown on the oud and on the catalog card.",
       oudFaceWidth: "Face width",
       oudFaceDepth: "Back depth",
       oudFaceLength: "Face length",
       oudNeckLength: "Neck length",
       oudStringLength: "String length",
       oudRosesTitle: "The three roses",
-      oudRosesHint: "Positions and sizes in mm, measured from the neck joint and the centre line. Leave a field empty to draw it in its usual place.",
+      oudRosesHint: "Positions and sizes in mm, measured from the neck joint and the centre line. Leave a field empty to draw it in its usual place. For oval: diameter is the major axis along the face.",
+      oudRoseShape: "Rose shape",
+      oudRoseShapeRound: "Round",
+      oudRoseShapeOval: "Oval",
       oudRoseMainY: "Large: centre from the joint",
-      oudRoseMainD: "Large: diameter",
+      oudRoseMainD: "Large: diameter (major axis)",
+      oudRoseMainH: "Large: width (oval, optional)",
       oudRoseSmallY: "Small pair: centres from the joint",
       oudRoseSmallX: "Small pair: each from the centre line",
-      oudRoseSmallD: "Small pair: diameter",
+      oudRoseSmallD: "Small pair: diameter (major axis)",
+      oudRoseSmallH: "Small pair: width (oval, optional)",
+      oudBridgeMount: "Bridge",
+      oudBridgeMountFixed: "Fixed",
+      oudBridgeMountFloating: "Floating",
       oudAuto: "auto",
       oudStandardNeck: "Standard neck",
       oudStandardNeckUnset: "Not set",

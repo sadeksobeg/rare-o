@@ -16,9 +16,11 @@ import {
   type RateBasis,
   type RateTier,
 } from "@/lib/shipping/engine-core";
+import { accessoryShippingUsd } from "@/lib/shipping/accessory-fee";
 import { calculateOudShipmentWeightKg, SYRIA_GOVERNORATES } from "@/lib/shipping/rates";
 
 export type { QuoteAudience, QuoteMethodResult, InquiryReason } from "@/lib/shipping/engine-core";
+export { accessoryShippingUsd } from "@/lib/shipping/accessory-fee";
 
 export type QuoteItemInput = {
   productId?: string;
@@ -111,6 +113,15 @@ export async function loadEngineConfig(): Promise<{
   };
 }
 
+export type ResolvedCartWeight = {
+  weightKg: number | null;
+  source: QuoteResult["weightSource"];
+  classes: string[];
+  accessoryQty: number;
+  /** Non-accessory units (instruments and other classes). */
+  otherQty: number;
+};
+
 /**
  * Product weight if set, else the legacy oud-box heuristic for the units
  * without one. Returns the shipping classes seen, for method restrictions.
@@ -118,11 +129,19 @@ export async function loadEngineConfig(): Promise<{
 export async function resolveWeight(
   items: QuoteItemInput[],
   explicitWeightKg?: number | null
-): Promise<{ weightKg: number | null; source: QuoteResult["weightSource"]; classes: string[] }> {
+): Promise<ResolvedCartWeight> {
   if (explicitWeightKg != null && explicitWeightKg > 0) {
-    return { weightKg: explicitWeightKg, source: "explicit", classes: [] };
+    return {
+      weightKg: explicitWeightKg,
+      source: "explicit",
+      classes: [],
+      accessoryQty: 0,
+      otherQty: 0,
+    };
   }
-  if (items.length === 0) return { weightKg: null, source: "unknown", classes: [] };
+  if (items.length === 0) {
+    return { weightKg: null, source: "unknown", classes: [], accessoryQty: 0, otherQty: 0 };
+  }
 
   const ids = [...new Set(items.map((i) => i.productId).filter((v): v is string => !!v))];
   const products = ids.length
@@ -135,12 +154,20 @@ export async function resolveWeight(
 
   let known = 0;
   let unweighedUnits = 0;
+  let accessoryQty = 0;
+  let otherQty = 0;
   const classes = new Set<string>();
   for (const item of items) {
     const qty = Math.max(0, Math.floor(item.qty));
     if (qty === 0) continue;
     const product = item.productId ? byId.get(item.productId) : undefined;
-    if (product) classes.add(product.shippingClass || "other");
+    const cls = product?.shippingClass || "other";
+    if (product) classes.add(cls);
+    if (cls === "accessory") {
+      accessoryQty += qty;
+      continue;
+    }
+    otherQty += qty;
     const unit = item.weightKg ?? num(product?.weightKg);
     if (unit != null && unit > 0) known += unit * qty;
     else unweighedUnits += qty;
@@ -149,8 +176,14 @@ export async function resolveWeight(
   const heuristic = calculateOudShipmentWeightKg(unweighedUnits);
   const weightKg = known + heuristic;
   const source =
-    unweighedUnits === 0 ? "products" : known === 0 ? "heuristic" : "mixed";
-  return { weightKg: weightKg > 0 ? weightKg : null, source, classes: [...classes] };
+    unweighedUnits === 0 ? (known > 0 ? "products" : accessoryQty > 0 ? "products" : "unknown") : known === 0 ? "heuristic" : "mixed";
+  return {
+    weightKg: weightKg > 0 ? weightKg : null,
+    source,
+    classes: [...classes],
+    accessoryQty,
+    otherQty,
+  };
 }
 
 export async function quote(input: {
@@ -163,37 +196,105 @@ export async function quote(input: {
   includeUnverified?: boolean;
 }): Promise<QuoteResult> {
   const destinationCode = normalizeDestinationCode(input.destinationCode);
-  const [{ weightKg, source, classes }, { config, inquiryNote }, country] = await Promise.all([
-    resolveWeight(input.items ?? [], input.weightKg),
-    loadEngineConfig(),
-    prisma.shippingCountry.findUnique({
-      where: { code: destinationCode },
-      include: { rates: { include: { method: true } } },
-    }),
-  ]);
+  const isDomestic = GOVERNORATE_CODES.has(destinationCode.toLowerCase());
+  const [{ weightKg, source, classes, accessoryQty, otherQty }, { config, inquiryNote }, country] =
+    await Promise.all([
+      resolveWeight(input.items ?? [], input.weightKg),
+      loadEngineConfig(),
+      prisma.shippingCountry.findUnique({
+        where: { code: destinationCode },
+        include: { rates: { include: { method: true } } },
+      }),
+    ]);
+
+  // Accessories cannot ship outside Syria.
+  if (!isDomestic && accessoryQty > 0 && otherQty === 0) {
+    return {
+      methods: [],
+      inquiry: false,
+      inquiryReason: "RESTRICTED_CLASS",
+      restricted: [
+        {
+          methodCode: "accessory",
+          labelAr: "إكسسوار",
+          reason: "لا يُشحن الإكسسوار خارج سوريا.",
+        },
+      ],
+      destinationCode,
+      destination: country
+        ? { nameAr: country.nameAr, nameEn: country.nameEn, note: country.note }
+        : null,
+      weightKg,
+      weightSource: source,
+      inquiryNote: {
+        ar: "الإكسسوارات لا تُشحن خارج سوريا. اختر محافظة سورية أو أزل الإكسسوارات من الطلب.",
+        en: "Accessories cannot ship outside Syria. Pick a Syrian governorate or remove accessories from the order.",
+      },
+    };
+  }
 
   const usable = country && country.active ? country.rates.map(toEngineRate) : [];
-  const pieceCount = (input.items ?? []).reduce(
-    (sum, item) => sum + Math.max(0, Math.floor(item.qty || 0)),
-    0
-  );
-  const core = quoteFromRates(
-    usable,
-    {
-      weightKg,
-      parcels: Math.max(1, pieceCount || 1),
-      declaredValue: input.declaredValue ?? null,
-      classes,
-      audience: input.audience,
-      includeUnverified: input.includeUnverified === true,
-    },
-    config
-  );
+  // Accessories do not count as instrument parcels.
+  const pieceCount = otherQty > 0 ? otherQty : accessoryQty > 0 && isDomestic ? 0 : otherQty;
+  const quoteClasses =
+    !isDomestic && accessoryQty > 0
+      ? classes.filter((c) => c !== "accessory")
+      : classes;
+
+  const accessoryOnlyDomestic = isDomestic && accessoryQty > 0 && otherQty === 0;
+  const accessoryFee = isDomestic ? accessoryShippingUsd(accessoryQty) : 0;
+
+  let core = accessoryOnlyDomestic
+    ? {
+        methods: [
+          {
+            methodCode: "accessory:domestic",
+            labelAr: "شحن إكسسوار داخل سوريا",
+            labelEn: "Accessory shipping inside Syria",
+            carrierLabel: "",
+            mode: "LAND",
+            speed: null,
+            security: null,
+            consolidation: false,
+            note: "كل خمس قطع = 1 دولار",
+            etaMinDays: null,
+            etaMaxDays: null,
+            price: {
+              base: accessoryFee,
+              weightCharge: 0,
+              handling: 0,
+              insurance: 0,
+              discount: 0,
+              total: accessoryFee,
+              currency: "USD",
+              alt: null,
+            },
+            rateId: "accessory-domestic",
+            unverified: false,
+            warnings: [] as string[],
+          },
+        ],
+        inquiry: false,
+        inquiryReason: null as QuoteCoreResult["inquiryReason"],
+        restricted: [] as QuoteCoreResult["restricted"],
+      }
+    : quoteFromRates(
+        usable,
+        {
+          weightKg,
+          parcels: Math.max(1, pieceCount || 1),
+          declaredValue: input.declaredValue ?? null,
+          classes: quoteClasses,
+          audience: input.audience,
+          includeUnverified: input.includeUnverified === true,
+        },
+        config
+      );
 
   // Zone packages (intl:<zone>:land|air) are shared by several countries; their
   // stored label names the zone's lead country («باقة ألمانيا»), which looks like
   // a bug when the customer picked Belgium. Label them by the DESTINATION instead.
-  const methods = core.methods.map((m) => {
+  let methods = core.methods.map((m) => {
     if (!m.methodCode.startsWith("intl:") || !country) return m;
     const air = (m.mode || "").toUpperCase() === "AIR" || m.methodCode.endsWith(":air");
     return {
@@ -203,9 +304,35 @@ export async function quote(input: {
     };
   });
 
+  if (accessoryFee > 0 && !accessoryOnlyDomestic) {
+    methods = methods.map((m) => ({
+      ...m,
+      note: [m.note, "إكسسوار: كل خمس قطع = 1$"].filter(Boolean).join(" · "),
+      price: {
+        ...m.price,
+        handling: m.price.handling + accessoryFee,
+        total: Math.round((m.price.total + accessoryFee) * 100) / 100,
+      },
+    }));
+  }
+
+  const restricted = [
+    ...core.restricted,
+    ...(!isDomestic && accessoryQty > 0
+      ? [
+          {
+            methodCode: "accessory",
+            labelAr: "إكسسوار",
+            reason: "الإكسسوار لا يُشحن خارج سوريا؛ يُسعَّر باقي الطلب فقط.",
+          },
+        ]
+      : []),
+  ];
+
   return {
     ...core,
     methods,
+    restricted,
     // An unknown or inquiry-disabled destination still never shows a price.
     inquiry: core.inquiry && (country ? country.inquiryEnabled : true),
     destinationCode,

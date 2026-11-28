@@ -29,6 +29,7 @@ export function OudLiveModel({ ar }: { ar: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const viewer = useRef<OudViewerHandle>(null);
   const [specs, setSpecs] = useState<OudSpecs | null>(null);
+  const [mark, setMark] = useState<{ name: string; number: string }>({ name: "", number: "" });
   const [pose, setPose] = useState<OudPose | null>("three");
   const [focusDim, setFocusDim] = useState<OudDim["key"] | null>(null);
   const [changed, setChanged] = useState(false);
@@ -38,13 +39,22 @@ export function OudLiveModel({ ar }: { ar: boolean }) {
     if (!form) return;
     let frame = 0;
     let flash = 0;
-    const read = () => setSpecs(oudSpecsFromFormData(new FormData(form)));
+    const read = () => {
+      const data = new FormData(form);
+      setSpecs(oudSpecsFromFormData(data));
+      const nameAr = String(data.get("modelNameAr") ?? "").trim();
+      const nameEn = String(data.get("modelNameEn") ?? "").trim();
+      setMark({
+        name: ar ? nameAr || nameEn : nameEn || nameAr,
+        number: String(data.get("modelNumber") ?? "").trim(),
+      });
+    };
     // next frame: the oud follows the keys as they are typed
     const later = (e: Event) => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(read);
       const n = (e.target as HTMLInputElement | null)?.name ?? "";
-      if (n.startsWith("oud")) {
+      if (n.startsWith("oud") || n.startsWith("model")) {
         setChanged(true);
         window.clearTimeout(flash);
         flash = window.setTimeout(() => setChanged(false), 900);
@@ -82,9 +92,13 @@ export function OudLiveModel({ ar }: { ar: boolean }) {
       form.removeEventListener("focusin", focusIn);
       form.removeEventListener("focusout", focusOut);
     };
-  }, []);
+  }, [ar]);
 
-  const params = useMemo(() => oudParams(specs), [specs]);
+  const params = useMemo(() => {
+    const p = oudParams(specs);
+    if (mark.name || mark.number) p.mark = mark;
+    return p;
+  }, [specs, mark]);
   const typed = specs?.measures ?? {};
   const dims: OudDim[] = FIELD.filter(([k, f]) => typed[f] != null && params.given.includes(k)).map(([k, f]) => ({
     key: k,

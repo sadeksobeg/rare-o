@@ -234,6 +234,24 @@ export async function listRelatedPublishedProducts(
   });
 }
 
+/** Published accessories that can still be ordered (for oud request upsell). */
+export async function listAvailableAccessories(limit = 8) {
+  return prisma.product.findMany({
+    where: {
+      status: "published",
+      availability: "available",
+      shippingClass: "accessory",
+      OR: [{ stockQuantity: null }, { stockQuantity: { gt: 0 } }],
+    },
+    include: {
+      category: true,
+      images: { orderBy: { sortOrder: "asc" }, take: 4 },
+    },
+    orderBy: { updatedAt: "desc" },
+    take: limit,
+  });
+}
+
 export async function createProduct(input: ProductUpsertInput) {
   const category = await prisma.category.findUnique({
     where: { id: input.categoryId },
@@ -247,6 +265,9 @@ export async function createProduct(input: ProductUpsertInput) {
       slug: input.slug,
       nameAr: input.nameAr,
       nameEn: input.nameEn,
+      modelNameAr: input.modelNameAr,
+      modelNameEn: input.modelNameEn,
+      modelNumber: input.modelNumber,
       descriptionAr: input.descriptionAr,
       descriptionEn: input.descriptionEn,
       specsTextAr: input.specsTextAr,
@@ -295,6 +316,9 @@ export async function updateProduct(id: string, input: ProductUpsertInput) {
       slug: input.slug,
       nameAr: input.nameAr,
       nameEn: input.nameEn,
+      modelNameAr: input.modelNameAr,
+      modelNameEn: input.modelNameEn,
+      modelNumber: input.modelNumber,
       descriptionAr: input.descriptionAr,
       descriptionEn: input.descriptionEn,
       specsTextAr: input.specsTextAr,

@@ -17,7 +17,16 @@ export function pieceChapters(piece: Piece, copy: PieceCopy): TeardownChapter[] 
       lines: [copy.tdFaceLine, join(val("face"), val("faceWidth") && val("faceLength") && `${val("faceWidth")} × ${val("faceLength")}`)].filter(Boolean),
       labels: [
         { at: "face", text: tag(copy.tdFace, val("face")) },
-        { at: "rose", text: `${copy.tdRose} · ⌀ ${Math.round(soundHoles(piece.oud).main.r * 2)} ${copy.mm}` },
+        {
+          at: "rose",
+          text: (() => {
+            const h = soundHoles(piece.oud);
+            const major = Math.round(h.main.ry * 2);
+            return h.main.oval
+              ? `${copy.tdRose} · ${major}×${Math.round(h.main.rx * 2)} ${copy.mm}`
+              : `${copy.tdRose} · ⌀ ${major} ${copy.mm}`;
+          })(),
+        },
         { at: "braces", text: copy.tdBraces },
       ],
     },
@@ -54,7 +63,7 @@ export function pieceChapters(piece: Piece, copy: PieceCopy): TeardownChapter[] 
         ] as const
       )
         .filter(([, , v]) => v)
-        .map(([at, name, v]) => ({ at, text: `${name} ${v}` })),
+        .map(([at, name, v]) => ({ at, text: `${name} ${v}`, measure: true as const })),
     },
   ];
 }

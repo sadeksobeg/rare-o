@@ -208,14 +208,22 @@ export function OudSpecsFields({
 
       <SpecSection title={labels.oudRosesTitle} icon="face" index={2}>
         <p className="text-xs leading-relaxed text-ro-muted">{labels.oudRosesHint}</p>
+        <Field label={labels.oudRoseShape}>
+          <Select name="oudRoseShape" defaultValue={values.roseShape || "round"}>
+            <option value="round">{labels.oudRoseShapeRound}</option>
+            <option value="oval">{labels.oudRoseShapeOval}</option>
+          </Select>
+        </Field>
         <div className="grid gap-3 sm:grid-cols-2">
           {(
             [
               ["oudRoseMainYMm", labels.oudRoseMainY, values.roseMainYMm],
               ["oudRoseMainDMm", labels.oudRoseMainD, values.roseMainDMm],
+              ["oudRoseMainHMm", labels.oudRoseMainH, values.roseMainHMm],
               ["oudRoseSmallYMm", labels.oudRoseSmallY, values.roseSmallYMm],
               ["oudRoseSmallXMm", labels.oudRoseSmallX, values.roseSmallXMm],
               ["oudRoseSmallDMm", labels.oudRoseSmallD, values.roseSmallDMm],
+              ["oudRoseSmallHMm", labels.oudRoseSmallH, values.roseSmallHMm],
             ] as const
           ).map(([name, label, value]) => (
             <TextField
@@ -237,6 +245,14 @@ export function OudSpecsFields({
       </SpecSection>
 
       <SpecSection title={labels.oudDetailsTitle} icon="finish" index={3}>
+        <FieldIconLabel icon="bridge">
+          <Field label={labels.oudBridgeMount}>
+            <Select name="oudBridgeMount" defaultValue={values.bridgeMount || "fixed"}>
+              <option value="fixed">{labels.oudBridgeMountFixed}</option>
+              <option value="floating">{labels.oudBridgeMountFloating}</option>
+            </Select>
+          </Field>
+        </FieldIconLabel>
         <FieldIconLabel icon="standardNeck">
           <Field label={labels.oudStandardNeck}>
             <Select

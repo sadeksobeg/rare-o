@@ -27,6 +27,11 @@ model Product {
   slug              String                 @unique
   nameAr            String                 @default("")
   nameEn            String                 @default("")
+  /// Model line name shown on the oud face and catalog card (e.g. فارابي)
+  modelNameAr       String                 @default("")
+  modelNameEn       String                 @default("")
+  /// Latin model code on the oud and card (e.g. FR-01)
+  modelNumber       String                 @default("")
   descriptionAr     String                 @default("")
   descriptionEn     String                 @default("")
   specsTextAr       String                 @default("")

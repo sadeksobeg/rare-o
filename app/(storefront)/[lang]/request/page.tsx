@@ -1,6 +1,7 @@
 import { RequestForm } from "@/components/storefront/request-form";
 import { PageBody, PageStage } from "@/components/storefront/page-stage";
 import type { Metadata } from "next";
+import { listAvailableAccessories } from "@/lib/catalog/service";
 import { getPublishedPublicOfferBySlug } from "@/lib/offers/service";
 import { getRequestDictionary } from "@/lib/i18n/server";
 import { storefrontMetadata } from "@/lib/seo";
@@ -38,6 +39,19 @@ export default async function RequestPage({
     }
   }
 
+  const accessoryRows = await listAvailableAccessories(8);
+  const accessories = accessoryRows.map((p) => ({
+    id: p.id,
+    slug: p.slug,
+    nameAr: p.nameAr,
+    nameEn: p.nameEn,
+    retailPrice: p.retailPrice != null ? Number(p.retailPrice) : null,
+    compareAtPrice: p.compareAtPrice != null ? Number(p.compareAtPrice) : null,
+    currency: p.currency,
+    stockQuantity: p.stockQuantity,
+    imagePath: p.images.find((i) => i.kind === "image")?.path ?? p.images[0]?.path ?? null,
+  }));
+
   return (
     <div className="space-y-8 md:space-y-10">
       <PageStage
@@ -56,6 +70,13 @@ export default async function RequestPage({
         <RequestForm
           locale={locale}
           notesDefault={notesDefault}
+          accessories={accessories}
+          priceCopy={{
+            onRequest: dict.product.priceOnRequest,
+            was: dict.product.priceWas,
+            now: dict.product.priceNow,
+            onSale: dict.product.onSale,
+          }}
           labels={{
             title: dict.request.title,
             name: dict.request.name,

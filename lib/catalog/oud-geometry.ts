@@ -24,6 +24,10 @@ export type OudParams = {
   gloss: number;
   /** the roses as entered in the admin (mm); empty = their usual place */
   roses?: OudRoseSpecs;
+  /** Fixed = glued; floating = lifted slightly off the face. */
+  bridgeMount?: "fixed" | "floating";
+  /** Engraved on the face (model name + number). */
+  mark?: { name: string; number: string };
 };
 
 /** A common Arabic oud, for what was not given and for the comparison outline. */
@@ -92,9 +96,13 @@ export function oudParams(specsRaw: unknown): OudParams {
       bridge: woodFromText(t("bridge"), "rosewood"),
     },
     ...(specs?.roses ? { roses: specs.roses } : {}),
+    ...(specs?.bridgeMount ? { bridgeMount: specs.bridgeMount } : {}),
     gloss: /مطف|مات|زيت|شمع|matte|satin|oil|wax/i.test(finish) ? 0.2 : /لامع|لكر|gloss|lacquer|poly/i.test(finish) ? 1 : 0.7,
   };
 }
+
+/** Oval minor axis when only the major diameter was entered. */
+const OVAL_MINOR = 0.72;
 
 export const NECK_HALF = { joint: 28, nut: 18.5 };
 /** Half the soundboard's width where it meets the neck (a little wider than the neck). */
@@ -154,31 +162,60 @@ export function bridgeY(p: { L: number; N: number; S: number }): number {
   return Math.min(p.L - 40, Math.max(p.L * 0.6, p.N * 2));
 }
 
-/** Sound holes: the great rose and the two small ones. */
-export function soundHoles(p: { W: number; L: number; roses?: OudRoseSpecs }) {
+export type SoundHole = {
+  y: number;
+  /** Half the major diameter (along the face for oval; same as rx when round). */
+  r: number;
+  /** Half-width across the face. */
+  rx: number;
+  /** Half-height along the face. */
+  ry: number;
+  ring: number;
+  oval: boolean;
+};
+
+/** Sound holes: the great rose and the two small ones. Round or oval. */
+export function soundHoles(p: { W: number; L: number; roses?: OudRoseSpecs }): {
+  main: SoundHole;
+  small: SoundHole & { x: number };
+} {
   const { rose, small } = OUD_LAYOUT;
   const g = p.roses ?? {};
+  const oval = g.shape === "oval";
   const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-  // the large rose: as entered, kept whole on the face with a margin for its ring
-  const mr = clamp((g.mainDMm ?? p.W * rose.r * 2) / 2, 18, p.W * 0.24);
+  // major diameter along the face; oval minor across it (or major × 0.72)
+  const majorMain = clamp(g.mainDMm ?? p.W * rose.r * 2, 36, p.W * 0.48);
+  const minorMain = oval
+    ? clamp(g.mainHMm ?? majorMain * OVAL_MINOR, 24, majorMain)
+    : majorMain;
+  const mry = majorMain / 2;
+  const mrx = minorMain / 2;
+  const mr = Math.max(mrx, mry);
   const mRing = mr + p.W * (rose.ring - rose.r);
   let my = clamp(g.mainYMm ?? p.L * rose.y, p.L * 0.14, p.L * 0.66);
   while (my < p.L * 0.66 && halfWidth(p, my) - 10 < mRing) my += 2;
-  // the small pair: the same, and never over the large one
-  const sr = clamp((g.smallDMm ?? p.W * small.r * 2) / 2, 10, p.W * 0.12);
+
+  const majorSmall = clamp(g.smallDMm ?? p.W * small.r * 2, 20, p.W * 0.24);
+  const minorSmall = oval
+    ? clamp(g.smallHMm ?? majorSmall * OVAL_MINOR, 14, majorSmall)
+    : majorSmall;
+  const sry = majorSmall / 2;
+  const srx = minorSmall / 2;
+  const sr = Math.max(srx, sry);
   const sRing = sr + p.W * (small.ring - small.r);
   let sy = clamp(g.smallYMm ?? p.L * small.y, p.L * 0.22, p.L * 0.84);
   let sx = clamp(g.smallXMm ?? p.W * small.x, sRing + 4, p.W * 0.45);
   sx = Math.min(sx, halfWidth(p, sy) - sRing - 10);
   if (sx < sRing + 4) {
-    // too far toward the tail or neck to fit: bring the pair to where it does
     sy = p.L * small.y;
     sx = Math.min(p.W * small.x, halfWidth(p, sy) - sRing - 10);
   }
-  if (Math.hypot(sx, sy - my) < mRing + sRing + 6) sy = my + Math.sqrt(Math.max(0, (mRing + sRing + 6) ** 2 - sx * sx));
+  if (Math.hypot(sx, sy - my) < mRing + sRing + 6) {
+    sy = my + Math.sqrt(Math.max(0, (mRing + sRing + 6) ** 2 - sx * sx));
+  }
   return {
-    main: { y: my, r: mr, ring: mRing },
-    small: { y: sy, x: sx, r: sr, ring: sRing },
+    main: { y: my, r: mr, rx: mrx, ry: mry, ring: mRing, oval },
+    small: { y: sy, x: sx, r: sr, rx: srx, ry: sry, ring: sRing, oval },
   };
 }
 
