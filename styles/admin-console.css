@@ -412,3 +412,134 @@
     animation: none;
   }
 }
+
+/* ---------- support plan hero ---------- */
+.rad-plan {
+  display: grid;
+  gap: 14px;
+}
+.rad-plan__card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 22px;
+  padding: 22px 24px;
+  border-radius: 20px;
+  border: 1px solid var(--rad-bd);
+  background:
+    radial-gradient(ellipse 50% 120% at 85% 0%, var(--rad-acs), transparent 70%),
+    var(--rad-surface);
+}
+.rad-plan__ring {
+  --p: 0%;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 116px;
+  height: 116px;
+  border-radius: 50%;
+  background: conic-gradient(var(--rad-warn) var(--p), var(--rad-surface3) 0);
+}
+.rad-plan__ring[data-good] {
+  background: conic-gradient(var(--rad-ok) var(--p), var(--rad-surface3) 0);
+}
+.rad-plan__ring > span {
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  background: var(--rad-surface);
+  text-align: center;
+}
+.rad-plan__ring b {
+  font-size: 20px;
+  font-weight: 700;
+}
+.rad-plan__ring small {
+  color: var(--rad-tx3);
+  font-size: 11px;
+}
+.rad-plan__main {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.rad-plan__kicker {
+  color: var(--rad-ac);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.rad-plan__fee {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.rad-plan__fee b {
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.rad-plan__fee span,
+.rad-plan__asof {
+  color: var(--rad-tx3);
+  font-size: 12.5px;
+}
+.rad-plan__line {
+  color: var(--rad-tx2);
+  font-size: 13.5px;
+}
+.rad-plan__covers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+}
+.rad-plan__covers li > * {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+  padding: 14px;
+  border: 1px solid var(--rad-bd);
+  border-radius: 14px;
+  background: var(--rad-surface);
+  color: inherit;
+  text-decoration: none;
+}
+.rad-plan__covers a:hover {
+  border-color: var(--rad-bd2);
+}
+.rad-plan__covers a:focus-visible {
+  outline: 2px solid var(--rad-ac);
+  outline-offset: 2px;
+}
+.rad-plan__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--rad-warns);
+  color: var(--rad-warn);
+}
+.rad-plan__icon[data-ok] {
+  background: var(--rad-oks);
+  color: var(--rad-ok);
+}
+.rad-plan__what {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.rad-plan__what b {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.rad-plan__what small {
+  color: var(--rad-tx3);
+  font-size: 12px;
+}

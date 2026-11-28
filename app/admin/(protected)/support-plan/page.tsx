@@ -3,6 +3,7 @@ import { Avatar, Card, Pill } from "@/components/ui-kit";
 import type { PillTone } from "@/components/ui-kit/pill";
 import { RecordPaymentButton } from "@/components/admin/staff/record-payment-button";
 import { SubscriptionForm } from "@/components/admin/staff/subscription-form";
+import { PlanHero } from "@/components/admin/staff/plan-hero";
 import { requireAdminSessionOrRedirect } from "@/lib/auth/admin-session";
 import { prisma } from "@/lib/db/prisma";
 import { formatDate } from "@/lib/i18n/format";
@@ -61,6 +62,26 @@ export default async function SupportPlanPage() {
   const thisMonth = monthKey(now);
   const today = now.toISOString().slice(0, 10);
 
+  // the plan at a glance: the first support member's subscription
+  const lead = staff[0] ? subByAdmin.get(staff[0].id) : undefined;
+  const leadSummary = (() => {
+    if (!lead) return null;
+    const fee = Number(lead.monthlyFee);
+    const paid = new Set(lead.payments.map((p) => p.periodMonth));
+    const end = lead.active === false && lead.endedAt ? lead.endedAt : now;
+    const months = billedMonths(lead.startDate, end).map((m) => monthStatus(m, paid.has(m), lead.dueDay, now));
+    const due = months.filter((s) => s === "due" || s === "overdue").length;
+    const unpaid = billedMonths(lead.startDate, end).filter((m) => !paid.has(m)).sort();
+    return {
+      fee,
+      feeText: money(fee, lead.currency, c.numberLocale),
+      paidMonths: months.filter((s) => s === "paid").length,
+      dueMonths: due,
+      nextDue: unpaid[0] ?? null,
+      title: lead.title || c.titleDefault,
+    };
+  })();
+
   return (
     <section data-admin-support-plan="" className="space-y-5 pb-16">
       <header className="rad-phead">
@@ -69,6 +90,8 @@ export default async function SupportPlanPage() {
           <p>{canManage ? c.payLead : c.payLeadClient}</p>
         </div>
       </header>
+
+      {leadSummary ? <PlanHero locale={locale} {...leadSummary} /> : null}
 
       {staff.length === 0 ? (
         <Card>
