@@ -3,6 +3,12 @@ import { Activity, Lock } from "lucide-react";
 import { Avatar, Card, Pill } from "@/components/ui-kit";
 import type { PillTone } from "@/components/ui-kit/pill";
 import { NotifyToggle } from "@/components/admin/staff/notify-toggle";
+import { ConsoleLive } from "@/components/admin/support/console-live";
+import { refreshSiteCacheAction, resolveAppErrorAction, signOutEverywhereAction, unlockLoginAction } from "@/app/support-actions";
+import { listLoginLocks } from "@/lib/auth/rate-limit";
+import { listAppErrors } from "@/lib/ops/error-log";
+import { bytes, storageSnapshot, whatsappState } from "@/lib/ops/system";
+import { getBuildInfo } from "@/lib/build-info";
 import { requireAdminSessionOrRedirect } from "@/lib/auth/admin-session";
 import { countActiveBrokerage } from "@/lib/brokerage/service";
 import { prisma } from "@/lib/db/prisma";
@@ -133,6 +139,16 @@ export default async function SupportConsolePage() {
     prisma.productImage.count({ where: { altAr: "", product: { status: "published" } } }),
   ]);
 
+  const ar = locale === "ar";
+  const [storage, wa, openErrors, fixedErrors, errors24] = await Promise.all([
+    storageSnapshot(),
+    whatsappState(),
+    listAppErrors({ open: true, take: 40 }),
+    listAppErrors({ open: false, take: 8 }),
+    prisma.appErrorLog.count({ where: { resolvedAt: null, lastAt: { gt: new Date(now.getTime() - DAY) } } }),
+  ]);
+  const locks = listLoginLocks();
+  const build = getBuildInfo();
   const byId = new Map(admins.map((a) => [a.id, a]));
   const onlineOthers = admins.filter((a) => a.id !== session.sub && isOnline(a.lastSeenAt, now));
   const clients = admins.filter((a) => a.role !== "support");
@@ -166,6 +182,75 @@ export default async function SupportConsolePage() {
     { k: t.kpi.issues, v: String(issues), tone: issues ? ("warn" as PillTone) : undefined },
   ];
 
+  type Tone = "ok" | "warn" | "err";
+  const waOk = wa?.state === "CONNECTED" && (wa.heartbeatAgeSec ?? 9999) < 300;
+  const checks: { id: string; label: string; value: string; detail: string; tone: Tone }[] = [
+    {
+      id: "site",
+      label: ar ? "الموقع" : "Website",
+      value: ar ? "يعمل" : "Up",
+      detail: `${build.sha ?? "dev"} · ${ar ? "منذ" : "up"} ${hours(health.uptimeSec)}`,
+      tone: "ok",
+    },
+    {
+      id: "db",
+      label: ar ? "قاعدة البيانات" : "Database",
+      value: health.dbOk ? `${health.dbLatencyMs ?? "?"} ms` : ar ? "متوقفة" : "Down",
+      detail: health.dbOk ? (ar ? "تستجيب" : "Responding") : ar ? "لا تستجيب" : "Not responding",
+      tone: !health.dbOk ? "err" : (health.dbLatencyMs ?? 0) > 300 ? "warn" : "ok",
+    },
+    {
+      id: "wa",
+      label: ar ? "واتساب" : "WhatsApp",
+      value: wa ? (waOk ? (ar ? "متصل" : "Connected") : wa.state) : "—",
+      detail: wa?.heartbeatAgeSec != null ? (ar ? `آخر نبضة قبل ${hours(wa.heartbeatAgeSec)}` : `last beat ${hours(wa.heartbeatAgeSec)} ago`) : ar ? "لا بيانات" : "no data",
+      tone: !wa ? "warn" : waOk ? "ok" : wa.state === "CONNECTED" ? "warn" : "err",
+    },
+    {
+      id: "backup",
+      label: ar ? "النسخ الاحتياطي" : "Backups",
+      value: health.latestBackup ? formatRelative(health.latestBackup.at, locale) : ar ? "غير مرئي" : "Not visible",
+      detail: ar ? "يومي: قاعدة البيانات والملفات" : "Daily: database and files",
+      tone: backupAgeH === null ? "warn" : backupAgeH > 30 ? "err" : "ok",
+    },
+    {
+      id: "disk",
+      label: ar ? "القرص" : "Disk",
+      value: health.disk ? `${health.disk.usedPct}%` : "—",
+      detail: health.disk ? (ar ? `متاح ${health.disk.freeGb} غ.ب` : `${health.disk.freeGb} GB free`) : "",
+      tone: !health.disk ? "warn" : health.disk.usedPct >= 85 ? "err" : health.disk.usedPct >= 75 ? "warn" : "ok",
+    },
+    {
+      id: "errors",
+      label: ar ? "الأخطاء (24 س)" : "Errors (24 h)",
+      value: String(errors24),
+      detail: openErrors.length ? (ar ? `${openErrors.length} مفتوح` : `${openErrors.length} open`) : ar ? "لا شيء مفتوح" : "nothing open",
+      tone: errors24 > 0 ? "warn" : "ok",
+    },
+    {
+      id: "security",
+      label: ar ? "الأمان" : "Security",
+      value: no2fa.length ? (ar ? `${no2fa.length} بلا خطوتين` : `${no2fa.length} without 2-step`) : ar ? "سليم" : "Good",
+      detail: locks.length ? (ar ? `${locks.length} دخول مقفل` : `${locks.length} locked sign-ins`) : ar ? "لا دخول مقفل" : "no locked sign-ins",
+      tone: no2fa.length || locks.length ? "warn" : "ok",
+    },
+  ];
+  const bad = checks.filter((c) => c.tone === "err");
+  const warn = checks.filter((c) => c.tone === "warn");
+  const overall = bad.length
+    ? { tone: "err" as Tone, title: ar ? "عطل يحتاج تدخلاً" : "Something is down", lead: bad.map((c) => c.label).join(" · ") }
+    : warn.length
+      ? { tone: "warn" as Tone, title: ar ? "يعمل، مع ما يحتاج انتباهاً" : "Running, with things to look at", lead: warn.map((c) => `${c.label}: ${c.value}`).join(" · ") }
+      : { tone: "ok" as Tone, title: ar ? "كل الأنظمة تعمل" : "All systems working", lead: ar ? "لا شيء يحتاج تدخلاً الآن." : "Nothing needs you right now." };
+  // states and numbers only: safe to paste anywhere
+  const report = [
+    `RARE OUD · ${now.toISOString()}`,
+    `build ${build.sha ?? "dev"} · uptime ${hours(health.uptimeSec)} · node ${health.node} · rss ${health.rssMb} MB`,
+    ...checks.map((c) => `${c.tone.toUpperCase().padEnd(4)} ${c.id}: ${c.value} (${c.detail})`),
+    `db ${bytes(storage.dbBytes, false)} · files ${bytes(storage.uploads?.bytes, false)}`,
+    ...openErrors.slice(0, 5).map((er) => `error ×${er.count} [${er.source}] ${er.path} — ${er.message.slice(0, 120)}`),
+  ].join("\n");
+
   return (
     <div data-admin-support-console="" className="space-y-8 pb-16">
       <header className="rad-phead">
@@ -179,12 +264,42 @@ export default async function SupportConsolePage() {
       </header>
 
       <nav aria-label={t.title} className="flex flex-wrap gap-2">
-        {(["presence", "health", "security", "ops", "seo", "links"] as const).map((id) => (
+        {(
+          [
+            ["errors", ar ? "الأخطاء" : "Errors"],
+            ["storage", ar ? "التخزين" : "Storage"],
+            ["tools", ar ? "إصلاح سريع" : "Quick fixes"],
+            ...(["presence", "health", "security", "ops", "seo", "links"] as const).map((id) => [id, t.nav[id]] as const),
+          ] as const
+        ).map(([id, label]) => (
           <a key={id} href={`#${id}`} className="rad-btn rad-gh rad-sm">
-            {t.nav[id]}
+            {label}
           </a>
         ))}
       </nav>
+
+      {/* one line: is everything all right */}
+      <section className="rad-con__hero" data-tone={overall.tone} aria-labelledby="con-status">
+        <div className="rad-con__hero-main">
+          <span className="rad-con__orb" aria-hidden />
+          <div>
+            <h2 id="con-status">{overall.title}</h2>
+            <p>{overall.lead}</p>
+          </div>
+        </div>
+        <ConsoleLive at={now.toISOString()} report={report} ar={ar} />
+      </section>
+
+      <ul className="rad-con__checks" aria-label={ar ? "فحوص الأنظمة" : "System checks"}>
+        {checks.map((c) => (
+          <li key={c.id} className="rad-con__check" data-tone={c.tone}>
+            <span className="rad-con__dot" aria-hidden />
+            <span className="rad-con__ck">{c.label}</span>
+            <b>{c.value}</b>
+            <small>{c.detail}</small>
+          </li>
+        ))}
+      </ul>
 
       <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {kpis.map((x) => (
@@ -198,6 +313,181 @@ export default async function SupportConsolePage() {
           </div>
         ))}
       </dl>
+
+      <Section id="errors" title={ar ? "الأخطاء" : "Errors"}>
+        <Card padded={false} className="rad-con__errors">
+          <div className="rad-con__errhead">
+            <p>
+              {openErrors.length
+                ? ar
+                  ? `${openErrors.length} خطأ مفتوح · ${errors24} في آخر 24 ساعة`
+                  : `${openErrors.length} open · ${errors24} in the last 24 h`
+                : ar
+                  ? "لا أخطاء مفتوحة. كل خطأ يقع على الخادم أو في متصفح زائر يظهر هنا تلقائياً."
+                  : "No open errors. Any error on the server or in a visitor's browser shows here by itself."}
+            </p>
+            {openErrors.length > 1 ? (
+              <form action={resolveAppErrorAction}>
+                <input type="hidden" name="all" value="1" />
+                <button type="submit" className="rad-btn rad-gh rad-sm">{ar ? "تعليم الكل كمحلول" : "Mark all fixed"}</button>
+              </form>
+            ) : null}
+          </div>
+          {openErrors.length ? (
+            <ul>
+              {openErrors.map((er) => (
+                <li key={er.id}>
+                  <details>
+                    <summary>
+                      <span className="rad-con__src" data-src={er.source}>{er.source === "server" ? (ar ? "الخادم" : "Server") : ar ? "المتصفح" : "Browser"}</span>
+                      <b dir="ltr">{er.message}</b>
+                      <span className="rad-con__count">× {er.count}</span>
+                      <time dateTime={er.lastAt.toISOString()}>{formatRelative(er.lastAt, locale)}</time>
+                    </summary>
+                    <div className="rad-con__errbody">
+                      <p>
+                        <span>{ar ? "الصفحة" : "Page"}</span> <bdi dir="ltr">{er.path || "—"}</bdi>
+                      </p>
+                      <p>
+                        <span>{ar ? "أول مرة" : "First seen"}</span> {formatDate(er.firstAt, locale, { dateStyle: "medium", timeStyle: "short" })}
+                      </p>
+                      {er.digest ? (
+                        <p>
+                          <span>{ar ? "رمز الخطأ" : "Digest"}</span> <bdi dir="ltr">{er.digest}</bdi>
+                        </p>
+                      ) : null}
+                      {er.detail ? <pre dir="ltr">{er.detail}</pre> : null}
+                      <form action={resolveAppErrorAction}>
+                        <input type="hidden" name="id" value={er.id} />
+                        <button type="submit" className="rad-btn rad-pri rad-sm">{ar ? "تم الإصلاح" : "Mark fixed"}</button>
+                      </form>
+                    </div>
+                  </details>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {fixedErrors.length ? (
+            <p className="rad-con__fixed">
+              {ar ? "آخر ما أُصلح: " : "Recently fixed: "}
+              {fixedErrors.map((er) => er.message.slice(0, 40)).join(" · ")}
+            </p>
+          ) : null}
+        </Card>
+      </Section>
+
+      <div className="grid gap-8 lg:grid-cols-2">
+        <Section id="storage" title={ar ? "التخزين" : "Storage"}>
+          <Card className="rad-con__storage">
+            {health.disk ? (
+              <div className="rad-con__meter" data-tone={health.disk.usedPct >= 85 ? "err" : health.disk.usedPct >= 75 ? "warn" : "ok"}>
+                <p>
+                  <span>{ar ? "قرص الخادم" : "Server disk"}</span>
+                  <b dir="ltr">{health.disk.usedPct}%</b>
+                </p>
+                <i style={{ "--w": `${health.disk.usedPct}%` } as React.CSSProperties} />
+                <small>
+                  {ar ? `متاح ${health.disk.freeGb} غ.ب من ${health.disk.totalGb}` : `${health.disk.freeGb} GB free of ${health.disk.totalGb}`}
+                </small>
+              </div>
+            ) : null}
+            <div className="rad-con__sizes">
+              <p>
+                <span>{ar ? "قاعدة البيانات" : "Database"}</span>
+                <b dir="ltr">{bytes(storage.dbBytes, ar)}</b>
+              </p>
+              <p>
+                <span>{ar ? "الصور والملفات" : "Pictures and files"}</span>
+                <b dir="ltr">{bytes(storage.uploads?.bytes, ar)}</b>
+                <small>{storage.uploads ? (ar ? `${storage.uploads.files} ملف` : `${storage.uploads.files} files`) : ""}</small>
+              </p>
+            </div>
+            {storage.uploads?.folders.length ? (
+              <ul className="rad-con__bars" aria-label={ar ? "حسب المجلد" : "By folder"}>
+                {storage.uploads.folders.slice(0, 6).map((fo) => (
+                  <li key={fo.name}>
+                    <span dir="ltr">{fo.name}</span>
+                    <i style={{ "--w": `${Math.max(2, Math.round((fo.bytes / Math.max(1, storage.uploads!.bytes)) * 100))}%` } as React.CSSProperties} />
+                    <b dir="ltr">{bytes(fo.bytes, ar)}</b>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {storage.tables.length ? (
+              <ul className="rad-con__bars" aria-label={ar ? "أكبر الجداول" : "Largest tables"}>
+                {storage.tables.map((tb) => (
+                  <li key={tb.name}>
+                    <span dir="ltr">{tb.name}</span>
+                    <i style={{ "--w": `${Math.max(2, Math.round((tb.bytes / Math.max(1, storage.dbBytes ?? 1)) * 100))}%` } as React.CSSProperties} />
+                    <b dir="ltr">{bytes(tb.bytes, ar)}</b>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </Card>
+        </Section>
+
+        <Section id="tools" title={ar ? "أدوات الإصلاح السريع" : "Quick fixes"}>
+          <Card className="rad-con__tools">
+            <form action={refreshSiteCacheAction} className="rad-con__tool">
+              <div>
+                <b>{ar ? "تحديث صفحات الموقع" : "Refresh the site's pages"}</b>
+                <small>{ar ? "يعيد بناء الصفحات المخزّنة عند زيارتها التالية. استعمله إن ظهرت معلومة قديمة بعد تعديل." : "Rebuilds cached pages on their next visit. Use it when a page shows something old after an edit."}</small>
+              </div>
+              <button type="submit" className="rad-btn rad-gh rad-sm">{ar ? "تحديث" : "Refresh"}</button>
+            </form>
+            <div className="rad-con__tool rad-con__tool--list">
+              <div>
+                <b>{ar ? "دخول مقفل" : "Locked sign-ins"}</b>
+                <small>{ar ? "بعد 5 محاولات خاطئة يُقفل الدخول 15 دقيقة. يمكنك فتحه الآن." : "After 5 wrong tries sign-in locks for 15 minutes. You can lift it now."}</small>
+              </div>
+              {locks.length ? (
+                <ul>
+                  {locks.map((l) => (
+                    <li key={`${l.scope}:${l.identity}`}>
+                      <span dir="ltr">{l.identity}</span>
+                      <small>
+                        {l.scope} · {l.failures}× {l.lockedForSec ? (ar ? `· مقفل ${Math.ceil(l.lockedForSec / 60)} د` : `· locked ${Math.ceil(l.lockedForSec / 60)} min`) : ""}
+                      </small>
+                      <form action={unlockLoginAction}>
+                        <input type="hidden" name="scope" value={l.scope} />
+                        <input type="hidden" name="identity" value={l.identity} />
+                        <button type="submit" className="rad-btn rad-gh rad-sm">{ar ? "فتح" : "Unlock"}</button>
+                      </form>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="rad-con__none">{ar ? "لا شيء مقفل" : "Nothing locked"}</p>
+              )}
+            </div>
+            <div className="rad-con__tool rad-con__tool--list">
+              <div>
+                <b>{ar ? "الحسابات والتحقق بخطوتين" : "Accounts and two-step sign-in"}</b>
+                <small>{ar ? "«خروج من كل الأجهزة» يطلب من الحساب الدخول من جديد (لجهاز مفقود أو كلمة مرور مشكوك بها)." : "“Sign out everywhere” makes the account sign in again (a lost device or a doubtful password)."}</small>
+              </div>
+              <ul>
+                {admins.map((a) => (
+                  <li key={a.id}>
+                    <span>{a.name}</span>
+                    <small>
+                      {role(a.role)} · {a.totpEnabledAt ? (ar ? "خطوتان مفعّلتان" : "2-step on") : ar ? "بلا خطوتين" : "no 2-step"}
+                    </small>
+                    {a.id !== session.sub ? (
+                      <form action={signOutEverywhereAction}>
+                        <input type="hidden" name="id" value={a.id} />
+                        <button type="submit" className="rad-btn rad-gh rad-sm">{ar ? "خروج من كل الأجهزة" : "Sign out everywhere"}</button>
+                      </form>
+                    ) : (
+                      <em>{ar ? "أنت" : "You"}</em>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </Card>
+        </Section>
+      </div>
 
       <Section id="presence" title={t.presence.title}>
         <Card padded={false} className="overflow-hidden">

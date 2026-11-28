@@ -66,6 +66,8 @@ services:
       - /var/lib/rareoud/media/public:/app/public/uploads
       - /var/lib/rareoud/media/storage:/app/storage/uploads
       - /var/lib/rareoud/wa-auth:/app/.wa-auth
+      # read-only: the support console reads the age of the latest daily backup
+      - /var/lib/rareoud/backups:/app/backups:ro
     # Loopback only — host nginx terminates TLS for rareoud.com
     ports:
       - "127.0.0.1:${WEB_HOST_PORT:-3010}:3000"

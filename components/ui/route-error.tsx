@@ -22,6 +22,26 @@ export function RouteError({
     return getDictionary(isLocale(lang) ? lang : defaultLocale);
   }, []);
 
+  // Tell support (the console's error log); a page older than the server is not reported.
+  useEffect(() => {
+    if (/Server Action|ChunkLoadError|Loading chunk|dynamically imported module/i.test(`${error.name} ${error.message}`)) return;
+    try {
+      void fetch("/api/client-error", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          message: `${error.name}: ${error.message}`.slice(0, 500),
+          digest: error.digest ?? "",
+          path: window.location.pathname,
+          stack: (error.stack ?? "").split(/\r?\n/).slice(0, 10).join(" | "),
+        }),
+        keepalive: true,
+      }).catch(() => {});
+    } catch {
+      // reporting must never get in the way
+    }
+  }, [error]);
+
   // Most errors after a release are only this: the page is older than the server.
   const [recovering, setRecovering] = useState(false);
   useEffect(() => {

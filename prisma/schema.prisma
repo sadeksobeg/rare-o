@@ -1235,3 +1235,25 @@ model InvoiceDocument {
 
   @@unique([kind, recordId])
 }
+
+/// Errors the app met (server: onRequestError; browser: error pages), one row
+/// per fingerprint with a count, for the support console. Never holds secrets:
+/// message and stack are trimmed and scrubbed before they are stored.
+model AppErrorLog {
+  id          String    @id @default(cuid())
+  fingerprint String    @unique
+  /// server | client
+  source      String
+  message     String
+  digest      String    @default("")
+  path        String    @default("")
+  /// trimmed stack or context
+  detail      String    @default("")
+  userAgent   String    @default("")
+  count       Int       @default(1)
+  firstAt     DateTime  @default(now())
+  lastAt      DateTime  @default(now())
+  resolvedAt  DateTime?
+
+  @@index([resolvedAt, lastAt])
+}
