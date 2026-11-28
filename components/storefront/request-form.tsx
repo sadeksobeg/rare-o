@@ -117,7 +117,7 @@ export function RequestForm({
     onSale: string;
   };
 }) {
-  const { items, clear, removeItem, applyStockLimits, hydrated } = useCart();
+  const { items, clear, applyStockLimits, hydrated } = useCart();
   const [result, setResult] = useState<ActionResult | null>(null);
   const [restoring, setRestoring] = useState(true);
   const [pending, startTransition] = useTransition();
