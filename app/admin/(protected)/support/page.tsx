@@ -4,6 +4,7 @@ import { Avatar, Card, Pill } from "@/components/ui-kit";
 import type { PillTone } from "@/components/ui-kit/pill";
 import { NotifyToggle } from "@/components/admin/staff/notify-toggle";
 import { ConsoleLive } from "@/components/admin/support/console-live";
+import { SupportQuickActions } from "@/components/admin/support/quick-actions";
 import { refreshSiteCacheAction, resolveAppErrorAction, signOutEverywhereAction, unlockLoginAction } from "@/app/support-actions";
 import { listLoginLocks } from "@/lib/auth/rate-limit";
 import { listAppErrors } from "@/lib/ops/error-log";
@@ -314,6 +315,15 @@ export default async function SupportConsolePage() {
         ))}
       </dl>
 
+      <SupportQuickActions
+        ar={ar}
+        locks={locks.length}
+        openErrors={openErrors.length}
+        waOk={waOk}
+        diskPct={health.disk?.usedPct ?? null}
+        backupAgeH={backupAgeH}
+      />
+
       <Section id="errors" title={ar ? "الأخطاء" : "Errors"}>
         <Card padded={false} className="rad-con__errors">
           <div className="rad-con__errhead">
@@ -568,9 +578,10 @@ export default async function SupportConsolePage() {
           </Scroll>
         </Card>
         <Card>
-          <h3 className="mb-3 text-sm font-medium" style={{ color: "var(--rad-tx2)" }}>
-            {t.presence.timeline}
-          </h3>
+          <details className="con-fold">
+          <summary className="mb-1 text-sm font-medium" style={{ color: "var(--rad-tx2)" }}>
+            {t.presence.timeline} ({events.length})
+          </summary>
           {events.length === 0 ? (
             <p className="text-sm" style={{ color: "var(--rad-tx3)" }}>
               {t.presence.empty}
@@ -595,6 +606,7 @@ export default async function SupportConsolePage() {
               })}
             </ol>
           )}
+          </details>
         </Card>
       </Section>
 

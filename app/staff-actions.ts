@@ -313,3 +313,55 @@ export async function undoStaffPaymentAction(formData: FormData): Promise<void> 
   });
   revalidatePath("/admin/support-plan");
 }
+
+/** Pause (stops billing from now) or resume the support plan. */
+export async function setStaffSubscriptionActiveAction(formData: FormData): Promise<void> {
+  const gate = await supportOrFail();
+  if ("error" in gate) return;
+  const id = String(formData.get("subscriptionId") || "");
+  const active = formData.get("active") === "1";
+  if (!id) return;
+  const sub = await prisma.staffSubscription.update({
+    where: { id },
+    data: { active, endedAt: active ? null : new Date() },
+  });
+  await writeAdminAudit({
+    adminId: gate.session.sub,
+    action: active ? "staff.subscription.resume" : "staff.subscription.pause",
+    targetType: "admin",
+    targetId: sub.adminId,
+    meta: { subscriptionId: id },
+  });
+  revalidatePath("/admin/support-plan");
+}
+
+/**
+ * Deletes the support plan and its payment records for good. Only after the
+ * support member typed the confirmation; the whole plan is kept in the audit row.
+ */
+export async function deleteStaffSubscriptionAction(formData: FormData): Promise<void> {
+  const gate = await supportOrFail();
+  if ("error" in gate) return;
+  const id = String(formData.get("subscriptionId") || "");
+  if (!id || formData.get("confirm") !== "DELETE") return;
+  const sub = await prisma.staffSubscription.findUnique({ where: { id }, include: { payments: true } });
+  if (!sub) return;
+  await prisma.$transaction([
+    prisma.staffPayment.deleteMany({ where: { subscriptionId: id } }),
+    prisma.staffSubscription.delete({ where: { id } }),
+  ]);
+  await writeAdminAudit({
+    adminId: gate.session.sub,
+    action: "staff.subscription.delete",
+    targetType: "admin",
+    targetId: sub.adminId,
+    meta: {
+      title: sub.title,
+      fee: Number(sub.monthlyFee),
+      currency: sub.currency,
+      start: sub.startDate.toISOString(),
+      payments: sub.payments.map((p) => ({ month: p.periodMonth, amount: Number(p.amount), paidAt: p.paidAt.toISOString(), method: p.method, reference: p.reference })),
+    },
+  });
+  revalidatePath("/admin/support-plan");
+}

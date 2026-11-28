@@ -53,3 +53,21 @@ export async function signOutEverywhereAction(formData: FormData): Promise<void>
   await writeAdminAudit({ adminId: s.sub, action: "support.sessions.revoke", targetType: "AdminUser", targetId: id });
   revalidatePath("/admin/support");
 }
+
+/** Lifts every sign-in lock at once (after a wave of wrong passwords). */
+export async function unlockAllLoginsAction(): Promise<void> {
+  const s = await requireSupport();
+  const { listLoginLocks } = await import("@/lib/auth/rate-limit");
+  const locks = listLoginLocks();
+  for (const l of locks) clearLoginFailures(l.scope, l.identity);
+  await writeAdminAudit({ adminId: s.sub, action: "support.login.unlock_all", meta: { count: locks.length } });
+  revalidatePath("/admin/support");
+}
+
+/** Signs every other admin account out on all devices (a leaked password, a lost laptop). */
+export async function signOutOthersAction(): Promise<void> {
+  const s = await requireSupport();
+  const res = await prisma.adminUser.updateMany({ where: { id: { not: s.sub } }, data: { passwordChangedAt: new Date() } });
+  await writeAdminAudit({ adminId: s.sub, action: "support.sessions.revoke_all", meta: { count: res.count } });
+  revalidatePath("/admin/support");
+}
