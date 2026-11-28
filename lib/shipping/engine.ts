@@ -244,7 +244,7 @@ export async function quote(input: {
   const accessoryOnlyDomestic = isDomestic && accessoryQty > 0 && otherQty === 0;
   const accessoryFee = isDomestic ? accessoryShippingUsd(accessoryQty) : 0;
 
-  let core = accessoryOnlyDomestic
+  const core = accessoryOnlyDomestic
     ? {
         methods: [
           {

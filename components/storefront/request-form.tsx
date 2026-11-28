@@ -218,6 +218,11 @@ export function RequestForm({
       ),
     [items]
   );
+  const pieces = items.reduce((n, i) => n + i.quantity, 0);
+  const cartItems = useMemo(
+    () => items.map((i) => ({ productId: i.productId, qty: i.quantity })),
+    [items]
+  );
 
   if (restoring) {
     return null;
@@ -314,11 +319,6 @@ export function RequestForm({
 
   // Privacy consent line: split on the {link} placeholder to inline a real link.
   const [consentBefore, consentAfter = ""] = labels.privacyConsent.split("{link}");
-  const pieces = items.reduce((n, i) => n + i.quantity, 0);
-  const cartItems = useMemo(
-    () => items.map((i) => ({ productId: i.productId, qty: i.quantity })),
-    [items]
-  );
 
   return (
     <section className="mx-auto max-w-xl space-y-6 pb-20 md:pb-0">
