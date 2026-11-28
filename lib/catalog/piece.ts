@@ -27,11 +27,8 @@ export type Piece = {
 };
 
 /** Filled-in-for-now texts are not content. */
-const PLACEHOLDER = /^(فارغ|غير موجود|لا يوجد|لا شيء|بدون|تجربة|تجريبي|test|none|n\/?a|empty|-+|\.+|—)$/i;
-export function meaningful(text: string | null | undefined): string {
-  const t = (text ?? "").trim();
-  return PLACEHOLDER.test(t) ? "" : t;
-}
+export { meaningful } from "@/lib/catalog/meaningful";
+import { meaningful } from "@/lib/catalog/meaningful";
 
 type Row = {
   id: string;

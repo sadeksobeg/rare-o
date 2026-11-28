@@ -19,6 +19,7 @@ import { pieceCopy, pieceLeft, pieceQuestion } from "@/lib/storefront/piece-copy
 import { resolveBusinessE164OrNull } from "@/lib/whatsapp/business-number";
 import { href } from "@/lib/href";
 import { localizedName } from "@/lib/utils";
+import { meaningful } from "@/lib/catalog/meaningful";
 import {
   absoluteUrl,
   breadcrumbJsonLd,
@@ -31,9 +32,10 @@ function pickDescription(
   locale: "ar" | "en",
   product: { descriptionAr: string | null; descriptionEn: string | null }
 ) {
-  return locale === "ar"
-    ? product.descriptionAr || product.descriptionEn
-    : product.descriptionEn || product.descriptionAr;
+  // "Null", "فارغ" and the like are not descriptions: never shown, never sent to search engines
+  const a = meaningful(product.descriptionAr);
+  const e = meaningful(product.descriptionEn);
+  return locale === "ar" ? a || e : e || a;
 }
 
 export async function generateMetadata({

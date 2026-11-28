@@ -8,6 +8,7 @@ import { AddToCartButton } from "@/components/storefront/add-to-cart-button";
 import { PriceBlock } from "@/components/storefront/catalog/price-block";
 import { RoImage } from "@/components/ui/ro-image";
 import { localizedName } from "@/lib/utils";
+import { meaningful } from "@/lib/catalog/meaningful";
 import { href } from "@/lib/href";
 import { editorialImageForProduct } from "@/lib/storefront/editorial-image";
 import { useDiscovery } from "./discovery-context";
@@ -31,8 +32,8 @@ export function FeaturedInstrument({
   );
   const description = localizedName(
     locale,
-    product.descriptionAr,
-    product.descriptionEn
+    meaningful(product.descriptionAr),
+    meaningful(product.descriptionEn)
   );
   const available = product.availability !== "unavailable";
   const image =
