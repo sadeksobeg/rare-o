@@ -144,7 +144,7 @@ export function RadOrdersChart({
         ))}
       </div>
       <div className="rad-chart__plot">
-        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={tableCaption}>
+        <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label={tableCaption}>
           {gridLines.map((g) => {
             const y = pt + ih - (g / mx) * ih;
             return (
