@@ -10,7 +10,7 @@ import type { StaffCopy } from "@/lib/staff/copy";
 
 const KINDS = ["note", "issue", "done"] as const;
 
-/** Composer for the team channel; also refreshes the thread every 20 s while visible. */
+/** Composer for the team channel; also refreshes the thread every 10 s while visible and empty. */
 export function ChannelComposer({ c }: { c: StaffCopy }) {
   const [state, action, pending] = useActionState<ActionResult | null, FormData>(
     postStaffMessageAction,
@@ -32,7 +32,7 @@ export function ChannelComposer({ c }: { c: StaffCopy }) {
   useEffect(() => {
     const id = window.setInterval(() => {
       if (document.visibilityState === "visible" && !area.current?.value) router.refresh();
-    }, 20_000);
+    }, 10_000);
     return () => window.clearInterval(id);
   }, [router]);
 

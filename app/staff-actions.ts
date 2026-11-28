@@ -274,3 +274,12 @@ export async function postStaffMessageAction(
   revalidatePath("/admin/channel");
   return { ok: true };
 }
+
+/** An issue in the team channel is marked resolved (its kind becomes "done"). */
+export async function resolveStaffIssueAction(formData: FormData): Promise<void> {
+  await requireAdminSession();
+  const id = String(formData.get("id") || "");
+  if (!id) return;
+  await prisma.staffMessage.updateMany({ where: { id, kind: "issue" }, data: { kind: "done" } });
+  revalidatePath("/admin/channel");
+}
