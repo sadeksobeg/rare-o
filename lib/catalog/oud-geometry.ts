@@ -164,11 +164,11 @@ export function bridgeY(p: { L: number; N: number; S: number }): number {
 
 export type SoundHole = {
   y: number;
-  /** Half the major diameter (along the face for oval; same as rx when round). */
+  /** Half the major diameter (across the face for oval; same as rx when round). */
   r: number;
-  /** Half-width across the face. */
+  /** Half-width across the face (major axis when oval). */
   rx: number;
-  /** Half-height along the face. */
+  /** Half-height along the face (minor axis when oval). */
   ry: number;
   ring: number;
   oval: boolean;
@@ -183,13 +183,13 @@ export function soundHoles(p: { W: number; L: number; roses?: OudRoseSpecs }): {
   const g = p.roses ?? {};
   const oval = g.shape === "oval";
   const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-  // major diameter along the face; oval minor across it (or major × 0.72)
+  // oval: major across the face (width), minor along it; round: both equal
   const majorMain = clamp(g.mainDMm ?? p.W * rose.r * 2, 36, p.W * 0.48);
   const minorMain = oval
     ? clamp(g.mainHMm ?? majorMain * OVAL_MINOR, 24, majorMain)
     : majorMain;
-  const mry = majorMain / 2;
-  const mrx = minorMain / 2;
+  const mrx = majorMain / 2;
+  const mry = minorMain / 2;
   const mr = Math.max(mrx, mry);
   const mRing = mr + p.W * (rose.ring - rose.r);
   let my = clamp(g.mainYMm ?? p.L * rose.y, p.L * 0.14, p.L * 0.66);
@@ -199,8 +199,8 @@ export function soundHoles(p: { W: number; L: number; roses?: OudRoseSpecs }): {
   const minorSmall = oval
     ? clamp(g.smallHMm ?? majorSmall * OVAL_MINOR, 14, majorSmall)
     : majorSmall;
-  const sry = majorSmall / 2;
-  const srx = minorSmall / 2;
+  const srx = majorSmall / 2;
+  const sry = minorSmall / 2;
   const sr = Math.max(srx, sry);
   const sRing = sr + p.W * (small.ring - small.r);
   let sy = clamp(g.smallYMm ?? p.L * small.y, p.L * 0.22, p.L * 0.84);

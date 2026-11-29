@@ -15,6 +15,7 @@ import { ProductLivePreview } from "@/components/admin/product-live-preview";
 import {
   SuggestEnButton,
   SuggestEnTextAreaPair,
+  SuggestEnTextPair,
   useSuggestEnglish,
 } from "@/components/admin/suggest-en";
 import {
@@ -271,20 +272,18 @@ export function ProductForm({
         </div>
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
-        <TextField
-          name="modelNameAr"
-          label={f.modelNameAr}
-          defaultValue={product?.modelNameAr ?? ""}
-          dir="rtl"
-          dense
-        />
-        <TextField
-          name="modelNameEn"
-          label={f.modelNameEn}
-          defaultValue={product?.modelNameEn ?? ""}
-          dir="ltr"
-          dense
-        />
+        <div className="sm:col-span-2">
+          <SuggestEnTextPair
+            arName="modelNameAr"
+            enName="modelNameEn"
+            arLabel={f.modelNameAr}
+            enLabel={f.modelNameEn}
+            arDefault={product?.modelNameAr ?? ""}
+            enDefault={product?.modelNameEn ?? ""}
+            labels={translateLabels}
+            dense
+          />
+        </div>
         <TextField
           name="modelNumber"
           label={f.modelNumber}

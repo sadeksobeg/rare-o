@@ -26,12 +26,12 @@ export type OudRoseSpecs = {
   shape?: OudRoseShape;
   mainYMm?: number;
   mainDMm?: number;
-  /** Oval only: minor axis (across the face). Empty = major × 0.72. */
+  /** Oval only: minor axis along the face. Empty = major × 0.72. */
   mainHMm?: number;
   smallYMm?: number;
   smallXMm?: number;
   smallDMm?: number;
-  /** Oval only: minor axis for the small pair. Empty = major × 0.72. */
+  /** Oval only: minor axis along the face for the small pair. Empty = major × 0.72. */
   smallHMm?: number;
 };
 

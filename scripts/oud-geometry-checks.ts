@@ -48,15 +48,15 @@ for (const [W, D, L, N, S] of [
   // nothing entered: the usual places
   const u = soundHoles(oudParams({ measures: { faceWidthMm: 365, faceLengthMm: 490 } }));
   ok(near(u.main.y, 490 * 0.34) && near(u.main.r, 365 * 0.12), "usual large rose");
-  // oval: major along the face, minor across it
+  // oval: major across the face (width), minor along it
   const ov = soundHoles(
     oudParams({
       measures: { faceWidthMm: 365, faceLengthMm: 490 },
       roses: { shape: "oval", mainYMm: 165, mainDMm: 90, mainHMm: 64, smallYMm: 265, smallXMm: 92, smallDMm: 44, smallHMm: 32 },
     })
   );
-  ok(ov.main.oval && near(ov.main.ry * 2, 90) && near(ov.main.rx * 2, 64), "oval large rose as entered");
-  ok(ov.small.oval && near(ov.small.ry * 2, 44) && near(ov.small.rx * 2, 32), "oval small roses as entered");
+  ok(ov.main.oval && near(ov.main.rx * 2, 90) && near(ov.main.ry * 2, 64), "oval large rose as entered");
+  ok(ov.small.oval && near(ov.small.rx * 2, 44) && near(ov.small.ry * 2, 32), "oval small roses as entered");
 }
 ok(oudParams(null).given.length === 0, "no measures: common size");
 ok(oudParams({ measures: { faceWidthMm: 36 } }).W === 360, "centimetres read as such");

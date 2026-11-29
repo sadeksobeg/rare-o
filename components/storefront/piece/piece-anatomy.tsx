@@ -21,10 +21,10 @@ export function pieceChapters(piece: Piece, copy: PieceCopy): TeardownChapter[] 
           at: "rose",
           text: (() => {
             const h = soundHoles(piece.oud);
-            const major = Math.round(h.main.ry * 2);
+            const across = Math.round(h.main.rx * 2);
             return h.main.oval
-              ? `${copy.tdRose} · ${major}×${Math.round(h.main.rx * 2)} ${copy.mm}`
-              : `${copy.tdRose} · ⌀ ${major} ${copy.mm}`;
+              ? `${copy.tdRose} · ${across}×${Math.round(h.main.ry * 2)} ${copy.mm}`
+              : `${copy.tdRose} · ⌀ ${across} ${copy.mm}`;
           })(),
         },
         { at: "braces", text: copy.tdBraces },
