@@ -136,7 +136,11 @@ export const promoBandUpsertSchema = z
       .trim()
       .max(300)
       .optional()
-      .transform((v) => (v ? v : null)),
+      .transform((v) => (v ? v : null))
+      .refine(
+        (v) => v == null || v.startsWith("/uploads/promos/"),
+        "Promo image must live under /uploads/promos/"
+      ),
     sortOrder: z.coerce.number().int().min(0).max(999).default(0),
     status: z.enum(PROMO_STATUSES).default("draft"),
     audience: z.enum(PROMO_AUDIENCES).default("public"),

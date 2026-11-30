@@ -56,7 +56,7 @@ const EXT: Record<string, string> = {
 };
 
 /** Magic-byte sniff — do not trust client MIME alone. */
-function detectMediaMagic(buf: Buffer): "image" | "video" | "audio" | null {
+export function detectMediaMagic(buf: Buffer): "image" | "video" | "audio" | null {
   if (buf.length < 12) return null;
   // JPEG
   if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return "image";

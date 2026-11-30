@@ -249,6 +249,7 @@ export default async function ProductPage({
             <ShippingEstimator
               locale={locale}
               mode="pdp"
+              productId={product.id}
               initialWeightKg={product.weightKg != null ? Number(product.weightKg) : null}
               oudUnitCount={1}
             />

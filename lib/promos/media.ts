@@ -2,6 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
 import sharp from "sharp";
+import { detectMediaMagic } from "@/lib/catalog/images";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -23,6 +24,7 @@ export async function storePromoImage(
   if (file.size > MAX_BYTES) return { ok: false, error: "SIZE" };
   const buf = Buffer.from(await file.arrayBuffer());
   if (isSvg(buf, file.type)) return { ok: false, error: "TYPE" };
+  if (detectMediaMagic(buf) !== "image") return { ok: false, error: "TYPE" };
   let out: Buffer;
   try {
     out = Buffer.from(

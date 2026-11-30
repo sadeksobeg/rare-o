@@ -17,12 +17,15 @@ export function ShippingEstimator({
   mode = "pdp",
   initialWeightKg,
   oudUnitCount = 1,
+  productId,
   className,
 }: {
   locale: Locale;
   mode?: "pdp" | "page";
   initialWeightKg?: number | null;
   oudUnitCount?: number;
+  /** When set (PDP), quote uses this product so shippingClass rules apply. */
+  productId?: string;
   className?: string;
 }) {
   // PDP opens by default so the estimator is visible in the buy column at 1440/390.
@@ -35,6 +38,13 @@ export function ShippingEstimator({
     }
     return null;
   }, [initialWeightKg]);
+  const cartItems = useMemo(
+    () =>
+      productId
+        ? [{ productId, qty: Math.max(1, oudCount) }]
+        : undefined,
+    [productId, oudCount]
+  );
 
   const title = locale === "ar" ? "احسب الشحن" : "Estimate shipping";
   const lead =
@@ -81,16 +91,30 @@ export function ShippingEstimator({
 
       {open || mode === "page" ? (
         <div className={cn("space-y-3", mode === "pdp" && "px-4 pb-4 pt-1")}>
-          {mode === "page" ? (
+          {mode === "page" || productId ? (
             <div className="space-y-2">
               <span className="block text-sm font-medium text-ro-ink">
-                {locale === "ar" ? "عدد الأعواد" : "Number of ouds"}
+                {productId
+                  ? locale === "ar"
+                    ? "الكمية"
+                    : "Quantity"
+                  : locale === "ar"
+                    ? "عدد الأعواد"
+                    : "Number of ouds"}
               </span>
               <div className="flex items-center gap-3">
                 <div
                   dir="ltr"
                   role="group"
-                  aria-label={locale === "ar" ? "عدد الأعواد" : "Number of ouds"}
+                  aria-label={
+                    productId
+                      ? locale === "ar"
+                        ? "الكمية"
+                        : "Quantity"
+                      : locale === "ar"
+                        ? "عدد الأعواد"
+                        : "Number of ouds"
+                  }
                   className="inline-flex items-center rounded-[var(--ro-r-sm)] border border-[var(--ro-border-control)]"
                 >
                   <button
@@ -118,11 +142,13 @@ export function ShippingEstimator({
                     +
                   </button>
                 </div>
+                {!productId ? (
                 <p className="text-xs leading-relaxed text-ro-muted">
                   {locale === "ar"
                     ? "سوريا: لكل قطعة حسب الطريقة. الدول: حسب الوزن الحجمي مع بيانات التوصيل."
                     : "Syria: per piece by method. Abroad: volumetric weight with delivery details."}
                 </p>
+                ) : null}
               </div>
             </div>
           ) : null}
@@ -132,6 +158,7 @@ export function ShippingEstimator({
             oudUnitCount={oudCount}
             weightKgOverride={weightOverride}
             weightKind={weightOverride != null ? "generic" : "oud-box"}
+            cartItems={cartItems}
             onChange={setSelection}
             compact={mode === "pdp"}
             estimateOnly
