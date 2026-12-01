@@ -214,7 +214,10 @@ async function main() {
     );
   }
 
-  await prisma.brokerageRequest.delete({ where: { id: request.id } });
+  // Restrict FK: wipe every brokerage request for these fixture traders (incl. leftovers).
+  await prisma.brokerageRequest.deleteMany({
+    where: { traderId: { in: [traderA.id, traderB.id] } },
+  });
   await prisma.traderAccount.deleteMany({
     where: { id: { in: [traderA.id, traderB.id] } },
   });

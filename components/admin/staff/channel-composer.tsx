@@ -11,13 +11,21 @@ import type { StaffCopy } from "@/lib/staff/copy";
 const KINDS = ["note", "issue", "done"] as const;
 
 /** Composer for the team channel; also refreshes the thread every 10 s while visible and empty. */
-export function ChannelComposer({ c }: { c: StaffCopy }) {
+export function ChannelComposer({
+  c,
+  initialKind,
+  initialBody,
+}: {
+  c: StaffCopy;
+  initialKind?: (typeof KINDS)[number];
+  initialBody?: string;
+}) {
   const [state, action, pending] = useActionState<ActionResult | null, FormData>(
     postStaffMessageAction,
     null
   );
   const [formKey, setFormKey] = useState(0);
-  const [kind, setKind] = useState<(typeof KINDS)[number]>("note");
+  const [kind, setKind] = useState<(typeof KINDS)[number]>(initialKind && KINDS.includes(initialKind) ? initialKind : "note");
   const router = useRouter();
   const area = useRef<HTMLTextAreaElement>(null);
 
@@ -54,6 +62,7 @@ export function ChannelComposer({ c }: { c: StaffCopy }) {
         required
         maxLength={4000}
         placeholder={c.placeholder}
+        defaultValue={formKey === 0 ? initialBody ?? "" : ""}
         className="rad-inp min-h-[5.5rem] w-full resize-y py-3"
         onKeyDown={(e) => {
           if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {

@@ -19,10 +19,28 @@ export async function resolveAppErrorAction(formData: FormData): Promise<void> {
   const s = await requireSupport();
   const id = String(formData.get("id") || "");
   const all = formData.get("all") === "1";
+  const note = String(formData.get("note") || "")
+    .trim()
+    .slice(0, 500);
   const now = new Date();
-  if (all) await prisma.appErrorLog.updateMany({ where: { resolvedAt: null }, data: { resolvedAt: now } });
-  else if (id) await prisma.appErrorLog.update({ where: { id }, data: { resolvedAt: now } });
-  await writeAdminAudit({ adminId: s.sub, action: "support.error.resolve", targetType: "AppErrorLog", targetId: all ? "all" : id });
+  if (all) {
+    await prisma.appErrorLog.updateMany({ where: { resolvedAt: null }, data: { resolvedAt: now } });
+  } else if (id) {
+    const row = await prisma.appErrorLog.findUnique({ where: { id }, select: { detail: true } });
+    if (row) {
+      const detail = note
+        ? `${row.detail}\n\n[resolved] ${note}`.slice(0, 4000)
+        : row.detail;
+      await prisma.appErrorLog.update({ where: { id }, data: { resolvedAt: now, detail } });
+    }
+  }
+  await writeAdminAudit({
+    adminId: s.sub,
+    action: "support.error.resolve",
+    targetType: "AppErrorLog",
+    targetId: all ? "all" : id,
+    meta: note ? { note, all: all || undefined } : { all: all || undefined },
+  });
   revalidatePath("/admin/support");
 }
 

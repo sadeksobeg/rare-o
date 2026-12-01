@@ -41,10 +41,15 @@ function linkify(text: string) {
 }
 
 /** Shared team thread between the owner/admins and support: a real chat, with open issues and who is here. */
-export default async function TeamChannelPage({ searchParams }: { searchParams: Promise<{ kind?: string }> }) {
+export default async function TeamChannelPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ kind?: string; prefill?: string }>;
+}) {
   const session = await requireAdminSessionOrRedirect();
-  const { kind: kindRaw } = await searchParams;
+  const { kind: kindRaw, prefill: prefillRaw } = await searchParams;
   const kind = KINDS.includes(kindRaw as Kind) ? (kindRaw as Kind) : null;
+  const prefill = typeof prefillRaw === "string" ? prefillRaw.slice(0, 4000) : "";
   const { locale } = await getRequestDictionary();
   const ar = locale === "ar";
   const c = staffCopy(locale);
@@ -182,7 +187,7 @@ export default async function TeamChannelPage({ searchParams }: { searchParams: 
           </ChannelThread>
 
           <div className="rad-chan__composer">
-            <ChannelComposer c={c} />
+            <ChannelComposer c={c} initialKind={kind ?? undefined} initialBody={prefill || undefined} />
           </div>
         </div>
 

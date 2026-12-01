@@ -3,8 +3,11 @@ import { readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import {
   Activity,
+  Banknote,
   BarChart3,
+  Building2,
   CalendarClock,
+  CheckCircle2,
   DatabaseBackup,
   Gauge,
   KeyRound,
@@ -12,6 +15,7 @@ import {
   Pause,
   Play,
   Search,
+  Send,
   ShieldCheck,
   Sparkles,
   Trash2,
@@ -154,10 +158,23 @@ export default async function SupportPlanPage() {
     { Icon: MessagesSquare, n: String(supportMsgs), t: L("رسالة من الدعم هذا الشهر", "support messages this month"), s: "" },
   ];
   const statusLabel: Record<MonthStatus, string> = { paid: L("مدفوع", "Paid"), due: L("مستحق", "Due"), overdue: L("متأخر", "Overdue"), upcoming: L("قادم", "Upcoming") };
+  const methodLabel = (m: string | null | undefined) => {
+    if (!m) return "—";
+    if (m === "cash") return c.methodCash;
+    if (m === "bank") return c.methodBank;
+    if (m === "remittance") return c.methodRemittance;
+    return m;
+  };
+  const MethodIcon = ({ m }: { m: string | null | undefined }) => {
+    if (m === "bank") return <Building2 width={14} height={14} strokeWidth={1.5} aria-hidden />;
+    if (m === "remittance") return <Send width={14} height={14} strokeWidth={1.5} aria-hidden />;
+    return <Banknote width={14} height={14} strokeWidth={1.5} aria-hidden />;
+  };
   const monthName = (m: string) => {
     const [y, mo] = m.split("-").map(Number) as [number, number];
     return formatDate(new Date(Date.UTC(y, mo - 1, 15)), locale, { month: "long", year: "numeric" });
   };
+  const latestPay = sub?.payments[0] ?? null;
 
   return (
     <section data-admin-support-plan="" className="sp">
@@ -211,9 +228,66 @@ export default async function SupportPlanPage() {
         </div>
       </div>
 
+      {!canManage ? <p className="sp-disclose">{c.presenceDisclosure}</p> : null}
+
+      {/* Latest payment — polished receipt the client can show / confirm */}
+      {latestPay ? (
+        <section className="sp-receipt" aria-labelledby="sp-receipt" data-method={latestPay.method || "cash"}>
+          <div className="sp-receipt__mark" aria-hidden>
+            <CheckCircle2 width={28} height={28} strokeWidth={1.5} />
+          </div>
+          <div className="sp-receipt__body">
+            <p className="sp-receipt__eyebrow">{c.receiptTitle}</p>
+            <h2 id="sp-receipt">{c.receiptPaid}</h2>
+            {canManage ? (
+              <p className="rad-con__how">
+                {L(
+                  "هذا الإيصال يراه العميل فوراً بعد تسجيل الدفعة. راجع الطريقة والمرجع قبل إغلاق المحادثة.",
+                  "The client sees this receipt as soon as you record the payment. Check method and reference before you close the chat."
+                )}
+              </p>
+            ) : null}
+            <p className="sp-receipt__thanks">{c.receiptThanks}</p>
+            <dl className="sp-receipt__grid">
+              <div>
+                <dt>{c.month}</dt>
+                <dd>{monthName(latestPay.periodMonth)}</dd>
+              </div>
+              <div>
+                <dt>{c.amount}</dt>
+                <dd dir="ltr">{money(Number(latestPay.amount), latestPay.currency)}</dd>
+              </div>
+              <div>
+                <dt>{c.paidAt}</dt>
+                <dd>{formatDate(latestPay.paidAt, locale, { dateStyle: "long" })}</dd>
+              </div>
+              <div>
+                <dt>{c.method}</dt>
+                <dd className="sp-receipt__method">
+                  <MethodIcon m={latestPay.method} />
+                  {methodLabel(latestPay.method)}
+                </dd>
+              </div>
+              {latestPay.reference ? (
+                <div>
+                  <dt>{c.reference}</dt>
+                  <dd dir="ltr">{latestPay.reference}</dd>
+                </div>
+              ) : null}
+            </dl>
+          </div>
+        </section>
+      ) : null}
+
       {/* what the plan did this month, in numbers */}
       <section className="sp-sec" aria-labelledby="sp-month">
         <h2 id="sp-month">{L("هذا الشهر من أجل منصتك", "This month, for your platform")}</h2>
+        <p className="rad-con__how">
+          {L(
+            "أرقام حقيقية من المنصة لهذا الشهر: نسخ، أخطاء عولجت، رسائل دعم، وتحقق بخطوتين. استخدمها في المتابعة الشهرية مع العميل.",
+            "Real platform numbers for this month: backups, errors fixed, support messages and two-step coverage. Use them in the monthly follow-up with the client."
+          )}
+        </p>
         <ul className="sp-stats">
           {thisMonth.map(({ Icon, n, t, s }) => (
             <li key={t}>
@@ -246,6 +320,14 @@ export default async function SupportPlanPage() {
       {sub && months.length ? (
         <section className="sp-sec" aria-labelledby="sp-months">
           <h2 id="sp-months">{L("الأشهر", "Months")}</h2>
+          {canManage ? (
+            <p className="rad-con__how">
+              {L(
+                "لكل شهر: سجّل الدفع بعد استلام النقد/التحويل، أو أعده غير مدفوع إن سُجّل بالخطأ. الإيصال يظهر أعلى الصفحة للعميل.",
+                "Per month: record payment after cash/transfer arrives, or mark unpaid if logged by mistake. The receipt appears at the top for the client."
+              )}
+            </p>
+          ) : null}
           <ol className="sp-months">
             {[...months].reverse().map(({ m, s }) => {
               const pay = sub.payments.find((p) => p.periodMonth === m);
@@ -253,7 +335,21 @@ export default async function SupportPlanPage() {
                 <li key={m} data-s={s}>
                   <span className="sp-months__name">{monthName(m)}</span>
                   <span className="sp-months__s">{statusLabel[s]}</span>
-                  {pay ? <small>{formatDate(pay.paidAt, locale, { day: "numeric", month: "short" })}{pay.method ? ` · ${pay.method}` : ""}</small> : <small>{L("الاستحقاق", "Due")} {formatDate(dueDateOf(m, sub.dueDay), locale, { day: "numeric", month: "short" })}</small>}
+                  {pay ? (
+                    <small className="sp-months__pay">
+                      {formatDate(pay.paidAt, locale, { day: "numeric", month: "short" })}
+                      {pay.method ? (
+                        <span className="sp-method" data-m={pay.method}>
+                          <MethodIcon m={pay.method} />
+                          {methodLabel(pay.method)}
+                        </span>
+                      ) : null}
+                    </small>
+                  ) : (
+                    <small>
+                      {L("الاستحقاق", "Due")} {formatDate(dueDateOf(m, sub.dueDay), locale, { day: "numeric", month: "short" })}
+                    </small>
+                  )}
                   {canManage ? (
                     pay ? (
                       <form action={undoStaffPaymentAction}>
@@ -292,7 +388,12 @@ export default async function SupportPlanPage() {
                     <td>{monthName(p.periodMonth)}</td>
                     <td>{money(Number(p.amount), p.currency)}</td>
                     <td>{formatDate(p.paidAt, locale, { dateStyle: "medium" })}</td>
-                    <td>{p.method || "—"}</td>
+                    <td>
+                      <span className="sp-method" data-m={p.method || ""}>
+                        {p.method ? <MethodIcon m={p.method} /> : null}
+                        {methodLabel(p.method)}
+                      </span>
+                    </td>
                     <td dir="ltr">{p.reference || "—"}</td>
                     <td>{p.recordedByAdminId ? nameById.get(p.recordedByAdminId) ?? "—" : "—"}</td>
                   </tr>
@@ -307,6 +408,12 @@ export default async function SupportPlanPage() {
       {canManage && member ? (
         <section className="sp-sec sp-manage" aria-labelledby="sp-manage">
           <h2 id="sp-manage">{L("إدارة الخطة", "Manage the plan")}</h2>
+          <p className="rad-con__how">
+            {L(
+              "ترتيب العمل: أنشئ أو عدّل الخطة → سجّل الدفع عند الاستلام → أوقف الفوترة إن انتهى الاتفاق → احذف نهائياً فقط إن طُلب إلغاء كامل مع فهم أن الدفعات تُحذف من الواجهة (تبقى في التدقيق).",
+              "Workflow: create or edit the plan → record payment on receipt → pause billing if the agreement ends → delete only for a full cancel, knowing payments leave the UI (they stay in the audit)."
+            )}
+          </p>
           {sub ? (
             <div className="sp-actions">
               <form action={setStaffSubscriptionActiveAction}>
@@ -357,7 +464,7 @@ export default async function SupportPlanPage() {
             </div>
           ) : (
             <div className="sp-form sp-form--setup">
-              <p>{L("أنشئ الخطة: الاسم، المبلغ الشهري، وأول شهر يُفوتر (مثلاً 2026-12).", "Set the plan up: name, monthly fee and the first billed month (e.g. 2026-12).")}</p>
+              <p>{L("أنشئ الخطة: الاسم، المبلغ الشهري، وأول شهر يُفوتر (مثلاً 2026-12). بعد استلام المبلغ نقداً سجّل الدفعة ليظهر الإيصال للعميل فوراً.", "Set the plan up: name, monthly fee and the first billed month (e.g. 2026-12). After cash arrives, record the payment so the client sees a receipt at once.")}</p>
               <SubscriptionForm
                 adminId={member.id}
                 c={c}
@@ -365,6 +472,17 @@ export default async function SupportPlanPage() {
               />
             </div>
           )}
+        </section>
+      ) : null}
+
+      {canManage && !member ? (
+        <section className="sp-sec">
+          <p className="sp-empty" role="status">
+            {c.needSupportAccount}{" "}
+            <Link href="/admin/team" prefetch={false} className="rad-link">
+              {c.teamBack}
+            </Link>
+          </p>
         </section>
       ) : null}
 

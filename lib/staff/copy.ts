@@ -58,19 +58,29 @@ const ar = {
   status: { paid: "مدفوع", due: "مستحق", overdue: "متأخر", upcoming: "قادم" },
   record: "تسجيل دفعة",
   recordTitle: "تسجيل دفعة شهر",
+  recordLead:
+    "عندما يصل المبلغ نقداً أو تحويلاً، سجّله هنا. يظهر للعميل فوراً كإيصال واضح في صفحة الخطة.",
   month: "الشهر",
   amount: "المبلغ",
   paidAt: "تاريخ الدفع",
   method: "طريقة الدفع",
-  methodHint: "تحويل بنكي، نقداً، حوالة…",
-  reference: "المرجع",
+  methodCash: "نقداً",
+  methodBank: "تحويل بنكي",
+  methodRemittance: "حوالة",
+  methodHint: "اختر الطريقة التي وصل بها المبلغ",
+  reference: "المرجع / رقم الإيصال",
   history: "سجلّ الدفعات",
   noPayments: "لا دفعات مسجّلة بعد.",
   recordedBy: "سجّلها",
   inactive: "متوقفة",
   noSub: "لم تُفعَّل الخطة بعد",
+  receiptTitle: "إيصال اشتراك الدعم",
+  receiptPaid: "مدفوعة ومؤكَّدة",
+  receiptThanks: "شكراً لك. اشتراك هذا الشهر ساري.",
   noOnlinePay:
     "تسجيل فقط: المنصّة لا تنفّذ أي دفع إلكتروني. يتم الدفع خارجها ثم تُسجَّل الدفعة هنا للمتابعة.",
+  needSupportAccount:
+    "لا يوجد حساب دعم فني بعد. أنشئ حساب دعم من صفحة الفريق أولاً، ثم ارجع لإعداد الخطة.",
 
   channelTitle: "قناة الفريق",
   channelLead:
@@ -155,19 +165,29 @@ const en: StaffCopy = {
   status: { paid: "Paid", due: "Due", overdue: "Overdue", upcoming: "Upcoming" },
   record: "Record payment",
   recordTitle: "Record a month's payment",
+  recordLead:
+    "When cash or a transfer arrives, record it here. The client sees a clear receipt on the plan page at once.",
   month: "Month",
   amount: "Amount",
   paidAt: "Paid on",
   method: "Method",
-  methodHint: "Bank transfer, cash, remittance…",
-  reference: "Reference",
+  methodCash: "Cash",
+  methodBank: "Bank transfer",
+  methodRemittance: "Remittance",
+  methodHint: "How the payment arrived",
+  reference: "Reference / receipt no.",
   history: "Payment history",
   noPayments: "No payments recorded yet.",
   recordedBy: "Recorded by",
   inactive: "Paused",
   noSub: "Plan not active yet",
+  receiptTitle: "Support plan receipt",
+  receiptPaid: "Paid & confirmed",
+  receiptThanks: "Thank you. This month's cover is active.",
   noOnlinePay:
     "Record-keeping only: the platform takes no online payments. Payment happens outside it and is recorded here.",
+  needSupportAccount:
+    "No support account yet. Create one on the Team page first, then return to set up the plan.",
 
   channelTitle: "Team channel",
   channelLead:

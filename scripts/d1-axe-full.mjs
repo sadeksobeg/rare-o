@@ -76,8 +76,9 @@ function storefrontPath(routePath, locale) {
 
 function routeUrl(routePath, locale) {
   const p = storefrontPath(routePath, locale);
-  const sep = p.includes("?") ? "&" : "?";
-  return `${BASE}${p}${sep}lang=${locale}`;
+  if (!p) return null;
+  // Locale is encoded in the path (/ vs /en/…). Appending ?lang= loops with middleware.
+  return `${BASE}${p}`;
 }
 
 async function runAxeOnPage(page, entry) {

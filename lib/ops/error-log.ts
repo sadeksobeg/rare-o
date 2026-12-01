@@ -57,9 +57,21 @@ export async function recordAppError(e: AppErrorInput): Promise<void> {
   }
 }
 
-export async function listAppErrors(opts: { open: boolean; take?: number }) {
+export async function listAppErrors(opts: { open: boolean; take?: number; q?: string }) {
+  const q = opts.q?.trim();
   return prisma.appErrorLog.findMany({
-    where: opts.open ? { resolvedAt: null } : { resolvedAt: { not: null } },
+    where: {
+      ...(opts.open ? { resolvedAt: null } : { resolvedAt: { not: null } }),
+      ...(q
+        ? {
+            OR: [
+              { message: { contains: q, mode: "insensitive" } },
+              { path: { contains: q, mode: "insensitive" } },
+              { detail: { contains: q, mode: "insensitive" } },
+            ],
+          }
+        : {}),
+    },
     orderBy: { lastAt: "desc" },
     take: opts.take ?? 50,
   });

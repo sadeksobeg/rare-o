@@ -3,6 +3,7 @@ import { Activity, Lock } from "lucide-react";
 import { Avatar, Card, Pill } from "@/components/ui-kit";
 import type { PillTone } from "@/components/ui-kit/pill";
 import { NotifyToggle } from "@/components/admin/staff/notify-toggle";
+import { ConfirmSubmit } from "@/components/admin/support/confirm-submit";
 import { ConsoleLive } from "@/components/admin/support/console-live";
 import { SupportQuickActions } from "@/components/admin/support/quick-actions";
 import { refreshSiteCacheAction, resolveAppErrorAction, signOutEverywhereAction, unlockLoginAction } from "@/app/support-actions";
@@ -28,12 +29,25 @@ export const dynamic = "force-dynamic";
 
 const DAY = 86_400_000;
 
-function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+function Section({
+  id,
+  title,
+  how,
+  children,
+}: {
+  id: string;
+  title: string;
+  how?: string;
+  children: React.ReactNode;
+}) {
   return (
     <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-24 space-y-3">
-      <h2 id={`${id}-h`} className="text-base font-semibold" style={{ color: "var(--rad-tx)" }}>
-        {title}
-      </h2>
+      <header className="rad-con__sec-head">
+        <h2 id={`${id}-h`} className="text-base font-semibold" style={{ color: "var(--rad-tx)" }}>
+          {title}
+        </h2>
+        {how ? <p className="rad-con__how">{how}</p> : null}
+      </header>
       {children}
     </section>
   );
@@ -59,11 +73,17 @@ function Scroll({ label, children }: { label: string; children: React.ReactNode 
 }
 
 /** Developer-company console: presence, health, security, operations, search readiness. */
-export default async function SupportConsolePage() {
+export default async function SupportConsolePage({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const session = await requireAdminSessionOrRedirect();
   const { locale } = await getRequestDictionary();
   const t = consoleCopy(locale);
   const sc = staffCopy(locale);
+  const sp = (await searchParams) ?? {};
+  const errorQ = typeof sp.q === "string" ? sp.q.trim() : "";
 
   if ((await getAdminRole(session.sub)) !== "support") {
     return (
@@ -144,7 +164,7 @@ export default async function SupportConsolePage() {
   const [storage, wa, openErrors, fixedErrors, errors24] = await Promise.all([
     storageSnapshot(),
     whatsappState(),
-    listAppErrors({ open: true, take: 40 }),
+    listAppErrors({ open: true, take: 40, q: errorQ || undefined }),
     listAppErrors({ open: false, take: 8 }),
     prisma.appErrorLog.count({ where: { resolvedAt: null, lastAt: { gt: new Date(now.getTime() - DAY) } } }),
   ]);
@@ -286,6 +306,7 @@ export default async function SupportConsolePage() {
           <div>
             <h2 id="con-status">{overall.title}</h2>
             <p>{overall.lead}</p>
+            <p className="rad-con__how">{t.how.hero}</p>
           </div>
         </div>
         <ConsoleLive at={now.toISOString()} report={report} ar={ar} />
@@ -317,14 +338,17 @@ export default async function SupportConsolePage() {
 
       <SupportQuickActions
         ar={ar}
+        howQuick={t.how.quick}
+        howPlaybooks={t.how.playbooks}
         locks={locks.length}
         openErrors={openErrors.length}
         waOk={waOk}
         diskPct={health.disk?.usedPct ?? null}
         backupAgeH={backupAgeH}
+        resolveAllConfirm={t.errors.resolveAllConfirm}
       />
 
-      <Section id="errors" title={ar ? "الأخطاء" : "Errors"}>
+      <Section id="errors" title={t.errors.title} how={t.how.errors}>
         <Card padded={false} className="rad-con__errors">
           <div className="rad-con__errhead">
             <p>
@@ -336,45 +360,92 @@ export default async function SupportConsolePage() {
                   ? "لا أخطاء مفتوحة. كل خطأ يقع على الخادم أو في متصفح زائر يظهر هنا تلقائياً."
                   : "No open errors. Any error on the server or in a visitor's browser shows here by itself."}
             </p>
-            {openErrors.length > 1 ? (
-              <form action={resolveAppErrorAction}>
-                <input type="hidden" name="all" value="1" />
-                <button type="submit" className="rad-btn rad-gh rad-sm">{ar ? "تعليم الكل كمحلول" : "Mark all fixed"}</button>
-              </form>
-            ) : null}
+            <div className="rad-con__errtools">
+              <a href="/api/admin/errors-export" download className="rad-btn rad-gh rad-sm">
+                {t.errors.export}
+              </a>
+              {openErrors.length > 1 ? (
+                <form action={resolveAppErrorAction}>
+                  <input type="hidden" name="all" value="1" />
+                  <ConfirmSubmit className="rad-btn rad-gh rad-sm" message={t.errors.resolveAllConfirm}>
+                    {t.errors.resolveAll}
+                  </ConfirmSubmit>
+                </form>
+              ) : null}
+            </div>
           </div>
+          <form method="get" action="/admin/support#errors" className="rad-con__errsearch">
+            <label className="sr-only" htmlFor="err-q">
+              {t.errors.search}
+            </label>
+            <input id="err-q" name="q" defaultValue={errorQ} placeholder={t.errors.search} className="rad-inp" dir="ltr" />
+            <button type="submit" className="rad-btn rad-gh rad-sm">
+              {t.errors.searchGo}
+            </button>
+            {errorQ ? (
+              <Link href="/admin/support#errors" className="rad-btn rad-gh rad-sm" prefetch={false}>
+                {ar ? "مسح" : "Clear"}
+              </Link>
+            ) : null}
+          </form>
           {openErrors.length ? (
             <ul>
-              {openErrors.map((er) => (
-                <li key={er.id}>
-                  <details>
-                    <summary>
-                      <span className="rad-con__src" data-src={er.source}>{er.source === "server" ? (ar ? "الخادم" : "Server") : ar ? "المتصفح" : "Browser"}</span>
-                      <b dir="ltr">{er.message}</b>
-                      <span className="rad-con__count">× {er.count}</span>
-                      <time dateTime={er.lastAt.toISOString()}>{formatRelative(er.lastAt, locale)}</time>
-                    </summary>
-                    <div className="rad-con__errbody">
-                      <p>
-                        <span>{ar ? "الصفحة" : "Page"}</span> <bdi dir="ltr">{er.path || "—"}</bdi>
-                      </p>
-                      <p>
-                        <span>{ar ? "أول مرة" : "First seen"}</span> {formatDate(er.firstAt, locale, { dateStyle: "medium", timeStyle: "short" })}
-                      </p>
-                      {er.digest ? (
+              {openErrors.map((er) => {
+                const channelBody = [
+                  ar ? "مشكلة من سجل الأخطاء:" : "Issue from the error log:",
+                  er.message,
+                  er.path ? `path: ${er.path}` : "",
+                  `source: ${er.source} · ×${er.count}`,
+                ]
+                  .filter(Boolean)
+                  .join("\n");
+                return (
+                  <li key={er.id}>
+                    <details>
+                      <summary>
+                        <span className="rad-con__src" data-src={er.source}>
+                          {er.source === "server" ? (ar ? "الخادم" : "Server") : ar ? "المتصفح" : "Browser"}
+                        </span>
+                        <b dir="ltr">{er.message}</b>
+                        <span className="rad-con__count">× {er.count}</span>
+                        <time dateTime={er.lastAt.toISOString()}>{formatRelative(er.lastAt, locale)}</time>
+                      </summary>
+                      <div className="rad-con__errbody">
                         <p>
-                          <span>{ar ? "رمز الخطأ" : "Digest"}</span> <bdi dir="ltr">{er.digest}</bdi>
+                          <span>{ar ? "الصفحة" : "Page"}</span> <bdi dir="ltr">{er.path || "—"}</bdi>
                         </p>
-                      ) : null}
-                      {er.detail ? <pre dir="ltr">{er.detail}</pre> : null}
-                      <form action={resolveAppErrorAction}>
-                        <input type="hidden" name="id" value={er.id} />
-                        <button type="submit" className="rad-btn rad-pri rad-sm">{ar ? "تم الإصلاح" : "Mark fixed"}</button>
-                      </form>
-                    </div>
-                  </details>
-                </li>
-              ))}
+                        <p>
+                          <span>{ar ? "أول مرة" : "First seen"}</span>{" "}
+                          {formatDate(er.firstAt, locale, { dateStyle: "medium", timeStyle: "short" })}
+                        </p>
+                        {er.digest ? (
+                          <p>
+                            <span>{ar ? "رمز الخطأ" : "Digest"}</span> <bdi dir="ltr">{er.digest}</bdi>
+                          </p>
+                        ) : null}
+                        {er.detail ? <pre dir="ltr">{er.detail}</pre> : null}
+                        <form action={resolveAppErrorAction} className="rad-con__resolve">
+                          <input type="hidden" name="id" value={er.id} />
+                          <label className="sr-only" htmlFor={`note-${er.id}`}>
+                            {t.errors.resolveNote}
+                          </label>
+                          <input id={`note-${er.id}`} name="note" maxLength={500} placeholder={t.errors.resolveNote} className="rad-inp" />
+                          <button type="submit" className="rad-btn rad-pri rad-sm">
+                            {t.errors.resolve}
+                          </button>
+                        </form>
+                        <Link
+                          href={`/admin/channel?kind=issue&prefill=${encodeURIComponent(channelBody)}`}
+                          className="rad-btn rad-gh rad-sm"
+                          prefetch={false}
+                        >
+                          {t.errors.toChannel}
+                        </Link>
+                      </div>
+                    </details>
+                  </li>
+                );
+              })}
             </ul>
           ) : null}
           {fixedErrors.length ? (
@@ -387,7 +458,7 @@ export default async function SupportConsolePage() {
       </Section>
 
       <div className="grid gap-8 lg:grid-cols-2">
-        <Section id="storage" title={ar ? "التخزين" : "Storage"}>
+        <Section id="storage" title={ar ? "التخزين" : "Storage"} how={t.how.storage}>
           <Card className="rad-con__storage">
             {health.disk ? (
               <div className="rad-con__meter" data-tone={health.disk.usedPct >= 85 ? "err" : health.disk.usedPct >= 75 ? "warn" : "ok"}>
@@ -437,7 +508,7 @@ export default async function SupportConsolePage() {
           </Card>
         </Section>
 
-        <Section id="tools" title={ar ? "أدوات الإصلاح السريع" : "Quick fixes"}>
+        <Section id="tools" title={ar ? "أدوات الإصلاح السريع" : "Quick fixes"} how={t.how.tools}>
           <Card className="rad-con__tools">
             <form action={refreshSiteCacheAction} className="rad-con__tool">
               <div>
@@ -499,7 +570,7 @@ export default async function SupportConsolePage() {
         </Section>
       </div>
 
-      <Section id="presence" title={t.presence.title}>
+      <Section id="presence" title={t.presence.title} how={t.how.presence}>
         <Card padded={false} className="overflow-hidden">
           <Scroll label={t.presence.title}>
             <table className="min-w-full text-sm">
@@ -611,7 +682,7 @@ export default async function SupportConsolePage() {
       </Section>
 
       <div className="grid gap-8 lg:grid-cols-2">
-        <Section id="health" title={t.health.title}>
+        <Section id="health" title={t.health.title} how={t.how.health}>
           <Card padded={false}>
             <dl>
               <Row k={t.health.db} v={health.dbOk ? t.ok : t.down} tone={health.dbOk ? "ok" : "err"} />
@@ -655,7 +726,7 @@ export default async function SupportConsolePage() {
         </Section>
 
         <div className="space-y-8">
-          <Section id="security" title={t.security.title}>
+          <Section id="security" title={t.security.title} how={t.how.security}>
             <Card padded={false}>
               <dl>
                 <Row k={t.security.no2fa} v={String(no2fa.length)} tone={no2fa.length ? "warn" : "ok"} />
@@ -689,7 +760,7 @@ export default async function SupportConsolePage() {
             </Card>
           </Section>
 
-          <Section id="ops" title={t.ops.title}>
+          <Section id="ops" title={t.ops.title} how={t.how.ops}>
             <Card padded={false}>
               <dl>
                 <Row k={t.ops.retail} v={<Link href="/admin/requests">{retailWaiting}</Link>} tone={retailWaiting ? "warn" : undefined} />
@@ -705,7 +776,7 @@ export default async function SupportConsolePage() {
       </div>
 
       <div className="grid gap-8 lg:grid-cols-2">
-        <Section id="seo" title={t.seo.title}>
+        <Section id="seo" title={t.seo.title} how={t.how.seo}>
           <Card padded={false}>
             <dl>
               <Row k={t.seo.published} v={String(published)} />
@@ -732,7 +803,7 @@ export default async function SupportConsolePage() {
           </p>
         </Section>
 
-        <Section id="links" title={t.links.title}>
+        <Section id="links" title={t.links.title} how={t.how.links}>
           <Card>
             <ul className="space-y-3 text-sm">
               <li><Link href="/admin/support-plan" style={{ color: "var(--rad-ac)" }}>{t.links.plan}</Link></li>

@@ -428,6 +428,117 @@ details.sp-act {
   color: var(--rad-tx3);
   font-size: 12px;
 }
+.sp-disclose {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--rad-bd);
+  background: var(--rad-surface2);
+  color: var(--rad-tx2);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.sp-empty {
+  margin: 0;
+  padding: 18px 20px;
+  border-radius: 16px;
+  border: 1px dashed var(--rad-bd);
+  background: var(--rad-surface2);
+  color: var(--rad-tx2);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.sp-receipt {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+  padding: 22px 24px;
+  border-radius: 20px;
+  border: 1px solid color-mix(in oklab, var(--rad-ok) 35%, var(--rad-bd));
+  background:
+    linear-gradient(135deg, color-mix(in oklab, var(--rad-oks) 80%, transparent), transparent 55%),
+    var(--rad-surface);
+  box-shadow: 0 18px 40px -28px color-mix(in oklab, var(--rad-ok) 50%, #000);
+}
+.sp-receipt__mark {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  color: var(--rad-ok);
+  background: var(--rad-oks);
+}
+.sp-receipt__eyebrow {
+  margin: 0 0 4px;
+  color: var(--rad-ok);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.sp-receipt__body h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.sp-receipt__thanks {
+  margin: 6px 0 14px;
+  color: var(--rad-tx2);
+  font-size: 14px;
+}
+.sp-receipt__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.sp-receipt__grid div {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--rad-surface2);
+}
+.sp-receipt__grid dt {
+  color: var(--rad-tx3);
+  font-size: 11.5px;
+}
+.sp-receipt__grid dd {
+  margin: 3px 0 0;
+  font-size: 14.5px;
+  font-weight: 650;
+}
+.sp-receipt__method,
+.sp-method {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.sp-months__pay {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.sp-method {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--rad-surface2);
+  border: 1px solid var(--rad-bd);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--rad-tx2);
+}
+.sp-method[data-m="cash"] {
+  color: var(--rad-ok);
+  border-color: color-mix(in oklab, var(--rad-ok) 30%, var(--rad-bd));
+  background: var(--rad-oks);
+}
+@media (max-width: 640px) {
+  .sp-receipt {
+    grid-template-columns: 1fr;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .sp-card,
   .sp-card::after,

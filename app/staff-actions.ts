@@ -182,7 +182,7 @@ const paySchema = z.object({
   periodMonth: z.string().refine(isMonthKey),
   amount: z.coerce.number().positive().max(1_000_000),
   paidAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  method: z.string().trim().max(60),
+  method: z.enum(["cash", "bank", "remittance"]),
   reference: z.string().trim().max(120),
   note: z.string().trim().max(500),
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { Receipt } from "lucide-react";
+import { Banknote, Building2, Receipt, Send } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -11,7 +11,7 @@ import { Field, Input, Select, Textarea } from "@/components/ui-kit/field";
 import { Modal } from "@/components/ui-kit/modal";
 import type { StaffCopy } from "@/lib/staff/copy";
 
-/** Owner records one month's payment against a retainer. */
+/** Support records one month's payment (cash / bank / remittance) against the retainer. */
 export function RecordPaymentButton({
   subscriptionId,
   unpaidMonths,
@@ -63,7 +63,7 @@ export function RecordPaymentButton({
         open={open}
         onClose={() => !pending && setOpen(false)}
         title={c.recordTitle}
-        className="max-w-[520px]"
+        className="max-w-[560px]"
         actions={
           <>
             <Button type="button" variant="secondary" size="sm" onClick={() => setOpen(false)} disabled={pending}>
@@ -75,6 +75,7 @@ export function RecordPaymentButton({
           </>
         }
       >
+        <p className="rad-dim mb-3 text-sm leading-relaxed">{c.recordLead}</p>
         <p className="rad-dim mb-4 text-sm leading-relaxed">{c.noOnlinePay}</p>
         <form id={`pay-${subscriptionId}`} key={formKey} action={action} className="grid gap-4 sm:grid-cols-2">
           <input type="hidden" name="subscriptionId" value={subscriptionId} />
@@ -94,10 +95,28 @@ export function RecordPaymentButton({
             <Input name="paidAt" type="date" required defaultValue={today} dir="ltr" />
           </Field>
           <Field label={c.method}>
-            <Input name="method" maxLength={60} placeholder={c.methodHint} />
+            <Select name="method" defaultValue="cash" required aria-describedby="pay-method-hint">
+              <option value="cash">{c.methodCash}</option>
+              <option value="bank">{c.methodBank}</option>
+              <option value="remittance">{c.methodRemittance}</option>
+            </Select>
           </Field>
+          <p id="pay-method-hint" className="rad-dim sm:col-span-2 -mt-2 flex flex-wrap gap-3 text-xs">
+            <span className="inline-flex items-center gap-1.5">
+              <Banknote className="size-3.5" strokeWidth={1.5} aria-hidden />
+              {c.methodCash}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Building2 className="size-3.5" strokeWidth={1.5} aria-hidden />
+              {c.methodBank}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Send className="size-3.5" strokeWidth={1.5} aria-hidden />
+              {c.methodRemittance}
+            </span>
+          </p>
           <Field label={c.reference} className="sm:col-span-2">
-            <Input name="reference" maxLength={120} dir="ltr" />
+            <Input name="reference" maxLength={120} dir="ltr" placeholder={c.methodHint} />
           </Field>
           <Field label={c.note} className="sm:col-span-2">
             <Textarea name="note" rows={2} maxLength={500} />

@@ -1,7 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { requireAdminSession } from "@/lib/auth/admin-session";
-import { adminLoginPath } from "@/lib/auth/admin-gate";
 import { prisma } from "@/lib/db/prisma";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +16,8 @@ export async function POST(request: Request) {
   try {
     session = await requireAdminSession();
   } catch {
-    return redirectTo(adminLoginPath());
+    // Never redirect to adminLoginPath() from an API — that would leak ADMIN_LOGIN_KEY.
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const formData = await request.formData();

@@ -10,6 +10,8 @@ import {
 const ADMIN_COOKIE = "ro_admin_session";
 const TRADER_COOKIE = "ro_trader_session";
 const LOCALE_COOKIE = "ro_locale";
+/** Marks an internal locale rewrite so `/ar` is not stripped again (dev loop). */
+const LOCALE_REWRITE_HEADER = "x-ro-locale-rewrite";
 
 function applySecurityHeaders(response: NextResponse, nonce: string): NextResponse {
   const isProd = process.env.NODE_ENV === "production";
@@ -54,6 +56,7 @@ function withLocale(
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-ro-locale", locale);
   if (nonce) requestHeaders.set(CSP_NONCE_HEADER, nonce);
+  if (rewritePath) requestHeaders.set(LOCALE_REWRITE_HEADER, "1");
 
   const response = rewritePath
     ? (() => {
@@ -211,7 +214,18 @@ export async function middleware(request: NextRequest) {
   }
 
   // Arabic has one address: without a prefix.
+  // Internal rewrites also land on `/ar…`; do not strip those or Next.dev loops
+  // (`/` rewrite→`/ar` then 308→`/` forever).
   if (pathname === "/ar" || pathname.startsWith("/ar/")) {
+    if (request.headers.get(LOCALE_REWRITE_HEADER) === "1") {
+      const headers = new Headers(request.headers);
+      headers.set(CSP_NONCE_HEADER, nonce);
+      headers.set("x-ro-locale", "ar");
+      return applySecurityHeaders(
+        NextResponse.next({ request: { headers } }),
+        nonce
+      );
+    }
     const url = request.nextUrl.clone();
     url.pathname = pathname.slice(3) || "/";
     return applySecurityHeaders(NextResponse.redirect(url, 308), nonce);
