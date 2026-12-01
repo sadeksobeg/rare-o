@@ -579,6 +579,10 @@ type Dict = {
     connSheetHeartbeatLabel: string;
     connSheetLinkedNumberLabel: string;
     connSheetDisconnectButton: string;
+    connSheetDisconnectConfirmTitle: string;
+    connSheetDisconnectConfirmBody: string;
+    connSheetDisconnectDone: string;
+    connSheetDisconnectError: string;
     connSheetStep1: string;
     connSheetStep2: string;
     connSheetStep3: string;
@@ -2392,11 +2396,17 @@ const ar: Dict = {
     connSheetConnectedBody: "الحساب مرتبط ويستقبل الرسائل. الإرسال من الصندوق مفعّل.",
     connSheetOutboundOffBody:
       "الحساب مرتبط ويستقبل الرسائل، لكن الإرسال من الصندوق غير مفعّل من إعدادات الخادم.",
-    connSheetReconnectingBody: "جلسة الربط موجودة، ويجري استعادة الاتصال تلقائياً. لا حاجة لإجراء الآن.",
+    connSheetReconnectingBody:
+      "جلسة الربط موجودة ويجري استعادة الاتصال. إن طال الانتظار أو فشل مراراً، افصل الحساب ثم اربط من جديد.",
     connSheetDisconnectedBody: "لا توجد جلسة ربط نشطة. اربط رقم المؤسسة لاستقبال الرسائل.",
     connSheetHeartbeatLabel: "آخر نبضة اتصال قبل {s} ثانية",
     connSheetLinkedNumberLabel: "الرقم المرتبط",
     connSheetDisconnectButton: "فصل الحساب",
+    connSheetDisconnectConfirmTitle: "فصل حساب واتساب؟",
+    connSheetDisconnectConfirmBody:
+      "يُنهى الربط وتُمسح الجلسة المحفوظة على الخادم. لن تصل رسائل جديدة حتى تعيد الربط. لا يُرسل شيء للعملاء بهذا الإجراء.",
+    connSheetDisconnectDone: "تم فصل الحساب. يمكنك الربط من جديد عند الحاجة.",
+    connSheetDisconnectError: "تعذّر فصل الحساب. حاول مرة أخرى.",
     connSheetStep1: "افتح واتساب على هاتف المؤسسة",
     connSheetStep2: "الأجهزة المرتبطة ← ربط جهاز",
     connSheetStep3: "امسح الرمز الذي سيظهر هنا",
@@ -4352,11 +4362,17 @@ const en: Dict = {
     connSheetConnectedBody: "The account is linked and receiving messages. Sending from the inbox is enabled.",
     connSheetOutboundOffBody:
       "The account is linked and receiving messages, but sending from the inbox is disabled in server settings.",
-    connSheetReconnectingBody: "A linked session exists and the connection is being restored automatically. No action needed right now.",
+    connSheetReconnectingBody:
+      "A linked session exists and the connection is being restored. If it keeps failing, disconnect the account and link again.",
     connSheetDisconnectedBody: "No active linked session. Link the business number to start receiving messages.",
     connSheetHeartbeatLabel: "Last connection heartbeat {s} seconds ago",
     connSheetLinkedNumberLabel: "Linked number",
     connSheetDisconnectButton: "Disconnect account",
+    connSheetDisconnectConfirmTitle: "Disconnect WhatsApp?",
+    connSheetDisconnectConfirmBody:
+      "This ends the link and clears the saved server session. No new messages arrive until you link again. Nothing is sent to customers by this action.",
+    connSheetDisconnectDone: "Account disconnected. You can link again when ready.",
+    connSheetDisconnectError: "Could not disconnect. Try again.",
     connSheetStep1: "Open WhatsApp on the business phone",
     connSheetStep2: "Linked devices → Link a device",
     connSheetStep3: "Scan the code that will appear here",

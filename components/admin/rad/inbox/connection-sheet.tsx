@@ -11,6 +11,7 @@ import {
   adminRequestWhatsAppPairingAction,
   adminSetOutboundGlobalRateAction,
   adminSetOutboundKillSwitchAction,
+  adminWhatsAppLogoutAction,
   adminWhatsAppReconnectAction,
 } from "@/app/whatsapp-actions";
 import { ConfirmDialog } from "@/components/ui/dialog";
@@ -35,8 +36,9 @@ function pillState(health: InboxHealthView): "connected" | "outbound-off" | "dis
 /**
  * Connection pill (opens the sheet) + the sheet itself. Pairing is live
  * (owner-requested 2026-11-12): it queues a linkCommand the worker executes
- * and shows the code/QR it reports back. Disconnect stays inert.
- * Emergency outbound kill is live — DB flag, confirm dialog, reversible.
+ * and shows the code/QR it reports back. Disconnect queues worker logout
+ * (clears the saved session). Emergency outbound kill is live — DB flag,
+ * confirm dialog, reversible.
  */
 export function RadConnectionSheet({
   health,
@@ -51,6 +53,7 @@ export function RadConnectionSheet({
   const [pending, startTransition] = useTransition();
   const [confirmKill, setConfirmKill] = useState(false);
   const [confirmResume, setConfirmResume] = useState(false);
+  const [confirmLogout, setConfirmLogout] = useState(false);
   const [reason, setReason] = useState("");
   const [rateDraft, setRateDraft] = useState(String(health.outboundGlobalRatePerMin || 20));
   const router = useRouter();
@@ -76,6 +79,7 @@ export function RadConnectionSheet({
   }
 
   const reconnecting = health.linkCommand === "reconnect";
+  const loggingOut = health.linkCommand === "logout";
 
   function requestReconnect() {
     setPairError(null);
@@ -85,6 +89,20 @@ export function RadConnectionSheet({
         setPairError(ib.pairFailed);
         return;
       }
+      router.refresh();
+    });
+  }
+
+  function requestLogout() {
+    setPairError(null);
+    startTransition(async () => {
+      const result = await adminWhatsAppLogoutAction();
+      if (!result.ok) {
+        toast.error(ib.connSheetDisconnectError);
+        return;
+      }
+      toast.success(ib.connSheetDisconnectDone);
+      setConfirmLogout(false);
       router.refresh();
     });
   }
@@ -151,10 +169,10 @@ export function RadConnectionSheet({
 
   // The worker writes the code/QR back asynchronously — poll while waiting.
   useEffect(() => {
-    if (!open || !(awaitingWorker || pairingShown || reconnecting)) return;
+    if (!open || !(awaitingWorker || pairingShown || reconnecting || loggingOut)) return;
     const id = window.setInterval(() => router.refresh(), 3000);
     return () => window.clearInterval(id);
-  }, [open, awaitingWorker, pairingShown, reconnecting, router]);
+  }, [open, awaitingWorker, pairingShown, reconnecting, loggingOut, router]);
 
   useEffect(() => {
     if (!open) return;
@@ -263,8 +281,19 @@ export function RadConnectionSheet({
                   {ib.connSheetLinkedNumberLabel}
                 </div>
               </div>
-              <button type="button" className="rad-btn rad-gh" disabled title={ib.connSheetNoSendNotice}>
-                <Unlink width={16} height={16} strokeWidth={1.5} aria-hidden />
+              <button
+                type="button"
+                className="rad-btn rad-gh"
+                disabled={pending || loggingOut}
+                onClick={() => setConfirmLogout(true)}
+              >
+                {loggingOut ? (
+                  <span className="rad-spin">
+                    <LoaderCircle width={16} height={16} strokeWidth={1.5} aria-hidden />
+                  </span>
+                ) : (
+                  <Unlink width={16} height={16} strokeWidth={1.5} aria-hidden />
+                )}
                 {ib.connSheetDisconnectButton}
               </button>
 
@@ -488,6 +517,18 @@ export function RadConnectionSheet({
         cancelLabel={ib.killCancel}
         pending={pending}
         destructive={false}
+      />
+
+      <ConfirmDialog
+        open={confirmLogout}
+        onClose={() => setConfirmLogout(false)}
+        onConfirm={requestLogout}
+        title={ib.connSheetDisconnectConfirmTitle}
+        body={ib.connSheetDisconnectConfirmBody}
+        confirmLabel={ib.connSheetDisconnectButton}
+        cancelLabel={ib.killCancel}
+        pending={pending || loggingOut}
+        destructive
       />
     </>
   );
