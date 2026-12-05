@@ -24,15 +24,15 @@ CREATE TABLE IF NOT EXISTS "ReturnPolicyConfig" (
     "expertEn" TEXT NOT NULL DEFAULT 'If there is doubt, our experts decide after inspecting the piece.',
     "forceMajeureAr" TEXT NOT NULL DEFAULT 'لا تغطي السياسة الكوارث والأحداث الطبيعية والحروب.',
     "forceMajeureEn" TEXT NOT NULL DEFAULT 'Disasters, natural events, and wars are not covered.',
-    "conditionAr" TEXT NOT NULL DEFAULT 'يُشترط أن تكون القطعة في حالتها الأصلية دون تعديل أو ضرر ناتج عن الاستخدام.',
-    "conditionEn" TEXT NOT NULL DEFAULT 'The piece must be in original condition with no alteration or use damage.',
-    "packagingAr" TEXT NOT NULL DEFAULT 'يُفضَّل إعادة التغليف الأصلي أو تغليف آمن مماثل يحمي آلة هشة.',
-    "packagingEn" TEXT NOT NULL DEFAULT 'Original packaging is preferred, or equivalent safe packing for a fragile instrument.',
+    "conditionAr" TEXT NOT NULL DEFAULT 'لتغيير الرأي: يُشترط الحالة الأصلية دون استعمال ظاهر، مع فحص عند الاستلام. أي تلف ناتج عن الاستعمال قد يُرفض أو يُخصم من قيمة الاستبدال.',
+    "conditionEn" TEXT NOT NULL DEFAULT 'For change-of-mind: original unused condition is required, with inspection on receipt. Use damage may be refused or deducted from the replacement value.',
+    "packagingAr" TEXT NOT NULL DEFAULT 'يُفضَّل التغليف الأصلي أو تغليف آمن مماثل يحمي آلة هشة، مع تأمين شحن مناسب.',
+    "packagingEn" TEXT NOT NULL DEFAULT 'Original or equivalent safe packing for a fragile instrument is required, with adequate shipping insurance.',
     "accessoriesAr" TEXT NOT NULL DEFAULT 'يجب إرجاع كل الملحقات المرفقة مع القطعة.',
     "accessoriesEn" TEXT NOT NULL DEFAULT 'All accessories supplied with the piece must be returned.',
     "returnShippingPayer" TEXT NOT NULL DEFAULT 'customer',
-    "returnShippingAr" TEXT NOT NULL DEFAULT 'يتحمل المشتري تكلفة شحن الإرجاع ما لم يتّفق خلاف ذلك كتابةً.',
-    "returnShippingEn" TEXT NOT NULL DEFAULT 'The buyer bears return shipping unless otherwise agreed in writing.',
+    "returnShippingAr" TEXT NOT NULL DEFAULT 'يتحمل المشتري شحن الإرجاع مع تأمين كافٍ ما لم يتّفق خلاف ذلك كتابةً.',
+    "returnShippingEn" TEXT NOT NULL DEFAULT 'The buyer bears return shipping with adequate insurance unless otherwise agreed in writing.',
     "responseSlaDays" INTEGER NOT NULL DEFAULT 3,
     "responseSlaAr" TEXT NOT NULL DEFAULT 'نرد على طلب الإرجاع خلال مهلة العمل المذكورة في السياسة.',
     "responseSlaEn" TEXT NOT NULL DEFAULT 'We respond to return requests within the stated business-day SLA.',
@@ -154,6 +154,6 @@ FROM (VALUES
   ('rpt_151_210', 151::decimal, 210::decimal, 7, 30, '151–210$', '$151–210'),
   ('rpt_211_400', 211::decimal, 400::decimal, 15, 40, '211–400$', '$211–400'),
   ('rpt_401_700', 401::decimal, 700::decimal, 20, 50, '401–700$', '$401–700'),
-  ('rpt_701_plus', 701::decimal, NULL::decimal, 30, 60, '701$ فأكثر', '$701+')
+  ('rpt_701_plus', 701::decimal, NULL::decimal, 14, 60, '701$ فأكثر', '$701+')
 ) AS v(id, "minUsd", "maxUsd", "windowDays", "sortOrder", "labelAr", "labelEn")
 WHERE NOT EXISTS (SELECT 1 FROM "ReturnPolicyTier" LIMIT 1);

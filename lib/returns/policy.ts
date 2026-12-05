@@ -32,20 +32,20 @@ export const DEFAULT_RETURN_COPY: ReturnPolicyCopy = {
   forceMajeureAr: "لا تغطي السياسة الكوارث والأحداث الطبيعية والحروب.",
   forceMajeureEn: "Disasters, natural events, and wars are not covered.",
   conditionAr:
-    "يُشترط أن تكون القطعة في حالتها الأصلية دون تعديل أو ضرر ناتج عن الاستخدام.",
+    "لتغيير الرأي: يُشترط الحالة الأصلية دون استعمال ظاهر، مع فحص عند الاستلام. أي تلف ناتج عن الاستعمال قد يُرفض أو يُخصم من قيمة الاستبدال.",
   conditionEn:
-    "The piece must be in original condition with no alteration or use damage.",
+    "For change-of-mind: original unused condition is required, with inspection on receipt. Use damage may be refused or deducted from the replacement value.",
   packagingAr:
-    "يُفضَّل إعادة التغليف الأصلي أو تغليف آمن مماثل يحمي آلة هشة.",
+    "يُفضَّل التغليف الأصلي أو تغليف آمن مماثل يحمي آلة هشة، مع تأمين شحن مناسب.",
   packagingEn:
-    "Original packaging is preferred, or equivalent safe packing for a fragile instrument.",
+    "Original or equivalent safe packing for a fragile instrument is required, with adequate shipping insurance.",
   accessoriesAr: "يجب إرجاع كل الملحقات المرفقة مع القطعة.",
   accessoriesEn: "All accessories supplied with the piece must be returned.",
   returnShippingPayer: "customer",
   returnShippingAr:
-    "يتحمل المشتري تكلفة شحن الإرجاع ما لم يتّفق خلاف ذلك كتابةً.",
+    "يتحمل المشتري شحن الإرجاع مع تأمين كافٍ ما لم يتّفق خلاف ذلك كتابةً.",
   returnShippingEn:
-    "The buyer bears return shipping unless otherwise agreed in writing.",
+    "The buyer bears return shipping with adequate insurance unless otherwise agreed in writing.",
   responseSlaDays: 3,
   responseSlaAr: "نرد على طلب الإرجاع خلال مهلة العمل المذكورة في السياسة.",
   responseSlaEn: "We respond to return requests within the stated business-day SLA.",
@@ -62,7 +62,8 @@ export const DEFAULT_RETURN_TIERS: Omit<ReturnTierView, "id">[] = [
   { minUsd: 151, maxUsd: 210, windowDays: 7, sortOrder: 30, active: true, labelAr: "151–210$", labelEn: "$151–210" },
   { minUsd: 211, maxUsd: 400, windowDays: 15, sortOrder: 40, active: true, labelAr: "211–400$", labelEn: "$211–400" },
   { minUsd: 401, maxUsd: 700, windowDays: 20, sortOrder: 50, active: true, labelAr: "401–700$", labelEn: "$401–700" },
-  { minUsd: 701, maxUsd: null, windowDays: 30, sortOrder: 60, active: true, labelAr: "701$ فأكثر", labelEn: "$701+" },
+  // Owner choice 2026-12-05: cap top band at 14 days (EU-aligned), not 30.
+  { minUsd: 701, maxUsd: null, windowDays: 14, sortOrder: 60, active: true, labelAr: "701$ فأكثر", labelEn: "$701+" },
 ];
 
 function num(n: unknown): number {

@@ -33,7 +33,7 @@ function main() {
 
   assert.equal(findReturnTier(99.99, tiers)?.windowDays, 0);
   assert.equal(findReturnTier(100, tiers)?.windowDays, 4);
-  assert.equal(findReturnTier(800, tiers)?.windowDays, 30);
+  assert.equal(findReturnTier(800, tiers)?.windowDays, 14);
 
   // Disabled → hide panel entirely
   const off = resolveReturnPolicy({ priceUsd: 200, enabled: false, tiers });
@@ -53,8 +53,8 @@ function main() {
   expectWindow(400, 15, true);
   expectWindow(401, 20, true);
   expectWindow(700, 20, true);
-  expectWindow(701, 30, true);
-  expectWindow(800, 30, true);
+  expectWindow(701, 14, true);
+  expectWindow(800, 14, true);
 
   // Rounding into bands
   expectWindow(99.994, 0, false);
@@ -76,10 +76,12 @@ function main() {
   assert.equal(bounds.startsAt.toISOString(), "2026-01-01T12:00:00.000Z");
   assert.equal(bounds.endsAt.toISOString(), "2026-01-05T12:00:00.000Z");
 
-  // Tier direction: higher price → longer window (owner seed)
+  // Mid bands lengthen with price; top band is capped at 14 (owner 2026-12-05).
   const w100 = findReturnTier(120, tiers)!.windowDays;
+  const w500 = findReturnTier(500, tiers)!.windowDays;
   const w800 = findReturnTier(800, tiers)!.windowDays;
-  assert.ok(w800 > w100, "longer_with_higher_price");
+  assert.ok(w500 > w100, "mid bands lengthen with price");
+  assert.equal(w800, 14, "top band capped at 14 days");
 
   console.log("returns-policy-checks: OK");
 }
