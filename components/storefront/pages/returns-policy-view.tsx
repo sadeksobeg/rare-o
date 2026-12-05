@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useState } from "react";
 import {
   Camera,
   ClipboardCheck,
@@ -8,6 +11,10 @@ import {
   Sparkles,
 } from "lucide-react";
 import { PageStage } from "@/components/storefront/page-stage";
+import {
+  AssuranceReveal,
+  AssuranceSeal,
+} from "@/components/storefront/returns/assurance-seal";
 import { href } from "@/lib/href";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
@@ -55,6 +62,7 @@ export function ReturnsPolicyView({
 }) {
   const ar = locale === "ar";
   const t = dict.returns;
+  const [open, setOpen] = useState(false);
   const activeTiers = [...tiers]
     .filter((tier) => tier.active)
     .sort((a, b) => a.sortOrder - b.sortOrder || a.minUsd - b.minUsd);
@@ -65,17 +73,19 @@ export function ReturnsPolicyView({
         <PageStage
           locale={locale}
           mark="knot"
-          eyebrow={t.title}
-          title={
-            ar ? "التفاصيل تُتفق عند تأكيد الطلب." : "Details are agreed when the request is confirmed."
-          }
+          eyebrow={t.assuranceMark}
+          title={t.aftercareTitle}
           body={
             ar
-              ? "صفحة سياسة الإرجاع غير مفعّلة حالياً. إن احتجت مساعدة فورية، راجع الشروط أو تواصل معنا."
-              : "The return policy page is not active yet. For help now, see the terms or contact us."
+              ? "ختم العناية غير مفعّل حالياً. التفاصيل تُتفق عند تأكيد الطلب."
+              : "The care seal is not active yet. Details are agreed when the request is confirmed."
           }
         >
-          <Link href={href("/terms", locale)} className="ro-returns-page__ghost-link" prefetch={false}>
+          <Link
+            href={href("/terms", locale)}
+            className="ro-returns-page__ghost-link"
+            prefetch={false}
+          >
             {ar ? "الشروط والأحكام" : "Terms & conditions"}
           </Link>
         </PageStage>
@@ -93,7 +103,7 @@ export function ReturnsPolicyView({
         {
           icon: ClipboardCheck,
           t: "أرسل الطلب",
-          d: "من صفحة المنتج أو عبر الإدارة لاحقاً: رقم الطلب ورقم الهاتف المسجّل.",
+          d: "من صفحة المنتج: رقم الطلب ورقم الهاتف المسجّل.",
         },
         {
           icon: Camera,
@@ -146,185 +156,216 @@ export function ReturnsPolicyView({
         locale={locale}
         mark="knot"
         index="04"
-        eyebrow={t.title}
-        title={ar ? "عودك في أمان، وحقك محفوظ." : "Your piece is safe. Your rights stay intact."}
-        body={
-          ar
-            ? "غطاء للتالف وعدم المطابقة دائماً، ونافذة لتغيير الرأي تتدرّج بوضوح حسب ما دفعته — من لحظة تأكيد التسليم."
-            : "Defect and not-as-described cover always; a clear change-of-mind window that follows what you paid — from confirmed delivery."
-        }
+        eyebrow={t.assuranceMark}
+        title={t.aftercareTitle}
+        body={t.aftercareLead}
       >
-        <div className="ro-returns-page__hero-actions">
-          <Link href={href("/catalog", locale)} className="ro-returns-page__cta" prefetch={false}>
-            {ar ? "تصفّح القطع" : "Browse the pieces"}
-          </Link>
-          <a href="#returns-how" className="ro-returns-page__ghost-link">
-            {ar ? "كيف أُرجع قطعتي؟" : "How do I return?"}
-          </a>
+        <div className="ro-returns-page__seal-stage">
+          <AssuranceSeal
+            mark={t.assuranceMark}
+            hint={t.assuranceHint}
+            openLabel={t.assuranceOpen}
+            closeLabel={t.assuranceClose}
+            open={open}
+            onToggle={() => setOpen((v) => !v)}
+          />
         </div>
       </PageStage>
 
-      <section className="ro-bleed ro-story-dark ro-returns-page__pillars" aria-label={t.pageTitle}>
-        <div className="ro-returns-page__shell">
-          <p className="ro-story-kicker">{ar ? "غطاءان واضحان" : "Two clear covers"}</p>
-          <h2 className="ro-returns-page__section-title">
-            {ar ? "لا التباس بين التلف وتغيير الرأي." : "No blur between damage and change of mind."}
-          </h2>
-          <p className="ro-returns-page__lead">{text.intro}</p>
+      <AssuranceReveal open={open}>
+        <section
+          className="ro-bleed ro-story-dark ro-returns-page__pillars"
+          aria-label={t.aftercareTitle}
+        >
+          <div className="ro-returns-page__shell">
+            <p className="ro-story-kicker">
+              {ar ? "غطاءان واضحان" : "Two clear covers"}
+            </p>
+            <h2 className="ro-returns-page__section-title">
+              {ar
+                ? "لا التباس بين التلف وتغيير الرأي."
+                : "No blur between damage and change of mind."}
+            </h2>
+            <p className="ro-returns-page__lead">{text.intro}</p>
 
-          <div className="ro-returns-page__pillar-grid">
-            <article className="ro-returns-page__pillar ro-returns-page__pillar--always">
-              <div className="ro-returns-page__pillar-icon" aria-hidden>
-                <ShieldCheck strokeWidth={1.5} />
-              </div>
-              <p className="ro-returns-page__pillar-kicker">{ar ? "دائماً" : "Always"}</p>
-              <h3>{t.defectTitle}</h3>
-              <p>{text.defectCover}</p>
-            </article>
-            <article className="ro-returns-page__pillar ro-returns-page__pillar--tiered">
-              <div className="ro-returns-page__pillar-icon" aria-hidden>
-                <Sparkles strokeWidth={1.5} />
-              </div>
-              <p className="ro-returns-page__pillar-kicker">{ar ? "حسب السعر" : "By paid price"}</p>
-              <h3>{t.changeOfMindTitle}</h3>
-              <p>{text.changeOfMind}</p>
-            </article>
+            <div className="ro-returns-page__pillar-grid">
+              <article className="ro-returns-page__pillar ro-returns-page__pillar--always">
+                <div className="ro-returns-page__pillar-icon" aria-hidden>
+                  <ShieldCheck strokeWidth={1.5} />
+                </div>
+                <p className="ro-returns-page__pillar-kicker">
+                  {ar ? "دائماً" : "Always"}
+                </p>
+                <h3>{t.defectTitle}</h3>
+                <p>{text.defectCover}</p>
+              </article>
+              <article className="ro-returns-page__pillar ro-returns-page__pillar--tiered">
+                <div className="ro-returns-page__pillar-icon" aria-hidden>
+                  <Sparkles strokeWidth={1.5} />
+                </div>
+                <p className="ro-returns-page__pillar-kicker">
+                  {ar ? "حسب السعر" : "By paid price"}
+                </p>
+                <h3>{t.changeOfMindTitle}</h3>
+                <p>{text.changeOfMind}</p>
+              </article>
+            </div>
+
+            <p className="ro-returns-page__legal" role="note">
+              {t.legalRightsNote}
+            </p>
           </div>
+        </section>
 
-          <p className="ro-returns-page__legal" role="note">
-            {t.legalRightsNote}
-          </p>
-        </div>
-      </section>
+        <section
+          className="ro-bleed ro-story-dark ro-returns-page__tiers"
+          aria-labelledby="returns-tiers"
+        >
+          <div className="ro-returns-page__shell">
+            <p className="ro-story-kicker">{t.tiersTitle}</p>
+            <h2 id="returns-tiers" className="ro-returns-page__section-title">
+              {ar
+                ? "المدة تُقرأ من السعر الذي دفعته."
+                : "The window follows the price you paid."}
+            </h2>
+            <p className="ro-returns-page__lead">
+              {ar
+                ? "الجدول حي من إعدادات الإدارة. البداية من تأكيد التسليم."
+                : "Live from admin settings. The clock starts on confirmed delivery."}
+            </p>
 
-      <section
-        className="ro-bleed ro-story-dark ro-returns-page__tiers"
-        aria-labelledby="returns-tiers"
-      >
-        <div className="ro-returns-page__shell">
-          <p className="ro-story-kicker">{t.tiersTitle}</p>
-          <h2 id="returns-tiers" className="ro-returns-page__section-title">
-            {ar ? "المدة تُقرأ من السعر الذي دفعته." : "The window follows the price you paid."}
-          </h2>
-          <p className="ro-returns-page__lead">
-            {ar
-              ? "الجدول حي من إعدادات الإدارة — إن تغيّرت الطبقات تغيّر العرض فوراً. البداية من تأكيد التسليم."
-              : "Live from admin settings — editing tiers updates this page. The clock starts on confirmed delivery."}
-          </p>
+            <ol className="ro-returns-page__tier-runway">
+              {activeTiers.map((tier, i) => {
+                const range = tierRange(tier, locale);
+                const label =
+                  (ar ? tier.labelAr : tier.labelEn)?.trim() || range;
+                const daysLabel =
+                  tier.windowDays <= 0
+                    ? t.noReturnsBand
+                    : t.daysUnit.replace("{n}", String(tier.windowDays));
+                return (
+                  <li
+                    key={tier.id}
+                    className="ro-returns-page__tier"
+                    style={{ ["--i" as string]: String(i) }}
+                  >
+                    <div className="ro-returns-page__tier-meta">
+                      <span className="ro-returns-page__tier-idx" aria-hidden>
+                        <bdi dir="ltr">
+                          {String(i + 1).padStart(2, "0")}
+                        </bdi>
+                      </span>
+                      <div>
+                        <p className="ro-returns-page__tier-label">{label}</p>
+                        {label !== range ? (
+                          <p className="ro-returns-page__tier-range">
+                            <bdi dir="ltr">{range}</bdi>
+                          </p>
+                        ) : null}
+                      </div>
+                    </div>
+                    <div
+                      className="ro-returns-page__tier-days"
+                      aria-label={daysLabel}
+                    >
+                      {tier.windowDays > 0 ? (
+                        <>
+                          <bdi dir="ltr">{tier.windowDays}</bdi>
+                          <span>{ar ? "يوم" : "days"}</span>
+                        </>
+                      ) : (
+                        <span className="ro-returns-page__tier-zero">
+                          {daysLabel}
+                        </span>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        </section>
 
-          <ol className="ro-returns-page__tier-runway">
-            {activeTiers.map((tier, i) => {
-              const range = tierRange(tier, locale);
-              const label =
-                (ar ? tier.labelAr : tier.labelEn)?.trim() || range;
-              const daysLabel =
-                tier.windowDays <= 0
-                  ? t.noReturnsBand
-                  : t.daysUnit.replace("{n}", String(tier.windowDays));
-              return (
-                <li
-                  key={tier.id}
-                  className="ro-returns-page__tier"
-                  style={{ ["--i" as string]: String(i) }}
-                >
-                  <div className="ro-returns-page__tier-meta">
-                    <span className="ro-returns-page__tier-idx" aria-hidden>
+        <section
+          id="returns-how"
+          className="ro-bleed ro-story-dark ro-returns-page__how"
+          aria-labelledby="returns-how-title"
+        >
+          <div className="ro-returns-page__shell">
+            <p className="ro-story-kicker">{ar ? "للمشتري" : "For the buyer"}</p>
+            <h2 id="returns-how-title" className="ro-returns-page__section-title">
+              {ar ? "كيف نعتني بعد التسليم؟" : "How aftercare works"}
+            </h2>
+            <ol className="ro-returns-page__steps">
+              {steps.map((step, i) => {
+                const Icon = step.icon;
+                return (
+                  <li key={step.t} className="ro-returns-page__step">
+                    <span className="ro-returns-page__step-n" aria-hidden>
                       <bdi dir="ltr">{String(i + 1).padStart(2, "0")}</bdi>
                     </span>
+                    <span className="ro-returns-page__step-icon" aria-hidden>
+                      <Icon strokeWidth={1.5} />
+                    </span>
                     <div>
-                      <p className="ro-returns-page__tier-label">{label}</p>
-                      {label !== range ? (
-                        <p className="ro-returns-page__tier-range">
-                          <bdi dir="ltr">{range}</bdi>
-                        </p>
-                      ) : null}
+                      <h3>{step.t}</h3>
+                      <p>{step.d}</p>
                     </div>
-                  </div>
-                  <div className="ro-returns-page__tier-days" aria-label={daysLabel}>
-                    {tier.windowDays > 0 ? (
-                      <>
-                        <bdi dir="ltr">{tier.windowDays}</bdi>
-                        <span>{ar ? "يوم" : "days"}</span>
-                      </>
-                    ) : (
-                      <span className="ro-returns-page__tier-zero">{daysLabel}</span>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        </div>
-      </section>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        </section>
 
-      <section
-        id="returns-how"
-        className="ro-bleed ro-story-dark ro-returns-page__how"
-        aria-labelledby="returns-how-title"
-      >
-        <div className="ro-returns-page__shell">
-          <p className="ro-story-kicker">{ar ? "للمشتري" : "For the buyer"}</p>
-          <h2 id="returns-how-title" className="ro-returns-page__section-title">
-            {ar ? "كيف أُرجع قطعتي؟" : "How do I return my piece?"}
-          </h2>
-          <ol className="ro-returns-page__steps">
-            {steps.map((step, i) => {
-              const Icon = step.icon;
-              return (
-                <li key={step.t} className="ro-returns-page__step">
-                  <span className="ro-returns-page__step-n" aria-hidden>
-                    <bdi dir="ltr">{String(i + 1).padStart(2, "0")}</bdi>
-                  </span>
-                  <span className="ro-returns-page__step-icon" aria-hidden>
-                    <Icon strokeWidth={1.5} />
-                  </span>
-                  <div>
-                    <h3>{step.t}</h3>
-                    <p>{step.d}</p>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        </div>
-      </section>
-
-      <section className="ro-bleed ro-story-dark ro-returns-page__details" aria-label={t.termsTitle}>
-        <div className="ro-returns-page__shell">
-          <div className="ro-returns-page__details-head">
-            <div>
-              <p className="ro-story-kicker">{t.remedyTitle}</p>
-              <h2 className="ro-returns-page__section-title">
-                {ar ? "ما يحدث بعد القبول." : "What happens after acceptance."}
-              </h2>
-              <p className="ro-returns-page__lead">{text.remedy}</p>
+        <section
+          className="ro-bleed ro-story-dark ro-returns-page__details"
+          aria-label={t.termsTitle}
+        >
+          <div className="ro-returns-page__shell">
+            <div className="ro-returns-page__details-head">
+              <div>
+                <p className="ro-story-kicker">{t.remedyTitle}</p>
+                <h2 className="ro-returns-page__section-title">
+                  {ar ? "ما يحدث بعد القبول." : "What happens after acceptance."}
+                </h2>
+                <p className="ro-returns-page__lead">{text.remedy}</p>
+              </div>
+              <div className="ro-returns-page__seal" aria-hidden>
+                <Scale strokeWidth={1.25} />
+              </div>
             </div>
-            <div className="ro-returns-page__seal" aria-hidden>
-              <Scale strokeWidth={1.25} />
+
+            <div className="ro-returns-page__detail-grid">
+              {detailCards.map((card) => (
+                <details key={card.title} className="ro-returns-page__detail">
+                  <summary>{card.title}</summary>
+                  <p>{card.body}</p>
+                </details>
+              ))}
+            </div>
+
+            <p className="ro-returns-page__note">{text.note}</p>
+
+            <div className="ro-returns-page__foot">
+              <Link
+                href={href("/terms", locale)}
+                className="ro-returns-page__ghost-link"
+                prefetch={false}
+              >
+                {ar ? "الشروط والأحكام" : "Terms & conditions"}
+              </Link>
+              <Link
+                href={href("/catalog", locale)}
+                className="ro-returns-page__cta"
+                prefetch={false}
+              >
+                {ar ? "العودة إلى الكتالوج" : "Back to the catalog"}
+              </Link>
             </div>
           </div>
-
-          <div className="ro-returns-page__detail-grid">
-            {detailCards.map((card) => (
-              <details key={card.title} className="ro-returns-page__detail">
-                <summary>{card.title}</summary>
-                <p>{card.body}</p>
-              </details>
-            ))}
-          </div>
-
-          <p className="ro-returns-page__note">{text.note}</p>
-
-          <div className="ro-returns-page__foot">
-            <Link href={href("/terms", locale)} className="ro-returns-page__ghost-link" prefetch={false}>
-              {ar ? "الشروط والأحكام" : "Terms & conditions"}
-            </Link>
-            <Link href={href("/catalog", locale)} className="ro-returns-page__cta" prefetch={false}>
-              {ar ? "العودة إلى الكتالوج" : "Back to the catalog"}
-            </Link>
-          </div>
-        </div>
-      </section>
+        </section>
+      </AssuranceReveal>
     </div>
   );
 }

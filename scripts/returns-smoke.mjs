@@ -172,18 +172,19 @@ await check("/returns reachable", async () => {
     text.includes("currently off");
   returnsEnabled = !off;
   if (returnsEnabled) {
+    // Surface is a quiet seal; full copy appears after click — require the mark.
     if (
-      !text.includes("حقوق المستهلك") &&
-      !text.includes("legal consumer rights") &&
-      !text.includes("consumer rights")
+      !text.includes("ختم العناية") &&
+      !text.includes("Care seal") &&
+      !text.includes("ro-assurance")
     ) {
-      throw new Error("missing legal-rights note on /returns while enabled");
+      throw new Error("missing assurance seal on /returns while enabled");
     }
   } else {
     // Disabled shell must stay neutral — no tier table / full policy body.
     if (
-      text.includes("طبقات تغيير الرأي") ||
-      text.includes("Change-of-mind windows")
+      text.includes("ro-returns-page__tier-runway") ||
+      text.includes("نافذة الاطمئنان")
     ) {
       throw new Error("disabled /returns leaked tier table");
     }
@@ -209,38 +210,21 @@ async function assertPdp(label, slug, expect) {
   );
   if (res.status !== 200) throw new Error(`status ${res.status}`);
   if (ms > maxMs) warn(`${label} timing`, `${ms}ms > ${maxMs}ms`);
-  const hasPanel =
-    text.includes("ro-pc-returns") ||
-    text.includes("piece-returns") ||
-    text.includes("سياسة الإرجاع") ||
-    text.includes("Return policy");
+  const hasSeal =
+    text.includes("ro-assurance") ||
+    text.includes("ختم العناية") ||
+    text.includes("Care seal") ||
+    text.includes("ro-pc-returns");
   if (!returnsDeployed || !returnsEnabled) {
-    if (hasPanel && returnsDeployed) {
-      warn(label, "returns panel markers present while policy appears off");
+    if (hasSeal && returnsDeployed) {
+      warn(label, "assurance seal present while policy appears off");
     }
     return;
   }
-  if (!hasPanel) throw new Error("returns panel missing while policy enabled");
-  if (expect === "under100") {
-    const ok =
-      text.includes("لا نافذة لتغيير الرأي") ||
-      text.includes("No change-of-mind") ||
-      text.includes("noChangeOfMind");
-    if (!ok) throw new Error("expected no change-of-mind messaging for <$100");
-  }
-  if (expect === "over100") {
-    const ok =
-      text.includes("يوم لتغيير الرأي") ||
-      text.includes("change-of-mind window") ||
-      /[0-9]+\s*يوم/.test(text);
-    if (!ok) throw new Error("expected change-of-mind window messaging for ≥$100");
-  }
-  if (
-    !text.includes("حقوق المستهلك") &&
-    !text.includes("legal consumer rights") &&
-    !text.includes("consumer rights")
-  ) {
-    warn(label, "legal-rights note not found in PDP HTML (may be client-only)");
+  if (!hasSeal) throw new Error("assurance seal missing on PDP while policy enabled");
+  // Detail copy is behind the seal click — surface only needs the quiet mark.
+  if (expect === "over100" && !/\b\d+\b/.test(text)) {
+    warn(label, "no day numeral near seal (may hydrate after click)");
   }
 }
 

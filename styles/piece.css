@@ -2160,7 +2160,124 @@ html.ro-sc-full [data-story-cursor] {
   border-radius: 0.65rem;
 }
 
-/* ---------- return policy on PDP ---------- */
+/* ---------- quiet aftercare seal (PDP + /returns) ---------- */
+.ro-assurance {
+  display: grid;
+  justify-items: center;
+  gap: 0.85rem;
+  text-align: center;
+  padding-block: 0.5rem 0.25rem;
+}
+.ro-assurance__seal {
+  position: relative;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  inline-size: clamp(6.5rem, 18vw, 8.5rem);
+  block-size: clamp(6.5rem, 18vw, 8.5rem);
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  color: var(--sand-50);
+  transition: transform 200ms var(--pc-ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+.ro-assurance__seal:hover {
+  transform: scale(0.985);
+}
+.ro-assurance__seal:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--plum-300) 80%, transparent);
+  outline-offset: 4px;
+}
+.ro-assurance__ring {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1px solid color-mix(in srgb, var(--plum-400) 55%, transparent);
+  box-shadow:
+    0 0 0 10px color-mix(in srgb, #32104f 22%, transparent),
+    inset 0 0 40px color-mix(in srgb, var(--plum-700) 35%, transparent);
+  background:
+    radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--plum-500) 28%, transparent), transparent 55%),
+    color-mix(in srgb, #120816 92%, transparent);
+}
+.ro-assurance__seal.is-open .ro-assurance__ring {
+  border-color: color-mix(in srgb, var(--sand-200) 45%, transparent);
+  box-shadow:
+    0 0 0 12px color-mix(in srgb, var(--plum-600) 28%, transparent),
+    inset 0 0 48px color-mix(in srgb, var(--plum-500) 28%, transparent);
+}
+.ro-assurance__glyph {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+}
+.ro-assurance__glyph svg {
+  inline-size: clamp(1.85rem, 5vw, 2.35rem);
+  block-size: clamp(1.85rem, 5vw, 2.35rem);
+}
+.ro-assurance__days {
+  position: absolute;
+  inset-inline-end: -0.15rem;
+  inset-block-start: -0.1rem;
+  z-index: 2;
+  min-inline-size: 2.1rem;
+  min-block-size: 2.1rem;
+  padding: 0.2rem 0.35rem;
+  border-radius: 999px;
+  background: var(--sand-100);
+  color: var(--ink-950);
+  font-family: var(--ro-font-display);
+  font-size: 0.95rem;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+}
+.ro-assurance__mark {
+  font-family: var(--ro-font-display);
+  font-size: clamp(1.35rem, 2.6vw, 1.75rem);
+  color: var(--sand-50);
+}
+.ro-assurance__hint,
+.ro-assurance__soft,
+.ro-assurance__window {
+  max-inline-size: 28rem;
+  color: color-mix(in srgb, var(--sand-200) 78%, transparent);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+.ro-assurance__window {
+  font-family: var(--ro-font-display);
+  color: color-mix(in srgb, var(--sand-100) 90%, transparent);
+}
+.ro-assurance__reveal {
+  display: grid;
+  gap: 1.5rem;
+  animation: ro-assurance-in 320ms var(--pc-ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+@keyframes ro-assurance-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ro-assurance__seal,
+  .ro-assurance__reveal {
+    transition: none;
+    animation: none;
+  }
+  .ro-assurance__seal:hover {
+    transform: none;
+  }
+}
+
+/* ---------- return / aftercare panel on PDP ---------- */
 .ro-pc-returns {
   position: relative;
   padding-block: clamp(3rem, 8vw, 6rem);
