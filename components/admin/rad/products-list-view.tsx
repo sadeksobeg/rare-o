@@ -1,5 +1,7 @@
 "use client";
 
+import { TriangleAlert as WarnIcon } from "lucide-react";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useTransition } from "react";
@@ -37,6 +39,8 @@ export type ProductsListRow = {
   statusLabel: string;
   pillTone: PillTone;
   priceLabel: string;
+  /** null = stock not tracked */
+  stock: { qty: number; low: boolean } | null;
   thumbPath?: string;
   thumbAlt: string;
   published: boolean;
@@ -155,7 +159,7 @@ export function ProductsListView({
       hideOnMobile: true,
       cell: (r) => (
         <div
-          className="w-14 overflow-hidden rounded-[10px] border border-[color:var(--rad-bd)]"
+          className="relative size-14 shrink-0 overflow-hidden rounded-[10px] border border-[color:var(--rad-bd)] bg-[color:var(--rad-elev)]"
           onClick={(e) => e.stopPropagation()}
         >
           {r.thumbPath ? (
@@ -163,7 +167,7 @@ export function ProductsListView({
               path={r.thumbPath}
               alt={r.thumbAlt}
               plateCaption={plateCaption}
-              className="aspect-square"
+              className="!aspect-square size-full !rounded-none"
             />
           ) : (
             <AdminEmptyThumb className="aspect-square" />
@@ -177,13 +181,13 @@ export function ProductsListView({
       mobileSlot: "who",
       cell: (r) => (
         <div className="flex items-start gap-3">
-          <div className="w-11 shrink-0 overflow-hidden rounded-[10px] border border-[color:var(--rad-bd)] sm:hidden">
+          <div className="relative size-11 shrink-0 overflow-hidden rounded-[10px] border border-[color:var(--rad-bd)] bg-[color:var(--rad-elev)] sm:hidden">
             {r.thumbPath ? (
               <ProductThumb
                 path={r.thumbPath}
                 alt={r.thumbAlt}
                 plateCaption={plateCaption}
-                className="aspect-square"
+                className="!aspect-square size-full !rounded-none"
               />
             ) : (
               <AdminEmptyThumb className="aspect-square" />
@@ -249,6 +253,26 @@ export function ProductsListView({
           <bdi dir="ltr">{r.priceLabel}</bdi>
         </span>
       ),
+    },
+    {
+      id: "stock",
+      header: "المخزون",
+      hideOnMobile: true,
+      cell: (r) =>
+        r.stock == null ? (
+          <span className="opacity-50">—</span>
+        ) : (
+          <span
+            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums"
+            style={{
+              background: r.stock.qty <= 0 ? "rgba(220,80,80,.18)" : r.stock.low ? "rgba(224,160,48,.2)" : "rgba(46,157,106,.16)",
+              color: r.stock.qty <= 0 ? "#e06060" : r.stock.low ? "#c98a1a" : "#2e9d6a",
+            }}
+          >
+            {r.stock.qty <= 0 ? "نفد" : r.stock.qty}
+            {r.stock.low && r.stock.qty > 0 ? <WarnIcon className="ms-1 inline size-3" aria-hidden /> : null}
+          </span>
+        ),
     },
     {
       id: "actions",

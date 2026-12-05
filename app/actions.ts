@@ -38,13 +38,18 @@ import { ensureUniqueProductSlug } from "@/lib/catalog/slug-unique";
 import {
   createPromoBand,
   deletePromoBand,
+  movePromoBand,
+  setPromoBandStatus,
   updatePromoBand,
 } from "@/lib/promos/service";
+import { storePromoImage } from "@/lib/promos/media";
 import {
   attachProductImage,
   removeProductImage,
   reorderProductImage,
   updateProductImageAlts,
+  updateProductImageFocal,
+  updateProductImageDepthEllipse,
   type ImageActionError,
 } from "@/lib/catalog/images";
 import {
@@ -155,6 +160,8 @@ export async function adminLoginAction(
     adminId: admin.id,
     action: "admin.login",
   });
+  const { recordAdminLogin } = await import("@/lib/staff/presence");
+  await recordAdminLogin(admin.id);
   const token = await createAdminSessionToken({
     sub: admin.id,
     email: admin.email,
@@ -414,6 +421,9 @@ export async function upsertProductAction(
     slug: formData.get("slug"),
     nameAr: formData.get("nameAr") || "",
     nameEn: formData.get("nameEn") || "",
+    modelNameAr: formData.get("modelNameAr") || "",
+    modelNameEn: formData.get("modelNameEn") || "",
+    modelNumber: formData.get("modelNumber") || "",
     descriptionAr: formData.get("descriptionAr") || "",
     descriptionEn: formData.get("descriptionEn") || "",
     specsTextAr: formData.get("specsTextAr") || "",
@@ -425,7 +435,10 @@ export async function upsertProductAction(
     currency: formData.get("currency"),
     status: formData.get("status"),
     availability: formData.get("availability"),
+    stockQuantity: formData.get("stockQuantity") ?? "",
+    lowStockThreshold: formData.get("lowStockThreshold") || 3,
     wholesaleEligible: formData.get("wholesaleEligible") === "on",
+    returnsExcluded: formData.get("returnsExcluded") === "on",
     badgeNew: formData.get("badgeNew") === "on",
     badgeFeatured: formData.get("badgeFeatured") === "on",
     badgeSale: formData.get("badgeSale") === "on",
@@ -625,6 +638,9 @@ export async function attachProductImageAction(
     file,
     altAr: String(formData.get("altAr") || ""),
     altEn: String(formData.get("altEn") || ""),
+    slot: String(formData.get("slot") || ""),
+    replaceId: String(formData.get("replaceId") || "") || undefined,
+    watermark: formData.get("watermark") !== "0",
   });
 
   if (!result.ok) {
@@ -634,19 +650,51 @@ export async function attachProductImageAction(
   revalidatePath(`/admin/products/${productId}`);
   revalidatePath("/admin/products");
   revalidateProductStorefront();
-  return { ok: true };
+  return { ok: true, data: { path: result.path } };
 }
 
 export async function removeProductImageAction(
   formData: FormData
-): Promise<void> {
-  await requireAdminSession();
+): Promise<ActionResult> {
+  try {
+    await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
   const imageId = String(formData.get("imageId") || "");
   const productId = String(formData.get("productId") || "");
-  await removeProductImage(imageId);
+  const res = await removeProductImage(imageId);
+  // Already gone is what was asked for.
+  if (!res.ok && res.error !== "NOT_FOUND") return { ok: false, error: imageErrorMessage(res.error) };
   revalidatePath(`/admin/products/${productId}`);
   revalidatePath("/admin/products");
   revalidateProductStorefront();
+  return { ok: true };
+}
+
+/** One picture (imageId) or every picture of the product. */
+export async function setProductWatermarkAction(formData: FormData): Promise<ActionResult> {
+  try {
+    await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
+  const productId = String(formData.get("productId") || "");
+  const imageId = String(formData.get("imageId") || "");
+  const on = formData.get("on") === "1";
+  try {
+    const { setProductImageWatermark } = await import("@/lib/catalog/images");
+    const ids = imageId
+      ? [imageId]
+      : (await prisma.productImage.findMany({ where: { productId, kind: "image" }, select: { id: true } })).map((r) => r.id);
+    for (const id of ids) await setProductImageWatermark(id, on);
+  } catch {
+    return { ok: false, error: "GENERIC" };
+  }
+  revalidatePath(`/admin/products/${productId}`);
+  revalidatePath("/admin/products");
+  revalidateProductStorefront();
+  return { ok: true };
 }
 
 export async function reorderProductImageAction(
@@ -675,6 +723,58 @@ export async function updateProductImageAltsAction(
     altEn: String(formData.get("altEn") || ""),
   });
   revalidatePath(`/admin/products/${productId}`);
+}
+
+export async function updateProductImageFocalAction(
+  formData: FormData
+): Promise<ActionResult> {
+  try {
+    await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
+  const imageId = String(formData.get("imageId") || "");
+  const productId = String(formData.get("productId") || "");
+  const focalX = Number(formData.get("focalX"));
+  const focalY = Number(formData.get("focalY"));
+  if (!imageId || !productId || !Number.isFinite(focalX) || !Number.isFinite(focalY)) {
+    return { ok: false, error: "GENERIC" };
+  }
+  const result = await updateProductImageFocal({ imageId, focalX, focalY });
+  if (!result.ok) return { ok: false, error: imageErrorMessage(result.error) };
+  revalidatePath(`/admin/products/${productId}`);
+  revalidatePath("/admin/products");
+  revalidateProductStorefront();
+  return { ok: true };
+}
+
+export async function updateProductImageDepthEllipseAction(
+  formData: FormData
+): Promise<ActionResult> {
+  try {
+    await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
+  const imageId = String(formData.get("imageId") || "");
+  const productId = String(formData.get("productId") || "");
+  if (!imageId || !productId) return { ok: false, error: "GENERIC" };
+  const result = await updateProductImageDepthEllipse({
+    imageId,
+    ellipse: {
+      focalX: Number(formData.get("focalX")),
+      focalY: Number(formData.get("focalY")),
+      focusRx: Number(formData.get("focusRx")),
+      focusRy: Number(formData.get("focusRy")),
+      focusRot: Number(formData.get("focusRot")),
+      feather: Number(formData.get("feather")),
+    },
+  });
+  if (!result.ok) return { ok: false, error: imageErrorMessage(result.error) };
+  revalidatePath(`/admin/products/${productId}`);
+  revalidatePath("/admin/products");
+  revalidateProductStorefront();
+  return { ok: true };
 }
 
 export async function updateCategoryFormAction(
@@ -807,15 +907,35 @@ export async function createRetailRequestAction(
     return { ok: false, error: "Invalid cart payload" };
   }
 
+  const shippingEmail = String(formData.get("shippingEmail") || "").trim();
+  const shippingPostal = String(formData.get("shippingPostalCode") || "").trim();
+  const shippingAddress = String(
+    formData.get("shippingAddressDetail") || ""
+  ).trim();
+  const notesBase = String(formData.get("customerNotes") || "").trim();
+  const intlBits = [
+    shippingAddress ? `Address: ${shippingAddress}` : "",
+    shippingPostal ? `Postal: ${shippingPostal}` : "",
+    shippingEmail ? `Email: ${shippingEmail}` : "",
+  ].filter(Boolean);
+  const customerNotes = [...(notesBase ? [notesBase] : []), ...intlBits]
+    .join("\n")
+    .slice(0, 2000);
+
   const parsed = retailRequestCreateSchema.safeParse({
     locale: formData.get("locale"),
     customerName: formData.get("customerName"),
     customerPhone: formData.get("customerPhone"),
-    customerNotes: formData.get("customerNotes") || "",
+    customerNotes,
     destinationCountry: formData.get("destinationCountry"),
     destinationCode: formData.get("destinationCode") || null,
+    destinationArea: formData.get("destinationArea") || "",
     shippingMethodCode: formData.get("shippingMethodCode") || null,
     shippingMethodLabel: formData.get("shippingMethodLabel") || null,
+    whatsappShippingOptIn: formData.get("whatsappShippingOptIn") === "on",
+    shippingInquiry:
+      formData.get("shippingInquiry") === "1" ||
+      formData.get("shippingInquiry") === "on",
     lines,
     status: "ready_for_handoff",
     idempotencyKey: formData.get("idempotencyKey") || undefined,
@@ -855,23 +975,19 @@ export async function createRetailRequestAction(
         status: request.status,
         whatsAppDeepLink: request.whatsAppDeepLink,
         handoffMessageText: request.handoffMessageText,
+        publicToken: request.publicToken,
       },
     };
   } catch (e) {
+    const { retailRequestErrorCopy } = await import(
+      "@/lib/retail-request/error-copy"
+    );
     const msg = e instanceof Error ? e.message : "Request failed";
-    if (msg === "WHATSAPP_BUSINESS_E164_MISSING") {
-      return {
-        ok: false,
-        error: "WhatsApp business number is not configured",
-      };
-    }
-    if (msg === "WHATSAPP_BUSINESS_E164_INVALID") {
-      return {
-        ok: false,
-        error: "WhatsApp business number is invalid",
-      };
-    }
-    return { ok: false, error: msg };
+    const locale = (parsed.data.locale === "en" ? "en" : "ar") as "ar" | "en";
+    return {
+      ok: false,
+      error: retailRequestErrorCopy(msg, locale),
+    };
   }
 }
 
@@ -937,7 +1053,58 @@ export async function adminTransitionRetailRequestAction(
     revalidatePath(`/admin/requests/${parsed.data.requestId}`);
     revalidatePath("/admin/requests");
     revalidatePath("/admin");
-    return { ok: true };
+
+    // Optional, explicit: tell the customer about the new status on WhatsApp.
+    let notified: "sent" | "skipped" | string = "skipped";
+    if (
+      formData.get("notifyCustomer") === "1" &&
+      ["in_follow_up", "completed", "cancelled"].includes(parsed.data.toStatus)
+    ) {
+      try {
+        const { ensureOrderToken, orderPageUrl, buildStatusUpdateMessage } = await import(
+          "@/lib/retail-request/order-page"
+        );
+        const { sendRetailCustomerMessage } = await import(
+          "@/lib/retail-request/customer-channel"
+        );
+        const req = await prisma.retailRequest.findUnique({
+          where: { id: parsed.data.requestId },
+          select: { id: true, reference: true, customerName: true, customerPhone: true, customerId: true, locale: true },
+        });
+        const token = req ? await ensureOrderToken(req.id) : null;
+        if (req && token) {
+          const sent = await sendRetailCustomerMessage({
+            request: req,
+            text: buildStatusUpdateMessage({
+              locale: req.locale === "en" ? "en" : "ar",
+              name: req.customerName,
+              reference: req.reference,
+              status: parsed.data.toStatus,
+              link: orderPageUrl(token),
+            }),
+            adminId: session.sub,
+          });
+          if (sent.ok) {
+            notified = "sent";
+            await prisma.retailHandoffEvent.create({
+              data: {
+                requestId: req.id,
+                eventType: "status_notified",
+                toStatus: parsed.data.toStatus,
+                actor: "admin",
+                actorAdminId: session.sub,
+                note: "أُرسل تحديث الحالة للعميل عبر واتساب",
+              },
+            });
+          } else {
+            notified = sent.error;
+          }
+        }
+      } catch {
+        notified = "FAILED";
+      }
+    }
+    return { ok: true, data: { notified } };
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Transition failed";
     return { ok: false, error: msg };
@@ -1053,6 +1220,12 @@ export async function upsertPromoBandAction(
     status: formData.get("status") || "draft",
     startsAt: formData.get("startsAt") || "",
     endsAt: formData.get("endsAt") || "",
+    audience: formData.get("audience") || "public",
+    theme: formData.get("theme") || "",
+    layout: formData.get("layout") || "split",
+    eyebrowAr: formData.get("eyebrowAr") || "",
+    eyebrowEn: formData.get("eyebrowEn") || "",
+    countdown: formData.get("countdown") || "",
   });
 
   if (!parsed.success) {
@@ -1062,15 +1235,31 @@ export async function upsertPromoBandAction(
     };
   }
 
+  // a new picture chosen in the editor replaces the path
+  const file = formData.get("imageFile");
+  if (file instanceof File && file.size > 0) {
+    const stored = await storePromoImage(file);
+    if (!stored.ok) {
+      return {
+        ok: false,
+        error:
+          stored.error === "SIZE"
+            ? "الصورة أكبر من 10 ميغابايت · Image over 10 MB"
+            : "صيغة الصورة غير مدعومة (JPG أو PNG أو WebP) · Use JPG, PNG or WebP",
+      };
+    }
+    parsed.data.imagePath = stored.path;
+  }
+
   try {
     if (id) {
       await updatePromoBand(id, parsed.data);
     } else {
       await createPromoBand(parsed.data);
     }
-    revalidatePath("/");
-    revalidatePath("/admin/promos");
-    redirect("/admin/promos");
+    revalidatePath("/", "layout");
+    revalidatePath("/admin/offers/carousel");
+    redirect("/admin/offers/carousel");
   } catch (e) {
     if (typeof e === "object" && e && "digest" in e) throw e;
     const msg = e instanceof Error ? e.message : "Save failed";
@@ -1086,9 +1275,31 @@ export async function deletePromoBandAction(formData: FormData): Promise<void> {
   const id = String(formData.get("id") || "");
   if (!id) return;
   await deletePromoBand(id);
-  revalidatePath("/");
-  revalidatePath("/admin/promos");
-  redirect("/admin/promos");
+  revalidatePath("/", "layout");
+  revalidatePath("/admin/offers/carousel");
+  redirect("/admin/offers/carousel");
+}
+
+/** Carousel order: one place up (-1) or down (1). */
+export async function movePromoBandAction(formData: FormData): Promise<void> {
+  await requireAdminSession();
+  const id = String(formData.get("id") || "");
+  const dir = formData.get("dir") === "1" ? 1 : -1;
+  if (!id) return;
+  await movePromoBand(id, dir);
+  revalidatePath("/", "layout");
+  revalidatePath("/admin/offers/carousel");
+}
+
+/** Show or hide a slide without opening it. */
+export async function setPromoBandStatusAction(formData: FormData): Promise<void> {
+  await requireAdminSession();
+  const id = String(formData.get("id") || "");
+  const status = formData.get("status") === "published" ? "published" : "draft";
+  if (!id) return;
+  await setPromoBandStatus(id, status);
+  revalidatePath("/", "layout");
+  revalidatePath("/admin/offers/carousel");
 }
 
 export async function adminUpdateCustomerAction(

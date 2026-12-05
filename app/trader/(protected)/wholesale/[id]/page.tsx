@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
-import { PaymentHandoffCard } from "@/components/trader/payment-handoff-card";
+import { TraderWholesalePhaseCard } from "@/components/trader/wholesale-phase-card";
+import { RefundNotice } from "@/components/trader/refund-notice";
+import { wholesalePhase } from "@/lib/wholesale/constants";
 import { QuoteCard } from "@/components/trader/quote-card";
 import { TraderWholesaleActions } from "@/components/trader/wholesale-actions";
 import { Banner } from "@/components/ui/banner";
@@ -135,22 +137,58 @@ export default async function TraderWholesaleDetailPage({
         steps={steps}
       />
 
-      {meta.nextActor === "trader" ? (
+      {request.status === "quote_provided" && grandTotal != null ? (
+        <section
+          aria-label="عرض السعر"
+          className="overflow-hidden rounded-3xl border p-5 sm:p-7"
+          style={{
+            borderColor: "color-mix(in srgb, var(--rad-ac, #8a52c4) 45%, var(--rad-bd))",
+            background:
+              "linear-gradient(135deg, color-mix(in srgb, var(--rad-ac, #8a52c4) 18%, var(--rad-surface, transparent)), var(--rad-surface, transparent))",
+          }}
+        >
+          <p className="text-sm font-semibold text-[color:var(--rad-tx2)]">وصلك عرض سعر من RARE OUD</p>
+          <p className="mt-1 text-4xl font-bold tabular-nums text-[color:var(--rad-tx)]" dir="ltr" style={{ textAlign: "start" }}>
+            {formatMoney(grandTotal, moneyCurrency, locale)}
+          </p>
+          <ul className="mt-3 space-y-1 text-sm text-[color:var(--rad-tx2)]">
+            {request.lines.map((l) => (
+              <li key={l.id}>
+                {lineName(l)} × {l.quantity}
+                {l.quotedUnitPrice != null ? (
+                  <>
+                    {" — "}
+                    <b dir="ltr">{formatMoney(l.quotedUnitPrice, request.quoteCurrency || l.currency, locale)}</b> للوحدة
+                  </>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+          {request.quoteMessage ? (
+            <p className="mt-3 rounded-xl bg-black/5 p-3 text-sm text-[color:var(--rad-tx)]">{request.quoteMessage}</p>
+          ) : null}
+          <a href="#wholesale-actions" className="rad-btn rad-pri mt-4 inline-flex">
+            مراجعة العرض وقبوله أو رفضه
+          </a>
+        </section>
+      ) : meta.nextActor === "trader" ? (
         <Banner tone="attention">{t.wsQuoteBanner}</Banner>
       ) : null}
 
       {request.status === "confirmed" ? (
-        <PaymentHandoffCard
-          kind="wholesale"
-          recordId={request.id}
-          title={t.wsHandoffTitle}
-          body={t.wsHandoffBody}
-          openLabel={t.wsHandoffOpenWa}
-          unavailableLabel={t.wsHandoffUnavailable}
-          deepLink={request.whatsAppDeepLink}
-          messageText={request.handoffMessageText}
+        <TraderWholesalePhaseCard
+          requestId={request.id}
+          phase={wholesalePhase(request)}
+          whatsAppDeepLink={request.whatsAppDeepLink}
+          invoiceUrl={request.invoiceToken ? `/wholesale-invoice/${request.invoiceToken}` : null}
+          paidClaimed={request.events.some((e) => e.eventType === "trader_paid_claim")}
+          received={Boolean(request.receivedAt)}
+          carrier={request.carrier}
+          tracking={request.trackingReference}
         />
       ) : null}
+
+      <RefundNotice due={Boolean(request.refundDueAt)} refunded={Boolean(request.refundedAt)} note={request.refundNote} />
 
       {summaryItems.length > 0 ? (
         <Card padded={false}>
@@ -353,11 +391,13 @@ export default async function TraderWholesaleDetailPage({
       </Card>
 
       {hasActions ? (
-        <TraderWholesaleActions
-          requestId={request.id}
-          status={request.status}
-          labels={t}
-        />
+        <div id="wholesale-actions" className="scroll-mt-24">
+          <TraderWholesaleActions
+            requestId={request.id}
+            status={request.status}
+            labels={t}
+          />
+        </div>
       ) : null}
 
       <Card padded={false}>

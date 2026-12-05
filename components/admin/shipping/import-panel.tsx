@@ -101,7 +101,7 @@ export function ImportPanel({ locale }: { locale: string }) {
           {ar ? "تطبيق الاستيراد" : "Apply import"}
         </Button>
       </div>
-      <p className="text-xs text-[color:var(--rad-tx-2)]">
+      <p className="text-xs text-[color:var(--rad-tx2)]">
         {ar
           ? "الصفوف الجديدة تُنشأ غير معتمدة دائماً — الاستيراد لا ينشر أسعاراً وحده."
           : "New rows are always created unverified — import never publishes prices alone."}

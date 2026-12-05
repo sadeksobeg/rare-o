@@ -1,9 +1,14 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { InboxConversationListItem } from "@/lib/whatsapp/messaging/inbox";
 import { InboxOverlayProvider } from "@/components/admin/rad/inbox/overlay-root";
+import { useInboxEvents } from "@/components/admin/rad/inbox/use-inbox-events";
+import {
+  installInboxSoundUnlock,
+  playInboxChime,
+} from "@/components/admin/rad/inbox/inbox-sound";
 
 type InboxUi = {
   ctxOpen: boolean;
@@ -37,9 +42,48 @@ export function RadInboxShell({
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const ch = useSearchParams().get("ch");
+  const suffix = ch === "platform" || ch === "whatsapp" ? `?ch=${ch}` : "";
   const router = useRouter();
   const [ctxOpen, setCtxOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastRefreshAt = useRef(0);
+
+  useEffect(() => {
+    installInboxSoundUnlock();
+  }, []);
+
+  // Live stream for the whole inbox (list view AND open chat): chime on every
+  // incoming message and refresh at once. Leading-edge refresh = no waiting;
+  // a burst collapses into one trailing refresh.
+  useInboxEvents({
+    onMessageNew: (p) => {
+      // Chime only for fresh messages (a resumed stream may replay older ones).
+      const ageMs = p.createdAt ? Date.now() - new Date(p.createdAt).getTime() : 0;
+      if (p.direction === "inbound" && ageMs < 30_000) playInboxChime();
+      const run = () => {
+        lastRefreshAt.current = Date.now();
+        router.refresh();
+      };
+      const since = Date.now() - lastRefreshAt.current;
+      if (since > 350) {
+        run();
+      } else if (!refreshTimer.current) {
+        refreshTimer.current = setTimeout(() => {
+          refreshTimer.current = null;
+          run();
+        }, 350 - since);
+      }
+    },
+  });
+
+  useEffect(
+    () => () => {
+      if (refreshTimer.current) clearTimeout(refreshTimer.current);
+    },
+    []
+  );
 
   const activeId = pathname.match(/\/admin\/inbox\/([^/]+)/)?.[1] ?? null;
   const threadVisible = activeId !== null;
@@ -63,21 +107,22 @@ export function RadInboxShell({
           return;
         }
         if (threadVisible) {
-          router.push("/admin/inbox");
+          router.push(`/admin/inbox${suffix}`);
         }
         return;
       }
       if (e.key === "j" || e.key === "k") {
         if (rows.length === 0) return;
-        const i = rows.findIndex((r) => r.id === activeId);
-        const nextIndex = Math.max(0, Math.min(rows.length - 1, i + (e.key === "j" ? 1 : -1)));
-        const next = rows[nextIndex];
-        if (next && next.id !== activeId) router.push(`/admin/inbox/${next.id}`);
+        const shown = rows.filter((r) => (ch === "platform" ? r.onPlatform : ch === "whatsapp" ? r.onWhatsApp : true));
+        const i = shown.findIndex((r) => r.id === activeId);
+        const nextIndex = Math.max(0, Math.min(shown.length - 1, i + (e.key === "j" ? 1 : -1)));
+        const next = shown[nextIndex];
+        if (next && next.id !== activeId) router.push(`/admin/inbox/${next.id}${suffix}`);
       }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [rows, activeId, threadVisible, ctxOpen, router]);
+  }, [rows, activeId, threadVisible, ctxOpen, router, ch, suffix]);
 
   return (
     <InboxOverlayProvider>

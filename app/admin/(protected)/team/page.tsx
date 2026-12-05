@@ -1,5 +1,9 @@
 import Link from "next/link";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck, Wallet } from "lucide-react";
+import { RoleSelect } from "@/components/admin/staff/role-select";
+import { StaffCreateButton } from "@/components/admin/staff/staff-create-button";
+import { staffCopy } from "@/lib/staff/copy";
+import { getAdminRole, isAdminRole } from "@/lib/staff/roles";
 import { Avatar, Card, Pill } from "@/components/ui-kit";
 import { getAdminSession } from "@/lib/auth/admin-session";
 import { prisma } from "@/lib/db/prisma";
@@ -51,6 +55,8 @@ export default async function AdminTeamPage({
   const { locale, dict } = await getRequestDictionary();
   const u = dict.adminUi;
   const session = await getAdminSession();
+  const sc = staffCopy(locale);
+  const isSupport = session ? (await getAdminRole(session.sub)) === "support" : false;
 
   const [admins, audits, auditTotal] = await Promise.all([
     prisma.adminUser.findMany({
@@ -59,6 +65,7 @@ export default async function AdminTeamPage({
         id: true,
         email: true,
         name: true,
+        role: true,
         totpEnabledAt: true,
         createdAt: true,
       },
@@ -98,6 +105,11 @@ export default async function AdminTeamPage({
             </p>
           </div>
           <div className="rad-pact">
+            <Link href="/admin/support-plan" className="rad-btn rad-gh rad-sm">
+              <Wallet className="size-4" strokeWidth={1.5} aria-hidden />
+              {sc.staffPayLink}
+            </Link>
+            {isSupport ? <StaffCreateButton c={sc} /> : null}
             <Link
               href="/admin/settings/security"
               className="rad-btn rad-gh rad-sm"
@@ -157,6 +169,9 @@ export default async function AdminTeamPage({
                   <th className="px-4 py-3 text-start font-medium">
                     {u.teamColEmail}
                   </th>
+                  <th className="px-4 py-3 text-start font-medium">
+                    {sc.roleCol}
+                  </th>
                   <th className="px-4 py-3 text-start font-medium">2FA</th>
                   <th className="px-4 py-3 text-start font-medium">
                     {u.teamColSince}
@@ -187,6 +202,20 @@ export default async function AdminTeamPage({
                       </td>
                       <td className="px-4 py-3" dir="ltr">
                         {member.email}
+                      </td>
+                      <td className="px-4 py-3">
+                        {isSupport && !isSelf ? (
+                          <RoleSelect
+                            adminId={member.id}
+                            role={isAdminRole(member.role) ? member.role : "admin"}
+                            label={`${sc.roleCol} — ${member.name}`}
+                            c={sc}
+                          />
+                        ) : (
+                          <Pill tone={member.role === "owner" ? "new" : member.role === "support" ? "info" : "no"}>
+                            {sc.roles[isAdminRole(member.role) ? member.role : "admin"]}
+                          </Pill>
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         <Pill tone={member.totpEnabledAt ? "ok" : "warn"}>

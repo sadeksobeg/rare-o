@@ -1,0 +1,37 @@
+{
+  "at": "2026-11-10T08:42:46.720Z",
+  "evidence": {
+    "r7_login": "r7-login.png",
+    "r7_login_390": "r7-login-390.png",
+    "r7_profile": "r7-profile.png",
+    "r7_profile_390": "r7-profile-390.png",
+    "r7_security": "r7-security.png",
+    "r7_settings": "r7-settings.png",
+    "r7_brokerage_detail": "r7-brokerage-detail.png",
+    "r7_traders_create_dialog": "r7-traders-create-dialog.png",
+    "r7_forbidden": "r7-forbidden.png",
+    "r7_payment_confirm_modal": "r7-payment-confirm-modal.png",
+    "r7_trader_home": "r7-trader-home.png",
+    "r7_trader_home_390": "r7-trader-home-390.png",
+    "r7_trader_deal_detail": "r7-trader-deal-detail.png",
+    "r7_trader_wholesale_detail": "r7-trader-wholesale-detail.png",
+    "r7_trader_new_deal_390": "r7-trader-new-deal-390.png"
+  },
+  "files": [
+    "r7-brokerage-detail.png",
+    "r7-forbidden.png",
+    "r7-login-390.png",
+    "r7-login.png",
+    "r7-payment-confirm-modal.png",
+    "r7-profile-390.png",
+    "r7-profile.png",
+    "r7-security.png",
+    "r7-settings.png",
+    "r7-trader-deal-detail.png",
+    "r7-trader-home-390.png",
+    "r7-trader-home.png",
+    "r7-trader-new-deal-390.png",
+    "r7-trader-wholesale-detail.png",
+    "r7-traders-create-dialog.png"
+  ]
+}

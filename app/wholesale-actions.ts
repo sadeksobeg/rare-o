@@ -18,6 +18,10 @@ import {
   wholesaleTraderRespondSchema,
 } from "@/lib/validation/schemas";
 import {
+  adminConfirmWholesalePayment,
+  adminIssueWholesaleInvoice,
+  traderClaimWholesalePayment,
+  traderConfirmWholesale,
   adminProvideWholesaleQuote,
   adminTransitionWholesaleStatus,
   adminUpdateWholesaleShipping,
@@ -27,6 +31,84 @@ import {
   traderRespondToWholesaleQuote,
 } from "@/lib/wholesale/service";
 import { isWholesaleStatus } from "@/lib/wholesale/constants";
+import { prisma } from "@/lib/db/prisma";
+import { composeMessage } from "@/lib/messaging/compose";
+import { notifyTraderChannels } from "@/lib/trader/notify-channels";
+import { siteBaseUrl } from "@/lib/retail-request/order-page";
+import {
+} from "@/lib/whatsapp/messaging/trader-channel";
+import {
+  buildWholesaleTraderMessage,
+  traderRequestUrl,
+  type WholesaleWaEvent,
+} from "@/lib/wholesale/trader-wa";
+
+/** Optional WhatsApp nudge to the trader (explicit admin choice). Returns "sent" | error code | "skipped". */
+async function maybeNotifyTrader(
+  formData: FormData,
+  requestId: string,
+  adminId: string,
+  event: WholesaleWaEvent,
+  shipping?: { carrier: string; tracking: string } | null
+): Promise<string> {
+  if (String(formData.get("notifyTrader") || "") !== "1") return "skipped";
+  const r = await prisma.wholesaleRequest.findUnique({
+    where: { id: requestId },
+    select: { reference: true, traderId: true, trader: { select: { displayName: true } } },
+  });
+  if (!r) return "skipped";
+  const message = {
+    event,
+    name: r.trader.displayName,
+    reference: r.reference,
+    link: traderRequestUrl(requestId),
+    shipping,
+  };
+  const out = await notifyTraderChannels({
+    traderId: r.traderId,
+    adminId,
+    text: buildWholesaleTraderMessage(message),
+    platformText: buildWholesaleTraderMessage({ ...message, includePortalLink: true }),
+  });
+  return `${out.platform ? "platform" : "noplatform"}:${out.whatsapp}`;
+}
+
+/** Same channels as maybeNotifyTrader, for the phase events that have their own wording. */
+async function maybeNotifyTraderText(
+  formData: FormData,
+  requestId: string,
+  adminId: string,
+  kind: "payment"
+): Promise<string> {
+  if (String(formData.get("notifyTrader") || "") !== "1") return "skipped";
+  const r = await prisma.wholesaleRequest.findUnique({
+    where: { id: requestId },
+    select: { reference: true, traderId: true, trader: { select: { displayName: true } } },
+  });
+  if (!r) return "skipped";
+  const text =
+    kind === "payment"
+      ? composeMessage({
+          ar: true,
+          trader: true,
+          name: r.trader.displayName,
+          headline: "استلمنا دفعتك",
+          context: `طلب الجملة رقم ${r.reference}`,
+          note: "نجهّز الآن الشحن وسنوافيك بالتفاصيل.",
+          linkLabel: "تفاصيل الطلب:",
+          link: traderRequestUrl(requestId),
+        })
+      : "";
+  const res = await notifyTraderChannels({ traderId: r.traderId, adminId, text });
+  return `${res.platform ? "platform" : "noplatform"}:${res.whatsapp}`;
+}
+
+const STATUS_EVENT: Record<string, WholesaleWaEvent> = {
+  under_review: "review",
+  confirmed: "confirmed",
+  completed: "completed",
+  cancelled: "cancelled",
+};
 
 /** Keep admin dashboard queue/KPIs in sync when wholesale records change. */
 function revalidateWholesaleSurfaces(requestId?: string) {
@@ -63,6 +145,7 @@ export async function traderCreateWholesaleRequestAction(
     traderNotes: formData.get("traderNotes") || "",
     destinationCountry: formData.get("destinationCountry") || null,
     destinationCode: formData.get("destinationCode") || null,
+    destinationArea: formData.get("destinationArea") || "",
     shippingMethodCode: formData.get("shippingMethodCode") || null,
     shippingMethodLabel: formData.get("shippingMethodLabel") || null,
     lines: linesRaw,
@@ -82,6 +165,7 @@ export async function traderCreateWholesaleRequestAction(
       traderNotes: parsed.data.traderNotes,
       destinationCountry: parsed.data.destinationCountry,
       destinationCode: parsed.data.destinationCode,
+      destinationArea: parsed.data.destinationArea,
       shippingMethodCode: parsed.data.shippingMethodCode,
       shippingMethodLabel: parsed.data.shippingMethodLabel,
       lines: parsed.data.lines.map((l) => ({
@@ -169,7 +253,7 @@ export async function traderCancelWholesaleRequestAction(
     const updated = await traderCancelWholesaleRequest({
       requestId: parsed.data.requestId,
       traderId: session.sub,
-      note: String(formData.get("note") || "") || undefined,
+      note: String(formData.get("note") || formData.get("reason") || "") || undefined,
     });
     revalidateWholesaleSurfaces(updated.id);
     return { ok: true };
@@ -210,7 +294,9 @@ export async function adminTransitionWholesaleAction(
       note: parsed.data.note || undefined,
     });
     revalidateWholesaleSurfaces(updated.id);
-    return { ok: true };
+    const ev = STATUS_EVENT[parsed.data.toStatus];
+    const notified = ev ? await maybeNotifyTrader(formData, updated.id, session.sub, ev) : "skipped";
+    return { ok: true, data: { notified } };
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Transition failed";
     return { ok: false, error: msg };
@@ -265,7 +351,8 @@ export async function adminProvideWholesaleQuoteAction(
       lineQuotes,
     });
     revalidateWholesaleSurfaces(updated.id);
-    return { ok: true, data: { status: updated.status } };
+    const notified = await maybeNotifyTrader(formData, updated.id, session.sub, "quote");
+    return { ok: true, data: { status: updated.status, notified } };
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Quote failed";
     return { ok: false, error: msg };
@@ -298,7 +385,11 @@ export async function adminUpdateWholesaleShippingAction(
       shippedAt: new Date(),
     });
     revalidateWholesaleSurfaces(updated.id);
-    return { ok: true };
+    const notified = await maybeNotifyTrader(formData, updated.id, session.sub, "shipped", {
+      carrier,
+      tracking: trackingReference,
+    });
+    return { ok: true, data: { notified } };
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Shipping update failed";
     return { ok: false, error: msg };
@@ -323,4 +414,125 @@ export async function traderOpenWholesaleHandoffAction(
   }
   revalidatePath(`/trader/wholesale/${requestId}`);
   return { ok: true };
+}
+
+
+function failMessage(e: unknown, fallback: string): string {
+  return e instanceof Error ? e.message : fallback;
+}
+
+/** Trader: final confirmation of the confirmed order, via the platform or WhatsApp. */
+export async function traderConfirmWholesaleAction(formData: FormData): Promise<ActionResult> {
+  let session;
+  try {
+    session = await requireTraderSession();
+  } catch (e) {
+    return handleTraderSessionError(e);
+  }
+  const requestId = String(formData.get("requestId") ?? "");
+  const via = String(formData.get("via") ?? "") === "whatsapp" ? "whatsapp" : "platform";
+  try {
+    await traderConfirmWholesale({ requestId, traderId: session.sub, via });
+    revalidateWholesaleSurfaces(requestId);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: failMessage(e, "Failed") };
+  }
+}
+
+/** Trader: "I have paid" — tells the admin; the admin still confirms receipt. */
+export async function traderClaimWholesalePaymentAction(formData: FormData): Promise<ActionResult> {
+  let session;
+  try {
+    session = await requireTraderSession();
+  } catch (e) {
+    return handleTraderSessionError(e);
+  }
+  const requestId = String(formData.get("requestId") ?? "");
+  try {
+    await traderClaimWholesalePayment({ requestId, traderId: session.sub });
+    revalidateWholesaleSurfaces(requestId);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: failMessage(e, "Failed") };
+  }
+}
+
+/** Admin: issue the invoice and drop its link into the trader's chat (platform + WhatsApp) in one click. */
+export async function adminSendWholesaleInvoiceAction(
+  formData: FormData
+): Promise<ActionResult & { data?: { notified: string; url: string } }> {
+  let session;
+  try {
+    session = await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
+  const requestId = String(formData.get("requestId") ?? "");
+  try {
+    const inv = await adminIssueWholesaleInvoice({ requestId, actorAdminId: session.sub });
+    const url = `${siteBaseUrl()}/wholesale-invoice/${inv.invoiceToken}`;
+    const tr = await prisma.traderAccount.findUnique({ where: { id: inv.traderId }, select: { displayName: true } });
+    const first = (tr?.displayName ?? "").trim().split(/\s+/)[0];
+    const res = await notifyTraderChannels({
+      traderId: inv.traderId,
+      adminId: session.sub,
+text: composeMessage({
+        ar: true,
+        name: tr?.displayName,
+        headline: "فاتورة طلبك جاهزة",
+        context: `طلب الجملة رقم ${inv.reference}`,
+        note: "بعد إتمام الدفع حسب المتفق عليه، اضغط «أرسلتُ الدفعة» في صفحة طلبك أو أخبرنا هنا.",
+        linkLabel: "عرض الفاتورة:",
+        link: url,
+      }),
+    });
+    revalidateWholesaleSurfaces(requestId);
+    return {
+      ok: true,
+      data: { notified: `${res.platform ? "platform" : "noplatform"}:${res.whatsapp}`, url },
+    };
+  } catch (e) {
+    return { ok: false, error: failMessage(e, "Failed") };
+  }
+}
+
+/** Admin: the payment arrived. */
+export async function adminConfirmWholesalePaymentAction(
+  formData: FormData
+): Promise<ActionResult & { data?: { notified: string } }> {
+  let session;
+  try {
+    session = await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
+  const requestId = String(formData.get("requestId") ?? "");
+  try {
+    const u = await adminConfirmWholesalePayment({ requestId, actorAdminId: session.sub });
+    const notified = await maybeNotifyTraderText(formData, u.id, session.sub, "payment");
+    revalidateWholesaleSurfaces(requestId);
+    return { ok: true, data: { notified } };
+  } catch (e) {
+    return { ok: false, error: failMessage(e, "Failed") };
+  }
+}
+
+/** Trader: the goods arrived. */
+export async function traderConfirmWholesaleReceiptAction(formData: FormData): Promise<ActionResult> {
+  let session;
+  try {
+    session = await requireTraderSession();
+  } catch (e) {
+    return handleTraderSessionError(e);
+  }
+  const requestId = String(formData.get("requestId") ?? "");
+  try {
+    const { traderConfirmWholesaleReceipt } = await import("@/lib/wholesale/service");
+    await traderConfirmWholesaleReceipt({ requestId, traderId: session.sub });
+    revalidateWholesaleSurfaces(requestId);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: failMessage(e, "Failed") };
+  }
 }

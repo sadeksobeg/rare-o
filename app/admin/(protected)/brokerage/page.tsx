@@ -1,3 +1,4 @@
+import { Camera as CameraIcon, Hourglass as HourglassIcon } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { LayoutGrid, List } from "lucide-react";
@@ -168,7 +169,7 @@ export default async function AdminBrokeragePage({
           return (
             <div
               key={status}
-              className={`ro-brokerage-col w-[16.5rem] shrink-0 rounded-[14px] border border-t-[3px] p-3.5 ${COL_ACCENT[status] ?? "border-t-[color:var(--rad-acf)]"}`}
+              className={`ro-brokerage-col w-[16.5rem] shrink-0 rounded-[14px] border border-t-[3px] p-3.5 ${COL_ACCENT[status] ?? "border-t-[color:var(--rad-acf)]"} ${status === "SUBMITTED" && items.length ? "ro-brokerage-col-new" : ""}`}
               style={{
                 borderColor: "var(--rad-bd)",
                 background: "var(--rad-surface)",
@@ -183,10 +184,17 @@ export default async function AdminBrokeragePage({
                 </h2>
                 <span
                   className="inline-flex min-w-6 shrink-0 items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums"
-                  style={{
-                    background: "var(--rad-surface3)",
-                    color: "var(--rad-tx2)",
-                  }}
+                  style={
+                    status === "SUBMITTED" && items.length
+                      ? {
+                          background: "color-mix(in srgb, var(--rad-acf) 22%, transparent)",
+                          color: "var(--rad-acf)",
+                        }
+                      : {
+                          background: "var(--rad-surface3)",
+                          color: "var(--rad-tx2)",
+                        }
+                  }
                 >
                   {items.length}
                 </span>
@@ -207,20 +215,40 @@ export default async function AdminBrokeragePage({
                     <li key={r.id}>
                       <Link
                         href={`/admin/brokerage/${r.id}`}
-                        className={`ro-brokerage-card block rounded-[12px] p-3 ${hot ? "ro-brokerage-pulse" : ""}`}
+                        className={`ro-brokerage-card block rounded-[12px] p-3 ${hot ? "ro-brokerage-pulse" : ""} ${r.status === "SUBMITTED" ? "ro-brokerage-card-new" : ""}`}
                         style={{
-                          background: "var(--rad-surface2)",
-                          border: "1px solid var(--rad-bd)",
+                          background:
+                            r.status === "SUBMITTED"
+                              ? "color-mix(in srgb, var(--rad-acf) 10%, var(--rad-surface2))"
+                              : "var(--rad-surface2)",
+                          border:
+                            r.status === "SUBMITTED"
+                              ? "1px solid color-mix(in srgb, var(--rad-acf) 45%, var(--rad-bd))"
+                              : "1px solid var(--rad-bd)",
                         }}
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <p
-                            className="font-mono text-[0.7rem] font-medium"
-                            style={{ color: "var(--rad-tx2)" }}
-                            dir="ltr"
-                          >
-                            {r.reference}
-                          </p>
+                          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                            <p
+                              className="font-mono text-[0.7rem] font-medium"
+                              style={{ color: "var(--rad-tx2)" }}
+                              dir="ltr"
+                            >
+                              {r.reference}
+                            </p>
+                            {r.status === "SUBMITTED" ? (
+                              <span
+                                className="rounded-full px-1.5 py-0.5 text-[0.62rem] font-bold"
+                                style={{
+                                  background:
+                                    "color-mix(in srgb, var(--rad-acf) 18%, transparent)",
+                                  color: "var(--rad-acf)",
+                                }}
+                              >
+                                {ar ? "جديد" : "New"}
+                              </span>
+                            ) : null}
+                          </div>
                           <span
                             className="shrink-0 rounded px-1.5 py-0.5 text-[0.65rem] tabular-nums"
                             style={
@@ -245,6 +273,25 @@ export default async function AdminBrokeragePage({
                             r.descriptionEn
                           )}
                         </p>
+                        {(() => {
+                          const waitingPhotos = r.photoRequests.filter((x) => x.requestedBy === "admin" && !x.fulfilledAt).length;
+                          const fresh = r.photoRequests.filter((x) => x.fulfilledAt && Date.now() - new Date(x.fulfilledAt).getTime() < 48 * 3600 * 1000).length;
+                          if (!waitingPhotos && !fresh) return null;
+                          return (
+                            <div className="mt-2 flex flex-wrap gap-1.5">
+                              {fresh ? (
+                                <span className="rounded-full px-2 py-0.5 text-[0.65rem] font-bold" style={{ background: "rgba(46,157,106,.18)", color: "#2e9d6a" }}>
+                                  <CameraIcon className="me-1 inline size-3 align-[-1px]" aria-hidden />وصلت صور جديدة
+                                </span>
+                              ) : null}
+                              {waitingPhotos ? (
+                                <span className="rounded-full px-2 py-0.5 text-[0.65rem] font-bold" style={{ background: "rgba(224,160,48,.2)", color: "#c98a1a" }}>
+                                  <HourglassIcon className="me-1 inline size-3 align-[-1px]" aria-hidden />بانتظار صور
+                                </span>
+                              ) : null}
+                            </div>
+                          );
+                        })()}
                         <div className="mt-2 flex items-center justify-between gap-2">
                           <p
                             className="truncate text-xs"

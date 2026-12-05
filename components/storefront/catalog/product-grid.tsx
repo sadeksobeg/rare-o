@@ -17,11 +17,14 @@ export function ProductGrid({
   locale,
   dict,
   className,
+  /** When false, skip Intersection Reveal so a parent scroll-story can drive motion. */
+  reveal = true,
 }: {
   products: CatalogCardProduct[];
   locale: Locale;
   dict: Dictionary;
   className?: string;
+  reveal?: boolean;
 }) {
   return (
     <ul
@@ -30,16 +33,29 @@ export function ProductGrid({
         className
       )}
     >
-      {products.map((product, i) => (
-        <li key={product.id}>
-          <Reveal
-            variant="scale"
-            delayMs={Math.min(i, STAGGER_MAX_ITEMS) * STAGGER_STEP_MS}
+      {products.map((product, i) => {
+        const card = (
+          <CatalogProductCard product={product} locale={locale} dict={dict} />
+        );
+        return (
+          <li
+            key={product.id}
+            data-story-latest-item
+            className="will-change-transform"
           >
-            <CatalogProductCard product={product} locale={locale} dict={dict} />
-          </Reveal>
-        </li>
-      ))}
+            {reveal ? (
+              <Reveal
+                variant="scale"
+                delayMs={Math.min(i, STAGGER_MAX_ITEMS) * STAGGER_STEP_MS}
+              >
+                {card}
+              </Reveal>
+            ) : (
+              card
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }

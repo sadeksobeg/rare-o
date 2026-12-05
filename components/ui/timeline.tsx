@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 export type TimelineEvent = {
@@ -11,6 +12,8 @@ export type TimelineEvent = {
   /** Absolute time on hover/focus (title + visually hidden detail). */
   absoluteTime: string;
   detail?: ReactNode;
+  /** When set, the whole compact row is the hit target (preferred on mobile). */
+  href?: string;
   /** Optional leading icon (domain / action). */
   icon?: ReactNode;
   /** Visual tone for the node well. */
@@ -50,7 +53,7 @@ export function Timeline({
       aria-label={label}
       className={cn(
         "relative ps-1",
-        compact ? "space-y-0.5" : "space-y-1",
+        compact ? "space-y-1.5" : "space-y-1",
         className
       )}
     >
@@ -62,7 +65,7 @@ export function Timeline({
               className={cn(
                 "absolute start-[1.05rem] w-px bg-[color-mix(in_srgb,var(--ro-plum-900)_18%,transparent)]",
                 compact
-                  ? "top-9 bottom-[-0.2rem]"
+                  ? "top-10 bottom-[-0.35rem]"
                   : "top-11 bottom-[-0.35rem]"
               )}
             />
@@ -70,14 +73,22 @@ export function Timeline({
           <div
             className={cn(
               "ro-portal-row group relative",
-              compact && "!items-center !py-2 !pe-2"
+              compact && "!items-center !py-2.5 !pe-2.5 !ps-2.5",
+              compact && event.href && "transition-[background,transform] duration-150 active:scale-[0.99]"
             )}
           >
+            {compact && event.href ? (
+              <Link
+                href={event.href}
+                className="absolute inset-0 z-[2] rounded-[inherit]"
+                aria-label={event.title}
+              />
+            ) : null}
             <span
               aria-hidden
               className={cn(
                 "ro-portal-icon-well relative z-[1] border transition-transform duration-[var(--ro-dur-fast)] group-hover:scale-105",
-                compact && "size-8 shrink-0 [&>svg]:size-3.5",
+                compact && "size-9 shrink-0 [&>svg]:size-3.5",
                 toneWell[event.tone ?? "default"]
               )}
             >
@@ -86,10 +97,10 @@ export function Timeline({
               )}
             </span>
             {compact ? (
-              <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
-                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <div className="relative z-[1] flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <p
-                    className="truncate text-sm font-bold leading-snug text-[color:var(--rad-tx,var(--ro-ink))]"
+                    className="truncate text-[13.5px] font-bold leading-snug text-[color:var(--rad-tx,var(--ro-ink))] sm:text-sm"
                     title={event.title}
                   >
                     {event.title}
@@ -110,7 +121,7 @@ export function Timeline({
                     </time>
                   </div>
                 </div>
-                {event.detail ? (
+                {event.detail && !event.href ? (
                   <div className="shrink-0 text-sm font-medium text-[color:var(--rad-tx2,var(--ro-text-2))]">
                     {event.detail}
                   </div>

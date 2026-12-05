@@ -2,6 +2,10 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
+import { usePathname, useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { useInboxEvents } from "@/components/admin/rad/inbox/use-inbox-events";
+import { playInboxChime } from "@/components/admin/rad/inbox/inbox-sound";
 import { RadSidebar, useRadSidebarCollapsed, type RadNavGroup } from "@/components/admin/rad/sidebar";
 import { RadTopbar } from "@/components/admin/rad/topbar";
 import type { RadPaletteAction } from "@/components/admin/rad/command-palette";
@@ -75,7 +79,76 @@ export function RadShellClient({
   mobileRequestsCount: number;
   children: ReactNode;
 }) {
+  const pathname = usePathname();
+  const router = useRouter();
   const [collapsed, setCollapsed] = useRadSidebarCollapsed();
+
+  // Admin-wide live notifications (the inbox page has its own handler for chime/refresh).
+  useInboxEvents({
+    onMessageNew: (p) => {
+      const ageMs = p.createdAt ? Date.now() - new Date(p.createdAt).getTime() : 0;
+      if (p.direction !== "inbound" || ageMs > 30_000) return;
+      if (pathname.startsWith("/admin/inbox")) return;
+      playInboxChime();
+      router.refresh(); // updates the sidebar unread badge
+      toast("رسالة واتساب جديدة", {
+        id: p.eventId,
+        description: p.preview || undefined,
+        action: {
+          label: "فتح",
+          onClick: () =>
+            router.push(p.conversationId ? `/admin/inbox/${p.conversationId}` : "/admin/inbox"),
+        },
+      });
+    },
+    onConversationUpdated: (p) => {
+      const ageMs = p.createdAt ? Date.now() - new Date(p.createdAt).getTime() : 0;
+      if (!p.kind || !p.requestId || ageMs > 60_000) return;
+      const text: Record<string, string> = {
+        customer_confirmed: "العميل أكّد صحة بياناته",
+        customer_changes_requested: "العميل طلب تعديلاً على طلبه",
+        customer_paid_claim: "العميل أفاد بأنه أرسل الدفعة",
+        wholesale_submitted: "طلب جملة جديد من تاجر",
+        wholesale_quote_accepted: "التاجر قبل عرض السعر",
+        wholesale_quote_declined: "التاجر رفض عرض السعر",
+        wholesale_trader_confirmed: "التاجر أكّد طلب الجملة عبر المنصة",
+        wholesale_trader_confirmed_wa: "التاجر أكّد طلب الجملة عبر واتساب",
+        wholesale_paid_claim: "التاجر أفاد بأنه دفع طلب الجملة",
+        stock_low: "تنبيه: المخزون يوشك على النفاد",
+        stock_out: "نفد المخزون — أصبح المنتج غير متاح",
+        deal_proposed: "صفقة جديدة من تاجر",
+        deal_trader_reply: "ردّ التاجر على الصفقة",
+        deal_trader_accepted: "التاجر قبل شروط الصفقة",
+        deal_trader_rejected: "التاجر رفض الصفقة",
+        deal_trader_closed: "التاجر أغلق الصفقة",
+        brokerage_submitted: "طلب وساطة جديد",
+        brokerage_approved: "التاجر وافق على نتيجة المعاينة",
+        brokerage_approved_wa: "التاجر وافق على المعاينة عبر واتساب",
+        brokerage_photos: "وصلت صور جديدة من التاجر",
+        brokerage_resubmitted: "التاجر أعاد تقديم طلب الوساطة",
+        brokerage_cancelled: "التاجر ألغى طلب الوساطة",
+        brokerage_paid_claim: "التاجر يريد مناقشة دفع الوساطة (عبر المنصة)",
+        brokerage_paid_claim_wa: "التاجر يريد مناقشة دفع الوساطة (عبر واتساب)",
+        brokerage_received: "التاجر أكّد استلام القطعة",
+        wholesale_cancelled: "التاجر ألغى طلب الجملة",
+        wholesale_received: "التاجر أكّد استلام طلب الجملة",
+        deal_payment_discuss: "التاجر يريد مناقشة دفع الصفقة (عبر المنصة)",
+        deal_payment_discuss_wa: "التاجر يريد مناقشة دفع الصفقة (عبر واتساب)",
+        deal_payment_confirmed_trader: "التاجر أفاد بأنه أرسل دفعة الصفقة",
+        deal_paid_claim: "التاجر أفاد بأنه دفع الصفقة (عبر المنصة)",
+        deal_paid_claim_wa: "التاجر أبلغ بالدفع عبر واتساب",
+      };
+      const base =
+        p.domain === "wholesale" ? "/admin/wholesale" : p.domain === "deal" ? "/admin/deals" : p.domain === "product" ? "/admin/products" : p.domain === "brokerage" ? "/admin/brokerage" : "/admin/requests";
+      if (!text[p.kind]) return;
+      playInboxChime();
+      toast(text[p.kind], {
+        id: p.eventId,
+        description: p.title || undefined,
+        action: { label: p.domain === "product" ? "فتح المنتج" : "فتح الطلب", onClick: () => router.push(`${base}/${p.requestId}`) },
+      });
+    },
+  });
   const [mobileOpen, setMobileOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteMounted, setPaletteMounted] = useState(false);
@@ -126,7 +199,11 @@ export function RadShellClient({
       <div className="rad-main">
         <RadTopbar
           breadcrumbRoot={breadcrumbRoot}
-          pageTitle={pageTitle}
+          pageTitle={
+            Object.entries(paletteProps.pageLabels)
+              .filter(([path]) => pathname === path || (path !== "/admin" && pathname.startsWith(`${path}/`)))
+              .sort((x, y) => y[0].length - x[0].length)[0]?.[1] ?? pageTitle
+          }
           searchPlaceholder={searchPlaceholder}
           searchLabel={searchLabel}
           notificationsLabel={notificationsLabel}

@@ -1,0 +1,34 @@
+{
+  "generatedAt": "2026-11-09T13:40:34.009Z",
+  "outputDir": "docs\\ui\\pilot-r51",
+  "files": [
+    "r51-requests-list-light-1440-ar.png",
+    "r51-request-detail-light-1440-ar.png",
+    "r51-request-detail-dark-390-ar.png",
+    "r51-deal-detail-dark-390-ar.png",
+    "r51-wholesale-detail-dark-390-ar.png",
+    "r51-brokerage-detail-dark-390-ar.png",
+    "r51-customer-detail-dark-390-ar.png",
+    "r51-deal-payment-modal-open-dark-1440-ar.png",
+    "r51-deal-payment-modal-open-light-1440-ar.png",
+    "r51-deal-payment-modal-open-dark-390-ar.png",
+    "r51-ui-kit-requests-dark-1440-ar.png",
+    "r51-ui-kit-requests-light-1440-ar.png",
+    "r51-ui-kit-deals-dark-1440-ar.png",
+    "r51-ui-kit-deals-light-1440-ar.png",
+    "r51-ui-kit-wholesale-dark-1440-ar.png",
+    "r51-ui-kit-wholesale-light-1440-ar.png",
+    "r51-ui-kit-brokerage-dark-1440-ar.png",
+    "r51-ui-kit-brokerage-light-1440-ar.png",
+    "r51-ui-kit-customers-dark-1440-ar.png",
+    "r51-ui-kit-customers-light-1440-ar.png"
+  ],
+  "detailHrefs": {
+    "request-detail": "/admin/requests/cmw41h7wo0002epmk4s0jc38u",
+    "deal-detail": "/admin/deals/cmw94eyfj000cepqcxlxdnxz4",
+    "wholesale-detail": "/admin/wholesale/cmw94eyir0013epqcptkxj59z",
+    "brokerage-detail": "/admin/brokerage/cmvthjgrs001oeplc0g4h2ebg",
+    "customer-detail": "/admin/customers/cmw41h7wl0000epmk4xvdyvbj"
+  },
+  "dealPayId": "cmw877g90000cepg8j0xstnj9"
+}

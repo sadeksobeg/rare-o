@@ -1,0 +1,1336 @@
+/* Storytelling home — «من الخشب إلى الصوت». Colours from tokens.css only. */
+
+/* Story palette — also on any reused story section (offers page, tiers, …). */
+.ro-story,
+.ro-story-dark,
+.ro-story-light {
+  --st-ink: var(--ink-950);
+  --st-ink-2: var(--ink-900);
+  --st-cream: var(--sand-200);
+  --st-cream-2: var(--sand-100);
+  --st-plum: var(--plum-400);
+  --st-plum-soft: var(--plum-300);
+  --st-line: color-mix(in srgb, var(--sand-200) 18%, transparent);
+  --st-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ro-story {
+  background: var(--st-ink);
+  color: var(--st-cream);
+  overflow-x: clip;
+}
+
+.ro-story-dark {
+  background: var(--st-ink);
+  color: var(--st-cream);
+}
+.ro-story-light {
+  background: var(--st-cream-2);
+  color: var(--st-ink);
+}
+
+/* ---------- type ---------- */
+.ro-story-display {
+  font-family: var(--ro-font-display);
+  font-weight: 500;
+  font-size: clamp(3.4rem, 9.5vw, 10rem);
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+}
+:lang(ar) .ro-story-display {
+  font-size: clamp(3rem, 7.2vw, 8rem);
+  line-height: 1.32;
+  letter-spacing: 0;
+}
+.ro-story-display--fin {
+  font-size: clamp(2.6rem, 7vw, 7rem);
+}
+.ro-story-line {
+  /* no overflow mask: Arabic marks above/below the letters are never cut */
+  display: block;
+}
+.ro-story-display--fin .ro-story-line {
+  display: inline-block;
+}
+.ro-story-line:nth-child(2) .ro-story-word {
+  color: var(--st-plum-soft);
+  font-style: italic;
+}
+:lang(ar) .ro-story-line:nth-child(2) .ro-story-word {
+  font-style: normal;
+}
+.ro-story-word {
+  display: inline-block;
+}
+
+.ro-story-kicker {
+  font-size: 0.72rem;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--st-cream) 72%, transparent);
+}
+:lang(ar) .ro-story-kicker {
+  letter-spacing: 0.06em;
+  font-size: 0.85rem;
+}
+.ro-story-lede {
+  font-size: clamp(1.05rem, 1.4vw, 1.3rem);
+  line-height: 1.7;
+  color: color-mix(in srgb, currentColor 78%, transparent);
+}
+.ro-story-statement {
+  font-family: var(--ro-font-display);
+  font-size: clamp(2rem, 4.6vw, 4.6rem);
+  line-height: 1.15;
+  font-weight: 500;
+}
+.ro-story-statement--md {
+  font-size: clamp(1.7rem, 3.2vw, 3.2rem);
+}
+:lang(ar) .ro-story-statement {
+  /* room for tashkeel between lines */
+  line-height: 1.85;
+}
+.ro-story-note {
+  font-size: 0.8rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--st-plum-soft);
+}
+:lang(ar) .ro-story-note {
+  letter-spacing: 0.04em;
+  font-size: 1rem;
+}
+.ro-story-hint {
+  font-size: 0.85rem;
+  color: color-mix(in srgb, currentColor 70%, transparent);
+}
+
+/* chapter mark */
+.ro-story-mark {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.ro-story-mark__n {
+  font-family: var(--ro-font-display);
+  font-size: 1.1rem;
+  color: var(--st-plum-soft);
+}
+.ro-story-light .ro-story-mark__n {
+  color: var(--plum-600);
+}
+.ro-story-mark__rule {
+  inline-size: 3.5rem;
+  block-size: 1px;
+  background: currentColor;
+  opacity: 0.4;
+}
+.ro-story-mark__label {
+  font-size: 0.8rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+:lang(ar) .ro-story-mark__label {
+  letter-spacing: 0.04em;
+  font-size: 1rem;
+}
+
+/* ---------- surfaces ---------- */
+.ro-story-vignette {
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 40%, transparent, var(--st-ink) 92%),
+    linear-gradient(180deg, color-mix(in srgb, var(--st-ink) 40%, transparent), var(--st-ink));
+}
+.ro-story-shade {
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--st-ink) 88%, transparent) 0%, color-mix(in srgb, var(--st-ink) 35%, transparent) 60%, transparent),
+    linear-gradient(0deg, color-mix(in srgb, var(--st-ink) 70%, transparent), transparent 40%);
+}
+[dir="rtl"] .ro-story-shade {
+  background:
+    linear-gradient(270deg, color-mix(in srgb, var(--st-ink) 88%, transparent) 0%, color-mix(in srgb, var(--st-ink) 35%, transparent) 60%, transparent),
+    linear-gradient(0deg, color-mix(in srgb, var(--st-ink) 70%, transparent), transparent 40%);
+}
+.ro-story-photo {
+  border-radius: 999px 999px 1.2rem 1.2rem;
+  box-shadow: 0 60px 120px -60px color-mix(in srgb, var(--plum-500) 60%, transparent);
+}
+.ro-story-float {
+  border-radius: 0.4rem;
+  box-shadow: 0 40px 80px -40px black;
+}
+
+.ro-story-arch {
+  overflow: hidden;
+  border-radius: 999px 999px 0.8rem 0.8rem;
+  box-shadow: 0 80px 140px -60px color-mix(in srgb, var(--plum-500) 55%, transparent);
+  outline: 1px solid var(--st-line);
+  outline-offset: 10px;
+}
+
+.ro-story-logo {
+  --lp-a: 244, 231, 216; /* sand-200 */
+  --lp-b: 183, 148, 212; /* plum-300 */
+  --lp-c: 232, 220, 203; /* sand-300 */
+}
+.ro-story-smoke {
+  -webkit-mask-image: radial-gradient(ellipse 60% 70% at 50% 45%, black, transparent 75%);
+  mask-image: radial-gradient(ellipse 60% 70% at 50% 45%, black, transparent 75%);
+}
+
+/* strings canvas */
+.ro-story-strings {
+  --sf-string: var(--sand-100);
+  --sf-glow: var(--plum-300);
+}
+
+/* rings, rose, path */
+.ro-story-ring {
+  fill: none;
+  stroke: var(--st-cream);
+  stroke-opacity: 0.28;
+  stroke-width: 0.35;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.ro-story-rose {
+  overflow: visible;
+  filter: drop-shadow(0 40px 80px color-mix(in srgb, var(--plum-700) 70%, transparent));
+}
+.ro-story-rose__shadow {
+  fill: var(--ink-950);
+  opacity: 0.85;
+}
+.ro-story-rose__rim {
+  fill: var(--sand-50);
+  opacity: 0.7;
+}
+.ro-story-rose__tone {
+  /* settles the pale maple into an aged soundboard tone */
+  fill: color-mix(in srgb, var(--amber-400) 88%, var(--sand-500));
+  mix-blend-mode: multiply;
+  opacity: 0.9;
+}
+.ro-story-rose__engrave {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ink-900) 80%, transparent);
+  stroke-width: 0.45;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.ro-story-rose__inlay {
+  fill: none;
+  stroke: var(--ink-800);
+  stroke-width: 1.4;
+  stroke-dasharray: 1.2 1.2;
+  opacity: 0.75;
+}
+.ro-story-rose__ember-glow {
+  fill: var(--sand-300);
+  opacity: 0.45;
+  filter: blur(2px);
+}
+.ro-story-rose__ember {
+  fill: var(--sand-50);
+}
+.ro-story-path {
+  fill: none;
+  stroke: var(--plum-500);
+  stroke-width: 1.5;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  vector-effect: non-scaling-stroke;
+}
+
+/* wood */
+.ro-story-wood canvas {
+  display: block;
+  transition: opacity 0.6s ease;
+}
+.ro-story-wood:not([data-gl-ready]) canvas {
+  opacity: 0;
+}
+.ro-wood {
+  position: relative;
+  min-block-size: 100svh;
+  overflow: hidden;
+  background: var(--st-ink);
+}
+.ro-wood__room {
+  position: absolute;
+  inset: 0;
+  /* a lamp above, its pool on the floor */
+  background:
+    radial-gradient(ellipse 34% 60% at 67% 34%, color-mix(in srgb, var(--plum-700) 62%, transparent), transparent 75%),
+    radial-gradient(ellipse 36% 9% at 67% 83%, color-mix(in srgb, var(--plum-500) 24%, transparent), transparent 75%);
+}
+[dir="rtl"] .ro-wood__room {
+  background:
+    radial-gradient(ellipse 34% 60% at 33% 34%, color-mix(in srgb, var(--plum-700) 62%, transparent), transparent 75%),
+    radial-gradient(ellipse 36% 9% at 33% 83%, color-mix(in srgb, var(--plum-500) 24%, transparent), transparent 75%);
+}
+.ro-wood__copy {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  align-content: center;
+  gap: 2rem;
+  inline-size: min(100%, 1440px);
+  min-block-size: 100svh;
+  margin-inline: auto;
+  padding: 6rem 2.5rem 9rem;
+  pointer-events: none;
+}
+.ro-wood__copy > * {
+  max-inline-size: 38rem;
+}
+/* the sentence and the species share one place */
+.ro-wood__swap {
+  display: grid;
+}
+[data-story-live] .ro-wood__swap > * {
+  grid-area: 1 / 1;
+  align-self: start;
+}
+.ro-wood__panel {
+  display: grid;
+  gap: 0.75rem;
+}
+.ro-wood__count {
+  color: var(--st-plum-soft);
+  font-size: 0.95rem;
+}
+.ro-wood__count b {
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+.ro-wood__name {
+  overflow: hidden;
+  padding-block: 0.1em;
+  font-family: var(--ro-font-display);
+  font-size: clamp(3.4rem, 7.4vw, 7.2rem);
+  line-height: 1.25;
+}
+.ro-wood__name span {
+  display: block;
+}
+.ro-wood__latin {
+  display: block;
+  font-family: var(--ro-font-display);
+  font-style: italic;
+  font-size: 1.4rem;
+  color: var(--st-plum-soft);
+}
+.ro-wood__line {
+  display: block;
+  margin-block-start: 0.5rem;
+  max-inline-size: 30ch;
+  font-size: clamp(1.05rem, 1.4vw, 1.3rem);
+  line-height: 1.8;
+}
+.ro-wood__picks {
+  position: absolute;
+  z-index: 3;
+  inset-inline: 0;
+  inset-block-end: 1.75rem;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  inline-size: min(calc(100% - 2.5rem), 38rem);
+  margin-inline: auto;
+}
+.ro-wood__picks button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  min-block-size: 4rem;
+  font-size: 0.95rem;
+  color: color-mix(in srgb, var(--st-cream) 74%, transparent);
+  transition: color 0.3s var(--st-ease);
+}
+.ro-wood__picks button:hover,
+.ro-wood__picks button[aria-pressed="true"] {
+  color: var(--st-cream);
+}
+.ro-wood__picks button:focus-visible {
+  outline: 2px solid var(--st-plum-soft);
+  border-radius: 0.5rem;
+}
+.ro-wood__chip {
+  flex: none;
+  inline-size: 2.25rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background-size: 260%;
+  background-blend-mode: multiply;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--st-cream) 30%, transparent);
+  transition: transform 0.4s var(--st-ease);
+}
+.ro-wood__picks button[aria-pressed="true"] .ro-wood__chip {
+  transform: scale(1.18);
+  box-shadow: 0 0 0 2px var(--st-ink), 0 0 0 4px var(--st-plum-soft);
+}
+.ro-wood__bar {
+  grid-column: 1 / -1;
+  block-size: 1px;
+  background: color-mix(in srgb, var(--st-cream) 20%, transparent);
+}
+.ro-wood__bar > span {
+  display: block;
+  block-size: 2px;
+  background: var(--st-plum-soft);
+  transform-origin: left;
+}
+[dir="rtl"] .ro-wood__bar > span {
+  transform-origin: right;
+}
+html:not([data-motion="full"]) .ro-wood__bar {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ro-wood__name span {
+    animation: ro-wood-name 0.8s var(--st-ease) both;
+  }
+}
+@keyframes ro-wood-name {
+  from {
+    transform: translateY(105%);
+  }
+}
+@media (max-width: 899px) and (orientation: portrait) {
+  .ro-wood__room,
+  [dir="rtl"] .ro-wood__room {
+    background:
+      radial-gradient(ellipse 85% 40% at 50% 56%, color-mix(in srgb, var(--plum-700) 66%, transparent), transparent 75%),
+      radial-gradient(ellipse 60% 6% at 50% 80%, color-mix(in srgb, var(--plum-500) 24%, transparent), transparent 75%);
+  }
+  .ro-wood__copy {
+    align-content: start;
+    gap: 1rem;
+    padding: 5.6rem 1.25rem 7rem;
+  }
+  .ro-wood__name {
+    font-size: clamp(2.7rem, 13vw, 3.6rem);
+  }
+  .ro-wood__panel {
+    gap: 0;
+  }
+  .ro-wood__count {
+    display: none;
+  }
+  .ro-wood__latin {
+    display: inline-block;
+    margin-inline-end: 0.6rem;
+    font-size: 1.1rem;
+  }
+  .ro-wood__line {
+    max-inline-size: none;
+    margin-block-start: 0.1rem;
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+  .ro-wood__picks {
+    inset-block-end: 0.9rem;
+  }
+  .ro-wood__picks button {
+    flex-direction: column;
+    gap: 0.5rem;
+    padding-block: 0.6rem;
+    font-size: 0.85rem;
+  }
+}
+/* no scroll scene: words first, then the boards, nothing over anything */
+html:not([data-motion="full"]) .ro-wood {
+  display: grid;
+}
+html:not([data-motion="full"]) .ro-wood .ro-story-statement {
+  font-size: clamp(1.5rem, 2.4vw, 2.2rem);
+}
+html:not([data-motion="full"]) .ro-wood__panel {
+  margin-block-start: 1.5rem;
+}
+@media (max-width: 899px) and (orientation: portrait) {
+  html:not([data-motion="full"]) .ro-wood__copy {
+    min-block-size: 0;
+    padding-block-end: 0;
+  }
+  html:not([data-motion="full"]) .ro-wood [data-wood-gl] {
+    position: relative;
+    order: 2;
+    block-size: 88svh;
+    margin-block-start: -14svh;
+  }
+  html:not([data-motion="full"]) .ro-wood__room {
+    inset-block-start: 40%;
+  }
+}
+/* landscape phone */
+@media (max-height: 520px) {
+  .ro-wood__copy {
+    gap: 0.2rem;
+    padding-block: 4.6rem 4rem;
+    align-content: start;
+  }
+  .ro-wood__count {
+    display: none;
+  }
+  .ro-wood .ro-story-statement {
+    font-size: 1.5rem;
+  }
+  .ro-wood__line {
+    font-size: 0.95rem;
+    line-height: 1.6;
+    margin-block-start: 0;
+  }
+  .ro-wood__panel {
+    gap: 0.2rem;
+  }
+  .ro-wood__picks button {
+    min-block-size: 3rem;
+  }
+  .ro-wood__copy > * {
+    max-inline-size: 46%;
+  }
+  .ro-wood__name {
+    font-size: 2.1rem;
+  }
+  .ro-wood__picks {
+    inset-block-end: 0.2rem;
+  }
+}
+/* drawn without WebGL: one still board */
+.ro-story-wood[data-gl-failed]::after {
+  content: "";
+  position: absolute;
+  inset-block: 20%;
+  inset-inline-end: 22%;
+  inline-size: min(30vw, 20rem);
+  background: center / cover var(--wood) var(--wood-tint);
+  background-blend-mode: multiply;
+}
+
+/* bowl */
+.ro-story-bowl-halo {
+  position: absolute;
+  inset: -12% -10%;
+  background: radial-gradient(ellipse 36% 46% at 50% 50%, color-mix(in srgb, var(--plum-500) 60%, transparent), transparent 72%);
+}
+html:not([data-motion="full"]) .ro-story-bowl-halo {
+  display: none;
+}
+.ro-story-bowl-glow {
+  background: radial-gradient(ellipse 40% 55% at 70% 55%, color-mix(in srgb, var(--plum-700) 45%, transparent), transparent 70%);
+}
+[dir="rtl"] .ro-story-bowl-glow {
+  background: radial-gradient(ellipse 40% 55% at 30% 55%, color-mix(in srgb, var(--plum-700) 45%, transparent), transparent 70%);
+}
+.ro-story-bowl-photo {
+  opacity: 0;
+  overflow: hidden;
+  border-radius: 999px 999px 1rem 1rem;
+  box-shadow: 0 60px 120px -50px black;
+}
+.ro-story-caption {
+  font-size: 0.8rem;
+  color: var(--st-cream);
+  text-shadow: 0 1px 8px black;
+  padding-inline: 1rem;
+}
+
+/* counter */
+.ro-story-counter {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  font-family: var(--ro-font-display);
+  font-size: clamp(4rem, 9vw, 8rem);
+  line-height: 1;
+  color: var(--st-plum-soft);
+}
+.ro-story-counter__unit {
+  font-family: var(--ro-font-ui);
+  font-size: 0.9rem;
+  color: color-mix(in srgb, var(--st-cream) 70%, transparent);
+}
+
+/* ---------- controls ---------- */
+.ro-story-sound {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  border: 1px solid var(--st-line);
+  border-radius: 999px;
+  padding: 0.55rem 1rem;
+  font-size: 0.82rem;
+  color: var(--st-cream);
+  background: color-mix(in srgb, var(--st-ink) 60%, transparent);
+  backdrop-filter: blur(8px);
+  transition: border-color 0.3s var(--st-ease), background-color 0.3s var(--st-ease);
+}
+.ro-story-sound:hover,
+.ro-story-sound.is-on {
+  border-color: var(--st-plum);
+}
+.ro-story-sound:focus-visible,
+.ro-story-course:focus-visible,
+.ro-story-btn:focus-visible,
+.ro-story-link:focus-visible,
+.ro-story-card a:focus-visible {
+  outline: 2px solid var(--st-plum-soft);
+  outline-offset: 3px;
+}
+.ro-story-sound__bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  block-size: 12px;
+}
+.ro-story-sound__bars i {
+  inline-size: 2px;
+  block-size: 3px;
+  background: currentColor;
+  border-radius: 1px;
+}
+.ro-story-sound.is-on .ro-story-sound__bars i {
+  block-size: 12px;
+}
+
+.ro-story-play {
+  font-family: var(--ro-font-display);
+  font-size: clamp(1.6rem, 2.6vw, 2.4rem);
+  color: var(--st-plum-soft);
+}
+.ro-story-course {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  border: 1px solid var(--st-line);
+  border-radius: 999px;
+  padding: 0.55rem 1rem;
+  font-size: 0.9rem;
+  color: var(--st-cream);
+  transition: border-color 0.25s var(--st-ease), background-color 0.25s var(--st-ease), transform 0.25s var(--st-ease);
+}
+.ro-story-course:hover {
+  border-color: var(--st-plum);
+}
+.ro-story-course.is-lit {
+  background: color-mix(in srgb, var(--plum-500) 40%, transparent);
+  border-color: var(--st-plum-soft);
+  transform: translateY(-2px);
+}
+.ro-story-course__note {
+  font-size: 0.75rem;
+  color: var(--st-plum-soft);
+}
+.ro-story-course__n {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  background: color-mix(in srgb, var(--st-cream) 14%, transparent);
+}
+
+.ro-story-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.95rem;
+  padding-block-end: 0.3rem;
+  border-block-end: 1px solid currentColor;
+}
+.ro-story-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  border-radius: 999px;
+  padding: 1rem 1.7rem;
+  font-size: 0.95rem;
+  background: var(--st-cream);
+  color: var(--st-ink);
+  transition: transform 0.35s var(--st-ease), background-color 0.35s var(--st-ease);
+}
+.ro-story-light .ro-story-btn {
+  background: var(--st-ink);
+  color: var(--st-cream);
+}
+.ro-story-btn:hover {
+  transform: translateY(-2px);
+}
+.ro-story-btn--ghost {
+  background: color-mix(in srgb, var(--st-ink) 55%, transparent);
+  backdrop-filter: blur(8px);
+  color: var(--st-cream);
+  border: 1px solid var(--st-line);
+}
+
+.ro-story-scrollcue {
+  font-size: 0.75rem;
+  letter-spacing: 0.2em;
+  color: color-mix(in srgb, var(--st-cream) 70%, transparent);
+  position: relative;
+  padding-block-end: 2.2rem;
+}
+.ro-story-scrollcue::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-end: 0;
+  inline-size: 1px;
+  block-size: 1.6rem;
+  background: currentColor;
+  transform-origin: top;
+}
+
+/* ---------- collection ---------- */
+.ro-story-rail {
+  scroll-snap-type: x mandatory;
+}
+.ro-story-card__media {
+  border-radius: 0.6rem;
+  background: var(--sand-300);
+}
+.ro-story-card__blank {
+  color: var(--sand-300);
+  background:
+    radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--plum-700) 70%, var(--ink-900)), var(--ink-950) 75%);
+}
+.ro-story-card__index {
+  position: absolute;
+  inset-block-start: 0.8rem;
+  inset-inline-start: 1rem;
+  font-family: var(--ro-font-display);
+  font-size: clamp(2.6rem, 4vw, 4.2rem);
+  line-height: 1;
+  color: var(--st-cream);
+  mix-blend-mode: difference;
+}
+.ro-story-card__cat {
+  font-size: 0.75rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-500);
+}
+:lang(ar) .ro-story-card__cat {
+  letter-spacing: 0.02em;
+  font-size: 0.85rem;
+}
+.ro-story-card__name {
+  margin-block-start: 0.35rem;
+  font-family: var(--ro-font-display);
+  font-size: clamp(1.3rem, 1.8vw, 1.7rem);
+  line-height: 1.25;
+}
+.ro-story-card__price {
+  white-space: nowrap;
+  font-size: 0.95rem;
+  color: var(--ink-700);
+}
+.ro-story-card__more {
+  margin-block-start: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  color: var(--plum-600);
+}
+
+/* ---------- offers ---------- */
+.ro-story-offer {
+  border-radius: 1.2rem;
+  background: var(--st-ink-2);
+  border: 1px solid var(--st-line);
+  box-shadow: 0 -30px 80px -40px black;
+}
+.ro-story-offer__n {
+  font-family: var(--ro-font-display);
+  font-size: 1.2rem;
+  color: var(--st-plum-soft);
+}
+.ro-story-offer__title {
+  font-family: var(--ro-font-display);
+  font-size: clamp(2rem, 4vw, 3.8rem);
+  line-height: 1.1;
+}
+.ro-story-offer__sum {
+  color: color-mix(in srgb, var(--st-cream) 78%, transparent);
+  line-height: 1.7;
+}
+
+/* ---------- ritual ---------- */
+.ro-story-step {
+  position: relative;
+}
+.ro-story-rail-line {
+  position: absolute;
+  /* first dot centre → last dot centre (3 columns, 2.5rem gaps) */
+  inset-inline-start: 1.7rem;
+  inset-inline-end: calc((100% - 5rem) / 3 - 1.7rem);
+  inset-block-start: 1.7rem;
+  block-size: 1px;
+  background: var(--plum-500);
+  transform-origin: right center;
+}
+[dir="ltr"] .ro-story-rail-line {
+  transform-origin: left center;
+}
+.ro-story-finale-veil {
+  background: radial-gradient(ellipse 55% 45% at 50% 50%, color-mix(in srgb, var(--st-ink) 78%, transparent), color-mix(in srgb, var(--st-ink) 35%, transparent) 70%, var(--st-ink));
+}
+.ro-story-step__dot {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 3.4rem;
+  block-size: 3.4rem;
+  border-radius: 999px;
+  background: var(--st-ink);
+  color: var(--st-cream);
+  box-shadow: 0 0 0 8px var(--st-cream-2);
+}
+.ro-story-step__n {
+  margin-block-start: 1.6rem;
+  font-family: var(--ro-font-display);
+  font-size: 1rem;
+  color: var(--plum-600);
+}
+.ro-story-step__t {
+  margin-block-start: 0.4rem;
+  font-family: var(--ro-font-display);
+  font-size: clamp(1.6rem, 2.4vw, 2.2rem);
+}
+.ro-story-step__d {
+  margin-block-start: 0.6rem;
+  max-inline-size: 30ch;
+  line-height: 1.7;
+  color: var(--ink-600);
+}
+
+/* ---------- traders marquee ---------- */
+.ro-story-marquee {
+  font-family: var(--ro-font-display);
+  font-size: clamp(4rem, 11vw, 10rem);
+  line-height: 1.05;
+  will-change: transform;
+}
+.ro-story-marquee .is-outline {
+  color: transparent;
+  -webkit-text-stroke: 1px color-mix(in srgb, var(--st-cream) 55%, transparent);
+}
+.ro-story-marquee__dot {
+  margin-inline: 2.5rem;
+  color: var(--st-plum);
+  -webkit-text-stroke: 0;
+}
+
+/* ---------- entrance (no-JS safe: content visible by default) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .ro-story-word {
+    animation: ro-story-rise 1.1s var(--st-ease) both;
+    animation-delay: var(--d, 0s);
+  }
+  .ro-story-rise {
+    animation: ro-story-fade 1.2s var(--st-ease) both;
+    animation-delay: var(--d, 0s);
+  }
+  .ro-story-scrollcue::after {
+    animation: ro-story-cue 2.2s var(--st-ease) infinite;
+  }
+  .ro-story-sound.is-on .ro-story-sound__bars i {
+    animation: ro-story-eq 0.9s ease-in-out infinite alternate;
+  }
+  .ro-story-sound.is-on .ro-story-sound__bars i:nth-child(2) { animation-delay: -0.3s; }
+  .ro-story-sound.is-on .ro-story-sound__bars i:nth-child(3) { animation-delay: -0.6s; }
+  .ro-story-sound.is-on .ro-story-sound__bars i:nth-child(4) { animation-delay: -0.15s; }
+}
+
+@keyframes ro-story-rise {
+  from { opacity: 0; transform: translateY(0.3em); filter: blur(12px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+@keyframes ro-story-fade {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes ro-story-cue {
+  0% { transform: scaleY(0); opacity: 1; }
+  60% { transform: scaleY(1); opacity: 1; }
+  100% { transform: scaleY(1); opacity: 0; }
+}
+@keyframes ro-story-eq {
+  from { transform: scaleY(0.3); }
+  to { transform: scaleY(1); }
+}
+
+/* swapped text (species name/line) */
+@media (prefers-reduced-motion: no-preference) {
+  .ro-story-swap {
+    animation: ro-story-fade 0.7s var(--st-ease) both;
+  }
+}
+
+/* The story covers the page edge to edge: never paint the brand wallpaper behind it. */
+body:has([data-skin="story"]) .ro-sf-wallpaper {
+  display: none;
+}
+
+/* Rose ending: light through the rosette, then night. Closed by default. */
+.ro-story-bloom,
+.ro-story-bloom-night {
+  clip-path: circle(0% at var(--rose-x, 50%) var(--rose-y, 50%));
+}
+.ro-story-bloom {
+  background: radial-gradient(
+    circle at var(--rose-x, 50%) var(--rose-y, 50%),
+    var(--sand-50) 0%,
+    var(--sand-200) 14%,
+    color-mix(in srgb, var(--sand-400) 70%, var(--plum-500)) 38%,
+    var(--plum-700) 70%,
+    var(--ink-950) 100%
+  );
+}
+.ro-story-bloom__rays {
+  transform-origin: var(--rose-x, 50%) var(--rose-y, 50%);
+  background: repeating-conic-gradient(
+    from 0deg at var(--rose-x, 50%) var(--rose-y, 50%),
+    color-mix(in srgb, var(--sand-50) 38%, transparent) 0deg 2.2deg,
+    transparent 2.2deg 15deg
+  );
+  mix-blend-mode: soft-light;
+  opacity: 0;
+}
+.ro-story-bloom-night {
+  background: var(--ink-950);
+}
+
+/* Bowl ending line — sits under the centred bowl */
+.ro-story-bowl-line {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 6vh;
+  z-index: 5;
+  text-align: center;
+  font-family: var(--ro-font-display);
+  font-size: clamp(1.8rem, 4.2vw, 4rem);
+  line-height: 1.3;
+  color: var(--st-cream);
+  padding-inline: 1.25rem;
+  pointer-events: none;
+}
+html:not([data-motion="full"]) .ro-story-bowl-line {
+  position: static;
+  margin-block: 2rem 4rem;
+}
+.ro-story-bowl-line .ro-story-w,
+.ro-story-rose-line .ro-story-w {
+  display: inline-block;
+  /* inline-block drops the trailing space: keep words apart explicitly */
+  margin-inline-end: 0.28em;
+}
+
+/* Rose ending line — revealed where the rose stood before it rolled */
+.ro-story-rose-line {
+  position: absolute;
+  inset-inline: 4%;
+  top: 50%;
+  transform: translateY(-50%);
+  text-align: center;
+  font-family: var(--ro-font-display);
+  font-size: clamp(2rem, 4.4vw, 4.4rem);
+  line-height: 1.35;
+  color: var(--st-cream);
+  pointer-events: none;
+}
+/* lite / no-JS: no roll, so the line sits under the rose instead */
+html:not([data-motion="full"]) .ro-story-rose-line {
+  position: static;
+  transform: none;
+  margin-block-end: 2rem;
+}
+
+/* Ending lines stay hidden until their timeline writes inline styles (a refresh
+   that invalidates the tween would otherwise flash them at full opacity). */
+[data-story-live] .ro-story-bowl-line .ro-story-w,
+[data-story-live] .ro-story-rose-line .ro-story-w {
+  opacity: 0;
+}
+
+/* ================= The mark: dust on desktop, solid on phones ================= */
+.ro-mark {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  display: block;
+  block-size: 92%;
+  aspect-ratio: 1;
+  max-inline-size: 100%;
+}
+.ro-mark > span,
+.ro-mark__metal,
+.ro-mark__sheen {
+  position: absolute;
+  inset: 0;
+}
+.ro-mark > .ro-mark__halo {
+  inset: -22%;
+  background: radial-gradient(circle closest-side, color-mix(in srgb, var(--plum-500) 46%, transparent), transparent 92%);
+}
+.ro-mark__ring {
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--sand-200) 55%, transparent);
+  opacity: 0;
+}
+.ro-mark__face {
+  overflow: hidden;
+  -webkit-mask: url(/brand/logo-mark.svg) center / contain no-repeat;
+  mask: url(/brand/logo-mark.svg) center / contain no-repeat;
+}
+.ro-mark__part {
+  will-change: transform, opacity;
+}
+.ro-mark__face {
+  position: absolute;
+  inset: 0;
+}
+/* the mark's three parts: wood grain, stem, sound waves */
+.ro-mark__part--wood > .ro-mark__face {
+  clip-path: inset(0 51.4% 0 0);
+}
+.ro-mark__part--stem > .ro-mark__face {
+  clip-path: inset(0 43% 0 48.5%);
+}
+.ro-mark__part--sound > .ro-mark__face {
+  clip-path: inset(0 0 0 56.9%);
+}
+.ro-mark__metal {
+  background: linear-gradient(155deg, var(--sand-50) 8%, var(--sand-200) 34%, var(--plum-300) 66%, var(--plum-400) 92%);
+}
+.ro-mark__sheen {
+  inset-block: -30%;
+  inline-size: 42%;
+  left: 0;
+  right: auto;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, white 88%, transparent), transparent);
+  transform: translateX(-160%) rotate(18deg);
+}
+@media (min-width: 900px) {
+  .ro-ov__logo {
+    container-type: size;
+  }
+  /* exactly under the particles, which draw at 98% of the smaller side */
+  .ro-mark {
+    inline-size: 98cqmin;
+    block-size: 98cqmin;
+  }
+  /* wider than its box, with a soft rim: scattered dust never meets a straight edge */
+  .ro-story-logo.ro-story-logo {
+    z-index: 1;
+    inset: -20%;
+    inline-size: 140%;
+    block-size: 140%;
+    pointer-events: none;
+    -webkit-mask-image: radial-gradient(closest-side, black 74%, transparent);
+    mask-image: radial-gradient(closest-side, black 74%, transparent);
+  }
+  /* here the mark itself is the dust; the light and the rings stay behind it */
+  .ro-mark__part,
+  .ro-mark > .ro-mark__face {
+    display: none;
+  }
+}
+
+/* ================= Phones: scenes composed for one screen ================= */
+@media (max-width: 899px) {
+  /* Opening */
+  .ro-ov [data-ov-title] {
+    text-align: center;
+  }
+  .ro-ov .ro-story-display {
+    font-size: clamp(3rem, 14.5vw, 4.4rem);
+    line-height: 1.28;
+  }
+  .ro-ov .ro-story-lede {
+    margin-inline: auto;
+    margin-block-start: 0.75rem;
+    max-inline-size: 30ch;
+    font-size: 1rem;
+  }
+  /* Bowl and rose: words on top, the object on the screen's axis */
+  [data-story-live] .ro-scene {
+    block-size: 100svh;
+    min-block-size: 34rem;
+  }
+  [data-story-live] .ro-scene__grid {
+    position: absolute;
+    inset: 0;
+    display: block;
+    padding: 0;
+  }
+  [data-story-live] .ro-scene__copy {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    padding: calc(4.25rem + 2.5svh) 1.25rem 7svh;
+    pointer-events: none;
+  }
+  [data-story-live] .ro-scene__copy .ro-story-statement {
+    margin-block-start: 1rem;
+    font-size: clamp(1.2rem, 5.6vw, 1.6rem);
+    line-height: 1.75;
+  }
+  [data-story-live] .ro-scene__copy .ro-story-counter {
+    margin: auto auto 0;
+    font-size: 3.4rem;
+  }
+  [data-story-live] .ro-scene__stage {
+    position: absolute;
+    inset: 0;
+    block-size: 100%;
+  }
+  [data-story-live] .ro-scene__rose {
+    position: absolute;
+    inset: 0;
+  }
+  [data-story-live] .ro-scene__rose [data-rose-roll] {
+    --rose: min(82vw, 46svh);
+    position: absolute;
+    inset-inline: 0;
+    margin-inline: auto;
+    inline-size: var(--rose);
+    top: calc(59% - var(--rose) / 2);
+  }
+  [data-story-live] .ro-scene__rose .ro-story-rose {
+    inline-size: 100%;
+  }
+  [data-story-live] .ro-story-bowl-line,
+  [data-story-live] .ro-story-rose-line {
+    inset-inline: 1.25rem;
+    inset-block: auto 9svh;
+    transform: none;
+    padding: 0;
+    font-size: clamp(1.5rem, 7vw, 2.1rem);
+    line-height: 1.6;
+    text-wrap: balance;
+  }
+  .ro-story-bowl-glow,
+  [dir="rtl"] .ro-story-bowl-glow {
+    background: radial-gradient(ellipse 85% 42% at 50% 54%, color-mix(in srgb, var(--plum-700) 55%, transparent), transparent 72%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ro-mark__part--wood {
+    animation: ro-mark-wood 1.5s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
+  }
+  .ro-mark__part--sound {
+    animation: ro-mark-sound 1.5s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
+  }
+  .ro-mark__part--stem {
+    animation: ro-mark-stem 1.1s cubic-bezier(0.16, 1, 0.3, 1) 0.45s both;
+  }
+  .ro-mark__halo {
+    animation:
+      ro-mark-halo 1.8s ease-out 0.5s both,
+      ro-mark-breathe 6s ease-in-out 2.6s infinite alternate;
+  }
+  .ro-mark__ring {
+    animation: ro-mark-ring 2.4s cubic-bezier(0.16, 1, 0.3, 1) 0.95s both;
+  }
+  .ro-mark__ring:nth-of-type(3) {
+    animation-delay: 1.2s;
+  }
+  .ro-mark__ring:nth-of-type(4) {
+    animation-delay: 1.45s;
+  }
+  .ro-mark__sheen {
+    animation: ro-mark-sheen 6.5s ease-in-out 1.35s infinite backwards;
+  }
+}
+@keyframes ro-mark-wood {
+  from {
+    opacity: 0;
+    transform: translateX(-34%) rotate(-16deg) scale(0.92);
+  }
+}
+@keyframes ro-mark-sound {
+  from {
+    opacity: 0;
+    transform: translateX(34%) rotate(16deg) scale(0.92);
+  }
+}
+@keyframes ro-mark-stem {
+  from {
+    opacity: 0;
+    transform: translateY(-46%) scaleY(0.5);
+  }
+}
+@keyframes ro-mark-halo {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+@keyframes ro-mark-breathe {
+  to {
+    opacity: 0.65;
+    transform: scale(1.08);
+  }
+}
+@keyframes ro-mark-ring {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  12% {
+    opacity: 0.8;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+@keyframes ro-mark-sheen {
+  0% {
+    transform: translateX(-160%) rotate(18deg);
+  }
+  24%,
+  100% {
+    transform: translateX(360%) rotate(18deg);
+  }
+}
+
+@media (max-width: 899px) {
+  /* a live drop-shadow would be re-rasterised on every carved hole */
+  .ro-story-rose {
+    filter: none;
+  }
+}
+@media (min-width: 900px) {
+  .ro-ph-br {
+    display: none;
+  }
+}
+/* Tablets keep the two-column opening */
+@media (min-width: 768px) and (max-width: 899px) {
+  .ro-ov .ro-story-display {
+    font-size: 3.6rem;
+  }
+}
+/* Short phones */
+@media (max-width: 767px) and (max-height: 700px) {
+  .ro-ov .ro-story-display {
+    font-size: clamp(2.4rem, 12vw, 3rem);
+  }
+  .ro-ov__logo {
+    block-size: 27svh;
+  }
+  .ro-ov .ro-story-lede {
+    font-size: 0.92rem;
+    line-height: 1.6;
+  }
+}
+/* Landscape phones: words beside the object */
+@media (max-width: 899px) and (max-height: 500px) {
+  [data-story-live] .ro-scene {
+    min-block-size: 0;
+  }
+  [data-story-live] .ro-scene__copy {
+    inset-inline-end: 48%;
+    padding-block-end: 1rem;
+  }
+  [data-story-live] .ro-scene__stage,
+  [data-story-live] .ro-scene__rose {
+    inset-inline-start: 50%;
+  }
+  [data-story-live] .ro-scene__rose [data-rose-roll] {
+    --rose: 66svh;
+    top: calc(56% - var(--rose) / 2);
+  }
+  [data-story-live] .ro-story-bowl-line {
+    inset-inline: 1.25rem 52%;
+    inset-block: auto 36%;
+  }
+  [data-story-live] .ro-story-rose-line {
+    /* sits in the words' half, outside the rose's column */
+    inset-inline: calc(-100% + 1.25rem) 104%;
+    inset-block: auto 36%;
+  }
+}
+@media (max-width: 899px) and (prefers-reduced-motion: no-preference) {
+  /* rise and fade only: animating a blur over large type drops frames on phones */
+  .ro-ov .ro-story-word {
+    animation-name: ro-ph-rise;
+  }
+}
+@keyframes ro-ph-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em);
+  }
+}
+
+/* Rose on phones: canvas face, pre-painted lights (see rose-canvas.ts) */
+.ro-ph-light,
+.ro-ph-rose,
+.ro-ph-ending {
+  display: none;
+}
+@media (max-width: 899px) {
+  [data-story-live] .ro-ph-light,
+  [data-story-live] .ro-ph-rose,
+  [data-story-live] .ro-ph-ending {
+    display: block;
+    position: absolute;
+    pointer-events: none;
+  }
+  [data-story-live] [data-rose-svg] {
+    visibility: hidden;
+  }
+  [data-story-live] .ro-ph-rose {
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    will-change: transform;
+  }
+  [data-story-live] .ro-ph-light {
+    inset: -42%;
+    inline-size: 184%;
+    block-size: 184%;
+    will-change: transform, opacity;
+  }
+  [data-story-live] [data-rose-roll] {
+    will-change: transform;
+  }
+  [data-story-live] .ro-ph-ending {
+    inset: 0;
+    z-index: 20;
+    overflow: hidden;
+  }
+  .ro-ph-burst {
+    position: absolute;
+    left: var(--rose-x, 50%);
+    top: var(--rose-y, 50%);
+    inline-size: 150vmax;
+    block-size: 150vmax;
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+  .ro-ph-night {
+    position: absolute;
+    inset: 0;
+    background: var(--ink-950);
+    opacity: 0;
+  }
+  .ro-story-bloom,
+  .ro-story-bloom-night {
+    display: none;
+  }
+}
+
+/* No WebGL on this machine: a photograph of the finished back stands in. */
+[data-gl-failed].ro-story-bowl {
+  background: url(/story/photos/oud-back-wall.webp) center / cover no-repeat;
+  -webkit-mask-image: radial-gradient(ellipse 46% 56% at 50% 50%, black 45%, transparent 100%);
+  mask-image: radial-gradient(ellipse 46% 56% at 50% 50%, black 45%, transparent 100%);
+}

@@ -24,6 +24,7 @@ import {
 } from "../lib/shipping/catalog-seed";
 import { INTERNATIONAL_ZONES, SYRIA_GOVERNORATES } from "../lib/shipping/rates";
 import { resolveAvailableMethods } from "../lib/shipping/resolve-available-methods";
+import { accessoryShippingUsd } from "../lib/shipping/accessory-fee";
 
 let passed = 0;
 let failed = 0;
@@ -286,6 +287,14 @@ check(
   "restricted class hides the method and carries the admin's reason"
 );
 section("each basis + modifiers + visibility rules", mark);
+
+check(accessoryShippingUsd(0) === 0, "accessory: empty");
+check(accessoryShippingUsd(1) === 1, "accessory: 1 → $1");
+check(accessoryShippingUsd(5) === 1, "accessory: 5 → $1");
+check(accessoryShippingUsd(6) === 2, "accessory: 6 → $2");
+check(accessoryShippingUsd(10) === 2, "accessory: 10 → $2");
+check(accessoryShippingUsd(11) === 3, "accessory: 11 → $3");
+section("accessory domestic banding", mark);
 
 console.log(`\nShipping engine checks: ${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

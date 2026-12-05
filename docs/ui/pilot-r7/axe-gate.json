@@ -1,0 +1,315 @@
+{
+  "totalViolations": 26,
+  "results": [
+    {
+      "route": "/admin",
+      "locale": "ar",
+      "viewport": "1440x900",
+      "violations": [],
+      "count": 0
+    },
+    {
+      "route": "/admin/profile",
+      "locale": "ar",
+      "viewport": "1440x900",
+      "violations": [
+        {
+          "id": "definition-list",
+          "impact": "serious",
+          "nodes": 1
+        },
+        {
+          "id": "dlitem",
+          "impact": "serious",
+          "nodes": 6
+        }
+      ],
+      "count": 2
+    },
+    {
+      "route": "/admin/settings",
+      "locale": "ar",
+      "viewport": "1440x900",
+      "violations": [],
+      "count": 0
+    },
+    {
+      "route": "/admin",
+      "locale": "ar",
+      "viewport": "390x844",
+      "violations": [],
+      "count": 0
+    },
+    {
+      "route": "/admin/profile",
+      "locale": "ar",
+      "viewport": "390x844",
+      "violations": [
+        {
+          "id": "definition-list",
+          "impact": "serious",
+          "nodes": 1
+        },
+        {
+          "id": "dlitem",
+          "impact": "serious",
+          "nodes": 6
+        }
+      ],
+      "count": 2
+    },
+    {
+      "route": "/admin/settings",
+      "locale": "ar",
+      "viewport": "390x844",
+      "violations": [],
+      "count": 0
+    },
+    {
+      "route": "/admin",
+      "locale": "en",
+      "viewport": "1440x900",
+      "violations": [],
+      "count": 0
+    },
+    {
+      "route": "/admin/profile",
+      "locale": "en",
+      "viewport": "1440x900",
+      "violations": [
+        {
+          "id": "definition-list",
+          "impact": "serious",
+          "nodes": 1
+        },
+        {
+          "id": "dlitem",
+          "impact": "serious",
+          "nodes": 6
+        }
+      ],
+      "count": 2
+    },
+    {
+      "route": "/admin/settings",
+      "locale": "en",
+      "viewport": "1440x900",
+      "violations": [],
+      "count": 0
+    },
+    {
+      "route": "/admin",
+      "locale": "en",
+      "viewport": "390x844",
+      "violations": [],
+      "count": 0
+    },
+    {
+      "route": "/admin/profile",
+      "locale": "en",
+      "viewport": "390x844",
+      "violations": [
+        {
+          "id": "definition-list",
+          "impact": "serious",
+          "nodes": 1
+        },
+        {
+          "id": "dlitem",
+          "impact": "serious",
+          "nodes": 6
+        }
+      ],
+      "count": 2
+    },
+    {
+      "route": "/admin/settings",
+      "locale": "en",
+      "viewport": "390x844",
+      "violations": [],
+      "count": 0
+    },
+    {
+      "route": "/trader",
+      "locale": "ar",
+      "viewport": "1440x900",
+      "violations": [],
+      "count": 0
+    },
+    {
+      "route": "/trader/deals",
+      "locale": "ar",
+      "viewport": "1440x900",
+      "violations": [],
+      "count": 0
+    },
+    {
+      "route": "/trader/profile",
+      "locale": "ar",
+      "viewport": "1440x900",
+      "violations": [
+        {
+          "id": "definition-list",
+          "impact": "serious",
+          "nodes": 1
+        },
+        {
+          "id": "dlitem",
+          "impact": "serious",
+          "nodes": 10
+        },
+        {
+          "id": "label",
+          "impact": "critical",
+          "nodes": 1
+        }
+      ],
+      "count": 3
+    },
+    {
+      "route": "/trader",
+      "locale": "ar",
+      "viewport": "390x844",
+      "violations": [
+        {
+          "id": "link-name",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "count": 1
+    },
+    {
+      "route": "/trader/deals",
+      "locale": "ar",
+      "viewport": "390x844",
+      "violations": [
+        {
+          "id": "link-name",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "count": 1
+    },
+    {
+      "route": "/trader/profile",
+      "locale": "ar",
+      "viewport": "390x844",
+      "violations": [
+        {
+          "id": "definition-list",
+          "impact": "serious",
+          "nodes": 1
+        },
+        {
+          "id": "dlitem",
+          "impact": "serious",
+          "nodes": 10
+        },
+        {
+          "id": "label",
+          "impact": "critical",
+          "nodes": 1
+        },
+        {
+          "id": "link-name",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "count": 4
+    },
+    {
+      "route": "/trader",
+      "locale": "en",
+      "viewport": "1440x900",
+      "violations": [],
+      "count": 0
+    },
+    {
+      "route": "/trader/deals",
+      "locale": "en",
+      "viewport": "1440x900",
+      "violations": [],
+      "count": 0
+    },
+    {
+      "route": "/trader/profile",
+      "locale": "en",
+      "viewport": "1440x900",
+      "violations": [
+        {
+          "id": "definition-list",
+          "impact": "serious",
+          "nodes": 1
+        },
+        {
+          "id": "dlitem",
+          "impact": "serious",
+          "nodes": 10
+        },
+        {
+          "id": "label",
+          "impact": "critical",
+          "nodes": 1
+        }
+      ],
+      "count": 3
+    },
+    {
+      "route": "/trader",
+      "locale": "en",
+      "viewport": "390x844",
+      "violations": [
+        {
+          "id": "link-name",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "count": 1
+    },
+    {
+      "route": "/trader/deals",
+      "locale": "en",
+      "viewport": "390x844",
+      "violations": [
+        {
+          "id": "link-name",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "count": 1
+    },
+    {
+      "route": "/trader/profile",
+      "locale": "en",
+      "viewport": "390x844",
+      "violations": [
+        {
+          "id": "definition-list",
+          "impact": "serious",
+          "nodes": 1
+        },
+        {
+          "id": "dlitem",
+          "impact": "serious",
+          "nodes": 10
+        },
+        {
+          "id": "label",
+          "impact": "critical",
+          "nodes": 1
+        },
+        {
+          "id": "link-name",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "count": 4
+    }
+  ]
+}

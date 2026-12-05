@@ -13,8 +13,10 @@ export function AddToCartButton({
   price,
   currency,
   imagePath,
+  maxQuantity,
   label,
   addedLabel,
+  stockLimitLabel,
   variant = "plain",
 }: {
   productId: string;
@@ -23,9 +25,13 @@ export function AddToCartButton({
   price: number;
   currency: string | null;
   imagePath?: string | null;
+  /** Live stock cap; null/undefined = untracked. */
+  maxQuantity?: number | null;
   label: string;
   /** `pdp`: full-width primary button that confirms with `addedLabel` for 1.5 s. */
   addedLabel?: string;
+  /** Shown briefly when quantity was capped to stock. */
+  stockLimitLabel?: string;
   variant?: "plain" | "pdp";
 }) {
   const { addItem } = useCart();
@@ -41,7 +47,7 @@ export function AddToCartButton({
   );
 
   const add = () => {
-    addItem({
+    const result = addItem({
       productId,
       slug,
       name,
@@ -49,8 +55,16 @@ export function AddToCartButton({
       currency: currency ?? "",
       quantity: 1,
       imagePath: imagePath ?? null,
+      maxQuantity: maxQuantity ?? null,
     });
-    notifyAdded(name);
+    if (!result.ok) {
+      if (stockLimitLabel) notifyAdded(name, stockLimitLabel);
+      return;
+    }
+    notifyAdded(
+      name,
+      result.capped && stockLimitLabel ? stockLimitLabel : undefined
+    );
   };
 
   if (variant === "pdp") {

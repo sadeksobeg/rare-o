@@ -1,3 +1,4 @@
+import { applyPhoneVisibility, viewerSeesFullPhones } from "@/lib/whatsapp/messaging/phone-visibility";
 import { Suspense } from "react";
 import { RadConversationList } from "@/components/admin/rad/inbox/conversation-list";
 import { RadInboxShell } from "@/components/admin/rad/inbox/inbox-shell";
@@ -12,7 +13,8 @@ import { getInboxHealthView, listInboxConversations } from "@/lib/whatsapp/messa
  */
 async function InboxListShell({ children }: { children: React.ReactNode }) {
   const { locale, dict } = await getRequestDictionary();
-  const [rows, health] = await Promise.all([listInboxConversations(), getInboxHealthView()]);
+  const [all, health, full] = await Promise.all([listInboxConversations(), getInboxHealthView(), viewerSeesFullPhones()]);
+  const rows = all.map((r) => applyPhoneVisibility(r, full));
 
   return (
     <RadInboxShell

@@ -1,0 +1,10 @@
+{
+  "ok": true,
+  "realErrorCount": 0,
+  "caretNoiseCount": 0,
+  "note": "Login uses evaluate value-set (no Playwright fill) to avoid caret-color inject. caretNoiseCount should be 0.",
+  "errors": [],
+  "warnings": [],
+  "nextIssueBadge": null,
+  "at": "2026-11-11T12:43:02.246Z"
+}

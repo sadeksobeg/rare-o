@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { DeveloperCredit } from "@/components/storefront/developer-credit";
+import { LocaleSwitch } from "@/components/storefront/locale-switch";
 import { BrandMark } from "@/components/storefront/brand-mark";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/lib/i18n/config";
@@ -55,6 +57,7 @@ export function StorefrontFooter({
                   ["/", dict.nav.home],
                   ["/catalog", dict.nav.catalog],
                   ["/offers", dict.nav.offers],
+                  ["/shipping", dict.nav.shipping],
                   ["/contact", dict.nav.contact],
                   ["/privacy", dict.privacy.title],
                 ] as const
@@ -75,10 +78,9 @@ export function StorefrontFooter({
               {isAr ? "اللغة" : "Language"}
             </p>
             <div className="flex flex-col gap-3 text-sm">
-              <Link
-                href={href("/", "ar")}
-                hrefLang="ar"
-                lang="ar"
+              <LocaleSwitch
+                to="ar"
+                locale={locale}
                 className={
                   isAr
                     ? "font-medium text-ro-canvas"
@@ -86,11 +88,10 @@ export function StorefrontFooter({
                 }
               >
                 العربية
-              </Link>
-              <Link
-                href={href("/", "en")}
-                hrefLang="en"
-                lang="en"
+              </LocaleSwitch>
+              <LocaleSwitch
+                to="en"
+                locale={locale}
                 className={
                   !isAr
                     ? "font-medium text-ro-canvas"
@@ -98,15 +99,16 @@ export function StorefrontFooter({
                 }
               >
                 English
-              </Link>
+              </LocaleSwitch>
             </div>
           </div>
         </div>
 
-        <div className="flex flex-col gap-2 py-6 text-xs text-[var(--ro-plum-300)] md:flex-row md:items-center md:justify-between">
+        <div className="ro-footbase text-xs text-[var(--ro-plum-300)]">
           <p>
             © {year} {dict.brand}. {dict.home.footerRights}
           </p>
+          <DeveloperCredit newTab={dict.home.footerNewTab} />
         </div>
       </div>
     </footer>

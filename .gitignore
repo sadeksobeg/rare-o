@@ -69,3 +69,4 @@ docs/ui-planning/wave1-capture/videos/
 # Visual evidence (screenshots/videos) from MASTER-BUILD-PLAN.md Part B7 onward —
 # heavy binaries stay out of git; only text summaries in docs/ui-planning/evidence/ are committed.
 artifacts/
+

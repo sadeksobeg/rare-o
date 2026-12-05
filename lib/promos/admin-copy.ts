@@ -1,0 +1,81 @@
+import type { Locale } from "@/lib/i18n/config";
+
+/** Words of the carousel's admin pages (list and editor). */
+export function promoAdminCopy(locale: Locale) {
+  const ar = locale === "ar";
+  return {
+    title: ar ? "الكاروسيل الإعلاني" : "Promo carousel",
+    lead: ar
+      ? "شرائح المناسبات والعروض في أعلى المتجر وبوابة التجار. صمّمها بالشكل والمناسبة التي تريد، وحدد من يراها ومتى."
+      : "Occasion and offer slides at the top of the store and the trader portal. Choose the look, who sees it and when.",
+    newSlide: ar ? "شريحة جديدة" : "New slide",
+    empty: ar ? "لا شرائح بعد" : "No slides yet",
+    emptyBody: ar ? "أنشئ أول شريحة: مناسبة، عرض، أو إعلان قطعة جديدة." : "Create the first slide: an occasion, an offer or a new piece.",
+    edit: ar ? "تعديل" : "Edit",
+    up: ar ? "تقديم" : "Move up",
+    down: ar ? "تأخير" : "Move down",
+    publish: ar ? "نشر" : "Publish",
+    hide: ar ? "إخفاء" : "Hide",
+    live: ar ? "يظهر الآن" : "Live now",
+    scheduled: ar ? "مجدولة" : "Scheduled",
+    ended: ar ? "انتهت" : "Ended",
+    draft: ar ? "مسودة" : "Draft",
+    audience: { public: ar ? "المتجر" : "Store", trader: ar ? "التجار" : "Traders", both: ar ? "المتجر والتجار" : "Store and traders" },
+    themes: {
+      "": ar ? "بلا مناسبة" : "No occasion",
+      christmas: ar ? "الكريسماس" : "Christmas",
+      ramadan: ar ? "رمضان" : "Ramadan",
+      eid: ar ? "العيد" : "Eid",
+      newyear: ar ? "رأس السنة" : "New Year",
+      blackfriday: ar ? "الجمعة السوداء" : "Black Friday",
+      winter: ar ? "الشتاء" : "Winter",
+      launch: ar ? "إطلاق" : "Launch",
+    } as Record<string, string>,
+    layouts: {
+      split: ar ? "صورة بجانب النص" : "Picture beside",
+      full: ar ? "صورة خلف النص" : "Picture behind",
+      center: ar ? "نص في الوسط" : "Words centred",
+    } as Record<string, string>,
+    tones: { ink: ar ? "حبر" : "Ink", plum: ar ? "بنفسجي" : "Plum", sand: ar ? "رمل" : "Sand" } as Record<string, string>,
+    // editor
+    secWho: ar ? "لمن ومتى" : "Who and when",
+    secLook: ar ? "الشكل" : "Look",
+    secWords: ar ? "الكلام" : "Words",
+    secLink: ar ? "الزر والرابط" : "Button and link",
+    secPicture: ar ? "الصورة" : "Picture",
+    fAudience: ar ? "تظهر في" : "Shown on",
+    fTheme: ar ? "المناسبة" : "Occasion",
+    fLayout: ar ? "التخطيط" : "Layout",
+    fTone: ar ? "اللون (بلا مناسبة)" : "Colour (no occasion)",
+    fEyebrow: ar ? "عنوان صغير" : "Small heading",
+    fTitle: ar ? "العنوان" : "Title",
+    fBody: ar ? "النص" : "Text",
+    fCta: ar ? "نص الزر" : "Button text",
+    fHref: ar ? "الرابط داخل الموقع" : "Link inside the site",
+    fHrefHint: ar ? "مسار يبدأ بـ / مثل ‎/catalog" : "A path starting with /, e.g. /catalog",
+    fImage: ar ? "اختر صورة" : "Choose a picture",
+    fImageHint: ar ? "JPG أو PNG أو WebP حتى 10 ميغابايت. يفضّل عرضاً 2000 بكسل." : "JPG, PNG or WebP up to 10 MB. 2000 px wide is best.",
+    fImageRemove: ar ? "بلا صورة" : "No picture",
+    fStarts: ar ? "تبدأ" : "Starts",
+    fEnds: ar ? "تنتهي" : "Ends",
+    fCountdown: ar ? "عدّاد تنازلي حتى نهاية العرض" : "Countdown to the end",
+    fCountdownNeedsEnd: ar ? "يحتاج تاريخ انتهاء" : "Needs an end date",
+    fStatus: ar ? "الحالة" : "Status",
+    statusDraft: ar ? "مسودة (لا تظهر)" : "Draft (hidden)",
+    statusPublished: ar ? "منشورة" : "Published",
+    ar: ar ? "عربي" : "Arabic",
+    en: ar ? "إنجليزي" : "English",
+    save: ar ? "حفظ الشريحة" : "Save slide",
+    saving: ar ? "جارٍ الحفظ…" : "Saving…",
+    del: ar ? "حذف الشريحة" : "Delete slide",
+    delConfirm: ar ? "حذف هذه الشريحة نهائياً؟" : "Delete this slide for good?",
+    preview: ar ? "معاينة حيّة" : "Live preview",
+    previewDesk: ar ? "كمبيوتر" : "Desktop",
+    previewPhone: ar ? "جوال" : "Phone",
+    previewLang: ar ? "لغة المعاينة" : "Preview language",
+    back: ar ? "كل الشرائح" : "All slides",
+    quick: ar ? "روابط سريعة" : "Quick links",
+  };
+}
+
+export type PromoAdminCopy = ReturnType<typeof promoAdminCopy>;

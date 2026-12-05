@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { listPublishedProducts } from "@/lib/catalog/service";
 import { listPublishedPublicOffers } from "@/lib/offers/service";
 import { href } from "@/lib/href";
+import { loadReturnPolicyBundle } from "@/lib/returns/ensure";
 import { absoluteUrl } from "@/lib/seo";
 
 // Reads published rows from the database at request time.
@@ -11,6 +12,7 @@ const STATIC_PATHS = [
   "/",
   "/catalog",
   "/offers",
+  "/shipping",
   "/contact",
   "/privacy",
   "/terms",
@@ -37,10 +39,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: MetadataRoute.Sitemap = STATIC_PATHS.map((p) => entry(p));
 
   try {
-    const [products, offers] = await Promise.all([
+    const [products, offers, returns] = await Promise.all([
       listPublishedProducts(),
       listPublishedPublicOffers(),
+      loadReturnPolicyBundle().catch(() => ({ enabled: false })),
     ]);
+    // Only index /returns once the policy is explicitly enabled.
+    if (returns.enabled) {
+      entries.push(entry("/returns"));
+    }
     for (const p of products) {
       entries.push(entry(`/product/${p.slug}`, p.updatedAt));
     }

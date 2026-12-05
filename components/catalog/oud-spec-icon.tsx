@@ -34,6 +34,7 @@ const ICONS: Record<
   pegs: PegIcon,
   fingerboard: OudFingerboardIcon,
   bridge: OudBridgeIcon,
+  bridgeMount: OudBridgeIcon,
   faceWidth: OudSpanWidthIcon,
   faceDepth: OudDepthIcon,
   faceLength: OudSpanLengthIcon,

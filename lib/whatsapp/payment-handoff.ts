@@ -3,6 +3,8 @@
  * Deep-link only — does not send via Baileys / Business API.
  */
 
+import { BROKERAGE_COMMISSION_PERCENT } from "@/lib/invoices/content";
+import { resolveBusinessE164 } from "@/lib/whatsapp/business-number";
 import {
   buildWhatsAppDeepLink,
   getWhatsAppBusinessE164,
@@ -32,7 +34,7 @@ export function buildDealPaymentHandoffMessage(input: {
       `السعر المتفق: ${input.price} ${input.currency}`,
       `التاجر: ${input.traderName}`,
       "",
-      "أتممت التحويل / الدفع. بانتظار تأكيد الإدارة لإكمال الطلب.",
+      "أريد مناقشة آلية الدفع لهذه الصفقة مع الإدارة قبل إتمام التحويل.",
     ].join("\n");
   }
   return [
@@ -43,7 +45,7 @@ export function buildDealPaymentHandoffMessage(input: {
     `Agreed price: ${input.price} ${input.currency}`,
     `Trader: ${input.traderName}`,
     "",
-    "I completed the transfer/payment. Waiting for admin confirmation to complete the order.",
+    "I want to discuss the payment method for this deal with admin before completing the transfer.",
   ].join("\n");
 }
 
@@ -53,18 +55,24 @@ export function buildBrokeragePaymentHandoffMessage(input: {
   description: string;
   modelNumber: string;
   statedPriceUsd: number;
+  quantity?: number;
+  currency?: string;
   traderName: string;
 }): string {
+  const cur = input.currency === "SYP" ? "SYP" : "USD";
+  const goods = input.statedPriceUsd * Math.max(1, input.quantity ?? 1);
+  const total = Math.round(goods * (100 + BROKERAGE_COMMISSION_PERCENT)) / 100;
   if (input.locale === "ar") {
     return [
       "RARE OUD — دفع طلب وساطة",
       `المرجع: ${input.reference}`,
       `الوصف: ${input.description}`,
       `رقم الموديل: ${input.modelNumber || "—"}`,
-      `السعر الذي أبلغ به التاجر: ${input.statedPriceUsd} USD`,
+      `قيمة البضاعة: ${goods} ${cur}`,
+      `الإجمالي مع عمولة الوساطة ${BROKERAGE_COMMISSION_PERCENT}%: ${total} ${cur}`,
       `التاجر: ${input.traderName}`,
       "",
-      "أتممت التحويل / الدفع. بانتظار تأكيد الإدارة قبل استمرار مراحل الوساطة.",
+      "أريد مناقشة آلية الدفع الآمن لهذا الطلب قبل المعاينة.",
     ].join("\n");
   }
   return [
@@ -72,15 +80,16 @@ export function buildBrokeragePaymentHandoffMessage(input: {
     `Reference: ${input.reference}`,
     `Description: ${input.description}`,
     `Model number: ${input.modelNumber || "—"}`,
-    `Trader-stated price: ${input.statedPriceUsd} USD`,
+    `Goods: ${goods} ${cur}`,
+    `Total with ${BROKERAGE_COMMISSION_PERCENT}% commission: ${total} ${cur}`,
     `Trader: ${input.traderName}`,
     "",
-    "I completed the transfer/payment. Waiting for admin confirmation before further brokerage stages.",
+    "I want to discuss the secure payment method for this request before inspection.",
   ].join("\n");
 }
 
-export function preparePaymentHandoff(messageText: string): PaymentHandoffResult {
-  const businessE164 = getWhatsAppBusinessE164();
+export async function preparePaymentHandoff(messageText: string): Promise<PaymentHandoffResult> {
+  const businessE164 = await resolveBusinessE164();
   const deepLink = buildWhatsAppDeepLink(businessE164, messageText);
   return { businessE164, messageText, deepLink };
 }

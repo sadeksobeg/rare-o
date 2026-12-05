@@ -1,0 +1,40 @@
+{
+  "ok": true,
+  "samples": [
+    {
+      "text": "RARE OUD",
+      "dir": "ltr",
+      "style": "isolate"
+    },
+    {
+      "text": "reg-trader-b@rareoud.local",
+      "dir": "ltr",
+      "style": "isolate"
+    },
+    {
+      "text": "reg-trader-b@rareoud.local",
+      "dir": "ltr",
+      "style": "isolate"
+    },
+    {
+      "text": "reg-trader-a@rareoud.local",
+      "dir": "ltr",
+      "style": "isolate"
+    },
+    {
+      "text": "reg-trader-a@rareoud.local",
+      "dir": "ltr",
+      "style": "isolate"
+    },
+    {
+      "text": "trader@rareoud.local",
+      "dir": "ltr",
+      "style": "isolate"
+    },
+    {
+      "text": "trader@rareoud.local",
+      "dir": "ltr",
+      "style": "isolate"
+    }
+  ]
+}

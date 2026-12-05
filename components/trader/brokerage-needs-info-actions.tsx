@@ -30,6 +30,15 @@ export function BrokerageNeedsInfoActions({
       </p>
       <form action={action} encType="multipart/form-data" className="space-y-3">
         <input type="hidden" name="id" value={requestId} />
+        <label className="block space-y-1 text-sm font-medium text-[color:var(--rad-tx)]">
+          <span>{ar ? "ردّك على ما طلبته الإدارة" : "Your answer"}</span>
+          <textarea
+            name="note"
+            rows={3}
+            maxLength={1000}
+            className="w-full rounded-xl border border-[color:var(--rad-bd2)] bg-[color:var(--rad-surface)] px-3 py-2.5 text-sm"
+          />
+        </label>
         <BrokeragePhotoField
           locale={locale}
           alreadyCount={alreadyPhotoCount}

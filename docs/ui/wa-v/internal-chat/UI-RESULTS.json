@@ -1,0 +1,75 @@
+{
+  "at": "2026-11-11T13:39:07.271Z",
+  "conversationId": "cmwc5layu0001epcsw1dvazvy",
+  "shots": [
+    {
+      "file": "t-messages-dark-1440.png",
+      "note": "platformLbl=13 empty=0"
+    },
+    {
+      "file": "t-messages-dark-390.png",
+      "note": "mobile trader chat"
+    },
+    {
+      "file": "t-messages-light-1440.png",
+      "note": "trader light attempt"
+    },
+    {
+      "file": "a-inbox-thread-dark-1440.png",
+      "note": "platformLabels=0"
+    },
+    {
+      "file": "a-inbox-after-platform-send-dark-1440.png",
+      "note": "liveText=0"
+    },
+    {
+      "file": "a-inbox-reload-dark-1440.png",
+      "note": "reload=2"
+    },
+    {
+      "file": "t-messages-after-admin-reload-1440.png",
+      "note": "live=0 reload=1"
+    },
+    {
+      "file": "t-messages-composer-send-1440.png",
+      "note": "sent=1"
+    }
+  ],
+  "results": [
+    {
+      "scenario": "trader_ui_1440_dark",
+      "platformLbl": 13,
+      "empty": 0
+    },
+    {
+      "scenario": "admin_channel_label",
+      "platformLabels": 0
+    },
+    {
+      "scenario": "admin_sse_live_after_platform_send",
+      "liveText": 0,
+      "status": "BROKEN"
+    },
+    {
+      "scenario": "admin_reload_sees_platform",
+      "afterReload": 2,
+      "status": "WORKS"
+    },
+    {
+      "scenario": "trader_live_vs_reload",
+      "liveWithoutReload": 0,
+      "afterReload": 1,
+      "status": "PARTIAL"
+    },
+    {
+      "scenario": "trader_composer_send",
+      "sent": 1,
+      "status": "WORKS"
+    },
+    {
+      "scenario": "trader_media_api_status",
+      "statusCode": 404,
+      "status": "WORKS"
+    }
+  ]
+}

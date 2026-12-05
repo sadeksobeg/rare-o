@@ -1,3 +1,5 @@
+import { VersionWatch } from "@/components/system/version-watch";
+import { NavPing } from "@/components/storefront/nav-ping";
 import { Suspense } from "react";
 import Link from "next/link";
 import { Bell, LogOut, MessageCircle } from "lucide-react";
@@ -11,6 +13,7 @@ import { SonnerToaster } from "@/components/ui/sonner-toaster";
 import {
   TraderBottomTabs,
   TraderDesktopNav,
+  TraderLiveAlerts,
   type TraderTab,
 } from "@/components/trader/nav";
 import { getTraderSession } from "@/lib/auth/trader-session";
@@ -72,6 +75,8 @@ export async function TraderShell({ children }: { children: React.ReactNode }) {
   return (
     <>
       <SonnerToaster />
+      <VersionWatch locale={locale} />
+      <TraderLiveAlerts initialMessages={unreadMessages} initialNotifications={unreadNotifications} locale={locale} />
       <PortalShellFrame
         surface="trader"
         defaultTheme="light"
@@ -79,6 +84,7 @@ export async function TraderShell({ children }: { children: React.ReactNode }) {
       >
         <Suspense fallback={null}>
           <PortalRouteProgressMount />
+          <NavPing />
         </Suspense>
         <div className="relative z-10 flex min-h-dvh flex-col">
           <OfflineBanner />

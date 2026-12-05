@@ -15,6 +15,7 @@ process.loadEnvFile?.(".env");
 
 import bcrypt from "bcryptjs";
 import { prisma } from "../lib/db/prisma";
+import { adminLoginPath } from "../lib/auth/admin-gate";
 import { createAdminSessionToken } from "../lib/auth/admin-session";
 import { createTraderSessionToken } from "../lib/auth/trader-session";
 
@@ -138,11 +139,12 @@ async function main() {
       pwv: 0, // stale: predates the trader's own passwordChangedAt
     });
 
+    // Admin sign-in is stealth (/e/<key>), not /admin/login (404 by design).
     await checkRedirect(
       "ro_admin_session",
       staleAdminToken,
       "/admin/traders",
-      "/admin/login"
+      adminLoginPath()
     );
     await checkRedirect(
       "ro_trader_session",

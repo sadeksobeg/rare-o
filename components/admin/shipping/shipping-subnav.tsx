@@ -4,45 +4,45 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-const LINKS = [
-  { href: "/admin/shipping", labelAr: "نظرة عامة", labelEn: "Overview", exact: true },
+/** Everyday shipping work first; the detailed tables behind "Advanced". */
+const MAIN = [
+  { href: "/admin/shipping", labelAr: "الوجهات والأسعار", labelEn: "Destinations & prices", exact: true },
+  { href: "/admin/shipping/shipments", labelAr: "الشحنات", labelEn: "Shipments" },
+  { href: "/admin/shipping/inquiries", labelAr: "الاستفسارات", labelEn: "Inquiries" },
+] as const;
+const ADVANCED = [
+  { href: "/admin/shipping/rates", labelAr: "جدول الأسعار", labelEn: "Rate table" },
+  { href: "/admin/shipping/methods", labelAr: "طرق الشحن", labelEn: "Methods" },
   { href: "/admin/shipping/countries", labelAr: "الدول", labelEn: "Countries" },
-  { href: "/admin/shipping/methods", labelAr: "الطرق", labelEn: "Methods" },
-  { href: "/admin/shipping/rates", labelAr: "الأسعار", labelEn: "Rates" },
   { href: "/admin/shipping/simulator", labelAr: "جرّب السعر", labelEn: "Simulator" },
   { href: "/admin/shipping/import", labelAr: "استيراد", labelEn: "Import" },
-  { href: "/admin/shipping/inquiries", labelAr: "الاستفسارات", labelEn: "Inquiries" },
-  { href: "/admin/shipping/config", labelAr: "الإعدادات", labelEn: "Config" },
+  { href: "/admin/shipping/config", labelAr: "الإعدادات", labelEn: "Settings" },
 ] as const;
 
 export function ShippingSubnav({ locale }: { locale: string }) {
   const ar = locale === "ar";
   const pathname = usePathname() || "/admin/shipping";
+  const isOn = (href: string, exact?: boolean) => (exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`));
+  const inAdvanced = ADVANCED.some((l) => isOn(l.href));
   return (
-    <nav
-      className="flex flex-wrap gap-2 border-b border-[color:var(--rad-bd)] pb-3"
-      aria-label={ar ? "أقسام الشحن" : "Shipping sections"}
-    >
-      {LINKS.map((link) => {
-        const exact = "exact" in link && link.exact;
-        const active = exact
-          ? pathname === link.href
-          : pathname === link.href || pathname.startsWith(`${link.href}/`);
-        return (
-          <Link
-            key={link.href}
-            href={link.href}
-            className={cn(
-              "inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium transition-[background-color,color,opacity] duration-150",
-              active
-                ? "bg-[color:var(--rad-ac)] text-[color:var(--rad-ac-fg,white)]"
-                : "bg-[color:var(--rad-c1)] text-[color:var(--rad-tx)] hover:bg-[color:var(--rad-c2)]"
-            )}
-          >
-            {ar ? link.labelAr : link.labelEn}
+    <nav className="rad-shipnav" aria-label={ar ? "أقسام الشحن" : "Shipping sections"}>
+      <div className="rad-subnav">
+        {MAIN.map((l) => (
+          <Link key={l.href} href={l.href} prefetch={false} aria-current={isOn(l.href, "exact" in l && l.exact) ? "page" : undefined}>
+            {ar ? l.labelAr : l.labelEn}
           </Link>
-        );
-      })}
+        ))}
+      </div>
+      <details className="rad-shipnav__adv" open={inAdvanced || undefined}>
+        <summary>{ar ? "خيارات متقدمة" : "Advanced options"}</summary>
+        <div>
+          {ADVANCED.map((l) => (
+            <Link key={l.href} href={l.href} prefetch={false} className={cn(isOn(l.href) && "is-on")} aria-current={isOn(l.href) ? "page" : undefined}>
+              {ar ? l.labelAr : l.labelEn}
+            </Link>
+          ))}
+        </div>
+      </details>
     </nav>
   );
 }

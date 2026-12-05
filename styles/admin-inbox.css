@@ -276,7 +276,7 @@
   cursor: pointer;
   transition: background-color 0.14s var(--rad-ease);
   animation: rad-rowin 0.4s var(--rad-ease) both;
-  animation-delay: calc(var(--rad-i) * 35ms);
+  animation-delay: calc(min(var(--rad-i), 6) * 30ms);
   outline-offset: -2px;
 }
 .rad-cv:hover {
@@ -595,8 +595,8 @@
   font-size: 14px;
   line-height: 1.65;
   position: relative;
-  animation: rad-msgin 0.32s var(--rad-ease) both;
-  animation-delay: calc(var(--rad-i) * 40ms);
+  animation: rad-msgin 0.16s var(--rad-ease) both;
+  animation-delay: 0ms;
   overflow-wrap: anywhere;
   word-break: break-word;
 }
@@ -2063,8 +2063,8 @@
   gap: 6px;
   max-width: min(460px, 78%);
   min-width: 0;
-  animation: rad-msgin 0.32s var(--rad-ease) both;
-  animation-delay: calc(var(--rad-i) * 40ms);
+  animation: rad-msgin 0.16s var(--rad-ease) both;
+  animation-delay: 0ms;
 }
 .rad-bb-row.rad-in {
   align-self: flex-start;
@@ -2764,4 +2764,346 @@
   border-radius: 12px;
   background: var(--rad-white);
   padding: 10px;
+}
+
+/* Incoming-message sound toggle (list header). */
+.rad-sound-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-inline-start: auto;
+  border-radius: var(--rad-r-sm, 8px);
+  border: 1px solid var(--rad-bd);
+  background: transparent;
+  color: var(--rad-tx-2, inherit);
+  cursor: pointer;
+}
+.rad-sound-toggle:hover { background: var(--rad-c1); }
+.rad-sound-toggle:focus-visible { outline: 2px solid var(--rad-ac); outline-offset: 2px; }
+
+/* ── Channel markers (replace the per-bubble pill) ─────────────────────── */
+.rad-chsep {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 10px 0 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--rad-tx3, var(--rad-muted));
+}
+.rad-chsep::before,
+.rad-chsep::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(to var(--rad-chsep-dir, right), transparent, var(--rad-bd));
+}
+.rad-chsep::after { --rad-chsep-dir: left; }
+.rad-chsep span { letter-spacing: 0; }
+.rad-chsep-wa { color: color-mix(in srgb, #25d366 70%, var(--rad-tx3, #888)); }
+.rad-chsep-plat { color: var(--rad-ac, #a678d8); }
+
+.rad-bm-ch {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-end: 4px;
+  opacity: 0.72;
+}
+.rad-bb.rad-in .rad-bm-ch-wa { color: color-mix(in srgb, #25d366 78%, var(--rad-tx)); }
+.rad-bb.rad-in .rad-bm-ch-plat { color: var(--rad-ac, #a678d8); }
+.rad-bb.rad-out .rad-bm-ch { color: color-mix(in srgb, #fffcf8 82%, transparent); }
+
+/* Consecutive messages from the same side/channel sit tighter and share a corner. */
+.rad-bb-row.rad-grp { margin-top: 6px; }
+/* Breathing room between bubbles (long WhatsApp texts used to touch each other). */
+.rad-bb-row:not(.rad-grp) { margin-top: 12px; }
+.rad-bb-row.rad-grp.rad-out .rad-bb { border-start-end-radius: 14px; }
+.rad-bb-row.rad-grp.rad-in .rad-bb { border-start-start-radius: 14px; }
+
+/* In-flight bubble: soft pulse instead of a static clock. */
+.rad-bb.rad-sending { animation: rad-sending-pulse 1.4s ease-in-out infinite; }
+@keyframes rad-sending-pulse {
+  0%, 100% { opacity: 0.78; }
+  50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rad-bb.rad-sending { animation: none; opacity: 0.85; }
+}
+
+/* Header badges: one tidy row, long labels truncate instead of wrapping inside the pill. */
+.rad-th-badges { flex-wrap: wrap; row-gap: 4px; }
+.rad-th-badges .rad-chipl {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Conversation list: delivery tick, muted marker, tighter hierarchy ── */
+.rad-cp { gap: 6px; }
+.rad-cp-tick {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  color: var(--rad-tx3);
+}
+.rad-cp-tick.rad-rd { color: var(--rad-info, #53a6ff); }
+.rad-cp-tick.rad-cp-fail { color: var(--rad-err, #e5484d); }
+.rad-cp-muted { flex: none; color: var(--rad-tx3); opacity: 0.8; }
+.rad-cp > span:not(.rad-cp-tick) {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rad-cv { border-radius: 12px; margin-inline: 6px; transition: background-color 0.12s ease; }
+.rad-cv.rad-un .rad-cr b { font-weight: 700; }
+.rad-cv.rad-un .rad-ub {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-style: normal;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+
+/* ── Context panel: card sections, count badges, status chips ── */
+.rad-pf2-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+.rad-xp section.rad-xp-card {
+  margin: 12px;
+  padding: 14px;
+  border: 1px solid var(--rad-bd);
+  border-radius: 14px;
+  background: var(--rad-surface, transparent);
+}
+.rad-xp .rad-xp-card h3 {
+  justify-content: flex-start;
+  gap: 8px;
+  font-size: 12.5px;
+  letter-spacing: 0;
+  color: var(--rad-tx2, var(--rad-tx3));
+}
+.rad-xp .rad-xp-card h3 .rad-num {
+  margin-inline-start: auto;
+  min-width: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--rad-surface2, var(--rad-c1));
+  color: var(--rad-tx3);
+  font-style: normal;
+  font-size: 11px;
+  line-height: 20px;
+  text-align: center;
+}
+
+/* ═══ Mobile pass (≤767px): compact header, no gutter buttons, roomy composer ═══ */
+.rad-hint-short { display: none; }
+@media (max-width: 767px) {
+  /* Touch: the ⋯ gutter button is replaced by long-press on the bubble */
+  .rad-msg-acts {
+    position: absolute !important;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+  .rad-bb-row { gap: 0; max-width: 88%; -webkit-touch-callout: none; }
+  .rad-bb { font-size: 15px; line-height: 1.5; font-weight: 400; padding: 7px 11px 5px; }
+  .rad-bb .rad-bm { margin-top: 2px; }
+
+  /* Thread header: one name line, one scrollable chip line */
+  .rad-th { padding: 6px 8px; min-height: 52px; }
+  .rad-th b { font-size: 15px; }
+  .rad-th small { font-size: 11.5px; }
+  .rad-th-badges {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding-block: 1px;
+  }
+  .rad-th-badges::-webkit-scrollbar { display: none; }
+  .rad-th-badges .rad-chipl {
+    flex: none;
+    max-width: none;
+    height: 22px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+
+  /* Banners: one calm line */
+  .rad-bn {
+    margin: 6px 10px 0;
+    padding: 6px 10px;
+    font-size: 12.5px;
+    line-height: 1.4;
+    gap: 8px;
+  }
+
+  /* Composer: tools left, round send right, short route chip */
+  .rad-hint-long { display: none; }
+  .rad-hint-short { display: inline; }
+  .rad-cbr { gap: 2px; align-items: center; }
+  .rad-cbr .rad-hint.rad-chipl { height: 22px; padding: 0 8px; font-size: 11px; }
+  .rad-sendb {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+    flex: none;
+  }
+  .rad-sendb .rad-sendb-t { display: none; }
+
+  /* List: one-line filter strip */
+  .rad-fl { flex-wrap: nowrap; padding-block-end: 2px; }
+}
+@media (max-width: 767px) {
+  .rad-bb-row.rad-grp { margin-top: 4px; }
+  .rad-th .rad-chipl-name { display: none; }
+}
+
+/* Channel tabs over the list, channel switch in the composer, contact bar */
+.rad-chtabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-block-end: 10px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--rad-surface3);
+}
+.rad-chtabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--rad-tx2);
+}
+.rad-chtabs button[aria-pressed="true"] {
+  background: var(--rad-surface);
+  color: var(--rad-tx);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+}
+.rad-chtabs em {
+  min-width: 18px;
+  padding-inline: 5px;
+  border-radius: 99px;
+  background: #6a3d9a;
+  color: #fff;
+  font-style: normal;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+.rad-cp-plat {
+  flex: none;
+  color: var(--rad-ac);
+}
+.rad-chsw {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 99px;
+  background: var(--rad-surface3);
+}
+.rad-ctabs .rad-chsw button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 99px;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--rad-tx2);
+}
+.rad-ctabs .rad-chsw button[aria-checked="true"] {
+  background: #6a3d9a;
+  color: #fff;
+}
+.rad-ctabs .rad-chsw button[data-ch="whatsapp"][aria-checked="true"] {
+  background: #1c7c4b;
+  color: #fff;
+}
+.rad-ctabs .rad-chsw button:disabled {
+  opacity: 0.45;
+}
+.rad-ctb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 8px 16px;
+  border-block-end: 1px solid var(--rad-bd);
+  font-size: 12.5px;
+  color: var(--rad-tx2);
+}
+.rad-ctb > svg {
+  flex: none;
+  color: var(--rad-ac);
+}
+.rad-ctb-pref {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+}
+.rad-ctb-pref select {
+  min-height: 32px;
+  padding-inline: 8px;
+  border: 1px solid var(--rad-bd);
+  border-radius: 9px;
+  background: var(--rad-surface);
+  color: var(--rad-tx);
+}
+@media (max-width: 640px) {
+  .rad-ctb {
+    padding-inline: 12px;
+  }
+  .rad-ctabs:has(.rad-chsw) {
+    flex-wrap: wrap;
+  }
+}
+
+/* the contact card: open the chat in WhatsApp itself */
+.rad-pf2-wa {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  margin-top: 6px;
+  padding: 0 12px;
+  border-radius: 99px;
+  background: var(--rad-oks);
+  color: var(--rad-ok);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.rad-pf2-wa:focus-visible {
+  outline: 2px solid var(--rad-ac);
+  outline-offset: 2px;
 }

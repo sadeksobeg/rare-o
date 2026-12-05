@@ -229,7 +229,8 @@ export function priceRate(
   let alt: QuotePrice["alt"] = null;
 
   if (rate.basis === "PER_PARCEL") {
-    base = rate.amount;
+    // Flat domestic carriers (bus / Babel / Al-Mufti) charge per piece.
+    base = rate.amount * Math.max(1, Math.floor(input.parcels ?? 1));
   } else {
     if (weight == null) return { kind: "inquiry", reason: "WEIGHT_REQUIRED" };
     if (rate.basis === "PER_KG") {

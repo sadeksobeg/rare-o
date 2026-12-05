@@ -1,7 +1,7 @@
 "use client";
 
-import Image from "next/image";
 import { useState } from "react";
+import { RoImage } from "@/components/ui/ro-image";
 import { cn } from "@/lib/utils";
 
 /**
@@ -28,7 +28,7 @@ export function CatalogCardHoverImage({
       aria-hidden
     >
       {armed ? (
-        <Image
+        <RoImage
           src={path}
           alt={alt}
           fill

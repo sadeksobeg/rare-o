@@ -1,0 +1,15 @@
+{
+  "at": "2026-11-10T08:46:29.707Z",
+  "admin": {
+    "url": "http://127.0.0.1:3000/admin",
+    "performance": 0.37,
+    "accessibility": 0.99,
+    "finalUrl": "http://127.0.0.1:3000/admin"
+  },
+  "trader": {
+    "url": "http://127.0.0.1:3000/trader",
+    "performance": 0.28,
+    "accessibility": 0.94,
+    "finalUrl": "http://127.0.0.1:3000/trader"
+  }
+}

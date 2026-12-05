@@ -1,6 +1,6 @@
 "use client";
 
-import { adminCreateTraderAction } from "@/app/deal-actions";
+import { adminCreateTraderAction, previewTraderEmailAction } from "@/app/deal-actions";
 import type { ActionResult } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea } from "@/components/ui-kit/field";
@@ -36,7 +36,30 @@ export function CreateTraderButton({
   const [dirty, setDirty] = useState(false);
   const [formKey, setFormKey] = useState(0);
   const router = useRouter();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState<string | null>(null);
   useUnsavedGuard(open && dirty && !revealed);
+
+  // the sign-in address follows the name as it is typed
+  useEffect(() => {
+    if (!name.trim()) {
+      setEmail(null);
+      return;
+    }
+    let live = true;
+    const t = window.setTimeout(async () => {
+      try {
+        const next = await previewTraderEmailAction(name);
+        if (live) setEmail(next);
+      } catch {
+        /* shown again on the next keystroke */
+      }
+    }, 300);
+    return () => {
+      live = false;
+      window.clearTimeout(t);
+    };
+  }, [name]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -130,18 +153,14 @@ export function CreateTraderButton({
           className="space-y-4"
           onChange={() => setDirty(true)}
         >
-          <Field label={u.traderEmail}>
-            <Input
-              name="email"
-              type="email"
-              required
-              dir="ltr"
-              autoComplete="off"
-            />
-          </Field>
           <Field label={u.traderDisplayName}>
-            <Input name="displayName" required autoComplete="off" />
+            <Input name="displayName" required autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />
           </Field>
+          <div className="rad-temail" aria-live="polite">
+            <span>{u.traderEmail}</span>
+            <b dir="ltr">{email ?? `…@rareoud.com`}</b>
+            <small>{u.traderEmailAuto}</small>
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label={u.traderCompany}>
               <Input name="companyName" />

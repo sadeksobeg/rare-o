@@ -1,7 +1,14 @@
 import { notFound } from "next/navigation";
 import { MapPin, Package, User } from "lucide-react";
-import { BrokerageAdminPanel } from "@/components/admin/brokerage-admin-panel";
+import { TraderChatCard, loadTraderChatLinks } from "@/components/admin/trader-chat-card";
+import { RefundCard } from "@/components/admin/refund-card";
+import { BrokerageConsole } from "@/components/admin/brokerage-console";
+import { InspectionTable } from "@/components/brokerage/inspection-table";
+import { ScoreVerdict } from "@/components/brokerage/score-verdict";
+import { checklistScore, parseChecklist } from "@/lib/brokerage/inspection";
+import { listBrokeragePhotoRequests } from "@/lib/brokerage/service";
 import { brokerageStatusLabel } from "@/components/brokerage/labels";
+import { BrokerageAppointmentCard } from "@/components/brokerage/appointment-card";
 import { BrokerageLifecycleRail } from "@/components/brokerage/lifecycle-rail";
 import { BrokeragePhotoGallery } from "@/components/brokerage/photo-gallery";
 import { brokeragePillTone } from "@/components/brokerage/status-badge";
@@ -34,9 +41,15 @@ export default async function AdminBrokerageDetailPage({
   if (!row) notFound();
   const { locale } = await getRequestDictionary();
   const ar = locale === "ar";
+  const chat = await loadTraderChatLinks(row.traderId, {
+    reference: row.reference,
+    contextLabel: ar ? "وساطة" : "Brokerage",
+  });
   const requestPhotos = parsePhotoPaths(row.photoPaths);
   const inspectionPhotos = parsePhotoPaths(row.inspection?.photoPaths);
   const statusLabel = brokerageStatusLabel(row.status, locale);
+  const photoBatches = await listBrokeragePhotoRequests(row.id);
+  const openPhotoReqs = photoBatches.filter((b) => b.requestedBy === "admin" && !b.fulfilledAt);
 
   return (
     <section data-admin-brokerage-detail="" className="pb-8">
@@ -58,6 +71,19 @@ export default async function AdminBrokerageDetailPage({
           audience="admin"
         />
       </div>
+
+      <RefundCard kind="brokerage" id={row.id} due={Boolean(row.refundDueAt)} refunded={Boolean(row.refundedAt)} note={row.refundNote} />
+
+      {row.inspectionAt ? (
+        <div className="mb-4">
+          <BrokerageAppointmentCard
+            when={row.inspectionAt}
+            location={row.inspectionLocation}
+            assignee={row.inspectionAssignee}
+            locale={locale}
+          />
+        </div>
+      ) : null}
 
       <Card padded={false} className="mb-4">
         <CardHeader title={ar ? "مسار الوساطة" : "Brokerage path"} />
@@ -87,7 +113,7 @@ export default async function AdminBrokerageDetailPage({
                           <bdi dir="ltr">
                             {formatAdminMoney(
                               row.statedPriceUsd,
-                              "USD",
+                              row.statedPriceCurrency === "SYP" ? "SYP" : "USD",
                               locale
                             )}
                           </bdi>
@@ -190,6 +216,42 @@ export default async function AdminBrokerageDetailPage({
                 ar ? "لم يرفق التاجر صوراً بعد" : "No trader photos yet"
               }
             />
+            {photoBatches.length > 0 ? (
+              <Card padded={false}>
+                <CardHeader title="طلبات الصور من التاجر" count={photoBatches.length} />
+                <div className="rad-cb2 space-y-5">
+                  {photoBatches.map((b) => (
+                    <div key={b.id} className="space-y-2">
+                      <p className="text-sm">
+                        <span
+                          className="me-2 rounded-full px-2.5 py-0.5 text-xs font-bold"
+                          style={{
+                            background: b.fulfilledAt ? "rgba(46,157,106,.16)" : "rgba(224,160,48,.2)",
+                            color: b.fulfilledAt ? "#2e9d6a" : "#c98a1a",
+                          }}
+                        >
+                          {b.fulfilledAt ? "وصلت الصور" : "بانتظار التاجر"}
+                        </span>
+                        {b.requestedBy === "admin" ? `طلبتَ: ${b.note}` : "صور أرسلها التاجر بمبادرته"}
+                      </p>
+                      {b.traderNote ? <p className="text-sm opacity-80">«{b.traderNote}»</p> : null}
+                      <BrokeragePhotoGallery pathsJson={b.photoPaths} title="" />
+                    </div>
+                  ))}
+                </div>
+              </Card>
+            ) : null}
+            {row.inspection ? (
+              <>
+                <ScoreVerdict score={checklistScore(parseChecklist(row.inspection.checklist) ?? [])} />
+                <InspectionTable
+                grade={row.inspection.grade}
+                checklist={row.inspection.checklist}
+                verdict={localizedName(locale, row.inspection.verdictAr, row.inspection.verdictEn)}
+                notes={localizedName(locale, row.inspection.notesAr, row.inspection.notesEn)}
+              />
+              </>
+            ) : null}
             {inspectionPhotos.length > 0 ? (
               <BrokeragePhotoGallery
                 paths={inspectionPhotos}
@@ -206,6 +268,13 @@ export default async function AdminBrokerageDetailPage({
         }
         rail={
           <>
+            <TraderChatCard
+              traderId={row.traderId}
+              traderName={row.trader.displayName}
+              links={chat}
+              reference={row.reference}
+              contextLabel={ar ? "وساطة" : "Brokerage"}
+            />
             <Card padded={false}>
               <CardHeader title={ar ? "التاجر" : "Trader"} />
               <div className="rad-cb2">
@@ -242,12 +311,24 @@ export default async function AdminBrokerageDetailPage({
             <Card padded={false}>
               <CardHeader title={ar ? "إجراءات الإدارة" : "Admin actions"} />
               <div className="rad-cb2">
-                <BrokerageAdminPanel
+                <BrokerageConsole
                   requestId={row.id}
                   status={row.status}
-                  locale={locale}
-                  hasInspection={Boolean(row.inspection)}
-                  inspectionPhotoCount={inspectionPhotos.length}
+                  invoiceUrl={row.invoiceToken ? `/brokerage-invoice/${row.invoiceToken}` : null}
+                  paidClaimed={row.paymentClaimedAt ? { via: row.paymentClaimedVia } : null}
+                  inspection={
+                    row.inspection
+                      ? {
+                          grade: row.inspection.grade,
+                          notesAr: row.inspection.notesAr,
+                          verdictAr: row.inspection.verdictAr,
+                          checklist: row.inspection.checklist,
+                        }
+                      : null
+                  }
+                  inspectionApproved={row.inspectionApprovedAt ? { via: row.inspectionApprovedVia } : null}
+                  hasPurchased={Boolean(row.purchasedAt)}
+                  paymentConfirmed={Boolean(row.paymentConfirmedAt)}
                 />
               </div>
             </Card>

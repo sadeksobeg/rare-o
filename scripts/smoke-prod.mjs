@@ -67,12 +67,10 @@ await check("catalog 200", async () => {
   if (res.status !== 200) throw new Error(`status ${res.status}`);
 });
 
-await check("admin login 200", async () => {
-  const { res, text } = await fetchText(`${base}/admin/login`, { redirect: "follow" });
-  if (res.status !== 200) throw new Error(`status ${res.status}`);
-  if (!/password|كلمة|login|تسجيل/i.test(text)) {
-    throw new Error("login page missing expected copy");
-  }
+await check("admin login stealth 404", async () => {
+  // `/admin/login` must stay hidden; real entry is `/e/<ADMIN_LOGIN_KEY>`.
+  const { res } = await fetchText(`${base}/admin/login`, { redirect: "manual" });
+  if (res.status !== 404) throw new Error(`expected 404 stealth, got ${res.status}`);
 });
 
 await check("security headers present", async () => {

@@ -1,0 +1,231 @@
+{
+  "at": "2026-11-10T08:58:47.758Z",
+  "checks": 330,
+  "fails": 64,
+  "ok": false,
+  "byRoute": {
+    "/admin": {
+      "fails": [
+        {
+          "text": "صندوق واتساب\n1",
+          "ratio": 2.57,
+          "tag": "A"
+        },
+        {
+          "text": "",
+          "ratio": 2.81,
+          "tag": "A"
+        },
+        {
+          "text": "1",
+          "ratio": 2.81,
+          "tag": "A"
+        },
+        {
+          "text": "صباح الخير",
+          "ratio": 1,
+          "tag": "H1"
+        },
+        {
+          "text": "تصدير",
+          "ratio": 1,
+          "tag": "BUTTON"
+        }
+      ],
+      "minRatio": 1,
+      "checks": 64
+    },
+    "/admin/profile": {
+      "fails": [
+        {
+          "text": "صندوق واتساب\n1",
+          "ratio": 2.57,
+          "tag": "A"
+        },
+        {
+          "text": "",
+          "ratio": 2.81,
+          "tag": "A"
+        },
+        {
+          "text": "1",
+          "ratio": 2.81,
+          "tag": "A"
+        }
+      ],
+      "minRatio": 2.57,
+      "checks": 38
+    },
+    "/admin/settings": {
+      "fails": [
+        {
+          "text": "صندوق واتساب\n1",
+          "ratio": 2.57,
+          "tag": "A"
+        },
+        {
+          "text": "",
+          "ratio": 2.81,
+          "tag": "A"
+        },
+        {
+          "text": "1",
+          "ratio": 2.81,
+          "tag": "A"
+        },
+        {
+          "text": "العلامة والتواصل",
+          "ratio": 1,
+          "tag": "H2"
+        }
+      ],
+      "minRatio": 1,
+      "checks": 40
+    },
+    "/admin/traders": {
+      "fails": [
+        {
+          "text": "صندوق واتساب\n1",
+          "ratio": 2.57,
+          "tag": "A"
+        },
+        {
+          "text": "",
+          "ratio": 2.81,
+          "tag": "A"
+        },
+        {
+          "text": "1",
+          "ratio": 2.81,
+          "tag": "A"
+        },
+        {
+          "text": "/",
+          "ratio": 2.34,
+          "tag": "LABEL"
+        },
+        {
+          "text": "تعطيل",
+          "ratio": 4.28,
+          "tag": "BUTTON"
+        }
+      ],
+      "minRatio": 1.39,
+      "checks": 42
+    },
+    "/admin/brokerage": {
+      "fails": [
+        {
+          "text": "صندوق واتساب\n1",
+          "ratio": 2.57,
+          "tag": "A"
+        },
+        {
+          "text": "",
+          "ratio": 2.81,
+          "tag": "A"
+        },
+        {
+          "text": "1",
+          "ratio": 2.81,
+          "tag": "A"
+        }
+      ],
+      "minRatio": 2.57,
+      "checks": 66
+    },
+    "/trader": {
+      "fails": [
+        {
+          "text": "الرئيسية",
+          "ratio": 1,
+          "tag": "A"
+        },
+        {
+          "text": "صفقاتي",
+          "ratio": 1.62,
+          "tag": "A"
+        },
+        {
+          "text": "الوساطة\n1",
+          "ratio": 1.62,
+          "tag": "A"
+        },
+        {
+          "text": "حسابي",
+          "ratio": 2.24,
+          "tag": "A"
+        },
+        {
+          "text": "",
+          "ratio": 2.64,
+          "tag": "A"
+        }
+      ],
+      "minRatio": 1,
+      "checks": 24
+    },
+    "/trader/deals": {
+      "fails": [
+        {
+          "text": "الرئيسية",
+          "ratio": 1.27,
+          "tag": "A"
+        },
+        {
+          "text": "صفقاتي",
+          "ratio": 1,
+          "tag": "A"
+        },
+        {
+          "text": "الوساطة\n1",
+          "ratio": 1.62,
+          "tag": "A"
+        },
+        {
+          "text": "حسابي",
+          "ratio": 2.24,
+          "tag": "A"
+        },
+        {
+          "text": "",
+          "ratio": 2.66,
+          "tag": "A"
+        }
+      ],
+      "minRatio": 1,
+      "checks": 27
+    },
+    "/trader/profile": {
+      "fails": [
+        {
+          "text": "الرئيسية",
+          "ratio": 1.28,
+          "tag": "A"
+        },
+        {
+          "text": "صفقاتي",
+          "ratio": 1.65,
+          "tag": "A"
+        },
+        {
+          "text": "الوساطة\n1",
+          "ratio": 1.65,
+          "tag": "A"
+        },
+        {
+          "text": "حسابي",
+          "ratio": 1.4,
+          "tag": "A"
+        },
+        {
+          "text": "",
+          "ratio": 2.78,
+          "tag": "A"
+        }
+      ],
+      "minRatio": 1,
+      "checks": 29
+    }
+  }
+}

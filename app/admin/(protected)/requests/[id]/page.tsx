@@ -1,3 +1,4 @@
+import { Check as CheckIcon } from "lucide-react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -9,7 +10,13 @@ import {
   Wallet,
 } from "lucide-react";
 import { RevealPhone } from "@/components/admin/reveal-phone";
+import { RefundCard } from "@/components/admin/refund-card";
 import { RequestStatusMenu } from "@/components/admin/rad/request-status-menu";
+import { RetailConfirmationPanel } from "@/components/admin/rad/retail-confirmation-panel";
+import { RetailFulfillmentPanel } from "@/components/admin/rad/retail-fulfillment-panel";
+import { allowedNextStatuses } from "@/lib/shipping/shipments";
+import { formatEta } from "@/lib/retail-request/shipment-text";
+import { findRetailCustomerConversation } from "@/lib/retail-request/customer-channel";
 import {
   Avatar,
   Card,
@@ -37,6 +44,27 @@ import { shippingDestinationParts } from "@/lib/shipping/countries";
 import { notFound } from "next/navigation";
 
 export const dynamic = "force-dynamic";
+
+/** Notes written by older code in English — shown in the admin's language. */
+const NOTE_AR: Record<string, string> = {
+  "Initial handoff prepared from storefront": "جُهّز التحويل الأولي من المتجر",
+  "Handoff deep link opened": "فُتح رابط التحويل",
+  "Handoff deep link opened again (same request)": "فُتح رابط التحويل مجدداً (الطلب نفسه)",
+};
+
+const EXTRA_EVENT_TITLES: Record<string, [string, string]> = {
+  customer_paid_claim: ["العميل أفاد بأنه أرسل الدفعة", "Customer says the payment was sent"],
+  customer_confirmed: ["العميل أكّد صحة البيانات", "Customer confirmed the details"],
+  customer_changes_requested: ["العميل طلب تعديلاً", "Customer requested a change"],
+  confirmation_sent: ["أُرسلت رسالة التأكيد للعميل", "Confirmation message sent"],
+  confirmation_opened: ["فُتحت رسالة التأكيد في واتساب", "Confirmation opened in WhatsApp"],
+  status_notified: ["أُرسل تحديث الحالة للعميل", "Status update sent to customer"],
+  edited: ["عُدّلت بيانات العميل", "Customer data edited"],
+  refunded: ["سُجّلت إعادة المبلغ", "Refund recorded"],
+  payment_set: ["حُدّدت طريقة الدفع", "Payment method set"],
+  sent_to_shipping: ["أُرسل الطلب للشحن", "Sent to shipping"],
+  shipment_update: ["تحديث الشحنة", "Shipment update"],
+};
 
 export default async function AdminRequestDetailPage({
   params,
@@ -78,6 +106,13 @@ export default async function AdminRequestDetailPage({
     },
   });
 
+  const canNotify = !!(await findRetailCustomerConversation(request));
+  const shipmentRow = await prisma.shipment.findFirst({
+    where: { retailRequestId: request.id, status: { not: "CANCELLED" } },
+    orderBy: { createdAt: "desc" },
+    include: { events: { orderBy: { at: "desc" }, take: 6 } },
+  });
+
   const current = isRetailRequestStatus(request.status)
     ? request.status
     : null;
@@ -117,6 +152,16 @@ export default async function AdminRequestDetailPage({
     formatAdminDate(request.updatedAt, locale),
   ].join(" ");
 
+  // Stage gating — show the admin only what applies right now.
+  const isClosed = request.status === "completed" || request.status === "cancelled";
+  const isConfirmed = request.customerResponse === "confirmed";
+  const inHandoffStage =
+    request.status === "draft" ||
+    request.status === "ready_for_handoff" ||
+    request.status === "handoff_opened";
+  const fulfilmentUnlocked =
+    isConfirmed || Boolean(shipmentRow) || Boolean(request.paymentMode);
+
   const initial = (request.customerName.trim()[0] || "?").toUpperCase();
 
   return (
@@ -143,6 +188,8 @@ export default async function AdminRequestDetailPage({
                 ? `/admin/inbox/${linkedConversation.id}`
                 : null
             }
+            canNotify={canNotify}
+            customerOptedIn={request.whatsappShippingOptIn}
             labels={u}
             openConversationLabel={d.linkedConversationOpen}
             changeStatusLabel={u.form.moveTo}
@@ -199,6 +246,46 @@ export default async function AdminRequestDetailPage({
                 <div className="rad-tot">
                   <span>{d.subtotal}</span>
                   <bdi dir="ltr">{money(request.subtotal, request.currency)}</bdi>
+                </div>
+                {request.shippingCostAmount != null && request.shippingCostCurrency ? (
+                  <>
+                    <div className="rad-tot">
+                      <span>
+                        {ar ? "الشحن (تقدير)" : "Shipping (estimate)"}
+                        {request.shippingMethodLabel
+                          ? ` — ${request.shippingMethodLabel}`
+                          : ""}
+                      </span>
+                      <bdi dir="ltr">
+                        {money(
+                          request.shippingCostAmount,
+                          request.shippingCostCurrency
+                        )}
+                      </bdi>
+                    </div>
+                    {request.shippingCostCurrency === request.currency ? (
+                      <div className="rad-tot rad-tot-grand">
+                        <span>{ar ? "الإجمالي التقديري" : "Estimated total"}</span>
+                        <bdi dir="ltr">
+                          {money(
+                            Number(request.subtotal) +
+                              Number(request.shippingCostAmount),
+                            request.currency
+                          )}
+                        </bdi>
+                      </div>
+                    ) : null}
+                  </>
+                ) : null}
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Link href={`/admin/invoices/retail/${request.id}`} className="rad-btn rad-gh rad-sm">
+                    {ar ? "تحرير الفاتورة" : "Edit invoice"}
+                  </Link>
+                  {request.publicToken ? (
+                    <a href={`/invoice/${request.publicToken}`} target="_blank" rel="noopener noreferrer" className="rad-btn rad-gh rad-sm">
+                      {ar ? "عرض الفاتورة" : "View invoice"}
+                    </a>
+                  ) : null}
                 </div>
                 <p className="rad-note-s">
                   <Info width={15} height={15} strokeWidth={1.5} aria-hidden />
@@ -279,6 +366,166 @@ export default async function AdminRequestDetailPage({
               </div>
             </Card>
 
+            <RefundCard kind="retail" id={request.id} due={Boolean(request.refundDueAt)} refunded={Boolean(request.refundedAt)} note={request.refundNote} />
+
+            {isClosed ? null : isConfirmed ? (
+              <Card padded={false} className="rad-rise" style={{ ["--rad-s" as string]: "3" }}>
+                <CardHeader title={ar ? "تأكيد البيانات مع العميل" : "Confirm details with the customer"} />
+                <div className="rad-cb2">
+                  <p className="text-sm">
+                    <b><CheckIcon className="me-1 inline size-4 align-text-bottom" aria-hidden />{ar ? "العميل أكّد صحة بياناته" : "The customer confirmed the details"}</b>
+                  </p>
+                  <details className="mt-3">
+                    <summary className="cursor-pointer text-sm opacity-80">
+                      {ar ? "تعديل البيانات أو إعادة الإرسال" : "Edit details or resend"}
+                    </summary>
+                    <div className="mt-3">
+                      <RetailConfirmationPanel
+                  requestId={request.id}
+                  closed={request.status === "completed" || request.status === "cancelled"}
+                  customer={{
+                    name: request.customerName,
+                    phone: request.customerPhone,
+                    destination: request.destinationCountry,
+                    notes: request.customerNotes,
+                  }}
+                  response={
+                    request.customerResponse === "confirmed" ||
+                    request.customerResponse === "changes_requested"
+                      ? request.customerResponse
+                      : null
+                  }
+                  responseNote={request.customerResponseNote ?? ""}
+                  respondedAtLabel={
+                    request.customerRespondedAt
+                      ? formatAdminDate(request.customerRespondedAt, locale, {
+                          forceAbsolute: true,
+                          withTime: true,
+                        })
+                      : null
+                  }
+                />
+                    </div>
+                  </details>
+                </div>
+              </Card>
+            ) : (
+              <Card padded={false} className="rad-rise" style={{ ["--rad-s" as string]: "3" }}>
+                <CardHeader title={ar ? "الخطوة التالية: تأكيد البيانات مع العميل" : "Next: confirm details with the customer"} />
+                <div className="rad-cb2">
+                  <RetailConfirmationPanel
+                  requestId={request.id}
+                  closed={request.status === "completed" || request.status === "cancelled"}
+                  customer={{
+                    name: request.customerName,
+                    phone: request.customerPhone,
+                    destination: request.destinationCountry,
+                    notes: request.customerNotes,
+                  }}
+                  response={
+                    request.customerResponse === "confirmed" ||
+                    request.customerResponse === "changes_requested"
+                      ? request.customerResponse
+                      : null
+                  }
+                  responseNote={request.customerResponseNote ?? ""}
+                  respondedAtLabel={
+                    request.customerRespondedAt
+                      ? formatAdminDate(request.customerRespondedAt, locale, {
+                          forceAbsolute: true,
+                          withTime: true,
+                        })
+                      : null
+                  }
+                />
+                </div>
+              </Card>
+            )}
+
+            {isClosed && !shipmentRow ? null : fulfilmentUnlocked ? (
+            <Card
+              padded={false}
+              className="rad-rise"
+              style={{ ["--rad-s" as string]: "3" }}
+            >
+              <CardHeader title={ar ? "الدفع والشحن" : "Payment & shipping"} />
+              <div className="rad-cb2">
+                <RetailFulfillmentPanel
+                  requestId={request.id}
+                  closed={request.status === "completed" || request.status === "cancelled"}
+                  paymentMode={request.paymentMode === "prepaid" || request.paymentMode === "cod" ? request.paymentMode : null}
+                  paymentConfirmed={Boolean(request.paymentConfirmedAt)}
+                  etaLabel={formatEta(request.etaMinDays, request.etaMaxDays, ar)}
+                  methodLabel={request.shippingMethodLabel ?? ""}
+                  canNotify={canNotify}
+                  optedIn={request.whatsappShippingOptIn}
+                  defaultPrice={request.shippingCostAmount != null ? String(Number(request.shippingCostAmount)) : ""}
+                  shipment={
+                    shipmentRow
+                      ? {
+                          id: shipmentRow.id,
+                          status: shipmentRow.status,
+                          carrierLabel: shipmentRow.carrierLabel,
+                          trackingNumber: shipmentRow.trackingNumber,
+                          next: allowedNextStatuses(shipmentRow.status),
+                          recent: shipmentRow.events.map((e) => ({
+                            status: e.status,
+                            note: e.note,
+                            at: formatAdminDate(e.at, locale, { forceAbsolute: true, withTime: true }) as string,
+                          })),
+                        }
+                      : null
+                  }
+                />
+              </div>
+            </Card>
+            ) : (
+              <Card padded={false} className="rad-rise" style={{ ["--rad-s" as string]: "3" }}>
+                <CardHeader title={ar ? "الدفع والشحن" : "Payment & shipping"} />
+                <div className="rad-cb2">
+                  <p className="text-sm opacity-80">
+                    {ar
+                      ? "يُفتح الدفع والشحن بعد أن يؤكّد العميل صحة بياناته."
+                      : "Payment and shipping unlock once the customer confirms their details."}
+                  </p>
+                  <details className="mt-3">
+                    <summary className="cursor-pointer text-sm opacity-80">
+                      {ar ? "تأكّدتُ من العميل خارج الصفحة — افتحهما الآن" : "Confirmed elsewhere — open now"}
+                    </summary>
+                    <div className="mt-3">
+                      <RetailFulfillmentPanel
+                  requestId={request.id}
+                  closed={request.status === "completed" || request.status === "cancelled"}
+                  paymentMode={request.paymentMode === "prepaid" || request.paymentMode === "cod" ? request.paymentMode : null}
+                  paymentConfirmed={Boolean(request.paymentConfirmedAt)}
+                  etaLabel={formatEta(request.etaMinDays, request.etaMaxDays, ar)}
+                  methodLabel={request.shippingMethodLabel ?? ""}
+                  canNotify={canNotify}
+                  optedIn={request.whatsappShippingOptIn}
+                  defaultPrice={request.shippingCostAmount != null ? String(Number(request.shippingCostAmount)) : ""}
+                  shipment={
+                    shipmentRow
+                      ? {
+                          id: shipmentRow.id,
+                          status: shipmentRow.status,
+                          carrierLabel: shipmentRow.carrierLabel,
+                          trackingNumber: shipmentRow.trackingNumber,
+                          next: allowedNextStatuses(shipmentRow.status),
+                          recent: shipmentRow.events.map((e) => ({
+                            status: e.status,
+                            note: e.note,
+                            at: formatAdminDate(e.at, locale, { forceAbsolute: true, withTime: true }) as string,
+                          })),
+                        }
+                      : null
+                  }
+                />
+                    </div>
+                  </details>
+                </div>
+              </Card>
+            )}
+
             <Card
               padded={false}
               className="rad-rise"
@@ -296,21 +543,28 @@ export default async function AdminRequestDetailPage({
                       icon: (
                         <Package width={15} height={15} strokeWidth={1.5} />
                       ),
-                      title: d.retailEvent[e.eventType] ?? e.eventType,
+                      title:
+                        d.retailEvent[e.eventType] ??
+                        EXTRA_EVENT_TITLES[e.eventType]?.[ar ? 0 : 1] ??
+                        e.eventType,
                       meta: (
                         <>
-                          {e.fromStatus
-                            ? (u.status.retail[e.fromStatus] ?? e.fromStatus)
-                            : "—"}{" "}
-                          <ArrowRight
-                            className="mx-1 inline size-3 rtl:-scale-x-100"
-                            strokeWidth={1.5}
-                            aria-hidden
-                          />{" "}
-                          {e.toStatus
-                            ? (u.status.retail[e.toStatus] ?? e.toStatus)
-                            : "—"}
-                          {" · "}
+                          {e.fromStatus || e.toStatus ? (
+                            <>
+                              {e.fromStatus
+                                ? (u.status.retail[e.fromStatus] ?? e.fromStatus)
+                                : "—"}{" "}
+                              <ArrowRight
+                                className="mx-1 inline size-3 rtl:-scale-x-100"
+                                strokeWidth={1.5}
+                                aria-hidden
+                              />{" "}
+                              {e.toStatus
+                                ? (u.status.retail[e.toStatus] ?? e.toStatus)
+                                : "—"}
+                              {" · "}
+                            </>
+                          ) : null}
                           {d.actor[e.actor] ?? e.actor}
                           {" · "}
                           <span className="rad-nowrap">
@@ -319,7 +573,9 @@ export default async function AdminRequestDetailPage({
                               withTime: true,
                             })}
                           </span>
-                          {e.note ? ` — «${e.note}»` : ""}
+                          {e.note
+                            ? ` — «${ar ? (NOTE_AR[e.note] ?? e.note) : e.note}»`
+                            : ""}
                         </>
                       ),
                     }))}
@@ -328,7 +584,7 @@ export default async function AdminRequestDetailPage({
               </div>
             </Card>
 
-            {request.handoffMessageText ? (
+            {request.handoffMessageText && inHandoffStage ? (
               <Card padded={false}>
                 <CardHeader title={d.storedMessage} />
                 <div className="rad-cb2">
@@ -336,10 +592,15 @@ export default async function AdminRequestDetailPage({
                     dir="auto"
                     className="overflow-x-auto whitespace-pre-wrap text-xs"
                     style={{
-                      padding: 12,
+                      padding: 14,
                       borderRadius: 12,
                       background: "var(--rad-surface2)",
                       border: "1px solid var(--rad-bd)",
+                      fontFamily: "inherit",
+                      fontSize: 13,
+                      lineHeight: 1.9,
+                      overflowWrap: "anywhere",
+                      unicodeBidi: "plaintext",
                     }}
                   >
                     {request.handoffMessageText}
@@ -436,10 +697,17 @@ export default async function AdminRequestDetailPage({
                     </div>
                     {linkedConversation.lastMessagePreview ? (
                       <p
+                        dir="auto"
                         style={{
                           color: "var(--rad-tx2)",
                           fontSize: 13,
                           lineHeight: 1.7,
+                          overflowWrap: "anywhere",
+                          wordBreak: "break-word",
+                          display: "-webkit-box",
+                          WebkitLineClamp: 3,
+                          WebkitBoxOrient: "vertical",
+                          overflow: "hidden",
                         }}
                       >
                         «{linkedConversation.lastMessagePreview}»
@@ -465,6 +733,7 @@ export default async function AdminRequestDetailPage({
               </div>
             </Card>
 
+            {inHandoffStage ? (
             <Card
               padded={false}
               className="rad-rise"
@@ -494,6 +763,7 @@ export default async function AdminRequestDetailPage({
                 />
               </div>
             </Card>
+            ) : null}
           </>
         }
       />
