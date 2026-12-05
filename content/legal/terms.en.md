@@ -27,7 +27,7 @@ The estimate on the site is advisory; we confirm cost and timing with you before
 
 ## Cancellation and returns {#returns}
 
-Cancellation and return terms are agreed with you when the request is confirmed, without affecting any right the applicable law gives you. If a piece arrives damaged, tell us as soon as possible with photos of the piece and its packaging.
+Damage on delivery or items not as described are always considered after inspection. The optional change-of-mind window follows paid USD price ($100 and above) and starts on confirmed delivery. When a right is confirmed, the remedy is replacement, repair, or a refund of the amount paid for the piece. Made-to-order or engraved pieces and trader (B2B) orders follow different rules. Misuse or poor storage is not covered, nor are disasters or wars; if there is doubt, our experts decide. Commercial change-of-mind windows do not limit legal consumer rights in your country. Full details are on the returns policy page.
 
 ## Trader accounts {#traders}
 
