@@ -8,62 +8,95 @@ import { RETURN_TIER_DIRECTION } from "@/lib/returns/types";
 
 export const DEFAULT_RETURN_COPY: ReturnPolicyCopy = {
   introAr:
-    "مدة «تغيير الرأي» تعتمد على قيمة القطعة بالدولار. التالف أو غير المطابق للوصف يُقبل دائماً ضمن شروط الفحص.",
+    "تنطبق هذه السياسة على طلبات الشراء بالتجزئة. طلبات الجملة والتجّار لها شروط منفصلة. التالف أو غير المطابق يُقبل دائماً ضمن شروط الفحص؛ ونافذة «تغيير الرأي» تتدرّج حسب السعر المدفوع.",
   introEn:
-    "The change-of-mind window depends on the piece’s USD price. Damage or items not as described are always considered under inspection terms.",
+    "This policy applies to retail purchases. Wholesale and trader orders have separate terms. Damage or items not as described are always considered under inspection terms; change-of-mind windows follow paid price.",
   defectCoverAr:
-    "القطعة التالفة عند الاستلام أو غير المطابقة للوصف تُقبل دائماً بعد الفحص — بغض النظر عن السعر.",
+    "إذا وصلتك قطعة تالفة أو تختلف عن وصفها، تواصل معنا خلال 7 أيام من الاستلام مع صور واضحة للقطعة والتغليف. بعد التحقق نعرض الاستبدال أو الإصلاح أو الاسترداد الكامل، ونتحمل كلفة شحن الإرجاع في هذه الحالة.",
   defectCoverEn:
-    "A piece damaged on delivery or not as described is always considered after inspection — regardless of price.",
+    "If a piece arrives damaged or not as described, contact us within 7 days of delivery with clear photos of the piece and packaging. After verification we offer replacement, repair, or a full refund, and we cover return shipping in that case.",
   changeOfMindAr:
-    "نافذة «تغيير الرأي» اختيارية وتتدرّج حسب السعر المدفوع؛ تحت 100$ لا تتوفر هذه النافذة.",
+    "يمكنك إرجاع القطعة دون إبداء سبب خلال المدة المحددة بحسب السعر المدفوع، تبدأ من تأكيد التسليم. تحت 100$ لا تتوفر نافذة تغيير الرأي (يبقى غطاء التلف/عدم المطابقة).",
   changeOfMindEn:
-    "The optional change-of-mind window follows the paid USD amount; under $100 that window is not offered.",
+    "You may return the piece without giving a reason within the paid-price window, starting on confirmed delivery. Under $100 there is no change-of-mind window (defect / not-as-described cover still applies).",
   remedyAr:
-    "عند ثبوت الحق نستبدل القطعة بقطعة بديلة مطابقة — دون استرداد إلكتروني عبر البوابة.",
+    "عند ثبوت الحق نستبدل القطعة بقطعة مطابقة أو نصلحها أو نرد المبلغ المدفوع على القطعة بوسيلة الدفع نفسها — دون استرداد إلكتروني عبر بوابة الموقع.",
   remedyEn:
-    "When a right is confirmed, we replace the piece with a matching alternative — no electronic gateway refund.",
+    "When a right is confirmed we replace with a matching piece, repair, or refund the amount paid for the piece by the same payment method — no electronic gateway refund through the site.",
   misuseAr:
-    "لا يشمل سوء الاستخدام أو سوء الحفظ، مثل التعرض لحرارة مباشرة أو رطوبة عالية.",
+    "لا يشمل سوء الاستخدام أو سوء الحفظ (مثل الحرارة المباشرة والرطوبة العالية)، ولا الكوارث والحروب. الأوتار والريش بعد فتح عبواتها غير قابلة للإرجاع إلا إذا كانت تالفة.",
   misuseEn:
-    "Misuse or poor storage is not covered — for example direct heat or high humidity.",
-  expertAr: "في حال الشك يعود القرار لخبرائنا بعد فحص القطعة.",
-  expertEn: "If there is doubt, our experts decide after inspecting the piece.",
+    "Misuse or poor storage (e.g. direct heat or high humidity) is not covered, nor are disasters or wars. Strings and picks after their packs are opened are non-returnable unless defective.",
+  expertAr:
+    "في حال الشك يعود القرار لخبرائنا بعد فحص القطعة، مع إطلاعك على تقرير وصور عند الخصم أو الرفض بسبب نقص القيمة.",
+  expertEn:
+    "If there is doubt, our experts decide after inspection, and we share a report and photos when deducting or refusing for diminished value.",
   forceMajeureAr: "لا تغطي السياسة الكوارث والأحداث الطبيعية والحروب.",
   forceMajeureEn: "Disasters, natural events, and wars are not covered.",
   conditionAr:
-    "لتغيير الرأي: يُشترط الحالة الأصلية دون استعمال ظاهر، مع فحص عند الاستلام. أي تلف ناتج عن الاستعمال قد يُرفض أو يُخصم من قيمة الاستبدال.",
+    "لتغيير الرأي: الحالة الأصلية دون استعمال أو آثار عزف أو خدوش أو تعديل، مع السماح بالفحص اللازم للتأكد من المواصفات. الاستعمال الذي ينقص القيمة قد يُخصم أو يُرفض الإرجاع.",
   conditionEn:
-    "For change-of-mind: original unused condition is required, with inspection on receipt. Use damage may be refused or deducted from the replacement value.",
+    "For change-of-mind: original condition without playing wear, scratches, or alteration; reasonable inspection to verify specs is allowed. Use that reduces value may be deducted or refused.",
   packagingAr:
-    "يُفضَّل التغليف الأصلي أو تغليف آمن مماثل يحمي آلة هشة، مع تأمين شحن مناسب.",
+    "أرجع القطعة بتغليفها الأصلي وجميع ملحقاتها ومستنداتها. نوصي بشحن مؤمَّن وتغليف مزدوج، ونحتفظ بحق رفض تلف ناتج عن سوء التغليف.",
   packagingEn:
-    "Original or equivalent safe packing for a fragile instrument is required, with adequate shipping insurance.",
-  accessoriesAr: "يجب إرجاع كل الملحقات المرفقة مع القطعة.",
-  accessoriesEn: "All accessories supplied with the piece must be returned.",
+    "Return the piece in original packaging with all accessories and documents. We recommend insured double packing and may refuse damage from poor packing.",
+  accessoriesAr: "يجب إرجاع كل الملحقات والمستندات المرفقة مع القطعة.",
+  accessoriesEn: "All accessories and documents supplied with the piece must be returned.",
   returnShippingPayer: "customer",
   returnShippingAr:
-    "يتحمل المشتري شحن الإرجاع مع تأمين كافٍ ما لم يتّفق خلاف ذلك كتابةً.",
+    "في تغيير الرأي يتحمل المشتري شحن الإرجاع مع تأمين كافٍ. في التلف أو عدم المطابقة تُسترد كلفة الشحن الأصلية ونتحمل شحن الإرجاع.",
   returnShippingEn:
-    "The buyer bears return shipping with adequate insurance unless otherwise agreed in writing.",
+    "For change-of-mind the buyer bears insured return shipping. For damage or not-as-described we refund original shipping and cover the return shipment.",
   responseSlaDays: 3,
-  responseSlaAr: "نرد على طلب الإرجاع خلال مهلة العمل المذكورة في السياسة.",
-  responseSlaEn: "We respond to return requests within the stated business-day SLA.",
+  responseSlaAr:
+    "نرد على طلب الإرجاع خلال 3 أيام عمل، ونفحص القطعة عند وصولها خلال 3 أيام عمل.",
+  responseSlaEn:
+    "We respond to return requests within 3 business days and inspect the piece within 3 business days of arrival.",
   noteAr:
-    "تُحسب نافذة تغيير الرأي من تاريخ تأكيد التسليم. يلزم رقم طلب التجزئة مع رقم الهاتف المسجّل.",
+    "تُحسب نافذة تغيير الرأي من تاريخ تأكيد التسليم. يلزم رقم طلب التجزئة ورقم الهاتف المسجّل. القطع المصنوعة حسب الطلب أو المنقوشة مستثناة من تغيير الرأي (يبقى غطاء التلف/عدم المطابقة).",
   noteEn:
-    "The change-of-mind window starts on confirmed delivery. A retail order number and the registered phone are required.",
+    "The change-of-mind window starts on confirmed delivery. A retail order number and registered phone are required. Made-to-order or engraved pieces are excluded from change-of-mind (defect cover remains).",
 };
 
-/** Seeded bands: higher paid USD → longer change-of-mind window (owner choice). */
+/** Owner 2026-12-05: simple bands — 4 / 7 / 14 days, EU-aligned ceiling. */
 export const DEFAULT_RETURN_TIERS: Omit<ReturnTierView, "id">[] = [
-  { minUsd: 0, maxUsd: 99.99, windowDays: 0, sortOrder: 10, active: true, labelAr: "أقل من 100$", labelEn: "Under $100" },
-  { minUsd: 100, maxUsd: 150, windowDays: 4, sortOrder: 20, active: true, labelAr: "100–150$", labelEn: "$100–150" },
-  { minUsd: 151, maxUsd: 210, windowDays: 7, sortOrder: 30, active: true, labelAr: "151–210$", labelEn: "$151–210" },
-  { minUsd: 211, maxUsd: 400, windowDays: 15, sortOrder: 40, active: true, labelAr: "211–400$", labelEn: "$211–400" },
-  { minUsd: 401, maxUsd: 700, windowDays: 20, sortOrder: 50, active: true, labelAr: "401–700$", labelEn: "$401–700" },
-  // Owner choice 2026-12-05: cap top band at 14 days (EU-aligned), not 30.
-  { minUsd: 701, maxUsd: null, windowDays: 14, sortOrder: 60, active: true, labelAr: "701$ فأكثر", labelEn: "$701+" },
+  {
+    minUsd: 0,
+    maxUsd: 99.99,
+    windowDays: 0,
+    sortOrder: 10,
+    active: true,
+    labelAr: "أقل من 100$",
+    labelEn: "Under $100",
+  },
+  {
+    minUsd: 100,
+    maxUsd: 150,
+    windowDays: 4,
+    sortOrder: 20,
+    active: true,
+    labelAr: "100–150$",
+    labelEn: "$100–150",
+  },
+  {
+    minUsd: 151,
+    maxUsd: 210,
+    windowDays: 7,
+    sortOrder: 30,
+    active: true,
+    labelAr: "151–210$",
+    labelEn: "$151–210",
+  },
+  {
+    minUsd: 211,
+    maxUsd: null,
+    windowDays: 14,
+    sortOrder: 40,
+    active: true,
+    labelAr: "211$ فأكثر",
+    labelEn: "$211+",
+  },
 ];
 
 function num(n: unknown): number {

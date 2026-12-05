@@ -152,8 +152,6 @@ FROM (VALUES
   ('rpt_under_100', 0::decimal, 99.99::decimal, 0, 10, 'أقل من 100$', 'Under $100'),
   ('rpt_100_150', 100::decimal, 150::decimal, 4, 20, '100–150$', '$100–150'),
   ('rpt_151_210', 151::decimal, 210::decimal, 7, 30, '151–210$', '$151–210'),
-  ('rpt_211_400', 211::decimal, 400::decimal, 15, 40, '211–400$', '$211–400'),
-  ('rpt_401_700', 401::decimal, 700::decimal, 20, 50, '401–700$', '$401–700'),
-  ('rpt_701_plus', 701::decimal, NULL::decimal, 14, 60, '701$ فأكثر', '$701+')
+  ('rpt_211_plus', 211::decimal, NULL::decimal, 14, 40, '211$ فأكثر', '$211+')
 ) AS v(id, "minUsd", "maxUsd", "windowDays", "sortOrder", "labelAr", "labelEn")
 WHERE NOT EXISTS (SELECT 1 FROM "ReturnPolicyTier" LIMIT 1);

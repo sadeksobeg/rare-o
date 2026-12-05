@@ -57,26 +57,33 @@ export default async function ReturnsPage() {
             <p className="leading-relaxed">{text.expert}</p>
             <p className="leading-relaxed">{text.forceMajeure}</p>
             <p className="leading-relaxed text-ro-muted">{text.note}</p>
-            <p className="text-sm text-ro-muted">
-              {locale === "ar"
-                ? "اتجاه الطبقات الحالي: المدة تطول مع ارتفاع السعر المدفوع."
-                : "Current tier direction: window lengthens as paid price rises."}
-            </p>
           </section>
 
           <section aria-labelledby="returns-tiers">
             <h2 id="returns-tiers" className="mb-4 text-xl font-medium">
               {t.tiersTitle}
             </h2>
+            <p className="mb-4 text-sm text-ro-muted">
+              {locale === "ar"
+                ? "الجدول أدناه يُولَّد من إعدادات الإدارة الحالية — إن تغيّرت الطبقات يتغيّر العرض فوراً."
+                : "The table below is generated from the live admin tier settings — editing tiers updates this page."}
+            </p>
             <ul className="space-y-2">
               {bundle.tiers
                 .filter((tier) => tier.active)
-                .sort((a, b) => a.sortOrder - b.sortOrder)
+                .sort((a, b) => a.sortOrder - b.sortOrder || a.minUsd - b.minUsd)
                 .map((tier) => {
+                  const range =
+                    tier.maxUsd == null
+                      ? locale === "ar"
+                        ? `${tier.minUsd}$ فأكثر`
+                        : `$${tier.minUsd}+`
+                      : locale === "ar"
+                        ? `${tier.minUsd}–${tier.maxUsd}$`
+                        : `$${tier.minUsd}–${tier.maxUsd}`;
                   const label =
-                    locale === "ar"
-                      ? tier.labelAr || `${tier.minUsd}–${tier.maxUsd ?? "∞"}`
-                      : tier.labelEn || `$${tier.minUsd}–${tier.maxUsd ?? "∞"}`;
+                    (locale === "ar" ? tier.labelAr : tier.labelEn)?.trim() ||
+                    range;
                   const days =
                     tier.windowDays <= 0
                       ? t.noReturnsBand
@@ -86,7 +93,14 @@ export default async function ReturnsPage() {
                       key={tier.id}
                       className="flex flex-wrap items-baseline justify-between gap-2 border-b border-ro-line/40 py-3"
                     >
-                      <span>{label}</span>
+                      <span>
+                        {label}
+                        {label !== range ? (
+                          <span className="ms-2 text-ro-muted">
+                            (<bdi dir="ltr">{range}</bdi>)
+                          </span>
+                        ) : null}
+                      </span>
                       <bdi dir="ltr" className="tabular-nums text-ro-muted">
                         {days}
                       </bdi>

@@ -63,8 +63,8 @@ export type ReturnTierView = {
   labelEn: string;
 };
 
-/** Direction of seeded tiers: higher paid USD → longer change-of-mind window. */
-export const RETURN_TIER_DIRECTION = "longer_with_higher_price" as const;
+/** Seeded bands step up then cap at 14 days (owner 2026-12-05). */
+export const RETURN_TIER_DIRECTION = "step_up_cap_14" as const;
 
 export type ResolvedReturnPolicy = {
   /** Global switch off or load failure → hide everything. */

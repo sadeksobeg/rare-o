@@ -44,15 +44,16 @@ function main() {
   expectWindow(80, 0, false);
   expectWindow(99.99, 0, false);
 
-  // Edges
+  // Edges — owner simplified bands 2026-12-05
   expectWindow(100, 4, true);
   expectWindow(150, 4, true);
   expectWindow(151, 7, true);
   expectWindow(210, 7, true);
-  expectWindow(211, 15, true);
-  expectWindow(400, 15, true);
-  expectWindow(401, 20, true);
-  expectWindow(700, 20, true);
+  expectWindow(211, 14, true);
+  expectWindow(260, 14, true);
+  expectWindow(400, 14, true);
+  expectWindow(500, 14, true);
+  expectWindow(700, 14, true);
   expectWindow(701, 14, true);
   expectWindow(800, 14, true);
 
@@ -76,12 +77,8 @@ function main() {
   assert.equal(bounds.startsAt.toISOString(), "2026-01-01T12:00:00.000Z");
   assert.equal(bounds.endsAt.toISOString(), "2026-01-05T12:00:00.000Z");
 
-  // Mid bands lengthen with price; top band is capped at 14 (owner 2026-12-05).
-  const w100 = findReturnTier(120, tiers)!.windowDays;
-  const w500 = findReturnTier(500, tiers)!.windowDays;
-  const w800 = findReturnTier(800, tiers)!.windowDays;
-  assert.ok(w500 > w100, "mid bands lengthen with price");
-  assert.equal(w800, 14, "top band capped at 14 days");
+  assert.equal(tiers.length, 4, "four seed tiers");
+  assert.equal(findReturnTier(211, tiers)?.windowDays, 14);
 
   console.log("returns-policy-checks: OK");
 }

@@ -245,7 +245,7 @@ export async function createReturnRequest(
       remedy: "matching_replacement",
       paidBasis: "line_unit_snapshot",
       couponsLive: false,
-      tierDirection: "longer_with_higher_price",
+      tierDirection: "step_up_cap_14",
       tiers: bundle.tiers.map((t) => ({
         id: t.id,
         minUsd: t.minUsd,
