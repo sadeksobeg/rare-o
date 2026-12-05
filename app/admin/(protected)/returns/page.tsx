@@ -1,6 +1,9 @@
 import { ReturnsRequestsManager } from "@/components/admin/returns/requests-manager";
 import { getRequestDictionary } from "@/lib/i18n/server";
-import { listReturnRequests } from "@/lib/returns/admin-service";
+import {
+  countReturnRequestsByStatus,
+  listReturnRequests,
+} from "@/lib/returns/admin-service";
 import { loadReturnPolicyBundle } from "@/lib/returns/ensure";
 
 export const dynamic = "force-dynamic";
@@ -13,17 +16,23 @@ export default async function AdminReturnsPage({
   const { locale } = await getRequestDictionary();
   const sp = await searchParams;
   const status = (sp.status || "").trim();
-  await loadReturnPolicyBundle();
-  const rows = await listReturnRequests(status ? { status } : undefined);
+  const [bundle, rows, counts] = await Promise.all([
+    loadReturnPolicyBundle(),
+    listReturnRequests(status ? { status } : undefined),
+    countReturnRequestsByStatus(),
+  ]);
 
   return (
     <ReturnsRequestsManager
       locale={locale}
       statusFilter={status}
+      counts={counts}
+      policyEnabled={bundle.enabled}
       rows={rows.map((r) => ({
         id: r.id,
         reference: r.reference,
         status: r.status,
+        claimKind: r.claimKind,
         customerName: r.customerName,
         customerPhone: r.customerPhone,
         priceUsd: Number(r.priceUsd),

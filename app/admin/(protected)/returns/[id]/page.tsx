@@ -5,7 +5,15 @@ import {
   recordReturnRefundFormAction,
   updateReturnRequestStatusFormAction,
 } from "@/app/returns-actions";
+import { Pill } from "@/components/ui-kit";
 import { getRequestDictionary } from "@/lib/i18n/server";
+import {
+  returnClaimLabel,
+  returnEventKindLabel,
+  returnStatusHint,
+  returnStatusLabel,
+  returnStatusTone,
+} from "@/lib/returns/admin-labels";
 import { getReturnRequest } from "@/lib/returns/admin-service";
 import { RETURN_REQUEST_STATUSES } from "@/lib/returns/types";
 
@@ -37,13 +45,21 @@ export default async function AdminReturnRequestDetailPage({
           {ar ? "← كل الطلبات" : "← All requests"}
         </Link>
       </p>
-      <header className="space-y-1">
-        <h2 className="text-lg font-medium">
-          <bdi dir="ltr">{row.reference}</bdi>
-        </h2>
+      <header className="space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-lg font-medium">
+            <bdi dir="ltr">{row.reference}</bdi>
+          </h2>
+          <Pill tone={returnStatusTone(row.status)}>
+            {returnStatusLabel(row.status, ar)}
+          </Pill>
+        </div>
         <p className="text-sm text-[color:var(--rad-tx2)]">
           {name} · <bdi dir="ltr">${Number(row.paidUsd)}</bdi> · {row.windowDays}
           {ar ? " يوم" : " days"}
+        </p>
+        <p className="text-xs text-[color:var(--rad-tx2)]">
+          {returnStatusHint(row.status, ar)}
         </p>
       </header>
 
@@ -56,9 +72,7 @@ export default async function AdminReturnRequestDetailPage({
         </div>
         <div>
           <dt className="text-[color:var(--rad-tx2)]">{ar ? "النوع" : "Claim"}</dt>
-          <dd>
-            <bdi dir="ltr">{row.claimKind}</bdi>
-          </dd>
+          <dd>{returnClaimLabel(row.claimKind, ar)}</dd>
         </div>
         <div>
           <dt className="text-[color:var(--rad-tx2)]">{ar ? "الاسم" : "Name"}</dt>
@@ -171,7 +185,7 @@ export default async function AdminReturnRequestDetailPage({
           >
             {RETURN_REQUEST_STATUSES.map((s) => (
               <option key={s} value={s}>
-                {s}
+                {returnStatusLabel(s, ar)}
               </option>
             ))}
           </select>
@@ -310,7 +324,7 @@ export default async function AdminReturnRequestDetailPage({
                 className="rounded-md border border-[color:var(--rad-bd)] px-3 py-2"
               >
                 <div className="flex flex-wrap gap-2 text-[color:var(--rad-tx2)]">
-                  <bdi dir="ltr">{ev.kind}</bdi>
+                  <span>{returnEventKindLabel(ev.kind, ar)}</span>
                   <bdi dir="ltr">{ev.createdAt.toISOString().slice(0, 19)}Z</bdi>
                   {ev.actorLabel ? <span>{ev.actorLabel}</span> : null}
                 </div>

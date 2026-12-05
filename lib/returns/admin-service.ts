@@ -18,6 +18,21 @@ export async function listReturnRequests(filter?: { status?: string }) {
   });
 }
 
+/** Counts by status for the admin board KPI strip. */
+export async function countReturnRequestsByStatus(): Promise<
+  Record<string, number>
+> {
+  const rows = await prisma.returnRequest.groupBy({
+    by: ["status"],
+    _count: { _all: true },
+  });
+  const out: Record<string, number> = {};
+  for (const row of rows) {
+    out[row.status] = row._count._all;
+  }
+  return out;
+}
+
 export async function getReturnRequest(id: string) {
   return prisma.returnRequest.findUnique({
     where: { id },

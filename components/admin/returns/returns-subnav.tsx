@@ -8,8 +8,11 @@ export function ReturnsSubnav({ locale }: { locale: string }) {
   const pathname = usePathname();
   const ar = locale === "ar";
   const items = [
-    { href: "/admin/returns", label: ar ? "الطلبات" : "Requests" },
-    { href: "/admin/returns/config", label: ar ? "السياسة والطبقات" : "Policy & tiers" },
+    { href: "/admin/returns", label: ar ? "لوحة الطلبات" : "Request board" },
+    {
+      href: "/admin/returns/config",
+      label: ar ? "ختم العناية والطبقات" : "Care seal & tiers",
+    },
   ];
   return (
     <nav className="mb-6 flex flex-wrap gap-2" aria-label={ar ? "أقسام الإرجاع" : "Returns sections"}>
