@@ -36,13 +36,15 @@ DATABASE_URL="postgresql://…/rareoud_prod_dryrun" npx prisma migrate deploy
 
 ## Deploy sequence (when owner approves — not yet)
 
-1. `pg_dump` production (backup).
-2. Deploy code **without** flipping storefront traffic if you prefer migrate-first; then `prisma migrate deploy` on production (expect **one** pending: `20261205120000_return_policy`).
+Full command list: [`scripts/returns-deploy-checklist.md`](./returns-deploy-checklist.md). Summary:
+
+1. Fresh `pg_dump` of production (not the dry-run dump).
+2. `prisma migrate deploy` (expect **one** pending: `20261205120000_return_policy`), then deploy/rebuild web.
 3. Confirm `ReturnPolicyConfig.enabled = false`.
-4. **In production admin** `/admin/returns/config`: review Arabic/English copy; replace tiers if needed (seed is 4/7/14).
-5. **Mark `returnsExcluded` only for true made-to-order / engraved / customer-spec pieces** — from production admin product form. Do **not** mark ready stock (including Al-Waziri units and “special” ready inventory).
-6. Smoke: product &lt; $100 shows defect cover only; ≥ $100 shows window; return form requires order+phone; admin queue opens.
-7. Flip `enabled = true` only after legal review of the final Arabic policy text.
+4. Review copy + tiers in `/admin/returns/config`.
+5. **Mark `returnsExcluded` only for true made-to-order / engraved / customer-spec pieces** after deploy and **before** `enabled`. Do **not** mark ready stock (Al-Waziri ready units, fixed-price “special”).
+6. Smoke: `npm run smoke:returns -- https://rareoud.com` then `smoke:returns-verify` on VPS.
+7. Flip `enabled = true` only after legal review.
 
 ## Rollback
 

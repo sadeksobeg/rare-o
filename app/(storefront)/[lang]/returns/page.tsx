@@ -29,6 +29,9 @@ export default async function ReturnsPage() {
       <p className="mb-2 text-sm text-ro-muted">{t.title}</p>
       <h1 className="ro-pc-h2 mb-4">{t.pageTitle}</h1>
       <p className="mb-8 max-w-2xl leading-relaxed text-ro-muted">{t.pageLead}</p>
+      <p className="mb-8 max-w-2xl text-sm leading-relaxed text-ro-muted" role="note">
+        {t.legalRightsNote}
+      </p>
 
       {!bundle.enabled ? (
         <p className="text-ro-muted">

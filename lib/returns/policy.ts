@@ -12,13 +12,13 @@ export const DEFAULT_RETURN_COPY: ReturnPolicyCopy = {
   introEn:
     "This policy applies to retail purchases. Wholesale and trader orders have separate terms. Damage or items not as described are always considered under inspection terms; change-of-mind windows follow paid price.",
   defectCoverAr:
-    "إذا وصلتك قطعة تالفة أو تختلف عن وصفها، تواصل معنا خلال 7 أيام من الاستلام مع صور واضحة للقطعة والتغليف. بعد التحقق نعرض الاستبدال أو الإصلاح أو الاسترداد الكامل، ونتحمل كلفة شحن الإرجاع في هذه الحالة.",
+    "إذا وصلتك قطعة تالفة أو تختلف عن وصفها، تواصل معنا خلال 7 أيام من الاستلام مع صور واضحة للقطعة والتغليف. بعد التحقق نعرض الاستبدال أو الإصلاح أو الاسترداد الكامل، ونتحمل كلفة شحن الإرجاع في هذه الحالة. لا تؤثر هذه السياسة في أي حقوق قانونية تثبت لك بموجب القانون المعمول به في بلدك.",
   defectCoverEn:
-    "If a piece arrives damaged or not as described, contact us within 7 days of delivery with clear photos of the piece and packaging. After verification we offer replacement, repair, or a full refund, and we cover return shipping in that case.",
+    "If a piece arrives damaged or not as described, contact us within 7 days of delivery with clear photos of the piece and packaging. After verification we offer replacement, repair, or a full refund, and we cover return shipping in that case. This policy does not limit any consumer rights you have under the law of your country.",
   changeOfMindAr:
-    "يمكنك إرجاع القطعة دون إبداء سبب خلال المدة المحددة بحسب السعر المدفوع، تبدأ من تأكيد التسليم. تحت 100$ لا تتوفر نافذة تغيير الرأي (يبقى غطاء التلف/عدم المطابقة).",
+    "يمكنك إرجاع القطعة دون إبداء سبب خلال المدة المحددة بحسب السعر المدفوع، تبدأ من تأكيد التسليم. تحت 100$ لا تتوفر نافذة تغيير الرأي (يبقى غطاء التلف/عدم المطابقة). مدد تغيير الرأي التجارية لا تمنع حقوق المستهلك القانونية في بلدك.",
   changeOfMindEn:
-    "You may return the piece without giving a reason within the paid-price window, starting on confirmed delivery. Under $100 there is no change-of-mind window (defect / not-as-described cover still applies).",
+    "You may return the piece without giving a reason within the paid-price window, starting on confirmed delivery. Under $100 there is no change-of-mind window (defect / not-as-described cover still applies). Commercial change-of-mind windows do not override legal consumer rights in your country.",
   remedyAr:
     "عند ثبوت الحق نستبدل القطعة بقطعة مطابقة أو نصلحها أو نرد المبلغ المدفوع على القطعة بوسيلة الدفع نفسها — دون استرداد إلكتروني عبر بوابة الموقع.",
   remedyEn:
@@ -54,9 +54,9 @@ export const DEFAULT_RETURN_COPY: ReturnPolicyCopy = {
   responseSlaEn:
     "We respond to return requests within 3 business days and inspect the piece within 3 business days of arrival.",
   noteAr:
-    "تُحسب نافذة تغيير الرأي من تاريخ تأكيد التسليم. يلزم رقم طلب التجزئة ورقم الهاتف المسجّل. القطع المصنوعة حسب الطلب أو المنقوشة مستثناة من تغيير الرأي (يبقى غطاء التلف/عدم المطابقة).",
+    "تُحسب نافذة تغيير الرأي من تاريخ تأكيد التسليم. يلزم رقم طلب التجزئة ورقم الهاتف المسجّل. القطع المصنوعة حسب الطلب أو المنقوشة مستثناة من تغيير الرأي (يبقى غطاء التلف/عدم المطابقة). مدد تغيير الرأي في هذه السياسة لا تمنع أي حقوق قانونية للمستهلك في بلده.",
   noteEn:
-    "The change-of-mind window starts on confirmed delivery. A retail order number and registered phone are required. Made-to-order or engraved pieces are excluded from change-of-mind (defect cover remains).",
+    "The change-of-mind window starts on confirmed delivery. A retail order number and registered phone are required. Made-to-order or engraved pieces are excluded from change-of-mind (defect cover remains). Change-of-mind windows in this policy do not limit legal consumer rights in your country.",
 };
 
 /** Owner 2026-12-05: simple bands — 4 / 7 / 14 days, EU-aligned ceiling. */

@@ -346,6 +346,7 @@ type Dict = {
     daysUnit: string;
     noReturnsBand: string;
     learnMore: string;
+    legalRightsNote: string;
     errOrder: string;
     errMismatch: string;
     errVerify: string;
@@ -2221,6 +2222,8 @@ const ar: Dict = {
     daysUnit: "{n} يوم",
     noReturnsBand: "لا تغيير رأي",
     learnMore: "التفاصيل الكاملة",
+    legalRightsNote:
+      "مدد «تغيير الرأي» التجارية في هذه السياسة لا تمنع حقوق المستهلك القانونية في بلدك؛ إن منحَك القانون مدة أطول أو حماية أوسع تبقى سارية.",
     errOrder: "تعذّر التحقق من الطلب. راجع الرقم والهاتف المسجّل.",
     errMismatch: "تعذّر التحقق من الطلب. راجع الرقم والهاتف المسجّل.",
     errVerify: "تعذّر التحقق من الطلب. راجع الرقم والهاتف المسجّل.",
@@ -4248,6 +4251,8 @@ const en: Dict = {
     daysUnit: "{n} days",
     noReturnsBand: "No change of mind",
     learnMore: "Full details",
+    legalRightsNote:
+      "Commercial change-of-mind windows in this policy do not limit your legal consumer rights in your country; where the law grants a longer period or stronger protection, that law still applies.",
     errOrder: "Could not verify the order. Check the number and registered phone.",
     errMismatch: "Could not verify the order. Check the number and registered phone.",
     errVerify: "Could not verify the order. Check the number and registered phone.",

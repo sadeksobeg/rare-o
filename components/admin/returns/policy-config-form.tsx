@@ -43,6 +43,15 @@ export function ReturnPolicyConfigForm({
         </p>
       ) : null}
 
+      <aside
+        className="rounded-lg border border-[color:var(--rad-bd)] bg-[color:var(--rad-panel,transparent)] p-4 text-sm leading-relaxed text-[color:var(--rad-tx2)]"
+        role="note"
+      >
+        {ar
+          ? "تنبيه قانوني: مدد «تغيير الرأي» التجارية في الطبقات أدناه لا تمنع حقوق المستهلك القانونية في بلد المشتري. إن شحنتم لأوروبا أو بريطانيا فالقانون غالباً يفرض 14 يوماً من الاستلام مهما كان السعر — راجعوا النص مع مستشار قانوني قبل تفعيل enabled."
+          : "Legal note: commercial change-of-mind tiers below do not override the buyer’s statutory consumer rights. If you ship to the EU or UK, the law usually requires 14 days from delivery regardless of price — have counsel review copy before flipping enabled."}
+      </aside>
+
       <form
         className="space-y-4"
         onSubmit={(e) => {
@@ -133,8 +142,8 @@ export function ReturnPolicyConfigForm({
         <h2 className="text-lg font-medium">{ar ? "طبقات تغيير الرأي (USD مدفوع)" : "Change-of-mind tiers (paid USD)"}</h2>
         <p className="text-sm text-[color:var(--rad-tx2)]">
           {ar
-            ? "الاتجاه الحالي: المدة تطول مع ارتفاع السعر. windowDays = 0 يعني لا تغيير رأي (غطاء التالف يبقى)."
-            : "Current direction: longer window at higher price. windowDays = 0 = no change-of-mind (defect cover remains)."}
+            ? "الاتجاه الحالي: المدة تطول مع ارتفاع السعر. windowDays = 0 يعني لا تغيير رأي (غطاء التالف يبقى). هذه المدد تجارية ولا تُلغي حقوق المستهلك القانونية في بلد الشحن."
+            : "Current direction: longer window at higher price. windowDays = 0 = no change-of-mind (defect cover remains). These windows are commercial and do not cancel statutory consumer rights in the ship-to country."}
         </p>
         <div className="space-y-3">
           {tierRows.map((tier, idx) => (

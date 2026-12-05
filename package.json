@@ -21,6 +21,8 @@
     "backup:daily": "node scripts/backup-daily.mjs",
     "backup:prune": "node scripts/backup-prune.mjs",
     "smoke:prod": "node scripts/smoke-prod.mjs",
+    "smoke:returns": "node scripts/returns-smoke.mjs",
+    "smoke:returns-verify": "node node_modules/tsx/dist/cli.mjs scripts/returns-smoke-verify.ts",
     "test:c1-audit": "node scripts/c1-page-audit.mjs",
     "test:c6-axe-lh": "node scripts/c6-axe-lighthouse.mjs",
     "test:c6-restore": "node scripts/c6-restore-drill.mjs",

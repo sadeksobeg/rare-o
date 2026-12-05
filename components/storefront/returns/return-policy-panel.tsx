@@ -134,6 +134,9 @@ export function ReturnPolicyPanel({
         </div>
 
         <p className="ro-pc-returns__note">{text.note}</p>
+        <p className="ro-pc-returns__note" role="note">
+          {t.legalRightsNote}
+        </p>
 
         <div className="ro-pc-returns__actions">
           <button
