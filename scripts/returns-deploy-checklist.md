@@ -74,7 +74,14 @@ Manual: PDP &lt; $100 = defect cover only; ≥ $100 = correct window; bad order+
 
 ## 6) Enable only after legal OK
 
+Before flipping `enabled`:
+
+- [ ] Legal review signed off; update `content/legal/terms.ar.md` / `terms.en.md` returns section to the approved policy text (they stay on the pre-policy wording while disabled).
+- [ ] Shipping markets decided (EU/UK → 14 days for every tier ≥ $100).
+- [ ] Ops owns marking shipment **DELIVERED** / `deliveredAt`.
+
 Admin → `/admin/returns/config` → enable → save.  
+Sitemap then includes `/returns`; the public page shows full copy.  
 Watch logs ~48h. Instant rollback: uncheck **enabled** (no migration rollback needed).
 
 ## Rollback

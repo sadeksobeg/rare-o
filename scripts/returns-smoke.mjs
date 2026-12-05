@@ -166,17 +166,30 @@ await check("/returns reachable", async () => {
   returnsDeployed = true;
   if (ms > maxMs) warn("returns timing", `${ms}ms > ${maxMs}ms`);
   const off =
-    text.includes("السياسة غير مفعّلة") || text.includes("currently off");
+    text.includes("غير مفعّلة حالياً") ||
+    text.includes("not active yet") ||
+    text.includes("السياسة غير مفعّلة") ||
+    text.includes("currently off");
   returnsEnabled = !off;
-  if (
-    !text.includes("حقوق المستهلك") &&
-    !text.includes("legal consumer rights") &&
-    !text.includes("consumer rights")
-  ) {
-    throw new Error("missing legal-rights note on /returns");
+  if (returnsEnabled) {
+    if (
+      !text.includes("حقوق المستهلك") &&
+      !text.includes("legal consumer rights") &&
+      !text.includes("consumer rights")
+    ) {
+      throw new Error("missing legal-rights note on /returns while enabled");
+    }
+  } else {
+    // Disabled shell must stay neutral — no tier table / full policy body.
+    if (
+      text.includes("طبقات تغيير الرأي") ||
+      text.includes("Change-of-mind windows")
+    ) {
+      throw new Error("disabled /returns leaked tier table");
+    }
   }
   console.log(
-    `  info: policy ${returnsEnabled ? "ENABLED" : "disabled (expected pre-go-live)"}`
+    `  info: policy ${returnsEnabled ? "ENABLED" : "disabled (neutral shell — expected pre-go-live)"}`
   );
 });
 
