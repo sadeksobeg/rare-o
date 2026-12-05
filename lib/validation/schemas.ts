@@ -75,6 +75,7 @@ export const productUpsertSchema = z.object({
     .transform((v) => (v === "" || v === undefined ? null : v)),
   lowStockThreshold: z.coerce.number().int().min(0).max(100000).default(3),
   wholesaleEligible: z.coerce.boolean().default(false),
+  returnsExcluded: z.coerce.boolean().default(false),
   badgeNew: z.coerce.boolean().default(false),
   badgeFeatured: z.coerce.boolean().default(false),
   badgeSale: z.coerce.boolean().default(false),
@@ -100,6 +101,18 @@ export const productUpsertSchema = z.object({
       code: z.ZodIssueCode.custom,
       message: "Currency must be a short uppercase code",
       path: ["currency"],
+    });
+  }
+  // Catalog card shows model name · number — at least one mark is required
+  // (name in either locale, or the number, or both).
+  const hasModelName =
+    data.modelNameAr.trim().length > 0 || data.modelNameEn.trim().length > 0;
+  const hasModelNumber = data.modelNumber.trim().length > 0;
+  if (!hasModelName && !hasModelNumber) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "MODEL_MARK_REQUIRED",
+      path: ["modelNumber"],
     });
   }
 });
@@ -510,6 +523,106 @@ export const wholesaleRequestIdSchema = z.object({
   requestId: z.string().min(1),
 });
 
+export const returnRequestCreateSchema = z
+  .object({
+    productId: z.string().min(1),
+    orderReference: z.string().trim().min(4).max(40),
+    customerName: z.string().trim().min(2).max(120),
+    customerPhone: z.string().trim().min(6).max(32),
+    customerEmail: z
+      .string()
+      .trim()
+      .max(120)
+      .default("")
+      .refine((v) => !v || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), "INVALID_EMAIL"),
+    claimKind: z.enum(["CHANGE_OF_MIND", "DEFECT", "NOT_AS_DESCRIBED"]),
+    reason: z.string().trim().min(2).max(200),
+    detail: z.string().trim().max(2000).default(""),
+    locale: z.enum(["ar", "en"]).default("ar"),
+    conditionOk: z.boolean().default(false),
+    packagingOk: z.boolean().default(false),
+    accessoriesOk: z.boolean().default(false),
+    photoPaths: z
+      .array(z.string().startsWith("/api/media/returns/").max(400))
+      .max(4)
+      .default([]),
+  })
+  .superRefine((val, ctx) => {
+    if (!isFullName(val.customerName)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["customerName"],
+        message: FULL_NAME_MESSAGE[val.locale],
+      });
+    }
+    if (!isValidPhone(val.customerPhone)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["customerPhone"],
+        message: PHONE_MESSAGE[val.locale],
+      });
+    }
+  });
+
+export const returnRequestStatusSchema = z.object({
+  id: z.string().min(1),
+  status: z.enum([
+    "PENDING",
+    "UNDER_REVIEW",
+    "APPROVED",
+    "REJECTED",
+    "REPLACEMENT_PENDING",
+    "COMPLETED",
+    "CANCELLED",
+  ]),
+  adminNote: z.string().max(2000).default(""),
+});
+
+export const returnPolicyConfigSchema = z.object({
+  enabled: z.boolean(),
+  introAr: z.string().max(2000),
+  introEn: z.string().max(2000),
+  defectCoverAr: z.string().max(2000),
+  defectCoverEn: z.string().max(2000),
+  changeOfMindAr: z.string().max(2000),
+  changeOfMindEn: z.string().max(2000),
+  remedyAr: z.string().max(2000),
+  remedyEn: z.string().max(2000),
+  misuseAr: z.string().max(2000),
+  misuseEn: z.string().max(2000),
+  expertAr: z.string().max(2000),
+  expertEn: z.string().max(2000),
+  forceMajeureAr: z.string().max(2000),
+  forceMajeureEn: z.string().max(2000),
+  conditionAr: z.string().max(2000),
+  conditionEn: z.string().max(2000),
+  packagingAr: z.string().max(2000),
+  packagingEn: z.string().max(2000),
+  accessoriesAr: z.string().max(2000),
+  accessoriesEn: z.string().max(2000),
+  returnShippingPayer: z.enum(["customer", "merchant", "shared"]),
+  returnShippingAr: z.string().max(2000),
+  returnShippingEn: z.string().max(2000),
+  responseSlaDays: z.coerce.number().int().min(1).max(30),
+  responseSlaAr: z.string().max(2000),
+  responseSlaEn: z.string().max(2000),
+  noteAr: z.string().max(2000),
+  noteEn: z.string().max(2000),
+});
+
+export const returnPolicyTierSchema = z.array(
+  z.object({
+    id: z.string().max(64).optional(),
+    minUsd: z.number().min(0).max(1_000_000),
+    maxUsd: z.number().min(0).max(1_000_000).nullable(),
+    windowDays: z.number().int().min(0).max(365),
+    sortOrder: z.number().int().min(0).max(10_000),
+    active: z.boolean(),
+    labelAr: z.string().max(120).default(""),
+    labelEn: z.string().max(120).default(""),
+  })
+).min(1).max(20);
+
 export type ProductUpsertInput = z.infer<typeof productUpsertSchema>;
 export type RetailRequestCreateInput = z.infer<typeof retailRequestCreateSchema>;
 export type DealProposalCreateInput = z.infer<typeof dealProposalCreateSchema>;
@@ -517,3 +630,4 @@ export type NegotiationEntryInput = z.infer<typeof negotiationEntrySchema>;
 export type WholesaleRequestCreateInput = z.infer<
   typeof wholesaleRequestCreateSchema
 >;
+export type ReturnRequestCreateInput = z.infer<typeof returnRequestCreateSchema>;

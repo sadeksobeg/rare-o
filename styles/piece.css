@@ -1706,14 +1706,46 @@ html.ro-pc-lock {
   cursor: zoom-in;
 }
 .ro-sc__slide img {
+  inline-size: 100%;
+  block-size: 100%;
   max-inline-size: 100%;
   max-block-size: 100%;
-  object-fit: contain;
+  object-fit: cover;
   user-select: none;
 }
 .ro-sc__slide[data-tone="light"] img {
   border-radius: 0.9rem;
   box-shadow: 0 30px 60px -30px #000;
+}
+
+/*
+ * Brand stage (pilot): keep the original photograph untouched; the site wraps
+ * it in ink/plum atmosphere and softens busy shop edges into the house frame.
+ */
+.ro-sc[data-presentation="brand_stage"] .ro-sc__photos {
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 42%, color-mix(in srgb, var(--plum-700) 42%, transparent), transparent 70%),
+    radial-gradient(ellipse 90% 80% at 50% 55%, #16101c, var(--ink-950) 78%);
+}
+.ro-sc[data-presentation="brand_stage"] .ro-sc__slide {
+  background: transparent;
+}
+.ro-sc[data-presentation="brand_stage"] .ro-sc__slide button {
+  padding: 3.6rem 1.15rem 8.2rem;
+}
+.ro-sc[data-presentation="brand_stage"] .ro-sc__slide img {
+  object-fit: contain;
+  border-radius: 0.85rem;
+  box-shadow:
+    0 28px 70px -36px #000,
+    0 0 0 1px color-mix(in srgb, var(--sand-200) 10%, transparent);
+}
+.ro-sc[data-presentation="brand_stage"] .ro-sc__thumbs button {
+  background:
+    radial-gradient(ellipse 70% 70% at 50% 40%, color-mix(in srgb, var(--plum-700) 35%, transparent), #120d16 75%);
+}
+.ro-sc[data-presentation="brand_stage"] .ro-sc__thumbs button img {
+  object-fit: cover;
 }
 .ro-sc__arrow {
   position: absolute;
@@ -2068,4 +2100,258 @@ html.ro-sc-full header,
 html.ro-sc-full .ro-pc-dock,
 html.ro-sc-full [data-story-cursor] {
   visibility: hidden;
+}
+
+/* Depth-of-field plate: same photo blurred underneath + sharp ellipse on top */
+.ro-dof {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  inline-size: 100%;
+  block-size: 100%;
+  background: #0b0810;
+}
+.ro-dof__back,
+.ro-dof__sharp {
+  position: absolute;
+  inset: 0;
+}
+.ro-dof__blur,
+.ro-dof__fg {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  user-select: none;
+  pointer-events: none;
+}
+.ro-dof__blur {
+  transform: scale(1.15);
+  filter: brightness(0.78) saturate(0.85);
+}
+.ro-dof__tint {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, #32104f 38%, transparent);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+.ro-dof__sharp {
+  z-index: 1;
+}
+.ro-sc[data-presentation="depth_field"] .ro-sc__photos {
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 42%, color-mix(in srgb, #32104f 36%, transparent), transparent 72%),
+    #0b0810;
+}
+.ro-sc[data-presentation="depth_field"] .ro-sc__slide {
+  background: transparent;
+}
+.ro-sc[data-presentation="depth_field"] .ro-sc__slide button {
+  padding: 3.4rem 0.85rem 8rem;
+}
+.ro-sc__dof {
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: 0.85rem;
+}
+.ro-sc__dof-thumb {
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: 0.65rem;
+}
+
+/* ---------- return policy on PDP ---------- */
+.ro-pc-returns {
+  position: relative;
+  padding-block: clamp(3rem, 8vw, 6rem);
+  padding-inline: var(--pc-gutter);
+  isolation: isolate;
+  overflow: clip;
+}
+.ro-pc-returns::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 70% 55% at 80% 20%, color-mix(in srgb, var(--plum-600) 28%, transparent), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 10% 90%, color-mix(in srgb, #32104f 40%, transparent), transparent 65%);
+  pointer-events: none;
+  z-index: 0;
+}
+.ro-pc-returns__in {
+  position: relative;
+  z-index: 1;
+  max-inline-size: 68rem;
+  margin-inline: auto;
+  display: grid;
+  gap: 1.75rem;
+}
+.ro-pc-returns__head {
+  display: grid;
+  gap: 0.75rem;
+  position: relative;
+}
+.ro-pc-returns__eyebrow {
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--sand-200) 70%, transparent);
+}
+:lang(ar) .ro-pc-returns__eyebrow {
+  letter-spacing: 0;
+  text-transform: none;
+}
+.ro-pc-returns__lead {
+  max-inline-size: 40rem;
+  color: color-mix(in srgb, var(--sand-200) 82%, transparent);
+  line-height: 1.7;
+}
+.ro-pc-returns__days {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-start: 0;
+  display: grid;
+  place-items: center;
+  inline-size: clamp(4.5rem, 12vw, 6.5rem);
+  block-size: clamp(4.5rem, 12vw, 6.5rem);
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--plum-500) 55%, transparent);
+  background: color-mix(in srgb, #1a0b24 80%, transparent);
+  box-shadow: 0 0 0 8px color-mix(in srgb, #32104f 25%, transparent);
+}
+.ro-pc-returns__days bdi {
+  font-family: var(--ro-font-display);
+  font-size: clamp(1.6rem, 4vw, 2.4rem);
+  line-height: 1;
+  color: var(--sand-50);
+}
+.ro-pc-returns__days span {
+  font-size: 0.75rem;
+  color: color-mix(in srgb, var(--sand-200) 75%, transparent);
+}
+.ro-pc-returns__grid {
+  display: grid;
+  gap: 0.85rem;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}
+.ro-pc-returns__card {
+  border: 1px solid color-mix(in srgb, var(--sand-200) 14%, transparent);
+  border-radius: 1rem;
+  padding: 1rem 1.1rem;
+  background: color-mix(in srgb, #0b0810 70%, transparent);
+  backdrop-filter: blur(8px);
+}
+.ro-pc-returns__card h3,
+.ro-pc-returns__card summary {
+  font-family: var(--ro-font-display);
+  font-size: 1.15rem;
+  margin-block-end: 0.45rem;
+  cursor: pointer;
+  list-style: none;
+}
+.ro-pc-returns__card summary::-webkit-details-marker {
+  display: none;
+}
+.ro-pc-returns__card p {
+  color: color-mix(in srgb, var(--sand-200) 80%, transparent);
+  line-height: 1.65;
+  font-size: 0.95rem;
+}
+.ro-pc-returns__note {
+  color: color-mix(in srgb, var(--sand-200) 72%, transparent);
+  font-size: 0.92rem;
+  line-height: 1.65;
+}
+.ro-pc-returns__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  align-items: center;
+}
+.ro-pc-returns__cta {
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.85rem 1.4rem;
+  min-block-size: 44px;
+  background: var(--sand-100);
+  color: var(--ink-950);
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 180ms var(--pc-ease), opacity 180ms var(--pc-ease);
+}
+.ro-pc-returns__cta:hover {
+  transform: scale(0.985);
+}
+.ro-pc-returns__cta:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+a.ro-pc-returns__cta {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.ro-pc-returns__link {
+  color: color-mix(in srgb, var(--sand-200) 85%, transparent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  min-block-size: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.ro-pc-returns__form-wrap {
+  border: 1px solid color-mix(in srgb, var(--sand-200) 16%, transparent);
+  border-radius: 1.1rem;
+  padding: 1.25rem;
+  background: color-mix(in srgb, #120816 88%, transparent);
+}
+.ro-pc-returns__form {
+  display: grid;
+  gap: 0.85rem;
+  max-inline-size: 28rem;
+}
+.ro-pc-returns__form-title {
+  font-family: var(--ro-font-display);
+  font-size: 1.35rem;
+}
+.ro-pc-returns__form label {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.88rem;
+  color: color-mix(in srgb, var(--sand-200) 78%, transparent);
+}
+.ro-pc-returns__check {
+  display: flex !important;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.ro-pc-returns__check input {
+  margin-block-start: 0.2rem;
+  width: auto;
+}
+.ro-pc-returns__form input,
+.ro-pc-returns__form textarea {
+  border: 1px solid color-mix(in srgb, var(--sand-200) 22%, transparent);
+  border-radius: 0.7rem;
+  background: #0b0810;
+  color: var(--sand-50);
+  padding: 0.7rem 0.85rem;
+  min-block-size: 44px;
+}
+.ro-pc-returns__error {
+  color: var(--danger, #f87171);
+  font-size: 0.9rem;
+}
+.ro-pc-returns__success {
+  display: grid;
+  gap: 0.65rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ro-pc-returns__cta {
+    transition: none;
+  }
+  .ro-pc-returns__cta:hover {
+    transform: none;
+  }
 }

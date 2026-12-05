@@ -259,6 +259,25 @@ export async function createRetailRequestFromCart(
       handoffPreparedAt = createdAt;
     }
 
+    let returnPolicySnapshot: Prisma.InputJsonValue | undefined;
+    try {
+      const { loadReturnPolicyBundle } = await import("@/lib/returns/ensure");
+      const { buildPurchaseSnapshot } = await import("@/lib/returns/policy");
+      const bundle = await loadReturnPolicyBundle();
+      returnPolicySnapshot = buildPurchaseSnapshot({
+        enabled: bundle.enabled,
+        copy: bundle.copy,
+        tiers: bundle.tiers,
+        lines: resolvedLines.map((l) => ({
+          productId: l.productId,
+          unitPriceUsd: l.unitPriceSnapshot,
+          returnsExcluded: Boolean(byId.get(l.productId)?.returnsExcluded),
+        })),
+      }) as unknown as Prisma.InputJsonValue;
+    } catch {
+      returnPolicySnapshot = undefined;
+    }
+
     try {
       request = await prisma.retailRequest.create({
         data: {
@@ -289,6 +308,7 @@ export async function createRetailRequestFromCart(
           etaMinDays: methodEta?.etaMinDays ?? null,
           etaMaxDays: methodEta?.etaMaxDays ?? null,
           customerId,
+          returnPolicySnapshot,
           lines: {
             create: resolvedLines.map((l) => ({
               productId: l.productId,

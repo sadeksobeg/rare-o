@@ -301,6 +301,59 @@ type Dict = {
     submitting: string;
     opening: string;
   };
+  returns: {
+    title: string;
+    daysBadge: string;
+    noChangeOfMind: string;
+    excludedTitle: string;
+    defectTitle: string;
+    changeOfMindTitle: string;
+    remedyTitle: string;
+    termsTitle: string;
+    misuseTitle: string;
+    expertTitle: string;
+    forceMajeureTitle: string;
+    conditionTitle: string;
+    packagingTitle: string;
+    accessoriesTitle: string;
+    shippingTitle: string;
+    slaTitle: string;
+    requestCta: string;
+    formTitle: string;
+    orderReference: string;
+    name: string;
+    phone: string;
+    email: string;
+    claimKind: string;
+    claimChangeOfMind: string;
+    claimDefect: string;
+    claimNotAsDescribed: string;
+    reason: string;
+    detail: string;
+    photos: string;
+    confirmCondition: string;
+    confirmPackaging: string;
+    confirmAccessories: string;
+    submit: string;
+    submitting: string;
+    successTitle: string;
+    successBody: string;
+    openWhatsApp: string;
+    referenceLabel: string;
+    pageTitle: string;
+    pageLead: string;
+    tiersTitle: string;
+    daysUnit: string;
+    noReturnsBand: string;
+    learnMore: string;
+    errOrder: string;
+    errMismatch: string;
+    errVerify: string;
+    errDelivery: string;
+    errWindow: string;
+    errRate: string;
+    errGeneric: string;
+  };
   admin: {
     login: string;
     dashboard: string;
@@ -315,6 +368,7 @@ type Dict = {
     wholesale: string;
     brokerage: string;
     shipping: string;
+    returns: string;
     offers: string;
     promos: string;
     kpiRetail: string;
@@ -1084,6 +1138,7 @@ type Dict = {
       publishNeedsProductOrPlate: string;
       publishNeedsNameAr: string;
       publishNeedsImage: string;
+      modelMarkRequired: string;
       publishRulesHint: string;
       setStatusTo: string;
       productNameAr: string;
@@ -1150,6 +1205,8 @@ type Dict = {
       availabilityHelp: string;
       wholesaleEligible: string;
       wholesaleEligibleHelp: string;
+      returnsExcluded: string;
+      returnsExcludedHelp: string;
       storeBadges: string;
       storeBadgesHelp: string;
       badgeNew: string;
@@ -2118,6 +2175,60 @@ const ar: Dict = {
     submitting: "جارٍ التجهيز…",
     opening: "جارٍ الفتح…",
   },
+  returns: {
+    title: "سياسة الإرجاع",
+    daysBadge: "{n} يوم لتغيير الرأي",
+    noChangeOfMind: "لا نافذة لتغيير الرأي على هذه القطعة",
+    excludedTitle: "قطعة مستثناة من تغيير الرأي",
+    defectTitle: "التالف وغير المطابق",
+    changeOfMindTitle: "تغيير الرأي",
+    remedyTitle: "العلاج",
+    termsTitle: "الشروط",
+    misuseTitle: "سوء الاستخدام والحفظ",
+    expertTitle: "قرار الخبراء",
+    forceMajeureTitle: "الكوارث والأحداث",
+    conditionTitle: "الحالة الأصلية",
+    packagingTitle: "التغليف",
+    accessoriesTitle: "الملحقات",
+    shippingTitle: "شحن الإرجاع",
+    slaTitle: "مهلة الرد",
+    requestCta: "طلب إرجاع",
+    formTitle: "أرسل طلب الإرجاع",
+    orderReference: "رقم طلب التجزئة",
+    name: "الاسم الكامل",
+    phone: "رقم واتساب المسجّل على الطلب",
+    email: "البريد (إن وُجد على الطلب)",
+    claimKind: "نوع الطلب",
+    claimChangeOfMind: "تغيير رأي",
+    claimDefect: "تالف عند الاستلام",
+    claimNotAsDescribed: "غير مطابق للوصف",
+    reason: "سبب الإرجاع",
+    detail: "تفاصيل إضافية",
+    photos: "صور (اختيارية — مهمة للتلف)",
+    confirmCondition: "أؤكّد أن القطعة بحالتها الأصلية",
+    confirmPackaging: "أؤكّد التغليف الآمن/الأصلي",
+    confirmAccessories: "أؤكّد إرجاع كل الملحقات",
+    submit: "إرسال الطلب",
+    submitting: "جارٍ الإرسال…",
+    successTitle: "وصلنا طلبك",
+    successBody: "أكمل المحادثة عبر واتساب لنؤكد الاستبدال بقطعة مطابقة.",
+    openWhatsApp: "افتح واتساب",
+    referenceLabel: "رقم الطلب",
+    pageTitle: "سياسة الإرجاع والاستبدال",
+    pageLead:
+      "التالف أو غير المطابق للوصف يُقبل دائماً بعد الفحص. نافذة «تغيير الرأي» اختيارية وتتدرّج حسب السعر المدفوع؛ تحت 100$ لا تتوفر.",
+    tiersTitle: "طبقات تغيير الرأي",
+    daysUnit: "{n} يوم",
+    noReturnsBand: "لا تغيير رأي",
+    learnMore: "التفاصيل الكاملة",
+    errOrder: "تعذّر التحقق من الطلب. راجع الرقم والهاتف المسجّل.",
+    errMismatch: "تعذّر التحقق من الطلب. راجع الرقم والهاتف المسجّل.",
+    errVerify: "تعذّر التحقق من الطلب. راجع الرقم والهاتف المسجّل.",
+    errDelivery: "نافذة تغيير الرأي تبدأ بعد تأكيد التسليم.",
+    errWindow: "انتهت نافذة تغيير الرأي.",
+    errRate: "محاولات كثيرة — حاول لاحقاً.",
+    errGeneric: "تعذّر الإرسال. حاول مجدداً.",
+  },
   admin: {
     login: "تسجيل دخول الإدارة",
     dashboard: "لوحة التحكم",
@@ -2132,6 +2243,7 @@ const ar: Dict = {
     wholesale: "الجملة",
     brokerage: "الوساطة",
     shipping: "الشحن",
+    returns: "الإرجاع",
     offers: "العروض",
     promos: "الترويج",
     kpiRetail: "طلبات تجزئة جديدة",
@@ -2980,6 +3092,8 @@ const ar: Dict = {
         "اربط منتجاً من الكتالوج أو أكّد إقرار لوحة المادة.",
       publishNeedsNameAr: "النشر يتطلب اسماً عربياً للمنتج.",
       publishNeedsImage: "النشر يتطلب صورة واحدة على الأقل. ارفع صورة ثم أعد المحاولة.",
+      modelMarkRequired:
+        "أدخل اسم الموديل أو رقم الموديل (أو الاثنين معاً).",
       publishRulesHint: "للنشر: اسم عربي وصورة واحدة على الأقل.",
       setStatusTo: "تعيين الحالة: {status}",
       productNameAr: "الاسم (عربي)",
@@ -3002,7 +3116,8 @@ const ar: Dict = {
       modelNameAr: "اسم الموديل (عربي)",
       modelNameEn: "اسم الموديل (إنجليزي)",
       modelNumber: "رقم الموديل",
-      modelNumberHelp: "مثل FR-01 — يظهر على العود وفي بطاقة الكتالوج.",
+      modelNumberHelp:
+        "مثل FR-01 — يظهر على العود وفي بطاقة الكتالوج. مطلوب اسم الموديل أو الرقم أو الاثنان معاً.",
       oudFaceWidth: "عرض الوجه",
       oudFaceDepth: "عمق الظهر",
       oudFaceLength: "طول الوجه",
@@ -3046,6 +3161,9 @@ const ar: Dict = {
       availabilityHelp: "علامة توفر للتجزئة، وليست مخزوناً.",
       wholesaleEligible: "مؤهَّل للجملة",
       wholesaleEligibleHelp: "علامة فقط — لا واجهة جملة مرتبطة بها حالياً.",
+      returnsExcluded: "استثناء من نافذة تغيير الرأي",
+      returnsExcludedHelp:
+        "للقطع الخاصة أو المصنوعة حسب الطلب — يظل غطاء التالف/عدم المطابقة ظاهراً.",
       storeBadges: "شارات المتجر",
       storeBadgesHelp: "تظهر على بطاقة المنتج وصورة القطعة. يتحكم الأدمن بكل شارة بشكل مستقل.",
       badgeNew: "جديد",
@@ -4084,6 +4202,60 @@ const en: Dict = {
     submitting: "Preparing…",
     opening: "Opening…",
   },
+  returns: {
+    title: "Return policy",
+    daysBadge: "{n}-day change-of-mind window",
+    noChangeOfMind: "No change-of-mind window on this piece",
+    excludedTitle: "Excluded from change-of-mind",
+    defectTitle: "Damage & not as described",
+    changeOfMindTitle: "Change of mind",
+    remedyTitle: "Remedy",
+    termsTitle: "Terms",
+    misuseTitle: "Misuse & storage",
+    expertTitle: "Expert decision",
+    forceMajeureTitle: "Force majeure",
+    conditionTitle: "Original condition",
+    packagingTitle: "Packaging",
+    accessoriesTitle: "Accessories",
+    shippingTitle: "Return shipping",
+    slaTitle: "Response SLA",
+    requestCta: "Request a return",
+    formTitle: "Submit a return request",
+    orderReference: "Retail order number",
+    name: "Full name",
+    phone: "WhatsApp on the order",
+    email: "Email (if on the order)",
+    claimKind: "Claim type",
+    claimChangeOfMind: "Change of mind",
+    claimDefect: "Damaged on delivery",
+    claimNotAsDescribed: "Not as described",
+    reason: "Reason",
+    detail: "More detail",
+    photos: "Photos (optional — important for damage)",
+    confirmCondition: "I confirm original condition",
+    confirmPackaging: "I confirm safe/original packaging",
+    confirmAccessories: "I confirm all accessories are included",
+    submit: "Send request",
+    submitting: "Sending…",
+    successTitle: "We received your request",
+    successBody: "Continue on WhatsApp so we can confirm a matching replacement.",
+    openWhatsApp: "Open WhatsApp",
+    referenceLabel: "Reference",
+    pageTitle: "Returns & replacement",
+    pageLead:
+      "Damage or items not as described are always considered after inspection. Change-of-mind is optional and follows paid USD price; under $100 it is not offered.",
+    tiersTitle: "Change-of-mind windows",
+    daysUnit: "{n} days",
+    noReturnsBand: "No change of mind",
+    learnMore: "Full details",
+    errOrder: "Could not verify the order. Check the number and registered phone.",
+    errMismatch: "Could not verify the order. Check the number and registered phone.",
+    errVerify: "Could not verify the order. Check the number and registered phone.",
+    errDelivery: "Change-of-mind starts after confirmed delivery.",
+    errWindow: "The change-of-mind window has ended.",
+    errRate: "Too many attempts — try later.",
+    errGeneric: "Could not submit. Please try again.",
+  },
   admin: {
     login: "Admin sign in",
     dashboard: "Dashboard",
@@ -4098,6 +4270,7 @@ const en: Dict = {
     wholesale: "Wholesale",
     brokerage: "Brokerage",
     shipping: "Shipping",
+    returns: "Returns",
     offers: "Offers",
     promos: "Promos",
     kpiRetail: "New retail requests",
@@ -4951,6 +5124,7 @@ const en: Dict = {
       publishNeedsNameAr: "Publishing requires an Arabic product name.",
       publishNeedsImage:
         "Publishing requires at least one image. Upload an image, then try again.",
+      modelMarkRequired: "Enter a model name or model number (or both).",
       publishRulesHint: "To publish: Arabic name and at least one image.",
       setStatusTo: "Set status: {status}",
       productNameAr: "Name (Arabic)",
@@ -4973,7 +5147,8 @@ const en: Dict = {
       modelNameAr: "Model name (Arabic)",
       modelNameEn: "Model name (English)",
       modelNumber: "Model number",
-      modelNumberHelp: "e.g. FR-01 — shown on the oud and on the catalog card.",
+      modelNumberHelp:
+        "e.g. FR-01 — shown on the oud and on the catalog card. Model name or number (or both) is required.",
       oudFaceWidth: "Face width",
       oudFaceDepth: "Back depth",
       oudFaceLength: "Face length",
@@ -5017,6 +5192,9 @@ const en: Dict = {
       availabilityHelp: "Retail flag, not inventory.",
       wholesaleEligible: "Wholesale eligible",
       wholesaleEligibleHelp: "Flag only — no wholesale UI is attached to it yet.",
+      returnsExcluded: "Exclude change-of-mind window",
+      returnsExcludedHelp:
+        "For special / made-to-order pieces — defect / not-as-described cover still shows.",
       storeBadges: "Store badges",
       storeBadgesHelp: "Shown on the product card and plate. Each badge is independent.",
       badgeNew: "New",

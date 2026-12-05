@@ -15,11 +15,14 @@ import { ProductBadges } from "@/components/storefront/catalog/product-badges";
 import { PieceBuy, PieceShare } from "@/components/storefront/piece/piece-buy";
 import { PieceRelated } from "@/components/storefront/piece/piece-related";
 import { PieceStage } from "@/components/storefront/piece/piece-stage";
+import { ReturnPolicyPanel } from "@/components/storefront/returns/return-policy-panel";
 import { pieceCopy, pieceLeft, pieceQuestion } from "@/lib/storefront/piece-copy";
 import { resolveBusinessE164OrNull } from "@/lib/whatsapp/business-number";
 import { href } from "@/lib/href";
 import { localizedName } from "@/lib/utils";
 import { meaningful } from "@/lib/catalog/meaningful";
+import { loadReturnPolicyBundle } from "@/lib/returns/ensure";
+import { resolveReturnPolicy } from "@/lib/returns/policy";
 import {
   absoluteUrl,
   breadcrumbJsonLd,
@@ -118,11 +121,19 @@ export default async function ProductPage({
     ? localizedName(locale, product.category.nameAr, product.category.nameEn)
     : "";
   const copy = pieceCopy(locale);
-  const [piece, related, wa] = await Promise.all([
+  const [piece, related, wa, returnBundle] = await Promise.all([
     buildPiece(product, locale, dict),
     listRelatedPublishedProducts(product.categoryId, product.id),
     resolveBusinessE164OrNull(),
+    loadReturnPolicyBundle(),
   ]);
+  const returnPolicy = resolveReturnPolicy({
+    priceUsd: Number.isFinite(priceNumber) ? priceNumber : null,
+    enabled: returnBundle.enabled,
+    productExcluded: Boolean(product.returnsExcluded),
+    copy: returnBundle.copy,
+    tiers: returnBundle.tiers,
+  });
   const path = href(`/product/${product.slug}`, locale);
   const askHref = wa
     ? `https://wa.me/${wa}?text=${encodeURIComponent(pieceQuestion(locale, displayName, absoluteUrl(path)))}`
@@ -255,6 +266,18 @@ export default async function ProductPage({
             />
           </div>
         </section>
+        {returnPolicy.showPanel ? (
+          <ReturnPolicyPanel
+            productId={product.id}
+            productName={displayName}
+            windowDays={returnPolicy.windowDays}
+            changeOfMindEligible={returnPolicy.changeOfMindEligible}
+            productExcluded={returnPolicy.productExcluded}
+            copy={returnBundle.copy}
+            locale={locale}
+            dict={dict}
+          />
+        ) : null}
         <PieceRelated products={related} locale={locale} title={copy.related} onRequestLabel={dict.product.priceOnRequest} />
       </PieceStage>
     </>

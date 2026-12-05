@@ -148,6 +148,13 @@ export default async function EditProductPage({
                     sortOrder: img.sortOrder,
                     kind: img.kind,
                     slot: img.slot,
+                    focalX: img.focalX,
+                    focalY: img.focalY,
+                    focusRx: img.focusRx,
+                    focusRy: img.focusRy,
+                    focusRot: img.focusRot,
+                    feather: img.feather,
+                    blurPath: img.blurPath,
                   }))}
                   dict={dict.admin}
                   translate={{
@@ -200,6 +207,7 @@ export default async function EditProductPage({
                   stockQuantity: product.stockQuantity != null ? String(product.stockQuantity) : "",
                   lowStockThreshold: String(product.lowStockThreshold),
                   wholesaleEligible: product.wholesaleEligible,
+                  returnsExcluded: product.returnsExcluded,
                   badgeNew: product.badgeNew,
                   badgeFeatured: product.badgeFeatured,
                   badgeSale: product.badgeSale,

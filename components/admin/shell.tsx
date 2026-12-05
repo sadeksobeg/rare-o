@@ -140,6 +140,7 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
       items: [
         ...(isSupport ? [{ href: "/admin/support", label: sc.consoleTitle, badge: onlineOthers }] : []),
         { href: "/admin/shipping", label: a.shipping },
+        { href: "/admin/returns", label: a.returns },
         { href: "/admin/notifications", label: dict.adminUi.notificationsTitle },
         { href: "/admin/settings", label: dict.adminUi.settingsHubTitle },
       ],
@@ -164,6 +165,7 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
     "/admin/support-plan": sc.staffPayLink,
     "/admin/support": sc.consoleTitle,
     "/admin/shipping": a.shipping,
+    "/admin/returns": a.returns,
     "/admin/settings": dict.adminUi.settingsHubTitle,
     "/admin/notifications": dict.adminUi.notificationsTitle,
   };

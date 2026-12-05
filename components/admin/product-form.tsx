@@ -61,6 +61,7 @@ type ProductValues = {
   stockQuantity?: string;
   lowStockThreshold?: string;
   wholesaleEligible?: boolean;
+  returnsExcluded?: boolean;
   badgeNew?: boolean;
   badgeFeatured?: boolean;
   badgeSale?: boolean;
@@ -160,7 +161,9 @@ export function ProductForm({
         ? f.publishNeedsNameAr
         : state.error === "PUBLISH_NEEDS_IMAGE"
           ? f.publishNeedsImage
-          : state.error
+          : state.error === "MODEL_MARK_REQUIRED"
+            ? f.modelMarkRequired
+            : state.error
       : null;
 
   const previewPrice =
@@ -525,6 +528,20 @@ export function ProductForm({
           <span className={controlLabelTextClass}>{f.wholesaleEligible}</span>
           <span className="block text-xs text-ro-muted">
             {f.wholesaleEligibleHelp}
+          </span>
+        </span>
+      </label>
+      <label className="flex items-start gap-2 text-sm">
+        <input
+          type="checkbox"
+          name="returnsExcluded"
+          defaultChecked={product?.returnsExcluded}
+          className="mt-1"
+        />
+        <span>
+          <span className={controlLabelTextClass}>{f.returnsExcluded}</span>
+          <span className="block text-xs text-ro-muted">
+            {f.returnsExcludedHelp}
           </span>
         </span>
       </label>

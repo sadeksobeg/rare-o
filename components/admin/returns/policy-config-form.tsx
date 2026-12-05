@@ -1,0 +1,271 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import {
+  saveReturnPolicyConfigAction,
+  saveReturnPolicyTiersAction,
+} from "@/app/returns-actions";
+import { Button } from "@/components/ui/button";
+import { TextField } from "@/components/ui/text-field";
+import { Field } from "@/components/ui-kit/field";
+import type { ReturnPolicyCopy, ReturnTierView } from "@/lib/returns/types";
+import { formErrorClass } from "@/lib/ui/form-classes";
+
+export function ReturnPolicyConfigForm({
+  locale,
+  enabled,
+  copy,
+  tiers,
+}: {
+  locale: string;
+  enabled: boolean;
+  copy: ReturnPolicyCopy;
+  tiers: ReturnTierView[];
+}) {
+  const ar = locale === "ar";
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [ok, setOk] = useState(false);
+  const [tierRows, setTierRows] = useState(tiers);
+
+  return (
+    <div className="space-y-10">
+      {error ? (
+        <p role="alert" className={formErrorClass}>
+          {error}
+        </p>
+      ) : null}
+      {ok ? (
+        <p className="text-sm text-[color:var(--rad-ok,#86efac)]" role="status">
+          {ar ? "حُفظت السياسة." : "Policy saved."}
+        </p>
+      ) : null}
+
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const fd = new FormData(e.currentTarget);
+          setError(null);
+          setOk(false);
+          start(async () => {
+            const res = await saveReturnPolicyConfigAction(fd);
+            if (!res.ok) setError(res.error);
+            else {
+              setOk(true);
+              router.refresh();
+            }
+          });
+        }}
+      >
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" name="enabled" value="1" defaultChecked={enabled} />
+          {ar ? "تفعيل سياسة الإرجاع في المتجر" : "Enable return policy on the storefront"}
+        </label>
+
+        {(
+          [
+            ["introAr", "مقدمة عربية", copy.introAr],
+            ["introEn", "Intro EN", copy.introEn],
+            ["defectCoverAr", "التالف عربي", copy.defectCoverAr],
+            ["defectCoverEn", "Defect EN", copy.defectCoverEn],
+            ["changeOfMindAr", "تغيير الرأي عربي", copy.changeOfMindAr],
+            ["changeOfMindEn", "Change of mind EN", copy.changeOfMindEn],
+            ["remedyAr", "العلاج عربي", copy.remedyAr],
+            ["remedyEn", "Remedy EN", copy.remedyEn],
+            ["conditionAr", "الحالة عربي", copy.conditionAr],
+            ["conditionEn", "Condition EN", copy.conditionEn],
+            ["packagingAr", "التغليف عربي", copy.packagingAr],
+            ["packagingEn", "Packaging EN", copy.packagingEn],
+            ["accessoriesAr", "الملحقات عربي", copy.accessoriesAr],
+            ["accessoriesEn", "Accessories EN", copy.accessoriesEn],
+            ["returnShippingAr", "شحن الإرجاع عربي", copy.returnShippingAr],
+            ["returnShippingEn", "Return shipping EN", copy.returnShippingEn],
+            ["responseSlaAr", "مهلة الرد عربي", copy.responseSlaAr],
+            ["responseSlaEn", "Response SLA EN", copy.responseSlaEn],
+            ["misuseAr", "سوء الاستخدام عربي", copy.misuseAr],
+            ["misuseEn", "Misuse EN", copy.misuseEn],
+            ["expertAr", "الخبراء عربي", copy.expertAr],
+            ["expertEn", "Experts EN", copy.expertEn],
+            ["forceMajeureAr", "القوة القاهرة عربي", copy.forceMajeureAr],
+            ["forceMajeureEn", "Force majeure EN", copy.forceMajeureEn],
+            ["noteAr", "ملاحظة عربية", copy.noteAr],
+            ["noteEn", "Note EN", copy.noteEn],
+          ] as const
+        ).map(([name, label, value]) => (
+          <Field key={name} label={label}>
+            <textarea
+              name={name}
+              defaultValue={value}
+              rows={3}
+              className="w-full rounded-md border border-[color:var(--rad-bd)] bg-transparent px-3 py-2 text-sm"
+            />
+          </Field>
+        ))}
+
+        <Field label={ar ? "من يتحمل شحن الإرجاع" : "Return shipping payer"}>
+          <select
+            name="returnShippingPayer"
+            defaultValue={copy.returnShippingPayer}
+            className="rad-slc w-full"
+          >
+            <option value="customer">{ar ? "المشتري" : "Customer"}</option>
+            <option value="merchant">{ar ? "المتجر" : "Merchant"}</option>
+            <option value="shared">{ar ? "مشترك" : "Shared"}</option>
+          </select>
+        </Field>
+        <TextField
+          name="responseSlaDays"
+          label={ar ? "مهلة الرد (أيام عمل)" : "Response SLA (business days)"}
+          type="number"
+          dense
+          defaultValue={String(copy.responseSlaDays)}
+        />
+
+        <Button type="submit" disabled={pending}>
+          {ar ? "حفظ النصوص" : "Save copy"}
+        </Button>
+      </form>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-medium">{ar ? "طبقات تغيير الرأي (USD مدفوع)" : "Change-of-mind tiers (paid USD)"}</h2>
+        <p className="text-sm text-[color:var(--rad-tx2)]">
+          {ar
+            ? "الاتجاه الحالي: المدة تطول مع ارتفاع السعر. windowDays = 0 يعني لا تغيير رأي (غطاء التالف يبقى)."
+            : "Current direction: longer window at higher price. windowDays = 0 = no change-of-mind (defect cover remains)."}
+        </p>
+        <div className="space-y-3">
+          {tierRows.map((tier, idx) => (
+            <div
+              key={tier.id || idx}
+              className="grid gap-2 rounded-lg border border-[color:var(--rad-bd)] p-3 sm:grid-cols-3"
+            >
+              <TextField
+                name={`minUsd-${idx}`}
+                label="minUsd"
+                type="number"
+                dense
+                value={String(tier.minUsd)}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  setTierRows((rows) => rows.map((r, i) => (i === idx ? { ...r, minUsd: v } : r)));
+                }}
+              />
+              <TextField
+                name={`maxUsd-${idx}`}
+                label="maxUsd"
+                type="number"
+                dense
+                value={tier.maxUsd == null ? "" : String(tier.maxUsd)}
+                onChange={(e) => {
+                  const raw = e.target.value.trim();
+                  const v = raw === "" ? null : Number(raw);
+                  setTierRows((rows) => rows.map((r, i) => (i === idx ? { ...r, maxUsd: v } : r)));
+                }}
+              />
+              <TextField
+                name={`windowDays-${idx}`}
+                label="windowDays"
+                type="number"
+                dense
+                value={String(tier.windowDays)}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  setTierRows((rows) =>
+                    rows.map((r, i) => (i === idx ? { ...r, windowDays: v } : r))
+                  );
+                }}
+              />
+              <TextField
+                name={`labelAr-${idx}`}
+                label={ar ? "تسمية عربية" : "Label AR"}
+                dense
+                value={tier.labelAr}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setTierRows((rows) => rows.map((r, i) => (i === idx ? { ...r, labelAr: v } : r)));
+                }}
+              />
+              <TextField
+                name={`labelEn-${idx}`}
+                label={ar ? "تسمية إنجليزية" : "Label EN"}
+                dense
+                value={tier.labelEn}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setTierRows((rows) => rows.map((r, i) => (i === idx ? { ...r, labelEn: v } : r)));
+                }}
+              />
+              <label className="flex items-center gap-2 text-sm self-end pb-2">
+                <input
+                  type="checkbox"
+                  checked={tier.active}
+                  onChange={(e) => {
+                    const v = e.target.checked;
+                    setTierRows((rows) =>
+                      rows.map((r, i) => (i === idx ? { ...r, active: v } : r))
+                    );
+                  }}
+                />
+                {ar ? "نشطة" : "Active"}
+              </label>
+            </div>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() =>
+              setTierRows((rows) => [
+                ...rows,
+                {
+                  id: "",
+                  minUsd: 0,
+                  maxUsd: null,
+                  windowDays: 0,
+                  sortOrder: (rows.length + 1) * 10,
+                  active: true,
+                  labelAr: "",
+                  labelEn: "",
+                },
+              ])
+            }
+          >
+            {ar ? "إضافة طبقة" : "Add tier"}
+          </Button>
+          <Button
+            type="button"
+            disabled={pending}
+            onClick={() => {
+              setError(null);
+              setOk(false);
+              start(async () => {
+                const payload = tierRows.map((t, i) => ({
+                  ...(t.id ? { id: t.id } : {}),
+                  minUsd: t.minUsd,
+                  maxUsd: t.maxUsd,
+                  windowDays: t.windowDays,
+                  sortOrder: t.sortOrder || (i + 1) * 10,
+                  active: t.active,
+                  labelAr: t.labelAr,
+                  labelEn: t.labelEn,
+                }));
+                const res = await saveReturnPolicyTiersAction(JSON.stringify(payload));
+                if (!res.ok) setError(res.error);
+                else {
+                  setOk(true);
+                  router.refresh();
+                }
+              });
+            }}
+          >
+            {ar ? "حفظ الطبقات" : "Save tiers"}
+          </Button>
+        </div>
+      </section>
+    </div>
+  );
+}

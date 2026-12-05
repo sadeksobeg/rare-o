@@ -67,11 +67,16 @@ model Product {
   heightCm          Decimal?
   /// wood | oil_liquid | perfume | accessory | other
   shippingClass     String                 @default("other")
+  /// Storefront photo presentation: "" (default) | depth_field (blur backdrop + sharp ellipse)
+  mediaPresentation String                 @default("")
+  /// When true: no consumer change-of-mind window (special / made-to-order). Defect cover still shown.
+  returnsExcluded   Boolean                @default(false)
   images            ProductImage[]
   requestLines      RetailRequestLine[]
   dealProposals     DealProposal[]
   curatedOffers     PublicCuratedOffer[]
   wholesaleLines    WholesaleRequestLine[]
+  returnRequests    ReturnRequest[]
   createdAt         DateTime               @default(now())
   updatedAt         DateTime               @updatedAt
 }
@@ -125,6 +130,20 @@ model ProductImage {
   kind      String  @default("image")
   /// Named studio slot: hero|back|side|detail|full|video|audio (empty = legacy)
   slot      String  @default("")
+  /// Cover / ellipse centre (0–100). Used by cards, thumbs, and depth-field mask.
+  focalX    Float   @default(50)
+  focalY    Float   @default(50)
+  /// Depth-field ellipse radii as % of frame (width / height).
+  focusRx   Float   @default(42)
+  focusRy   Float   @default(55)
+  /// Ellipse rotation in degrees.
+  focusRot  Float   @default(0)
+  /// Soft edge of the ellipse mask (0–40).
+  feather   Float   @default(18)
+  /// Optional brand-stage cutout (unused after rembg pilot failure).
+  stagePath String?
+  /// Low-res blurred backdrop for depth_field presentation (same photo, no new subject pixels).
+  blurPath  String?
 
   @@index([productId, slot])
 }
@@ -199,6 +218,9 @@ model RetailRequest {
   lines                RetailRequestLine[]
   handoffEvents        RetailHandoffEvent[]
   shipments            Shipment[]
+  returnRequests       ReturnRequest[]
+  /// Immutable return-policy snapshot at purchase (tiers/copy/SLA) — JSON
+  returnPolicySnapshot Json?
   createdAt            DateTime             @default(now())
   updatedAt            DateTime             @updatedAt
 
@@ -1239,6 +1261,132 @@ model InvoiceDocument {
   updatedAt   DateTime  @updatedAt
 
   @@unique([kind, recordId])
+}
+
+/// Global return-policy copy (singleton id = "default").
+model ReturnPolicyConfig {
+  id                 String   @id @default("default")
+  /// Off until owner reviews copy — storefront hides panel when false.
+  enabled            Boolean  @default(false)
+  introAr            String   @default("مدة «تغيير الرأي» تعتمد على قيمة القطعة بالدولار. التالف أو غير المطابق للوصف يُقبل دائماً ضمن شروط الفحص.")
+  introEn            String   @default("The change-of-mind window depends on the piece’s USD price. Damage or items not as described are always considered under inspection terms.")
+  defectCoverAr      String   @default("القطعة التالفة عند الاستلام أو غير المطابقة للوصف تُقبل دائماً بعد الفحص — بغض النظر عن السعر.")
+  defectCoverEn      String   @default("A piece damaged on delivery or not as described is always considered after inspection — regardless of price.")
+  changeOfMindAr     String   @default("نافذة «تغيير الرأي» اختيارية وتتدرّج حسب السعر المدفوع؛ تحت 100$ لا تتوفر هذه النافذة.")
+  changeOfMindEn     String   @default("The optional change-of-mind window follows the paid USD amount; under $100 that window is not offered.")
+  remedyAr           String   @default("عند ثبوت الحق نستبدل القطعة بقطعة بديلة مطابقة — دون استرداد إلكتروني عبر البوابة.")
+  remedyEn           String   @default("When a right is confirmed, we replace the piece with a matching alternative — no electronic gateway refund.")
+  misuseAr           String   @default("لا يشمل سوء الاستخدام أو سوء الحفظ، مثل التعرض لحرارة مباشرة أو رطوبة عالية.")
+  misuseEn           String   @default("Misuse or poor storage is not covered — for example direct heat or high humidity.")
+  expertAr           String   @default("في حال الشك يعود القرار لخبرائنا بعد فحص القطعة.")
+  expertEn           String   @default("If there is doubt, our experts decide after inspecting the piece.")
+  forceMajeureAr     String   @default("لا تغطي السياسة الكوارث والأحداث الطبيعية والحروب.")
+  forceMajeureEn     String   @default("Disasters, natural events, and wars are not covered.")
+  conditionAr        String   @default("يُشترط أن تكون القطعة في حالتها الأصلية دون تعديل أو ضرر ناتج عن الاستخدام.")
+  conditionEn        String   @default("The piece must be in original condition with no alteration or use damage.")
+  packagingAr        String   @default("يُفضَّل إعادة التغليف الأصلي أو تغليف آمن مماثل يحمي آلة هشة.")
+  packagingEn        String   @default("Original packaging is preferred, or equivalent safe packing for a fragile instrument.")
+  accessoriesAr      String   @default("يجب إرجاع كل الملحقات المرفقة مع القطعة.")
+  accessoriesEn      String   @default("All accessories supplied with the piece must be returned.")
+  /// customer | merchant | shared
+  returnShippingPayer String  @default("customer")
+  returnShippingAr   String   @default("يتحمل المشتري تكلفة شحن الإرجاع ما لم يتّفق خلاف ذلك كتابةً.")
+  returnShippingEn   String   @default("The buyer bears return shipping unless otherwise agreed in writing.")
+  responseSlaDays    Int      @default(3)
+  responseSlaAr      String   @default("نرد على طلب الإرجاع خلال مهلة العمل المذكورة في السياسة.")
+  responseSlaEn      String   @default("We respond to return requests within the stated business-day SLA.")
+  noteAr             String   @default("تُحسب نافذة تغيير الرأي من تاريخ تأكيد التسليم. يلزم رقم طلب التجزئة مع رقم الهاتف المسجّل.")
+  noteEn             String   @default("The change-of-mind window starts on confirmed delivery. A retail order number and the registered phone are required.")
+  updatedAt          DateTime @updatedAt
+}
+
+/// Price bands (USD paid) → change-of-mind window in days. windowDays = 0 = no change-of-mind (defect cover still shown).
+model ReturnPolicyTier {
+  id          String   @id @default(cuid())
+  minUsd      Decimal  @db.Decimal(12, 2)
+  maxUsd      Decimal? @db.Decimal(12, 2)
+  windowDays  Int
+  sortOrder   Int      @default(0)
+  active      Boolean  @default(true)
+  labelAr     String   @default("")
+  labelEn     String   @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([active, sortOrder])
+}
+
+/// Customer return request (replacement workflow — not payment-gateway refunds).
+model ReturnRequest {
+  id               String         @id @default(cuid())
+  reference        String         @unique
+  productId        String
+  product          Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  retailRequestId  String?
+  retailRequest    RetailRequest? @relation(fields: [retailRequestId], references: [id], onDelete: SetNull)
+  /// Retail order reference typed by the customer (required)
+  orderReference   String         @default("")
+  customerName     String
+  customerPhone    String
+  customerEmail    String         @default("")
+  /// CHANGE_OF_MIND | DEFECT | NOT_AS_DESCRIBED
+  claimKind        String         @default("CHANGE_OF_MIND")
+  reason           String         @default("")
+  detail           String         @default("")
+  /// JSON string array of media paths
+  photoPaths       Json           @default("[]")
+  /// Catalog list price at claim time (informational)
+  catalogPriceUsd  Decimal        @db.Decimal(12, 2)
+  /// Amount actually charged for the line(s) — from order line snapshot (coupons not live yet)
+  paidUsd          Decimal        @db.Decimal(12, 2)
+  /// Alias kept for admin list compatibility (= paidUsd)
+  priceUsd         Decimal        @db.Decimal(12, 2)
+  windowDays       Int
+  tierId           String?
+  policySnapshot   Json?
+  windowStartsAt   DateTime?
+  windowEndsAt     DateTime?
+  /// NOT_SHIPPED | IN_TRANSIT | DELIVERED | UNKNOWN
+  deliveryStatus   String         @default("UNKNOWN")
+  conditionOk      Boolean        @default(false)
+  packagingOk      Boolean        @default(false)
+  accessoriesOk    Boolean        @default(false)
+  /// Manual offline refund ledger (no payment gateway)
+  refundAmount     Decimal?       @db.Decimal(12, 2)
+  refundedAt       DateTime?
+  refundedByAdminId String?
+  refundedByName   String         @default("")
+  refundNote       String         @default("")
+  /// PENDING | UNDER_REVIEW | APPROVED | REJECTED | REPLACEMENT_PENDING | COMPLETED | CANCELLED
+  status           String         @default("PENDING")
+  adminNote        String         @default("")
+  locale           String         @default("ar")
+  handoffMessageText String?
+  whatsAppDeepLink String?
+  events           ReturnRequestEvent[]
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@index([status, createdAt])
+  @@index([productId])
+  @@index([customerPhone])
+  @@index([orderReference])
+}
+
+/// Audit trail for return requests (status, delivery override, refund).
+model ReturnRequestEvent {
+  id            String        @id @default(cuid())
+  requestId     String
+  request       ReturnRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  /// STATUS | DELIVERY_OVERRIDE | REFUND | NOTE
+  kind          String
+  note          String        @default("")
+  actorAdminId  String?
+  actorLabel    String        @default("")
+  payload       Json?
+  createdAt     DateTime      @default(now())
+
+  @@index([requestId, createdAt])
 }
 
 /// Errors the app met (server: onRequestError; browser: error pages), one row
