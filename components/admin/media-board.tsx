@@ -19,7 +19,10 @@ import { SuggestEnAltPair, type SuggestEnLabels } from "@/components/admin/sugge
 import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
 import { compressImageForUpload } from "@/lib/catalog/client-compress";
 import { DEFAULT_DEPTH_ELLIPSE, type DepthEllipse } from "@/lib/catalog/depth-field";
-import { objectPositionStyle } from "@/lib/catalog/image-focal";
+import {
+  DEFAULT_STAGE_SCALE,
+  stageFrameStyle,
+} from "@/lib/catalog/image-focal";
 import { PRODUCT_MEDIA_SLOTS } from "@/lib/catalog/media-slots";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { isStaleBuild, reloadOnce } from "@/lib/ui/build-watch";
@@ -35,6 +38,7 @@ type Row = {
   slot?: string;
   focalX?: number;
   focalY?: number;
+  stageScale?: number;
   focusRx?: number;
   focusRy?: number;
   focusRot?: number;
@@ -88,6 +92,7 @@ export function MediaBoard({
   const [edit, setEdit] = useState<Row | null>(null);
   const [focal, setFocal] = useState<Row | null>(null);
   const [focalDraft, setFocalDraft] = useState<DepthEllipse>(DEFAULT_DEPTH_ELLIPSE);
+  const [stageScaleDraft, setStageScaleDraft] = useState(DEFAULT_STAGE_SCALE);
   const [pending, start] = useTransition();
   const input = useRef<HTMLInputElement>(null);
   const target = useRef<Slot | null>(null);
@@ -220,7 +225,12 @@ export function MediaBoard({
           <img
             src={shown}
             alt={media?.altAr || label}
-            style={objectPositionStyle(media?.focalX ?? 50, media?.focalY ?? 50)}
+            className="ro-stage-fit"
+            style={stageFrameStyle(
+              media?.focalX ?? 50,
+              media?.focalY ?? 50,
+              media?.stageScale ?? DEFAULT_STAGE_SCALE
+            )}
           />
         ) : media && slot.kind === "video" ? (
           <StudioVideoPlayer src={media.path} />
@@ -271,8 +281,8 @@ export function MediaBoard({
                   </button>
                   <button
                     type="button"
-                    title={L("تحديد الجزء الظاهر", "Set visible crop")}
-                    aria-label={`${L("تحديد الجزء الظاهر", "Set visible crop")}: ${label}`}
+                    title={L("تحجيم وموضع العرض", "Zoom and place on plate")}
+                    aria-label={`${L("تحجيم وموضع العرض", "Zoom and place on plate")}: ${label}`}
                     onClick={() => {
                       setFocal(media);
                       setFocalDraft({
@@ -283,6 +293,7 @@ export function MediaBoard({
                         focusRot: media.focusRot ?? DEFAULT_DEPTH_ELLIPSE.focusRot,
                         feather: media.feather ?? DEFAULT_DEPTH_ELLIPSE.feather,
                       });
+                      setStageScaleDraft(media.stageScale ?? DEFAULT_STAGE_SCALE);
                     }}
                   >
                     <Crosshair className="size-4" strokeWidth={1.5} aria-hidden />
@@ -399,7 +410,7 @@ export function MediaBoard({
         open={focal !== null}
         onClose={() => setFocal(null)}
         title={L("الجزء الظاهر في إطار العميل", "What the customer frame shows")}
-        size="md"
+        size="lg"
       >
         {focal ? (
           <div className="space-y-6">
@@ -408,17 +419,24 @@ export function MediaBoard({
               alt={focal.altAr || focal.altEn || ""}
               focalX={focalDraft.focalX}
               focalY={focalDraft.focalY}
-              onChange={(x, y) => setFocalDraft((d) => ({ ...d, focalX: x, focalY: y }))}
+              stageScale={stageScaleDraft}
+              onChange={({ focalX, focalY, stageScale }) => {
+                setFocalDraft((d) => ({ ...d, focalX, focalY }));
+                setStageScaleDraft(stageScale);
+              }}
               labels={{
                 drag: L(
-                  "اسحب الصورة داخل إطار 4:5 — نفس إطار صفحة المنتج على الموقع. المعاينات أدناه تطابق الكمبيوتر والجوال والكتالوج.",
-                  "Drag inside the 4:5 frame — the same crop plane as the product page. Previews below match desktop, mobile, and catalog."
+                  "اسحب العود داخل إطار 4:5، وبكرة الفأرة أو شريط الزوم للتكبير/التصغير — نفس إطار الموقع. المعاينات أدناه تطابق الكمبيوتر والجوال وبطاقة الكتالوج.",
+                  "Drag the oud inside the 4:5 frame; use the wheel or zoom slider — same plate as the live site. Previews match desktop, mobile, and the catalog card."
                 ),
-                reset: L("توسيط", "Center"),
+                reset: L("توسيط و100%", "Center · 100%"),
                 preview: L("كما سيظهر على الموقع", "Exactly as on the site"),
                 desktop: L("كمبيوتر — صفحة المنتج", "Desktop — product page"),
                 mobile: L("جوال — صفحة المنتج", "Mobile — product page"),
                 catalog: L("بطاقة الكتالوج", "Catalog card"),
+                zoom: L("حجم العود على الخلفية", "Oud size on the plate"),
+                zoomIn: L("تكبير", "Zoom in"),
+                zoomOut: L("تصغير", "Zoom out"),
               }}
             />
             <div className="border-t border-[var(--rad-line)] pt-4">
@@ -452,6 +470,7 @@ export function MediaBoard({
                 focalFd.set("productId", productId);
                 focalFd.set("focalX", String(focalDraft.focalX));
                 focalFd.set("focalY", String(focalDraft.focalY));
+                focalFd.set("stageScale", String(stageScaleDraft));
                 const depthFd = new FormData();
                 depthFd.set("imageId", row.id);
                 depthFd.set("productId", productId);

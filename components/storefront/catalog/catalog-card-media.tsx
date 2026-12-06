@@ -12,12 +12,14 @@ export function CatalogCardMedia({
   primaryAlt,
   primaryFocalX,
   primaryFocalY,
+  primaryStageScale,
   primaryBlurPath,
   primaryEllipse,
   secondaryPath,
   secondaryAlt,
   secondaryFocalX,
   secondaryFocalY,
+  secondaryStageScale,
   secondaryBlurPath,
   secondaryEllipse,
   plateCaption,
@@ -30,12 +32,14 @@ export function CatalogCardMedia({
   primaryAlt: string;
   primaryFocalX?: number;
   primaryFocalY?: number;
+  primaryStageScale?: number;
   primaryBlurPath?: string | null;
   primaryEllipse?: DepthEllipse;
   secondaryPath?: string | null;
   secondaryAlt?: string;
   secondaryFocalX?: number;
   secondaryFocalY?: number;
+  secondaryStageScale?: number;
   secondaryBlurPath?: string | null;
   secondaryEllipse?: DepthEllipse;
   plateCaption: string;
@@ -66,6 +70,7 @@ export function CatalogCardMedia({
           kind={primaryKind}
           focalX={primaryFocalX}
           focalY={primaryFocalY}
+          stageScale={primaryStageScale}
           plateCaption={plateCaption}
           fit={brandStage ? "contain" : "cover"}
           className={cn(
@@ -95,6 +100,8 @@ export function CatalogCardMedia({
             alt={secondaryAlt ?? primaryAlt}
             focalX={secondaryFocalX}
             focalY={secondaryFocalY}
+            stageScale={secondaryStageScale}
+            fit={brandStage ? "contain" : "cover"}
           />
         )
       ) : null}
