@@ -445,6 +445,7 @@ export async function upsertProductAction(
     badgeSale: formData.get("badgeSale") === "on",
     weightKg: formData.get("weightKg") ?? "",
     shippingClass: formData.get("shippingClass") || "other",
+    mediaPresentation: formData.get("mediaPresentation") ?? "brand_stage",
   });
 
   if (!parsed.success) {
@@ -738,10 +739,23 @@ export async function updateProductImageFocalAction(
   const productId = String(formData.get("productId") || "");
   const focalX = Number(formData.get("focalX"));
   const focalY = Number(formData.get("focalY"));
+  const stageScaleRaw = formData.get("stageScale");
+  const stageScale =
+    stageScaleRaw == null || stageScaleRaw === ""
+      ? undefined
+      : Number(stageScaleRaw);
   if (!imageId || !productId || !Number.isFinite(focalX) || !Number.isFinite(focalY)) {
     return { ok: false, error: "GENERIC" };
   }
-  const result = await updateProductImageFocal({ imageId, focalX, focalY });
+  if (stageScale != null && !Number.isFinite(stageScale)) {
+    return { ok: false, error: "GENERIC" };
+  }
+  const result = await updateProductImageFocal({
+    imageId,
+    focalX,
+    focalY,
+    stageScale,
+  });
   if (!result.ok) return { ok: false, error: imageErrorMessage(result.error) };
   revalidatePath(`/admin/products/${productId}`);
   revalidatePath("/admin/products");

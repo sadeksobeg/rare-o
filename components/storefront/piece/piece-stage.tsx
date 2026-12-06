@@ -49,6 +49,8 @@ export function PieceStage({
           image={piece.views[0]?.path ?? null}
           focalX={piece.views[0]?.ellipse.focalX}
           focalY={piece.views[0]?.ellipse.focalY}
+          stageScale={piece.views[0]?.stageScale}
+          brandStage={piece.presentation === "brand_stage"}
           name={piece.name}
         >
           {dock}

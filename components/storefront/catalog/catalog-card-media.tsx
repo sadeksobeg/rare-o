@@ -12,37 +12,49 @@ export function CatalogCardMedia({
   primaryAlt,
   primaryFocalX,
   primaryFocalY,
+  primaryStageScale,
   primaryBlurPath,
   primaryEllipse,
   secondaryPath,
   secondaryAlt,
   secondaryFocalX,
   secondaryFocalY,
+  secondaryStageScale,
   secondaryBlurPath,
   secondaryEllipse,
   plateCaption,
   dimmed,
   depthField,
+  brandStage,
 }: {
   primaryPath?: string | null;
   primaryKind?: string;
   primaryAlt: string;
   primaryFocalX?: number;
   primaryFocalY?: number;
+  primaryStageScale?: number;
   primaryBlurPath?: string | null;
   primaryEllipse?: DepthEllipse;
   secondaryPath?: string | null;
   secondaryAlt?: string;
   secondaryFocalX?: number;
   secondaryFocalY?: number;
+  secondaryStageScale?: number;
   secondaryBlurPath?: string | null;
   secondaryEllipse?: DepthEllipse;
   plateCaption: string;
   dimmed?: boolean;
   depthField?: boolean;
+  /** Cut-out / transparent PNGs sit on the ink+plum brand plate. */
+  brandStage?: boolean;
 }) {
   return (
-    <div className="group/image relative aspect-[4/5] w-full">
+    <div
+      className={cn(
+        "group/image relative aspect-[4/5] w-full",
+        brandStage && "ro-brand-stage"
+      )}
+    >
       {depthField && primaryPath && primaryEllipse ? (
         <DepthFieldMedia
           path={primaryPath}
@@ -58,8 +70,14 @@ export function CatalogCardMedia({
           kind={primaryKind}
           focalX={primaryFocalX}
           focalY={primaryFocalY}
+          stageScale={primaryStageScale}
           plateCaption={plateCaption}
-          className={cn(dimmed && "opacity-80", "h-full w-full")}
+          fit={brandStage ? "contain" : "cover"}
+          className={cn(
+            dimmed && "opacity-80",
+            "h-full w-full",
+            brandStage && "!bg-transparent"
+          )}
         />
       )}
       {secondaryPath ? (
@@ -82,6 +100,8 @@ export function CatalogCardMedia({
             alt={secondaryAlt ?? primaryAlt}
             focalX={secondaryFocalX}
             focalY={secondaryFocalY}
+            stageScale={secondaryStageScale}
+            fit={brandStage ? "contain" : "cover"}
           />
         )
       ) : null}

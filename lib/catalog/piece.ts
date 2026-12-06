@@ -22,10 +22,12 @@ export type PieceView = {
   note: string | null;
   tone: ImageTone;
   ellipse: DepthEllipse;
+  /** Brand-stage / contain zoom (% of natural fit). */
+  stageScale: number;
 };
 
 /** How the storefront frames photographs. */
-export type PiecePresentation = "default" | "depth_field";
+export type PiecePresentation = "default" | "depth_field" | "brand_stage";
 
 export type Piece = {
   id: string;
@@ -50,7 +52,9 @@ export type Piece = {
 export function piecePresentationFromProduct(
   mediaPresentation: string | null | undefined
 ): PiecePresentation {
-  return isDepthFieldPresentation(mediaPresentation) ? "depth_field" : "default";
+  if (isDepthFieldPresentation(mediaPresentation)) return "depth_field";
+  if ((mediaPresentation ?? "").trim() === "brand_stage") return "brand_stage";
+  return "default";
 }
 
 /** @deprecated Prefer piecePresentationFromProduct(mediaPresentation). */
@@ -85,6 +89,7 @@ type Row = {
     slot: string;
     focalX?: number;
     focalY?: number;
+    stageScale?: number;
     focusRx?: number;
     focusRy?: number;
     focusRot?: number;
@@ -143,6 +148,7 @@ export async function buildPiece(row: Row, locale: Locale, dict: Dictionary): Pr
         note: fact ? `${fact.label}: ${fact.value}` : null,
         tone: await imageTone(i.path),
         ellipse,
+        stageScale: i.stageScale ?? 100,
       };
     })
   );

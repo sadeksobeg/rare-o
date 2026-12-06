@@ -2,7 +2,11 @@
 
 import { useState } from "react";
 import { RoImage } from "@/components/ui/ro-image";
-import { objectPositionStyle } from "@/lib/catalog/image-focal";
+import {
+  DEFAULT_STAGE_SCALE,
+  objectPositionStyle,
+  stageFrameStyle,
+} from "@/lib/catalog/image-focal";
 import { cn } from "@/lib/utils";
 
 /**
@@ -13,6 +17,7 @@ export function CatalogCardHoverImage({
   alt,
   focalX = 50,
   focalY = 50,
+  stageScale = DEFAULT_STAGE_SCALE,
   fit = "cover",
   className,
 }: {
@@ -20,6 +25,7 @@ export function CatalogCardHoverImage({
   alt: string;
   focalX?: number;
   focalY?: number;
+  stageScale?: number;
   fit?: "cover" | "contain";
   className?: string;
 }) {
@@ -43,9 +49,15 @@ export function CatalogCardHoverImage({
           quality={72}
           className={cn(
             "opacity-0 transition-opacity duration-500 group-hover:opacity-100",
-            fit === "contain" ? "object-contain p-3" : "object-cover"
+            fit === "contain"
+              ? "ro-stage-fit object-contain p-3"
+              : "object-cover"
           )}
-          style={objectPositionStyle(focalX, focalY)}
+          style={
+            fit === "contain"
+              ? stageFrameStyle(focalX, focalY, stageScale)
+              : objectPositionStyle(focalX, focalY)
+          }
         />
       ) : null}
     </div>

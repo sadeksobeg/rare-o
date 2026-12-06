@@ -611,13 +611,13 @@ export function ReturnPolicyConfigForm({
               }
             />
             {ar
-              ? "بريد للدعم (علم فقط — الإرسال الحقيقي لاحقاً)"
-              : "Email to support (flag only — real send later)"}
+              ? "بريد للدعم عند طلب جديد / رد عميل / استرداد كبير (يتطلّب إعداد البيئة)"
+              : "Email ops on new request / customer reply / large refund (requires env transport)"}
           </label>
           <p className="text-xs text-[color:var(--rad-tx2)] sm:col-span-2">
             {ar
-              ? "واتساب الخارجي ما زال معطّلاً حسب قرار المالك."
-              : "External WhatsApp remains disabled per owner decision."}
+              ? "معطّل افتراضياً. لا يُرسل شيء دون RETURNS_OPS_EMAIL_TO + RESEND_API_KEY (أو webhook)، وبدون هذا المفتاح أو RETURNS_OPS_EMAIL_FORCE=1. الحمولة بلا بيانات عميل. واتساب الخارجي ما زال معطّلاً."
+              : "Off by default. Nothing sends without RETURNS_OPS_EMAIL_TO + RESEND_API_KEY (or webhook), plus this flag or RETURNS_OPS_EMAIL_FORCE=1. Payloads omit customer PII. External WhatsApp stays disabled."}
           </p>
         </section>
       ) : null}

@@ -67,7 +67,7 @@ model Product {
   heightCm          Decimal?
   /// wood | oil_liquid | perfume | accessory | other
   shippingClass     String                 @default("other")
-  /// Storefront photo presentation: "" (default) | depth_field (blur backdrop + sharp ellipse)
+  /// Storefront photo presentation: "" (default crop) | brand_stage (ink+plum plate for cut-outs) | depth_field
   mediaPresentation String                 @default("")
   /// When true: no consumer change-of-mind window (special / made-to-order). Defect cover still shown.
   returnsExcluded   Boolean                @default(false)
@@ -135,6 +135,8 @@ model ProductImage {
   /// Cover / ellipse centre (0–100). Used by cards, thumbs, and depth-field mask.
   focalX    Float   @default(50)
   focalY    Float   @default(50)
+  /// Brand-stage / contain zoom as % of fit (40–200). 100 = natural contain.
+  stageScale Float  @default(100)
   /// Depth-field ellipse radii as % of frame (width / height).
   focusRx   Float   @default(42)
   focusRy   Float   @default(55)
@@ -1405,6 +1407,8 @@ model ReturnRequest {
   locale           String         @default("ar")
   handoffMessageText String?
   whatsAppDeepLink String?
+  /// Unguessable customer track URL key (/returns/t/<token>). Manual WA only.
+  publicToken      String?        @unique
   events           ReturnRequestEvent[]
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
@@ -1413,6 +1417,7 @@ model ReturnRequest {
   @@index([productId])
   @@index([customerPhone])
   @@index([orderReference])
+  @@index([publicToken])
 }
 
 /// Audit trail for return requests (status, delivery override, refund).

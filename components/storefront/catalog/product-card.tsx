@@ -36,6 +36,7 @@ export type CatalogCardProduct = {
     kind?: string;
     focalX?: number;
     focalY?: number;
+    stageScale?: number;
     focusRx?: number;
     focusRy?: number;
     focusRot?: number;
@@ -77,6 +78,7 @@ export function CatalogProductCard({
     product.compareAtPrice != null ? Number(product.compareAtPrice) : null;
   const categorySlug = product.category?.slug ?? null;
   const depthField = isDepthFieldPresentation(product.mediaPresentation);
+  const brandStage = (product.mediaPresentation ?? "").trim() === "brand_stage";
   const primaryPath = editorialImageForProduct({
     path: primary?.path,
     categorySlug,
@@ -103,13 +105,19 @@ export function CatalogProductCard({
         className
       )}
     >
-      <div className="ro-card-lift ro-catalog-sheen relative overflow-hidden rounded-[var(--ro-r-sm)] border border-ro-line/60 bg-ro-sunken">
+      <div
+        className={cn(
+          "ro-card-lift ro-catalog-sheen relative overflow-hidden rounded-[var(--ro-r-sm)] border border-ro-line/60",
+          brandStage ? "ro-brand-stage" : "bg-ro-sunken"
+        )}
+      >
         <CatalogCardMedia
           primaryPath={primaryPath}
           primaryKind={primary?.kind}
           primaryAlt={primary ? altFor(primary) : name}
           primaryFocalX={primary?.focalX}
           primaryFocalY={primary?.focalY}
+          primaryStageScale={primary?.stageScale}
           primaryBlurPath={depthField ? primary?.blurPath : null}
           primaryEllipse={depthField ? ellipseFrom(primary) : undefined}
           secondaryPath={
@@ -118,11 +126,13 @@ export function CatalogProductCard({
           secondaryAlt={secondary ? altFor(secondary) : undefined}
           secondaryFocalX={secondary?.focalX}
           secondaryFocalY={secondary?.focalY}
+          secondaryStageScale={secondary?.stageScale}
           secondaryBlurPath={depthField ? secondary?.blurPath : null}
           secondaryEllipse={depthField ? ellipseFrom(secondary) : undefined}
           plateCaption={dict.catalog.photoCaption}
           dimmed={!available}
           depthField={depthField}
+          brandStage={brandStage}
         />
         <ProductBadges
           product={{

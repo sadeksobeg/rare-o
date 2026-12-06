@@ -109,6 +109,8 @@ export function returnEventKindLabel(kind: string, ar: boolean): string {
     TEMPLATE: { ar: "رد بقالب", en: "Template reply" },
     ASSIGN: { ar: "تعيين مسؤول", en: "Assignee set" },
     CUSTOMER: { ar: "رسالة عميل", en: "Customer message" },
+    TRACK_LINK_COPY: { ar: "نسخ رابط التتبع", en: "Track link copied" },
+    TRACK_WA_OPEN: { ar: "فتح واتساب بالرابط", en: "WhatsApp opened with link" },
   };
   const row = map[kind];
   if (!row) return kind;

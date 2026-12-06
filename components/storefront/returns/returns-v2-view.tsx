@@ -1,18 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import {
-  ClipboardCheck,
   HelpCircle,
+  MessageCircle,
   Package,
-  Search,
   ShieldCheck,
 } from "lucide-react";
 
-import { EligibilityChecker } from "@/components/storefront/returns/eligibility-checker";
-import { TrackReturnPanel } from "@/components/storefront/returns/track-return-panel";
 import { PageStage } from "@/components/storefront/page-stage";
+import { ReturnsWaHandoffForm } from "@/components/storefront/returns/returns-wa-handoff";
 import { href } from "@/lib/href";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
@@ -29,7 +26,7 @@ type Picked = {
 };
 
 const PROCESS = [
-  { id: 1, ar: "طلب", en: "Request" },
+  { id: 1, ar: "واتساب", en: "WhatsApp" },
   { id: 2, ar: "مراجعة", en: "Review" },
   { id: 3, ar: "شحن", en: "Ship" },
   { id: 4, ar: "فحص", en: "Inspect" },
@@ -62,7 +59,6 @@ export function ReturnsV2View({
 }) {
   const ar = locale === "ar";
   const t = dict.returns;
-  const [tab, setTab] = useState<"check" | "track">("check");
   const activeTiers = [...tiers]
     .filter((tier) => tier.active)
     .sort((a, b) => a.sortOrder - b.sortOrder || a.minUsd - b.minUsd);
@@ -105,7 +101,7 @@ export function ReturnsV2View({
         },
         {
           q: "كيف أبدأ طلباً؟",
-          a: "تحقق هنا من الأحقية، ثم افتح صفحة القطعة واستخدم ختم العناية لإرسال الطلب.",
+          a: "افتح واتساب من هذه الصفحة برسالة جاهزة تحمل وسم العناية. الفريق يطابق الطلب وينشئ ملف التتبع.",
         },
       ]
     : [
@@ -119,7 +115,7 @@ export function ReturnsV2View({
         },
         {
           q: "How do I start a request?",
-          a: "Check eligibility here, then open the piece page and use the care seal to submit.",
+          a: "Open WhatsApp from this page with a ready tagged message. The team matches your order and creates the track file.",
         },
       ];
 
@@ -133,53 +129,18 @@ export function ReturnsV2View({
         title={ar ? "إرجاع بلا تعقيد" : "Returns, without friction"}
         body={
           ar
-            ? "قطعتك محمية: تالفة أو مختلفة عن الوصف نعوّضك دائماً. تحقق من الأحقية أو تتبّع طلباً قائماً."
-            : "Your piece is covered: damaged or not as described, we always make it right. Check eligibility or track an open request."
+            ? "قطعتك محمية: تالفة أو مختلفة عن الوصف نعوّضك دائماً. ابدأ عبر واتساب — بدون كشف تفاصيل الطلب علناً."
+            : "Your piece is covered: damaged or not as described, we always make it right. Start on WhatsApp — we never expose order details publicly."
         }
       />
 
       <section className="ro-bleed ro-story-dark ro-returns-v2__hero-tools">
         <div className="ro-returns-v2__shell">
-          <div
-            className="ro-returns-v2__tabs"
-            role="tablist"
-            aria-label={ar ? "أدوات الإرجاع" : "Return tools"}
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "check"}
-              className={
-                tab === "check"
-                  ? "ro-returns-v2__tab is-active"
-                  : "ro-returns-v2__tab"
-              }
-              onClick={() => setTab("check")}
-            >
-              <Search strokeWidth={1.5} className="size-4" aria-hidden />
-              {ar ? "فاحص الأحقية" : "Eligibility"}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "track"}
-              className={
-                tab === "track"
-                  ? "ro-returns-v2__tab is-active"
-                  : "ro-returns-v2__tab"
-              }
-              onClick={() => setTab("track")}
-            >
-              <ClipboardCheck strokeWidth={1.5} className="size-4" aria-hidden />
-              {ar ? "تتبّع الطلب" : "Track"}
-            </button>
-          </div>
-
-          {tab === "check" ? (
-            <EligibilityChecker locale={locale} dict={dict} />
-          ) : (
-            <TrackReturnPanel locale={locale} dict={dict} />
-          )}
+          <p className="ro-story-kicker inline-flex items-center gap-1.5">
+            <MessageCircle strokeWidth={1.5} className="size-3.5" aria-hidden />
+            {ar ? "الخطوة الأولى" : "First step"}
+          </p>
+          <ReturnsWaHandoffForm locale={locale} dict={dict} />
         </div>
       </section>
 
@@ -307,7 +268,11 @@ export function ReturnsV2View({
       >
         <div className="ro-returns-v2__shell">
           <p className="ro-story-kicker">
-            <HelpCircle strokeWidth={1.5} className="size-3.5 inline" aria-hidden />{" "}
+            <HelpCircle
+              strokeWidth={1.5}
+              className="size-3.5 inline"
+              aria-hidden
+            />{" "}
             {ar ? "أسئلة شائعة" : "FAQ"}
           </p>
           <h2 id="returns-faq" className="ro-returns-page__section-title">

@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { objectPositionStyle } from "@/lib/catalog/image-focal";
+import {
+  DEFAULT_STAGE_SCALE,
+  objectPositionStyle,
+  stageFrameStyle,
+} from "@/lib/catalog/image-focal";
 
 /**
  * The purchase bar: in whenever the main button is out of sight, above it (a
@@ -12,12 +16,16 @@ export function PieceDock({
   image,
   focalX = 50,
   focalY = 50,
+  stageScale = DEFAULT_STAGE_SCALE,
+  brandStage = false,
   name,
   children,
 }: {
   image: string | null;
   focalX?: number;
   focalY?: number;
+  stageScale?: number;
+  brandStage?: boolean;
   name: string;
   children: ReactNode;
 }) {
@@ -55,7 +63,12 @@ export function PieceDock({
           alt=""
           loading="lazy"
           decoding="async"
-          style={objectPositionStyle(focalX, focalY)}
+          className={brandStage ? "ro-stage-fit" : undefined}
+          style={
+            brandStage
+              ? stageFrameStyle(focalX, focalY, stageScale)
+              : objectPositionStyle(focalX, focalY)
+          }
         />
       ) : null}
       <p className="ro-pc-dock__name">{name}</p>

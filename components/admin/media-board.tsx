@@ -10,14 +10,19 @@ import {
   setProductWatermarkAction,
   updateProductImageAltsAction,
   updateProductImageDepthEllipseAction,
+  updateProductImageFocalAction,
 } from "@/app/actions";
 import { ImageDepthEllipseEditor } from "@/components/admin/image-depth-ellipse-editor";
+import { ImageFocalEditor } from "@/components/admin/image-focal-editor";
 import { StudioAudioPlayer, StudioVideoPlayer } from "@/components/admin/media-players";
 import { SuggestEnAltPair, type SuggestEnLabels } from "@/components/admin/suggest-en";
 import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
 import { compressImageForUpload } from "@/lib/catalog/client-compress";
 import { DEFAULT_DEPTH_ELLIPSE, type DepthEllipse } from "@/lib/catalog/depth-field";
-import { objectPositionStyle } from "@/lib/catalog/image-focal";
+import {
+  DEFAULT_STAGE_SCALE,
+  stageFrameStyle,
+} from "@/lib/catalog/image-focal";
 import { PRODUCT_MEDIA_SLOTS } from "@/lib/catalog/media-slots";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { isStaleBuild, reloadOnce } from "@/lib/ui/build-watch";
@@ -33,6 +38,7 @@ type Row = {
   slot?: string;
   focalX?: number;
   focalY?: number;
+  stageScale?: number;
   focusRx?: number;
   focusRy?: number;
   focusRot?: number;
@@ -86,6 +92,7 @@ export function MediaBoard({
   const [edit, setEdit] = useState<Row | null>(null);
   const [focal, setFocal] = useState<Row | null>(null);
   const [focalDraft, setFocalDraft] = useState<DepthEllipse>(DEFAULT_DEPTH_ELLIPSE);
+  const [stageScaleDraft, setStageScaleDraft] = useState(DEFAULT_STAGE_SCALE);
   const [pending, start] = useTransition();
   const input = useRef<HTMLInputElement>(null);
   const target = useRef<Slot | null>(null);
@@ -218,7 +225,12 @@ export function MediaBoard({
           <img
             src={shown}
             alt={media?.altAr || label}
-            style={objectPositionStyle(media?.focalX ?? 50, media?.focalY ?? 50)}
+            className="ro-stage-fit"
+            style={stageFrameStyle(
+              media?.focalX ?? 50,
+              media?.focalY ?? 50,
+              media?.stageScale ?? DEFAULT_STAGE_SCALE
+            )}
           />
         ) : media && slot.kind === "video" ? (
           <StudioVideoPlayer src={media.path} />
@@ -269,8 +281,8 @@ export function MediaBoard({
                   </button>
                   <button
                     type="button"
-                    title={L("تحديد الجزء الظاهر", "Set visible crop")}
-                    aria-label={`${L("تحديد الجزء الظاهر", "Set visible crop")}: ${label}`}
+                    title={L("تحجيم وموضع العرض", "Zoom and place on plate")}
+                    aria-label={`${L("تحجيم وموضع العرض", "Zoom and place on plate")}: ${label}`}
                     onClick={() => {
                       setFocal(media);
                       setFocalDraft({
@@ -281,6 +293,7 @@ export function MediaBoard({
                         focusRot: media.focusRot ?? DEFAULT_DEPTH_ELLIPSE.focusRot,
                         feather: media.feather ?? DEFAULT_DEPTH_ELLIPSE.feather,
                       });
+                      setStageScaleDraft(media.stageScale ?? DEFAULT_STAGE_SCALE);
                     }}
                   >
                     <Crosshair className="size-4" strokeWidth={1.5} aria-hidden />
@@ -396,54 +409,88 @@ export function MediaBoard({
       <Dialog
         open={focal !== null}
         onClose={() => setFocal(null)}
-        title={L("عمق الميدان — بيضاوي الوضوح", "Depth field — focus ellipse")}
-        size="md"
+        title={L("الجزء الظاهر في إطار العميل", "What the customer frame shows")}
+        size="lg"
       >
         {focal ? (
-          <div className="space-y-4">
-            <ImageDepthEllipseEditor
+          <div className="space-y-6">
+            <ImageFocalEditor
               path={focal.path}
-              blurPath={focal.blurPath}
               alt={focal.altAr || focal.altEn || ""}
-              value={focalDraft}
-              onChange={setFocalDraft}
+              focalX={focalDraft.focalX}
+              focalY={focalDraft.focalY}
+              stageScale={stageScaleDraft}
+              onChange={({ focalX, focalY, stageScale }) => {
+                setFocalDraft((d) => ({ ...d, focalX, focalY }));
+                setStageScaleDraft(stageScale);
+              }}
               labels={{
-                help: L(
-                  "البيضاوي يحدد الجزء الحاد؛ الباقي يذوب في نسخة مموّهة من نفس الصورة بلا تعديل للعود.",
-                  "The ellipse keeps the sharp subject; the rest dissolves into a blurred copy of the same photo — instrument pixels stay untouched."
+                drag: L(
+                  "اسحب العود داخل إطار 4:5، وبكرة الفأرة أو شريط الزوم للتكبير/التصغير — نفس إطار الموقع. المعاينات أدناه تطابق الكمبيوتر والجوال وبطاقة الكتالوج.",
+                  "Drag the oud inside the 4:5 frame; use the wheel or zoom slider — same plate as the live site. Previews match desktop, mobile, and the catalog card."
                 ),
-                reset: L("افتراضي", "Defaults"),
-                rx: L("عرض البيضاوي", "Ellipse width"),
-                ry: L("ارتفاع البيضاوي", "Ellipse height"),
-                rot: L("الدوران", "Rotation"),
-                feather: L("نعومة الحافة", "Edge feather"),
+                reset: L("توسيط و100%", "Center · 100%"),
+                preview: L("كما سيظهر على الموقع", "Exactly as on the site"),
+                desktop: L("كمبيوتر — صفحة المنتج", "Desktop — product page"),
+                mobile: L("جوال — صفحة المنتج", "Mobile — product page"),
+                catalog: L("بطاقة الكتالوج", "Catalog card"),
+                zoom: L("حجم العود على الخلفية", "Oud size on the plate"),
+                zoomIn: L("تكبير", "Zoom in"),
+                zoomOut: L("تصغير", "Zoom out"),
               }}
             />
+            <div className="border-t border-[var(--rad-line)] pt-4">
+              <ImageDepthEllipseEditor
+                path={focal.path}
+                blurPath={focal.blurPath}
+                alt={focal.altAr || focal.altEn || ""}
+                value={focalDraft}
+                onChange={setFocalDraft}
+                labels={{
+                  help: L(
+                    "اختياري — البيضاوي يحدد الجزء الحاد؛ الباقي يذوب في نسخة مموّهة من نفس الصورة.",
+                    "Optional — the ellipse keeps the sharp subject; the rest dissolves into a blurred copy."
+                  ),
+                  reset: L("افتراضي العمق", "Depth defaults"),
+                  rx: L("عرض البيضاوي", "Ellipse width"),
+                  ry: L("ارتفاع البيضاوي", "Ellipse height"),
+                  rot: L("الدوران", "Rotation"),
+                  feather: L("نعومة الحافة", "Edge feather"),
+                }}
+              />
+            </div>
             <button
               type="button"
               className="rad-btn rad-pri rad-sm"
               disabled={pending}
               onClick={() => {
                 const row = focal;
-                const fd = new FormData();
-                fd.set("imageId", row.id);
-                fd.set("productId", productId);
-                fd.set("focalX", String(focalDraft.focalX));
-                fd.set("focalY", String(focalDraft.focalY));
-                fd.set("focusRx", String(focalDraft.focusRx));
-                fd.set("focusRy", String(focalDraft.focusRy));
-                fd.set("focusRot", String(focalDraft.focusRot));
-                fd.set("feather", String(focalDraft.feather));
+                const focalFd = new FormData();
+                focalFd.set("imageId", row.id);
+                focalFd.set("productId", productId);
+                focalFd.set("focalX", String(focalDraft.focalX));
+                focalFd.set("focalY", String(focalDraft.focalY));
+                focalFd.set("stageScale", String(stageScaleDraft));
+                const depthFd = new FormData();
+                depthFd.set("imageId", row.id);
+                depthFd.set("productId", productId);
+                depthFd.set("focalX", String(focalDraft.focalX));
+                depthFd.set("focalY", String(focalDraft.focalY));
+                depthFd.set("focusRx", String(focalDraft.focusRx));
+                depthFd.set("focusRy", String(focalDraft.focusRy));
+                depthFd.set("focusRot", String(focalDraft.focusRot));
+                depthFd.set("feather", String(focalDraft.feather));
                 start(async () => {
-                  const done = await guard(
-                    () => updateProductImageDepthEllipseAction(fd),
-                    L("حُفظ بيضاوي الوضوح", "Focus ellipse saved")
-                  );
+                  const done = await guard(async () => {
+                    const a = await updateProductImageFocalAction(focalFd);
+                    if (!a.ok) return a;
+                    return updateProductImageDepthEllipseAction(depthFd);
+                  }, L("حُفظ الإطار والعمق", "Frame and depth saved"));
                   if (done) setFocal(null);
                 });
               }}
             >
-              {L("حفظ البيضاوي", "Save ellipse")}
+              {L("حفظ", "Save")}
             </button>
           </div>
         ) : null}

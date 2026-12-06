@@ -4,7 +4,7 @@
  * WORKER-ONLY: do not import this module from Next.js route handlers or
  * client components. The web process never holds the Baileys socket.
  *
- * Pin: @whiskeysockets/baileys@6.7.24
+ * Pin: @whiskeysockets/baileys@7.1.0
  */
 
 import makeWASocket, {
@@ -327,6 +327,12 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
   private stopped = false;
   private reconnectAttempt = 0;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  /** True after a pairing code is issued until linked or a new link attempt. */
+  private awaitingPairingEntry = false;
+  /** True while openSocket/requestPairingCode runs — suppresses reconnect thrash. */
+  private linkingInProgress = false;
+  /** Phone digits to pair immediately after sock.connect() (Baileys 7). */
+  private pendingPairPhone: string | null = null;
   /** In-process outbound idempotency (Phase B persists this). */
   private readonly seenClientRequestIds = new Set<string>();
   /** In-process inbound dedupe for the current process lifetime. */
@@ -454,27 +460,38 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
       throw new Error("ALREADY_LINKED");
     }
 
-    if (!this.sock) {
-      this.reconnectAttempt = 0;
+    // Prefer a live registration socket. Only reopen when none exists —
+    // wiping auth here caused Connection Closed before a code could issue.
+    this.clearReconnectTimer();
+    this.awaitingPairingEntry = false;
+    this.reconnectAttempt = 0;
+    this.linkingInProgress = true;
+    this.pendingPairPhone = phone;
+    try {
+      // Fresh socket so openSocket can call requestPairingCode in the same
+      // tick as sock.connect() — any gap lets the QR path win.
+      this.closeSocketQuietly();
       await this.connect();
+      if (!this.awaitingPairingEntry) {
+        throw new Error("PAIRING_CODE_NOT_ISSUED");
+      }
+    } catch (err) {
+      this.awaitingPairingEntry = false;
+      this.pendingPairPhone = null;
+      this.clearReconnectTimer();
+      throw err;
+    } finally {
+      this.pendingPairPhone = null;
+      if (this.awaitingPairingEntry) {
+        this.linkingInProgress = false;
+      } else {
+        setTimeout(() => {
+          if (!this.awaitingPairingEntry) {
+            this.linkingInProgress = false;
+          }
+        }, 2_500);
+      }
     }
-    const sock = this.sock;
-    if (!sock) {
-      throw new Error("SOCKET_NOT_OPEN");
-    }
-    // Baileys requires the socket handshake to have started before pairing.
-    await new Promise((resolve) => setTimeout(resolve, 1_500));
-
-    const code = await sock.requestPairingCode(phone);
-    await this.setHealth(
-      "AUTHENTICATION_REQUIRED",
-      "Pairing code available for authorized admin authentication"
-    );
-    await this.events.onPairingCode?.({
-      code,
-      phone,
-      createdAt: nowIso(),
-    });
   }
 
   async stop(): Promise<void> {
@@ -504,6 +521,8 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
       }
     }
     this.sock = null;
+    this.awaitingPairingEntry = false;
+    this.linkingInProgress = false;
     this.clearReconnectTimer();
     try {
       wipeAuthState(this.session.authDir);
@@ -810,8 +829,12 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
       const sock = makeWASocket({
         version,
         auth: state,
-        printQRInTerminal: false,
+        // Baileys 7: create idle, then connect — required for reliable pairing codes.
+        autoConnect: false,
+        reconnect: false,
         logger: baileysLogger,
+        // Chrome desktop UA — WA often rejects default/WEB pairing (405 / Connection Closed).
+        browser: ["Windows", "Chrome", "Chrome 114.0.5735.198"],
         /** Pull chat roster + recent history like WhatsApp Web */
         syncFullHistory: true,
         shouldSyncHistoryMessage: () => true,
@@ -849,9 +872,34 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
       sock.ev.on("contacts.update", (list) => {
         void this.handleContactsUpsert(list);
       });
-      sock.ev.on("chats.phoneNumberShare", (payload) => {
-        void this.handlePhoneNumberShare(payload);
-      });
+      // chats.phoneNumberShare removed in Baileys 7 event map — LID maps arrive via contacts/history.
+
+      const pairPhone = this.pendingPairPhone;
+      if (pairPhone) {
+        // Unregistered sessions never reach connection=open — awaiting
+        // sock.connect() hangs forever and never reaches requestPairingCode.
+        this.pendingPairPhone = null;
+        void sock.connect().catch(() => {
+          /* close handler / pair path surface errors */
+        });
+        await new Promise((resolve) => setTimeout(resolve, 1_500));
+        if (this.stopped || !this.sock) {
+          throw new Error("Connection Closed");
+        }
+        const code = await this.sock.requestPairingCode(pairPhone);
+        this.awaitingPairingEntry = true;
+        await this.events.onPairingCode?.({
+          code,
+          phone: pairPhone,
+          createdAt: nowIso(),
+        });
+        await this.setHealth(
+          "AUTHENTICATION_REQUIRED",
+          "Pairing code available for authorized admin authentication"
+        );
+      } else {
+        await sock.connect();
+      }
     } catch (err) {
       const message = err instanceof Error ? err.message : "Socket open failed";
       await this.setHealth("ERROR", message.slice(0, 200));
@@ -887,6 +935,7 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
 
     if (update.connection === "open") {
       this.reconnectAttempt = 0;
+      this.awaitingPairingEntry = false;
       this.lastConnectedAt = nowIso();
       // A burst of outbound traffic the instant the session reconnects is a
       // known ban signal — arm a brief cooldown before sends resume.
@@ -910,9 +959,33 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
       this.sock = null;
 
       if (loggedOut) {
+        this.awaitingPairingEntry = false;
         await this.setHealth(
           "AUTHENTICATION_REQUIRED",
           "Session logged out - QR authentication required"
+        );
+        return;
+      }
+
+      // Keep the issued pairing code usable — auto-reconnect opens a new
+      // registration socket and invalidates the code on the phone.
+      if (this.awaitingPairingEntry) {
+        this.clearReconnectTimer();
+        await this.setHealth(
+          "AUTHENTICATION_REQUIRED",
+          "Pairing code available for authorized admin authentication"
+        );
+        return;
+      }
+
+      // Mid-link attempt (before code): do not thrash reconnect — surface ERROR.
+      if (this.linkingInProgress) {
+        this.clearReconnectTimer();
+        await this.setHealth(
+          "ERROR",
+          code != null
+            ? `Link command failed: Connection Closed (${code})`
+            : "Link command failed: Connection Closed"
         );
         return;
       }
@@ -1152,9 +1225,15 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
 
     // Always try identity first (even for stubs we skip) so senderPn maps LID→phone
     const ts = messageTimestampIso(msg);
+    const keyExtras = msg.key as {
+      senderPn?: string | null;
+      participantPn?: string | null;
+      remoteJidAlt?: string | null;
+      participantAlt?: string | null;
+    };
     const identity = this.contacts.resolve(waRemoteJid, {
-      senderPn: msg.key.senderPn ?? null,
-      participantPn: msg.key.participantPn ?? null,
+      senderPn: keyExtras.senderPn ?? keyExtras.remoteJidAlt ?? null,
+      participantPn: keyExtras.participantPn ?? keyExtras.participantAlt ?? null,
       pushName: msg.pushName ?? null,
     });
     if (identity.e164 || identity.displayName) {
@@ -1268,7 +1347,7 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
   }
 
   private scheduleReconnect(): void {
-    if (this.stopped) return;
+    if (this.stopped || this.awaitingPairingEntry || this.linkingInProgress) return;
     if (this.reconnectAttempt >= MAX_BAILEYS_RECONNECT_ATTEMPTS) {
       void this.setHealth(
         "ERROR",

@@ -1,15 +1,315 @@
+import Link from "next/link";
 import {
   assignReturnRequestFormAction,
   postReturnTemplateReplyFormAction,
+  updateReturnRequestStatusFormAction,
 } from "@/app/returns-actions";
 import {
   RETURN_TIMELINE_STEPS,
   returnClaimLabel,
+  returnEventKindLabel,
   returnStatusLabel,
 } from "@/lib/returns/admin-labels";
 import type { EligibilityStrip } from "@/lib/returns/eligibility";
 import { RETURN_REPLY_TEMPLATES } from "@/lib/returns/templates";
+import { RETURN_REQUEST_STATUSES } from "@/lib/returns/types";
 import { cn } from "@/lib/utils";
+
+export function OrderMatchCard({
+  ar,
+  orderReference,
+  retailRequestId,
+  retailReference,
+  deliveryStatus,
+  paidUsd,
+  customerName,
+  customerPhone,
+  windowStartsAt,
+  windowEndsAt,
+  reason,
+  detail,
+}: {
+  ar: boolean;
+  orderReference: string;
+  retailRequestId?: string | null;
+  retailReference?: string | null;
+  deliveryStatus: string;
+  paidUsd: number;
+  customerName: string;
+  customerPhone: string;
+  windowStartsAt?: Date | null;
+  windowEndsAt?: Date | null;
+  reason?: string;
+  detail?: string;
+}) {
+  const refLabel = orderReference || retailReference || "—";
+  return (
+    <section
+      className="rad-card space-y-3 p-4"
+      aria-label={ar ? "مطابقة الطلب" : "Order match"}
+      data-returns-order-match
+    >
+      <header className="space-y-1">
+        <h3 className="text-sm font-medium text-[color:var(--rad-tx)]">
+          {ar ? "مطابقة الطلب الأصلي" : "Original order match"}
+        </h3>
+        <p className="text-xs text-[color:var(--rad-tx2)]">
+          {ar
+            ? "المطابقة الاحترافية هنا فقط — راجع الطلب والتسليم والمبلغ قبل القرار."
+            : "Professional matching lives here — review order, delivery, and amount before deciding."}
+        </p>
+      </header>
+      <dl className="grid gap-3 text-sm sm:grid-cols-2">
+        <div>
+          <dt className="text-xs text-[color:var(--rad-tx2)]">
+            {ar ? "طلب التجزئة" : "Retail order"}
+          </dt>
+          <dd className="mt-0.5">
+            {retailRequestId ? (
+              <Link
+                href={`/admin/requests/${retailRequestId}`}
+                prefetch={false}
+                className="font-medium underline-offset-2 hover:underline"
+              >
+                <bdi dir="ltr">{refLabel}</bdi>
+              </Link>
+            ) : (
+              <bdi dir="ltr">{refLabel}</bdi>
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs text-[color:var(--rad-tx2)]">
+            {ar ? "المبلغ المدفوع" : "Paid amount"}
+          </dt>
+          <dd className="mt-0.5 font-medium">
+            <bdi dir="ltr">${paidUsd}</bdi>
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs text-[color:var(--rad-tx2)]">
+            {ar ? "التسليم" : "Delivery"}
+          </dt>
+          <dd className="mt-0.5">
+            <bdi dir="ltr">{deliveryStatus}</bdi>
+            {windowStartsAt ? (
+              <>
+                {" · "}
+                <bdi dir="ltr">{windowStartsAt.toISOString().slice(0, 10)}</bdi>
+                {" → "}
+                <bdi dir="ltr">
+                  {windowEndsAt?.toISOString().slice(0, 10) ?? "—"}
+                </bdi>
+              </>
+            ) : null}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs text-[color:var(--rad-tx2)]">
+            {ar ? "العميل" : "Customer"}
+          </dt>
+          <dd className="mt-0.5">
+            {customerName}
+            {" · "}
+            <bdi dir="ltr">{customerPhone}</bdi>
+          </dd>
+        </div>
+        {reason ? (
+          <div className="sm:col-span-2">
+            <dt className="text-xs text-[color:var(--rad-tx2)]">
+              {ar ? "السبب" : "Reason"}
+            </dt>
+            <dd className="mt-0.5">{reason}</dd>
+          </div>
+        ) : null}
+        {detail ? (
+          <div className="sm:col-span-2">
+            <dt className="text-xs text-[color:var(--rad-tx2)]">
+              {ar ? "التفاصيل" : "Detail"}
+            </dt>
+            <dd className="mt-0.5 whitespace-pre-wrap">{detail}</dd>
+          </div>
+        ) : null}
+      </dl>
+    </section>
+  );
+}
+
+const QUICK_DECISIONS: Array<{
+  status: string;
+  ar: string;
+  en: string;
+  tone: "pri" | "sec" | "ghost";
+}> = [
+  { status: "APPROVED", ar: "موافقة", en: "Approve", tone: "pri" },
+  { status: "AWAITING_INFO", ar: "بانتظار معلومات", en: "Awaiting info", tone: "sec" },
+  { status: "UNDER_REVIEW", ar: "قيد المراجعة", en: "Under review", tone: "sec" },
+  { status: "REJECTED", ar: "رفض", en: "Reject", tone: "ghost" },
+];
+
+export function QuickDecisionPanel({
+  ar,
+  requestId,
+  currentStatus,
+  adminNote,
+}: {
+  ar: boolean;
+  requestId: string;
+  currentStatus: string;
+  adminNote: string;
+}) {
+  return (
+    <section
+      className="rad-card space-y-4 p-4"
+      aria-label={ar ? "قرار سريع" : "Quick decision"}
+      data-returns-quick-decision
+    >
+      <header className="space-y-1">
+        <h3 className="text-sm font-medium text-[color:var(--rad-tx)]">
+          {ar ? "قرار سريع" : "Quick decision"}
+        </h3>
+        <p className="text-xs text-[color:var(--rad-tx2)]">
+          {ar
+            ? "اختصارات للحالات الشائعة، أو اختر الحالة الكاملة أدناه."
+            : "Shortcuts for common outcomes, or set the full status below."}
+        </p>
+      </header>
+
+      <div className="flex flex-wrap gap-2">
+        {QUICK_DECISIONS.map((d) => (
+          <form key={d.status} action={updateReturnRequestStatusFormAction}>
+            <input type="hidden" name="id" value={requestId} />
+            <input type="hidden" name="status" value={d.status} />
+            <input type="hidden" name="adminNote" value={adminNote} />
+            <button
+              type="submit"
+              className={cn(
+                "rad-btn rad-sm min-h-11",
+                d.tone === "pri" && "rad-pri",
+                d.tone === "sec" && "rad-sec",
+                d.tone === "ghost" && "rad-ghost",
+                currentStatus === d.status && "ring-1 ring-[color:var(--rad-ac)]"
+              )}
+              disabled={currentStatus === d.status}
+            >
+              {ar ? d.ar : d.en}
+            </button>
+          </form>
+        ))}
+      </div>
+
+      <form
+        action={updateReturnRequestStatusFormAction}
+        className="space-y-3 border-t border-[color:var(--rad-bd)] pt-4"
+      >
+        <input type="hidden" name="id" value={requestId} />
+        <div className="rad-fx">
+          <label className="rad-lb" htmlFor="return-status">
+            {ar ? "الحالة الكاملة" : "Full status"}
+          </label>
+          <select
+            id="return-status"
+            name="status"
+            defaultValue={currentStatus}
+            className="rad-slc w-full"
+          >
+            {RETURN_REQUEST_STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {returnStatusLabel(s, ar)}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="rad-fx">
+          <label className="rad-lb" htmlFor="return-admin-note">
+            {ar ? "ملاحظة داخلية" : "Admin note"}
+          </label>
+          <textarea
+            id="return-admin-note"
+            name="adminNote"
+            defaultValue={adminNote}
+            rows={3}
+            className="w-full rounded-md border border-[color:var(--rad-bd)] bg-transparent px-3 py-2 text-sm"
+          />
+        </div>
+        <button type="submit" className="rad-btn rad-pri rad-sm min-h-11">
+          {ar ? "حفظ الحالة" : "Save status"}
+        </button>
+      </form>
+    </section>
+  );
+}
+
+export function PhotoGallery({
+  ar,
+  photos,
+}: {
+  ar: boolean;
+  photos: string[];
+}) {
+  if (!photos.length) {
+    return (
+      <section
+        className="rad-card p-4"
+        aria-label={ar ? "صور العميل" : "Customer photos"}
+      >
+        <h3 className="text-sm font-medium text-[color:var(--rad-tx)]">
+          {ar ? "معرض الصور" : "Photo gallery"}
+        </h3>
+        <p className="mt-2 text-sm text-[color:var(--rad-tx2)]">
+          {ar ? "لا صور مرفقة بعد." : "No photos attached yet."}
+        </p>
+      </section>
+    );
+  }
+
+  return (
+    <section
+      className="rad-card space-y-3 p-4"
+      aria-label={ar ? "صور العميل" : "Customer photos"}
+      data-returns-photo-gallery
+    >
+      <h3 className="text-sm font-medium text-[color:var(--rad-tx)]">
+        {ar
+          ? `معرض الصور (${photos.length})`
+          : `Photo gallery (${photos.length})`}
+      </h3>
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {photos.map((p) => {
+          const file = p.split("/").pop() || p;
+          const isImage = /\.(jpe?g|png|webp|gif|avif)$/i.test(file);
+          return (
+            <li key={p}>
+              <a
+                href={p}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block overflow-hidden rounded-lg border border-[color:var(--rad-bd)] bg-[color:var(--rad-surface2,transparent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--rad-ac)]"
+              >
+                {isImage ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- admin evidence preview; paths may be absolute or local uploads
+                  <img
+                    src={p}
+                    alt={file}
+                    className="aspect-[4/3] w-full object-cover"
+                    loading="lazy"
+                  />
+                ) : (
+                  <span className="flex min-h-24 items-center justify-center px-3 py-4 text-xs text-[color:var(--rad-tx2)]">
+                    <bdi dir="ltr">{file}</bdi>
+                  </span>
+                )}
+                <span className="block truncate border-t border-[color:var(--rad-bd)] px-2 py-1.5 text-[11px] text-[color:var(--rad-tx2)]">
+                  <bdi dir="ltr">{file}</bdi>
+                </span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
 
 export function EligibilityStripPanel({
   ar,
@@ -91,7 +391,7 @@ export function TimelineBar({ ar, status }: { ar: boolean; status: string }) {
               className={cn(
                 "inline-flex min-h-9 items-center rounded-full border px-3 py-1 text-xs",
                 done
-                  ? "border-[color:var(--returns-purple-500,#7c5cff)]/50 bg-[color:var(--returns-purple-500,#7c5cff)]/15 text-[color:var(--rad-tx)]"
+                  ? "border-[color:var(--rad-ac)]/50 bg-[color:var(--rad-ac)]/15 text-[color:var(--rad-tx)]"
                   : "border-[color:var(--rad-bd)] text-[color:var(--rad-tx2)]"
               )}
             >
@@ -103,6 +403,60 @@ export function TimelineBar({ ar, status }: { ar: boolean; status: string }) {
           );
         })}
       </ol>
+    </section>
+  );
+}
+
+export function ActivityTimeline({
+  ar,
+  events,
+}: {
+  ar: boolean;
+  events: Array<{
+    id: string;
+    kind: string;
+    note: string;
+    actorLabel?: string | null;
+    createdAt: Date;
+  }>;
+}) {
+  return (
+    <section
+      className="rad-card space-y-3 p-4"
+      aria-label={ar ? "سجل النشاط" : "Activity log"}
+      data-returns-activity-timeline
+    >
+      <h3 className="text-sm font-medium text-[color:var(--rad-tx)]">
+        {ar ? "السجل الزمني" : "Activity timeline"}
+      </h3>
+      {!events.length ? (
+        <p className="text-sm text-[color:var(--rad-tx2)]">
+          {ar ? "لا أحداث بعد." : "No events yet."}
+        </p>
+      ) : (
+        <ol className="relative space-y-0 border-s border-[color:var(--rad-bd)] ms-2 ps-4">
+          {events.map((ev) => (
+            <li key={ev.id} className="relative pb-4 last:pb-0">
+              <span
+                className="absolute -start-[1.28rem] top-1.5 size-2.5 rounded-full border border-[color:var(--rad-ac)] bg-[color:var(--rad-surface,var(--rad-bg,#111))]"
+                aria-hidden
+              />
+              <div className="flex flex-wrap gap-2 text-xs text-[color:var(--rad-tx2)]">
+                <span className="font-medium text-[color:var(--rad-tx)]">
+                  {returnEventKindLabel(ev.kind, ar)}
+                </span>
+                <bdi dir="ltr">{ev.createdAt.toISOString().slice(0, 19)}Z</bdi>
+                {ev.actorLabel ? <span>{ev.actorLabel}</span> : null}
+              </div>
+              {ev.note ? (
+                <p className="mt-1 whitespace-pre-wrap text-sm text-[color:var(--rad-tx)]">
+                  {ev.note}
+                </p>
+              ) : null}
+            </li>
+          ))}
+        </ol>
+      )}
     </section>
   );
 }
@@ -121,7 +475,7 @@ export function PolicySnapshotPanel({
       ? (snapshot as Record<string, unknown>)
       : null;
   return (
-    <section className="rounded-xl border border-[color:var(--rad-bd)] bg-[color:var(--returns-ivory,transparent)]/5 p-4 space-y-2">
+    <section className="rounded-xl border border-[color:var(--rad-bd)] bg-[color:var(--rad-surface2,transparent)]/40 p-4 space-y-2">
       <h3 className="text-sm font-medium text-[color:var(--rad-tx)]">
         {ar ? "لقطة السياسة وقت الشراء" : "Policy snapshot at purchase"}
       </h3>
@@ -193,7 +547,11 @@ export function ReplyTemplatesPanel({
             >
               <input type="hidden" name="id" value={requestId} />
               <input type="hidden" name="templateId" value={t.id} />
-              <input type="hidden" name="locale" value={locale === "en" ? "en" : "ar"} />
+              <input
+                type="hidden"
+                name="locale"
+                value={locale === "en" ? "en" : "ar"}
+              />
               <span className="text-sm text-[color:var(--rad-tx)]">
                 {ar ? t.labelAr : t.labelEn}
               </span>

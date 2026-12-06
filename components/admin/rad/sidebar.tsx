@@ -34,7 +34,14 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { PendingNavLink } from "@/components/ui/pending-nav-link";
 import { cn } from "@/lib/utils";
 
-export type RadNavItem = { href: string; label: string; badge?: number };
+export type RadNavItem = {
+  href: string;
+  label: string;
+  badge?: number;
+  /** Optional tone for attention badges (e.g. returns overdue). */
+  badgeTone?: "danger" | "warn" | "default";
+  badgeTitle?: string;
+};
 export type RadNavGroup = { title: string; items: RadNavItem[] };
 
 type IconComp = ComponentType<LucideProps>;
@@ -141,7 +148,16 @@ export function RadSidebar({
                   <Icon className="rad-ic" width={18} height={18} strokeWidth={1.5} aria-hidden />
                   <span className="rad-nl">{item.label}</span>
                   {item.badge && item.badge > 0 ? (
-                    <span className="rad-nb rad-num">{item.badge}</span>
+                    <span
+                      className={cn(
+                        "rad-nb rad-num",
+                        item.badgeTone === "danger" && "rad-nb--danger",
+                        item.badgeTone === "warn" && "rad-nb--warn"
+                      )}
+                      title={item.badgeTitle}
+                    >
+                      {item.badge}
+                    </span>
                   ) : null}
                 </PendingNavLink>
               );

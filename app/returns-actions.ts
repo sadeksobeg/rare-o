@@ -6,8 +6,17 @@ import { headers } from "next/headers";
 import { requireAdminSession } from "@/lib/auth/admin-session";
 import { consumeRateLimit } from "@/lib/auth/public-rate-limit";
 import { writeAdminAudit } from "@/lib/auth/admin-audit";
+import { whatsAppGreetingLinkAsync } from "@/lib/config/contact";
+import { prisma } from "@/lib/db/prisma";
+import {
+  adminCreateReturnFromRetail,
+  searchRetailForReturn,
+  type AdminRetailMatchView,
+} from "@/lib/returns/admin-create";
 import {
   assignReturnRequest,
+  auditReturnTrackLinkCopy,
+  auditReturnTrackWaOpen,
   bulkUpdateReturnRequests,
   overrideReturnDelivery,
   postReturnTemplateReply,
@@ -22,22 +31,18 @@ import {
   upsertReturnReplyTemplate,
 } from "@/lib/returns/admin-service";
 import {
-  canDecideOrRefundAmount,
-  canEditReturnPolicy,
-  supportRefundLimitUsd,
-} from "@/lib/returns/permissions";
+  auditBeforeAfterMeta,
+  policyAuditSnapshot,
+} from "@/lib/returns/audit-diff";
 import {
+  RETURN_BASELINE,
   RETURN_BASELINE_VERSION,
   baselineCopy,
   baselineTiers,
   detectBaselineWarnings,
 } from "@/lib/returns/baseline";
 import type { ReturnPolicyPayload } from "@/lib/returns/control-center";
-import {
-  collectReturnPhotoFiles,
-  preflightReturnPhotos,
-  saveReturnPhotos,
-} from "@/lib/returns/media";
+import { payloadFingerprint } from "@/lib/returns/control-center";
 import {
   checkOrderReturnEligibility,
   loadCustomerReturnTrack,
@@ -46,9 +51,22 @@ import {
   type CustomerTrackView,
   type EligibilityResult,
 } from "@/lib/returns/customer-service";
-import { RETURN_BASELINE } from "@/lib/returns/baseline";
-import { createReturnRequest } from "@/lib/returns/request-service";
-import { prisma } from "@/lib/db/prisma";
+import {
+  largeRefundThresholdUsd,
+  notifyOpsReturnEvent,
+} from "@/lib/returns/notify-ops";
+import {
+  canDecideOrRefundAmount,
+  canEditReturnPolicy,
+  supportRefundLimitUsd,
+} from "@/lib/returns/permissions";
+import { ensureTrackToken } from "@/lib/returns/track-token";
+import {
+  buildAdminTrackShareMessage,
+  buildReturnsWaHandoffMessage,
+  returnTrackAbsoluteUrl,
+  type ReturnsWaIntent,
+} from "@/lib/returns/wa-handoff";
 import { getAdminRole } from "@/lib/staff/roles";
 import {
   productReturnExceptionSchema,
@@ -58,7 +76,6 @@ import {
   returnPolicyDraftPayloadSchema,
   returnPolicyTierSchema,
   returnReplyTemplateSchema,
-  returnRequestCreateSchema,
   returnRequestStatusSchema,
   returnTrackVerifySchema,
 } from "@/lib/validation/schemas";
@@ -107,70 +124,61 @@ function handleAdminSessionError(e: unknown): ReturnsActionResult {
   return { ok: false, error: "GENERIC" };
 }
 
+/**
+ * Public self-serve create is retired (WA-first Phase 1).
+ * Customers hand off via WhatsApp; admins create ReturnRequest in admin UI.
+ */
 export async function createReturnRequestAction(
-  formData: FormData
+  _formData: FormData
 ): Promise<ReturnsActionResult> {
+  void _formData;
+  return { ok: false, error: "PUBLIC_DISABLED" };
+}
+
+/** Builds wa.me link only — never looks up orders or returns order payloads. */
+export async function buildReturnsWaHandoffAction(
+  formData: FormData
+): Promise<
+  | { ok: true; deepLink: string; messageText: string }
+  | { ok: false; error: string }
+> {
   const h = await headers();
-  const clientKey =
-    h.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    h.get("x-real-ip")?.trim() ||
-    "local";
-  const phone = String(formData.get("customerPhone") || "");
+  const clientKey = clientKeyFromHeaders(h);
   const rl = consumeRateLimit({
-    scope: "return-request",
-    identity: `${clientKey}|${phone.replace(/\D/g, "").slice(-12)}`,
-    max: 5,
+    scope: "return-wa-handoff",
+    identity: clientKey,
+    max: 20,
     windowMs: 15 * 60 * 1000,
   });
-  if (!rl.allowed) {
-    return { ok: false, error: "RATE_LIMIT" };
-  }
+  if (!rl.allowed) return { ok: false, error: "RATE_LIMIT" };
 
-  const photos = collectReturnPhotoFiles(formData);
-  const pre = preflightReturnPhotos(photos);
-  if (!pre.ok) return { ok: false, error: pre.error };
+  const intentRaw = String(formData.get("intent") || "QUESTION");
+  const intents: ReturnsWaIntent[] = [
+    "DEFECT",
+    "NOT_AS_DESCRIBED",
+    "CHANGE_OF_MIND",
+    "QUESTION",
+    "TRACK",
+  ];
+  const intent = intents.includes(intentRaw as ReturnsWaIntent)
+    ? (intentRaw as ReturnsWaIntent)
+    : "QUESTION";
+  const locale = String(formData.get("locale") || "ar") === "en" ? "en" : "ar";
 
-  const parsed = returnRequestCreateSchema.safeParse({
-    productId: formData.get("productId"),
-    orderReference: formData.get("orderReference"),
-    customerName: formData.get("customerName"),
-    customerPhone: formData.get("customerPhone"),
-    customerEmail: formData.get("customerEmail") || "",
-    claimKind: formData.get("claimKind") || "CHANGE_OF_MIND",
-    reason: formData.get("reason"),
-    detail: formData.get("detail") || "",
-    locale: formData.get("locale") || "ar",
-    conditionOk:
-      formData.get("conditionOk") === "1" || formData.get("conditionOk") === "true",
-    packagingOk:
-      formData.get("packagingOk") === "1" || formData.get("packagingOk") === "true",
-    accessoriesOk:
-      formData.get("accessoriesOk") === "1" ||
-      formData.get("accessoriesOk") === "true",
-    photoPaths: [],
+  const messageText = buildReturnsWaHandoffMessage({
+    locale,
+    intent,
+    orderReference: String(formData.get("orderReference") || "").slice(0, 40),
+    customerName: String(formData.get("customerName") || "").slice(0, 120),
+    customerPhone: String(formData.get("customerPhone") || "").slice(0, 32),
+    productName: String(formData.get("productName") || "").slice(0, 160),
+    productSlug: String(formData.get("productSlug") || "").slice(0, 120),
+    note: String(formData.get("note") || "").slice(0, 500),
   });
-  if (!parsed.success) return { ok: false, error: "INVALID" };
 
-  const result = await createReturnRequest(parsed.data);
-  if (!result.ok) return { ok: false, error: result.error };
-
-  if (photos.length) {
-    const saved = await saveReturnPhotos(result.id, photos);
-    if (saved.ok && saved.paths.length) {
-      await prisma.returnRequest.update({
-        where: { id: result.id },
-        data: { photoPaths: saved.paths },
-      });
-    }
-  }
-
-  revalidatePath("/admin/returns");
-  return {
-    ok: true,
-    reference: result.reference,
-    deepLink: result.deepLink,
-    messageText: result.messageText,
-  };
+  const deepLink = await whatsAppGreetingLinkAsync(messageText);
+  if (!deepLink) return { ok: false, error: "WHATSAPP_UNAVAILABLE" };
+  return { ok: true, deepLink, messageText };
 }
 
 export async function updateReturnRequestStatusAction(
@@ -195,6 +203,18 @@ export async function updateReturnRequestStatusAction(
     actorLabel: session.email || session.sub,
   });
   if (!result.ok) return { ok: false, error: result.error };
+
+  await writeAdminAudit({
+    adminId: session.sub,
+    action: "returns.request.status",
+    targetType: "ReturnRequest",
+    targetId: parsed.data.id,
+    meta: auditBeforeAfterMeta({
+      before: result.before,
+      after: result.after,
+      extra: { reference: result.reference },
+    }),
+  });
 
   revalidatePath("/admin/returns");
   revalidatePath(`/admin/returns/${parsed.data.id}`);
@@ -240,7 +260,7 @@ export async function recordReturnRefundFormAction(
   if (!canDecideOrRefundAmount(role, amount, supportRefundLimitUsd())) {
     return;
   }
-  await recordReturnRefund({
+  const result = await recordReturnRefund({
     id,
     amount,
     refundedAt,
@@ -248,6 +268,28 @@ export async function recordReturnRefundFormAction(
     actorAdminId: session.sub,
     actorLabel: session.email || session.sub,
   });
+  if (result.ok) {
+    await writeAdminAudit({
+      adminId: session.sub,
+      action: "returns.request.refund",
+      targetType: "ReturnRequest",
+      targetId: id,
+      meta: auditBeforeAfterMeta({
+        before: result.before,
+        after: result.after,
+        extra: { reference: result.reference },
+      }),
+    });
+    if (amount >= largeRefundThresholdUsd()) {
+      notifyOpsReturnEvent({
+        event: "return_request.refund_recorded",
+        reference: result.reference,
+        claimKind: result.claimKind,
+        status: result.status,
+        amountUsd: amount,
+      });
+    }
+  }
   revalidatePath(`/admin/returns/${id}`);
   revalidatePath("/admin/returns");
 }
@@ -280,6 +322,16 @@ export async function assignReturnRequestAction(
     actorLabel: session.email || session.sub,
   });
   if (!result.ok) return { ok: false, error: result.error };
+  await writeAdminAudit({
+    adminId: session.sub,
+    action: "returns.request.assign",
+    targetType: "ReturnRequest",
+    targetId: id,
+    meta: auditBeforeAfterMeta({
+      before: result.before,
+      after: result.after,
+    }),
+  });
   revalidatePath("/admin/returns");
   revalidatePath(`/admin/returns/${id}`);
   return { ok: true };
@@ -594,7 +646,24 @@ export async function saveReturnPolicyDraftAction(
     action: "returns.policy.draft_saved",
     targetType: "ReturnPolicyConfig",
     targetId: "default",
-    meta: { enabled: payload.enabled },
+    meta: auditBeforeAfterMeta({
+      after: policyAuditSnapshot({
+        enabled: payload.enabled,
+        showOnPdp: payload.showOnPdp,
+        photosEnabled: payload.photosEnabled,
+        maxPhotos: payload.maxPhotos,
+        responseSlaDays: payload.copy.responseSlaDays,
+        inspectSlaDays: payload.inspectSlaDays,
+        refundSlaDays: payload.refundSlaDays,
+        slaWarnPercent: payload.slaWarnPercent,
+        alertBadgeEnabled: payload.alertBadgeEnabled,
+        alertEmailEnabled: payload.alertEmailEnabled,
+        returnShippingPayer: payload.copy.returnShippingPayer,
+        tierCount: payload.tiers.length,
+        fingerprint: payloadFingerprint(payload),
+      }),
+      extra: { stage: "draft" },
+    }),
   });
   revalidatePath("/admin/returns/config");
   return { ok: true };
@@ -618,7 +687,38 @@ export async function publishReturnPolicyDraftAction(): Promise<ReturnsActionRes
     action: "returns.policy.published",
     targetType: "ReturnPolicyConfig",
     targetId: "default",
-    meta: {},
+    meta: auditBeforeAfterMeta({
+      before: policyAuditSnapshot({
+        enabled: result.before.enabled,
+        showOnPdp: result.before.showOnPdp,
+        photosEnabled: result.before.photosEnabled,
+        maxPhotos: result.before.maxPhotos,
+        responseSlaDays: result.before.copy.responseSlaDays,
+        inspectSlaDays: result.before.inspectSlaDays,
+        refundSlaDays: result.before.refundSlaDays,
+        slaWarnPercent: result.before.slaWarnPercent,
+        alertBadgeEnabled: result.before.alertBadgeEnabled,
+        alertEmailEnabled: result.before.alertEmailEnabled,
+        returnShippingPayer: result.before.copy.returnShippingPayer,
+        tierCount: result.before.tiers.length,
+        fingerprint: payloadFingerprint(result.before),
+      }),
+      after: policyAuditSnapshot({
+        enabled: result.after.enabled,
+        showOnPdp: result.after.showOnPdp,
+        photosEnabled: result.after.photosEnabled,
+        maxPhotos: result.after.maxPhotos,
+        responseSlaDays: result.after.copy.responseSlaDays,
+        inspectSlaDays: result.after.inspectSlaDays,
+        refundSlaDays: result.after.refundSlaDays,
+        slaWarnPercent: result.after.slaWarnPercent,
+        alertBadgeEnabled: result.after.alertBadgeEnabled,
+        alertEmailEnabled: result.after.alertEmailEnabled,
+        returnShippingPayer: result.after.copy.returnShippingPayer,
+        tierCount: result.after.tiers.length,
+        fingerprint: payloadFingerprint(result.after),
+      }),
+    }),
   });
   revalidatePath("/admin/returns/config");
   revalidatePath("/catalog");
@@ -645,7 +745,22 @@ export async function restoreReturnPolicyPreviousAction(): Promise<ReturnsAction
     action: "returns.policy.restore_previous",
     targetType: "ReturnPolicyConfig",
     targetId: "default",
-    meta: {},
+    meta: auditBeforeAfterMeta({
+      before: policyAuditSnapshot({
+        enabled: result.before.enabled,
+        responseSlaDays: result.before.copy.responseSlaDays,
+        alertEmailEnabled: result.before.alertEmailEnabled,
+        tierCount: result.before.tiers.length,
+        fingerprint: payloadFingerprint(result.before),
+      }),
+      after: policyAuditSnapshot({
+        enabled: result.after.enabled,
+        responseSlaDays: result.after.copy.responseSlaDays,
+        alertEmailEnabled: result.after.alertEmailEnabled,
+        tierCount: result.after.tiers.length,
+        fingerprint: payloadFingerprint(result.after),
+      }),
+    }),
   });
   revalidatePath("/admin/returns/config");
   revalidatePath("/catalog");
@@ -724,17 +839,17 @@ export async function saveProductReturnExceptionAction(
     action: "returns.product_exception.saved",
     targetType: "Product",
     targetId: parsed.data.productId,
-    meta: {
-      returnsExcluded: parsed.data.returnsExcluded,
-      returnCustomWindowDays: parsed.data.returnCustomWindowDays,
-    },
+    meta: auditBeforeAfterMeta({
+      before: result.before,
+      after: result.after,
+    }),
   });
   revalidatePath("/admin/returns/config");
   revalidatePath(`/admin/products/${parsed.data.productId}`);
   return { ok: true };
 }
 
-/** Phase C — eligibility checker (opaque order + phone). */
+/** Public eligibility — fail closed (WA-first). Never returns order payload. */
 export async function checkReturnEligibilityAction(
   formData: FormData
 ): Promise<ReturnEligibilityActionResult> {
@@ -752,10 +867,11 @@ export async function checkReturnEligibilityAction(
 
   const result = await checkOrderReturnEligibility(parsed.data);
   if (!result.ok) return { ok: false, error: result.error };
-  return result;
+  // Defense in depth: never surface lines even if service regresses.
+  return { ok: false, error: "ORDER_VERIFY_FAILED" };
 }
 
-/** Phase C — track return by RR reference + phone. */
+/** Public track-by-phone — fail closed (WA-first). Use /returns/t/{token}. */
 export async function trackReturnRequestAction(
   formData: FormData
 ): Promise<ReturnTrackActionResult> {
@@ -773,10 +889,10 @@ export async function trackReturnRequestAction(
 
   const result = await loadCustomerReturnTrack(parsed.data);
   if (!result.ok) return { ok: false, error: result.error };
-  return result;
+  return { ok: false, error: "ORDER_VERIFY_FAILED" };
 }
 
-/** Phase C — customer message on track page. */
+/** Public customer message-by-phone — fail closed (WA-first). */
 export async function postCustomerReturnMessageAction(
   formData: FormData
 ): Promise<ReturnCustomerMessageActionResult> {
@@ -794,5 +910,179 @@ export async function postCustomerReturnMessageAction(
 
   const result = await postCustomerReturnMessage(parsed.data);
   if (!result.ok) return { ok: false, error: result.error };
+  return { ok: false, error: "ORDER_VERIFY_FAILED" };
+}
+
+export type AdminRetailSearchResult =
+  | { ok: true; view: AdminRetailMatchView }
+  | { ok: false; error: string };
+
+export async function searchRetailForReturnAction(
+  formData: FormData
+): Promise<AdminRetailSearchResult> {
+  try {
+    await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e) as AdminRetailSearchResult;
+  }
+  const ref = String(formData.get("orderReference") || "");
+  const result = await searchRetailForReturn(ref);
+  if (!result.ok) return { ok: false, error: result.error };
   return result;
+}
+
+export async function adminCreateReturnFromRetailAction(
+  formData: FormData
+): Promise<
+  | { ok: true; id: string; reference: string; trackPath: string }
+  | { ok: false; error: string }
+> {
+  let session;
+  try {
+    session = await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e) as { ok: false; error: string };
+  }
+
+  const claimKind = String(formData.get("claimKind") || "DEFECT");
+  const allowed = ["CHANGE_OF_MIND", "DEFECT", "NOT_AS_DESCRIBED"] as const;
+  if (!allowed.includes(claimKind as (typeof allowed)[number])) {
+    return { ok: false, error: "INVALID" };
+  }
+
+  const result = await adminCreateReturnFromRetail({
+    retailRequestId: String(formData.get("retailRequestId") || ""),
+    productId: String(formData.get("productId") || ""),
+    claimKind: claimKind as (typeof allowed)[number],
+    reason: String(formData.get("reason") || "Admin-created return"),
+    detail: String(formData.get("detail") || ""),
+    locale: String(formData.get("locale") || "ar") === "en" ? "en" : "ar",
+    actorAdminId: session.sub,
+    actorLabel: session.email || session.sub,
+  });
+  if (!result.ok) return { ok: false, error: result.error };
+
+  await writeAdminAudit({
+    adminId: session.sub,
+    action: "returns.request.admin_created",
+    targetType: "ReturnRequest",
+    targetId: result.id,
+    meta: { reference: result.reference },
+  });
+  revalidatePath("/admin/returns");
+  revalidatePath(`/admin/returns/${result.id}`);
+  return {
+    ok: true,
+    id: result.id,
+    reference: result.reference,
+    trackPath: `/returns/t/${result.publicToken}`,
+  };
+}
+
+export async function ensureReturnTrackTokenAction(
+  formData: FormData
+): Promise<
+  | {
+      ok: true;
+      token: string;
+      trackPath: string;
+      trackUrl: string;
+      deepLink: string | null;
+      messageText: string;
+    }
+  | { ok: false; error: string }
+> {
+  let session;
+  try {
+    session = await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e) as { ok: false; error: string };
+  }
+  const id = String(formData.get("id") || "");
+  if (!id) return { ok: false, error: "INVALID" };
+
+  const ensured = await ensureTrackToken(id);
+  if (!ensured.ok) return { ok: false, error: ensured.error };
+
+  const row = await prisma.returnRequest.findUnique({
+    where: { id },
+    select: {
+      reference: true,
+      customerName: true,
+      locale: true,
+      customerPhone: true,
+    },
+  });
+  if (!row) return { ok: false, error: "NOT_FOUND" };
+
+  const trackUrl = returnTrackAbsoluteUrl(ensured.token);
+  const locale = row.locale === "en" ? "en" : "ar";
+  const messageText = buildAdminTrackShareMessage({
+    locale,
+    returnReference: row.reference,
+    trackUrl,
+    customerName: row.customerName,
+  });
+  const deepLink = await whatsAppGreetingLinkAsync(messageText);
+
+  return {
+    ok: true,
+    token: ensured.token,
+    trackPath: `/returns/t/${ensured.token}`,
+    trackUrl,
+    deepLink,
+    messageText,
+  };
+}
+
+export async function auditReturnTrackLinkCopyAction(
+  formData: FormData
+): Promise<ReturnsActionResult> {
+  let session;
+  try {
+    session = await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
+  const id = String(formData.get("id") || "");
+  const result = await auditReturnTrackLinkCopy({
+    id,
+    actorAdminId: session.sub,
+    actorLabel: session.email || session.sub,
+  });
+  if (!result.ok) return { ok: false, error: result.error };
+  await writeAdminAudit({
+    adminId: session.sub,
+    action: "returns.track_link.copied",
+    targetType: "ReturnRequest",
+    targetId: id,
+  });
+  revalidatePath(`/admin/returns/${id}`);
+  return { ok: true };
+}
+
+export async function auditReturnTrackWaOpenAction(
+  formData: FormData
+): Promise<ReturnsActionResult> {
+  let session;
+  try {
+    session = await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
+  const id = String(formData.get("id") || "");
+  const result = await auditReturnTrackWaOpen({
+    id,
+    actorAdminId: session.sub,
+    actorLabel: session.email || session.sub,
+  });
+  if (!result.ok) return { ok: false, error: result.error };
+  await writeAdminAudit({
+    adminId: session.sub,
+    action: "returns.track_link.wa_opened",
+    targetType: "ReturnRequest",
+    targetId: id,
+  });
+  revalidatePath(`/admin/returns/${id}`);
+  return { ok: true };
 }

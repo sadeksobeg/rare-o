@@ -80,7 +80,7 @@ export function BrokeragePaymentCard({
           {amount.commission > 0 ? (
             <>
               <dt>
-                عمولة الوساطة <bdi dir="ltr">({amount.percent}%)</bdi>
+                عمولة فحص الجودة <bdi dir="ltr">({amount.percent}%)</bdi>
               </dt>
               <dd className="text-end tabular-nums">{money(amount.commission)}</dd>
             </>

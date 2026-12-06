@@ -2269,7 +2269,13 @@
   min-height: clamp(220px, 30vh, 340px);
   margin-block-start: 8px;
   border-radius: 22px;
-  background: #0d0910;
+  background:
+    radial-gradient(
+      ellipse 58% 48% at 50% 38%,
+      color-mix(in srgb, var(--plum-600) 48%, transparent),
+      transparent 68%
+    ),
+    linear-gradient(165deg, var(--ink-900) 0%, var(--ink-950) 55%, #050308 100%);
   color: #f4e7d8;
 }
 .rad-prodh > img {
@@ -2278,8 +2284,9 @@
   inset: 0;
   inline-size: 100%;
   block-size: 100%;
-  object-fit: cover;
-  object-position: center 45%;
+  object-fit: contain;
+  object-position: center;
+  padding-block-end: 2.5rem;
 }
 .rad-prodh::after {
   content: "";
@@ -2381,9 +2388,28 @@
   border-radius: 18px;
   background: var(--rad-surface2);
 }
+/* Image slots: fixed house 4:5 plate — never follow the upload's aspect. */
+.rad-mdb-tile:not(.is-av) {
+  aspect-ratio: 4 / 5;
+  min-height: 0;
+  background:
+    radial-gradient(
+      ellipse 58% 48% at 50% 38%,
+      color-mix(in srgb, var(--plum-600) 48%, transparent),
+      transparent 68%
+    ),
+    radial-gradient(
+      ellipse 90% 70% at 50% 100%,
+      color-mix(in srgb, var(--plum-900) 55%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(165deg, var(--ink-900) 0%, var(--ink-950) 55%, #050308 100%);
+}
 .rad-mdb-tile.is-hero {
   grid-column: 1 / -1;
-  min-height: 300px;
+  max-block-size: 420px;
+  justify-self: center;
+  inline-size: min(100%, 336px);
 }
 .rad-mdb-tile.is-av {
   grid-column: 1 / -1;
@@ -2409,7 +2435,16 @@
   inset: 0;
   inline-size: 100%;
   block-size: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  object-position: center;
+  padding: 0.75rem;
+}
+.rad-mdb-tile > img.ro-stage-fit {
+  --stage-x: 0%;
+  --stage-y: 0%;
+  --stage-s: 1;
+  transform: translate(var(--stage-x), var(--stage-y)) scale(var(--stage-s));
+  transform-origin: center center;
 }
 .rad-mdb-empty {
   flex: 1;

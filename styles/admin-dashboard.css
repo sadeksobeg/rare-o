@@ -162,6 +162,14 @@
   place-items: center;
   font-variant-numeric: tabular-nums;
 }
+.rad-nb--danger {
+  background: color-mix(in srgb, var(--rad-err, #f87171) 22%, transparent);
+  color: var(--rad-err, #f87171);
+}
+.rad-nb--warn {
+  background: color-mix(in srgb, var(--rad-warn, #fbbf24) 22%, transparent);
+  color: var(--rad-warn, #fbbf24);
+}
 .rad-side-foot {
   border-top: 1px solid var(--rad-sb-bd);
   padding: 12px;
