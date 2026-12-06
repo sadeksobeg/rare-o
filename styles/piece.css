@@ -1705,6 +1705,22 @@ html.ro-pc-lock {
   padding: 4.2rem 1rem 8.6rem;
   cursor: zoom-in;
 }
+/* Matches admin focal editor (aspect 4/5 + object-fit cover) so drag preview = PDP. */
+.ro-sc__frame {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  inline-size: min(100%, calc((100% - 0.5rem) * 0.92));
+  block-size: auto;
+  aspect-ratio: 4 / 5;
+  max-block-size: 100%;
+  border-radius: 0.85rem;
+}
+.ro-sc__frame > img,
+.ro-sc__frame > .ro-dof {
+  inline-size: 100%;
+  block-size: 100%;
+}
 .ro-sc__slide img {
   inline-size: 100%;
   block-size: 100%;
