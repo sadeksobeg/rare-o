@@ -242,7 +242,7 @@ export const BROKERAGE_STATUS_META: Record<BrokerageStatus, BrokerageStatusMeta>
       label: { ar: "تم التسليم", en: "Delivered" },
       phase: "shipping",
       meaning: {
-        ar: "وصلت الشحنة للتاجر. يبقى إغلاق ملف الوساطة.",
+        ar: "وصلت الشحنة للتاجر. يبقى إغلاق ملف فحص الجودة.",
         en: "Delivered to the trader. Close the brokerage file next.",
       },
       nextHint: {
@@ -260,8 +260,8 @@ export const BROKERAGE_STATUS_META: Record<BrokerageStatus, BrokerageStatusMeta>
       label: { ar: "مغلق — مكتمل", en: "Closed — complete" },
       phase: "closed",
       meaning: {
-        ar: "اكتملت دورة الوساطة بنجاح وأُغلق الملف.",
-        en: "Brokerage completed successfully and the file is closed.",
+        ar: "اكتملت دورة فحص الجودة بنجاح وأُغلق الملف.",
+        en: "Quality inspection completed successfully and the file is closed.",
       },
       nextHint: {
         admin: {

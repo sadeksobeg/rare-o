@@ -68,6 +68,7 @@ type ProductValues = {
   badgeSale?: boolean;
   weightKg?: string;
   shippingClass?: string;
+  mediaPresentation?: string;
   oudSpecs?: OudSpecsFormValues;
 };
 
@@ -517,6 +518,26 @@ export function ProductForm({
             <span>{label}</span>
           </label>
         ))}
+      </fieldset>
+      <fieldset className="space-y-3 rounded-[var(--ro-r-sm)] border border-ro-line p-4">
+        <legend className={controlLabelTextClass}>{f.mediaPresentation}</legend>
+        <p className="text-xs text-ro-muted">{f.mediaPresentationHelp}</p>
+        <select
+          name="mediaPresentation"
+          className="h-11 w-full rounded-[var(--ro-r-sm)] border border-ro-line bg-ro-canvas px-3 text-sm"
+          defaultValue={
+            product
+              ? product.mediaPresentation === "depth_field" ||
+                product.mediaPresentation === "brand_stage"
+                ? product.mediaPresentation
+                : ""
+              : "brand_stage"
+          }
+        >
+          <option value="brand_stage">{f.mediaPresentationBrand}</option>
+          <option value="">{f.mediaPresentationDefault}</option>
+          <option value="depth_field">{f.mediaPresentationDepth}</option>
+        </select>
       </fieldset>
       <label className="flex items-start gap-2 text-sm">
         <input

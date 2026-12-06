@@ -90,6 +90,10 @@ export const productUpsertSchema = z.object({
   shippingClass: z
     .enum(["oud", "oil", "accessory", "instrument", "other"])
     .default("other"),
+  /** "" default cover | brand_stage cut-out plate | depth_field blur ellipse */
+  mediaPresentation: z
+    .enum(["", "brand_stage", "depth_field"])
+    .default("brand_stage"),
 }).superRefine((data, ctx) => {
   const hasPrice = data.retailPrice != null;
   const hasCurrency = !!data.currency;

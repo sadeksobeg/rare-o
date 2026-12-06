@@ -134,7 +134,11 @@ export function PieceShowcase({
       className="ro-sc"
       data-tab={tab}
       data-full={full || undefined}
-      data-presentation={piece.presentation === "depth_field" ? "depth_field" : undefined}
+      data-presentation={
+        piece.presentation === "depth_field" || piece.presentation === "brand_stage"
+          ? piece.presentation
+          : undefined
+      }
       role={full ? "dialog" : undefined}
       aria-modal={full || undefined}
       aria-label={piece.name}

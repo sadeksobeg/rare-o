@@ -1745,13 +1745,24 @@ html.ro-pc-lock {
 }
 
 /*
- * Brand stage (pilot): keep the original photograph untouched; the site wraps
- * it in ink/plum atmosphere and softens busy shop edges into the house frame.
+ * Brand stage: cut-out / transparent oud photos sit on ink + plum atmosphere.
+ * Photograph pixels stay untouched — only the plate behind them changes.
  */
-.ro-sc[data-presentation="brand_stage"] .ro-sc__photos {
+.ro-brand-stage,
+.ro-sc[data-presentation="brand_stage"] .ro-sc__photos,
+.ro-sc[data-presentation="brand_stage"] .ro-sc__frame {
   background:
-    radial-gradient(ellipse 70% 60% at 50% 42%, color-mix(in srgb, var(--plum-700) 42%, transparent), transparent 70%),
-    radial-gradient(ellipse 90% 80% at 50% 55%, #16101c, var(--ink-950) 78%);
+    radial-gradient(
+      ellipse 58% 48% at 50% 38%,
+      color-mix(in srgb, var(--plum-600) 48%, transparent),
+      transparent 68%
+    ),
+    radial-gradient(
+      ellipse 90% 70% at 50% 100%,
+      color-mix(in srgb, var(--plum-900) 55%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(165deg, var(--ink-900) 0%, var(--ink-950) 55%, #050308 100%);
 }
 .ro-sc[data-presentation="brand_stage"] .ro-sc__slide {
   background: transparent;
@@ -1759,6 +1770,7 @@ html.ro-pc-lock {
 .ro-sc[data-presentation="brand_stage"] .ro-sc__slide button {
   padding: 3.6rem 1.15rem 8.2rem;
 }
+.ro-sc[data-presentation="brand_stage"] .ro-sc__frame > img,
 .ro-sc[data-presentation="brand_stage"] .ro-sc__slide img {
   object-fit: contain;
   border-radius: 0.85rem;
@@ -1768,10 +1780,15 @@ html.ro-pc-lock {
 }
 .ro-sc[data-presentation="brand_stage"] .ro-sc__thumbs button {
   background:
-    radial-gradient(ellipse 70% 70% at 50% 40%, color-mix(in srgb, var(--plum-700) 35%, transparent), #120d16 75%);
+    radial-gradient(
+      ellipse 70% 70% at 50% 40%,
+      color-mix(in srgb, var(--plum-700) 40%, transparent),
+      var(--ink-950) 78%
+    );
 }
 .ro-sc[data-presentation="brand_stage"] .ro-sc__thumbs button img {
-  object-fit: cover;
+  object-fit: contain;
+  padding: 0.35rem;
 }
 .ro-sc__arrow {
   position: absolute;

@@ -35,7 +35,7 @@ function kindFallback(kind: PlatformLinkKind) {
   const label: Record<PlatformLinkKind, string> = {
     deal: "صفقة",
     wholesale: "طلب جملة",
-    brokerage: "طلب وساطة",
+    brokerage: "طلب فحص جودة",
     request: "طلب",
     invoice: "فاتورة",
     shipment: "شحنة",

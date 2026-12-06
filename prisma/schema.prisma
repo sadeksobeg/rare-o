@@ -67,7 +67,7 @@ model Product {
   heightCm          Decimal?
   /// wood | oil_liquid | perfume | accessory | other
   shippingClass     String                 @default("other")
-  /// Storefront photo presentation: "" (default) | depth_field (blur backdrop + sharp ellipse)
+  /// Storefront photo presentation: "" (default crop) | brand_stage (ink+plum plate for cut-outs) | depth_field
   mediaPresentation String                 @default("")
   /// When true: no consumer change-of-mind window (special / made-to-order). Defect cover still shown.
   returnsExcluded   Boolean                @default(false)

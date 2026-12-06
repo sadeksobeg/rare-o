@@ -143,7 +143,7 @@ export function BrokerageLifecycleRail({
         className="rad-br-rail-scroll"
         tabIndex={0}
         role="region"
-        aria-label={ar ? "مراحل الوساطة" : "Brokerage lifecycle"}
+        aria-label={ar ? "مراحل فحص الجودة" : "Quality inspection lifecycle"}
       >
         <ol
           ref={scrollerRef}
