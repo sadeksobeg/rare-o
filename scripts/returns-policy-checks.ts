@@ -32,7 +32,7 @@ function main() {
   assert.equal(roundUsd(800.004), 800);
 
   assert.equal(findReturnTier(99.99, tiers)?.windowDays, 0);
-  assert.equal(findReturnTier(100, tiers)?.windowDays, 4);
+  assert.equal(findReturnTier(100, tiers)?.windowDays, 14);
   assert.equal(findReturnTier(800, tiers)?.windowDays, 14);
 
   // Disabled → hide panel entirely
@@ -44,11 +44,11 @@ function main() {
   expectWindow(80, 0, false);
   expectWindow(99.99, 0, false);
 
-  // Edges — owner simplified bands 2026-12-05
-  expectWindow(100, 4, true);
-  expectWindow(150, 4, true);
-  expectWindow(151, 7, true);
-  expectWindow(210, 7, true);
+  // ≥ $100 → 14 days only
+  expectWindow(100, 14, true);
+  expectWindow(150, 14, true);
+  expectWindow(151, 14, true);
+  expectWindow(210, 14, true);
   expectWindow(211, 14, true);
   expectWindow(260, 14, true);
   expectWindow(400, 14, true);
@@ -59,7 +59,7 @@ function main() {
 
   // Rounding into bands
   expectWindow(99.994, 0, false);
-  expectWindow(100.001, 4, true);
+  expectWindow(100.001, 14, true);
 
   // Excluded product: panel + defect, no change-of-mind
   const excl = resolveReturnPolicy({
@@ -73,11 +73,11 @@ function main() {
   assert.equal(excl.changeOfMindEligible, false);
 
   const start = new Date("2026-01-01T12:00:00.000Z");
-  const bounds = windowBoundsFromDelivery(start, 4);
+  const bounds = windowBoundsFromDelivery(start, 14);
   assert.equal(bounds.startsAt.toISOString(), "2026-01-01T12:00:00.000Z");
-  assert.equal(bounds.endsAt.toISOString(), "2026-01-05T12:00:00.000Z");
+  assert.equal(bounds.endsAt.toISOString(), "2026-01-15T12:00:00.000Z");
 
-  assert.equal(tiers.length, 4, "four seed tiers");
+  assert.equal(tiers.length, 2, "two seed tiers (0 and 14)");
   assert.equal(findReturnTier(211, tiers)?.windowDays, 14);
 
   console.log("returns-policy-checks: OK");

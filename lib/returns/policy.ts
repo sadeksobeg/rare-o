@@ -16,9 +16,9 @@ export const DEFAULT_RETURN_COPY: ReturnPolicyCopy = {
   defectCoverEn:
     "If a piece arrives damaged or not as described, contact us within 7 days of delivery with clear photos of the piece and packaging. After verification we offer replacement, repair, or a full refund, and we cover return shipping in that case. This policy does not limit any consumer rights you have under the law of your country.",
   changeOfMindAr:
-    "يمكنك إرجاع القطعة دون إبداء سبب خلال المدة المحددة بحسب السعر المدفوع، تبدأ من تأكيد التسليم. تحت 100$ لا تتوفر نافذة تغيير الرأي (يبقى غطاء التلف/عدم المطابقة). مدد تغيير الرأي التجارية لا تمنع حقوق المستهلك القانونية في بلدك.",
+    "يمكنك إرجاع القطعة دون إبداء سبب خلال 14 يوماً من تأكيد التسليم عندما يكون السعر المدفوع 100$ فأكثر. تحت 100$ لا تتوفر نافذة تغيير الرأي (يبقى غطاء التلف/عدم المطابقة). مدد تغيير الرأي التجارية لا تمنع حقوق المستهلك القانونية في بلدك.",
   changeOfMindEn:
-    "You may return the piece without giving a reason within the paid-price window, starting on confirmed delivery. Under $100 there is no change-of-mind window (defect / not-as-described cover still applies). Commercial change-of-mind windows do not override legal consumer rights in your country.",
+    "You may return the piece without giving a reason within 14 days of confirmed delivery when the paid price is $100 or more. Under $100 there is no change-of-mind window (defect / not-as-described cover still applies). Commercial change-of-mind windows do not override legal consumer rights in your country.",
   remedyAr:
     "عند ثبوت الحق نستبدل القطعة بقطعة مطابقة أو نصلحها أو نرد المبلغ المدفوع على القطعة بوسيلة الدفع نفسها — دون استرداد إلكتروني عبر بوابة الموقع.",
   remedyEn:
@@ -59,7 +59,7 @@ export const DEFAULT_RETURN_COPY: ReturnPolicyCopy = {
     "The change-of-mind window starts on confirmed delivery. A retail order number and registered phone are required. Made-to-order or engraved pieces are excluded from change-of-mind (defect cover remains). Change-of-mind windows in this policy do not limit legal consumer rights in your country.",
 };
 
-/** Owner 2026-12-05: simple bands — 4 / 7 / 14 days, EU-aligned ceiling. */
+/** Owner/evaluator 2026-12-06: only 0 and 14 — under $100 none; ≥$100 = 14 days (EU-aligned). */
 export const DEFAULT_RETURN_TIERS: Omit<ReturnTierView, "id">[] = [
   {
     minUsd: 0,
@@ -72,30 +72,12 @@ export const DEFAULT_RETURN_TIERS: Omit<ReturnTierView, "id">[] = [
   },
   {
     minUsd: 100,
-    maxUsd: 150,
-    windowDays: 4,
-    sortOrder: 20,
-    active: true,
-    labelAr: "100–150$",
-    labelEn: "$100–150",
-  },
-  {
-    minUsd: 151,
-    maxUsd: 210,
-    windowDays: 7,
-    sortOrder: 30,
-    active: true,
-    labelAr: "151–210$",
-    labelEn: "$151–210",
-  },
-  {
-    minUsd: 211,
     maxUsd: null,
     windowDays: 14,
-    sortOrder: 40,
+    sortOrder: 20,
     active: true,
-    labelAr: "211$ فأكثر",
-    labelEn: "$211+",
+    labelAr: "100$ فأكثر",
+    labelEn: "$100+",
   },
 ];
 
