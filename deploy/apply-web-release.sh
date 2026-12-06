@@ -12,6 +12,16 @@ DC="docker compose -p rare-oud-prod -f docker-compose.prod.yml --env-file .env.p
 worker() { docker inspect -f '{{.Id}} {{.State.StartedAt}}' rare-oud-prod-worker-1; }
 restore() { docker tag "$ROLLBACK" rare-oud-web:prod; $DC up -d --no-deps web; }
 
+# Gate: optional expected-main SHA written by release-from-main.sh
+if [[ -f /tmp/rareoud-expected-main-sha.txt ]]; then
+  WANT="$(tr -d ' \r\n' </tmp/rareoud-expected-main-sha.txt)"
+  [[ "$SHA" == "$WANT" ]] || { echo "REFUSING SHA drift want=$WANT got=$SHA"; exit 6; }
+fi
+if [[ -f .RO_DIRTY_TREE ]]; then
+  echo "REFUSING dirty tree marker .RO_DIRTY_TREE"
+  exit 7
+fi
+
 USE=$(df / | awk 'NR==2 {gsub(/%/,"",$5); print $5}')
 [[ "$USE" -lt 82 ]] || { echo "REFUSING disk ${USE}%"; exit 5; }
 if grep -qE 'WA_V_GATE_MOCK_CONNECTED|GATE_MOCK|WA_V_SEED' .env.production docker-compose.prod.yml; then echo REFUSING mock flag; exit 2; fi
