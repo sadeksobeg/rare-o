@@ -7,8 +7,14 @@
  * puts it. Origin: the neck joint; y grows toward the tail.
  */
 import { parseOudSpecs, type OudRoseSpecs } from "@/lib/catalog/oud-specs";
+import {
+  isOudWood,
+  woodShadeFactor,
+  type OudWood,
+  type OudWoodShade,
+} from "@/lib/catalog/oud-wood-look";
 
-export type OudWood = "rosewood" | "walnut" | "mahogany" | "ebony" | "maple" | "spruce" | "cedar";
+export type { OudWood, OudWoodShade } from "@/lib/catalog/oud-wood-look";
 
 export type OudParams = {
   /** face width, bowl depth, face length, neck length, vibrating string length */
@@ -20,6 +26,10 @@ export type OudParams = {
   /** Which of them were given (the rest are the common Arabic size). */
   given: ("W" | "D" | "L" | "N" | "S")[];
   wood: { back: OudWood; face: OudWood; pegs: OudWood; fingerboard: OudWood; bridge: OudWood };
+  /** Bowl/face tint multiplier from admin shade picker (≈0.78–1.26). */
+  shade: number;
+  /** Named shade step (for admin round-trip). */
+  shadeId: OudWoodShade;
   /** 0 matte … 1 mirror */
   gloss: number;
   /** the roses as entered in the admin (mm); empty = their usual place */
@@ -81,6 +91,8 @@ export function oudParams(specsRaw: unknown): OudParams {
     return v ? `${v.ar} ${v.en}` : undefined;
   };
   const finish = specs?.finish ? `${specs.finish.ar} ${specs.finish.en}` : "";
+  const model = specs?.modelWood;
+  const shadeId = model?.shade ?? "natural";
   return {
     W,
     D,
@@ -89,12 +101,14 @@ export function oudParams(specsRaw: unknown): OudParams {
     S,
     given,
     wood: {
-      back: woodFromText(t("back"), "walnut"),
-      face: woodFromText(t("face"), "spruce"),
+      back: isOudWood(model?.back) ? model!.back! : woodFromText(t("back"), "walnut"),
+      face: isOudWood(model?.face) ? model!.face! : woodFromText(t("face"), "spruce"),
       pegs: woodFromText(t("pegs"), "ebony"),
       fingerboard: woodFromText(t("fingerboard"), "ebony"),
       bridge: woodFromText(t("bridge"), "rosewood"),
     },
+    shade: woodShadeFactor(shadeId),
+    shadeId,
     ...(specs?.roses ? { roses: specs.roses } : {}),
     ...(specs?.bridgeMount ? { bridgeMount: specs.bridgeMount } : {}),
     gloss: /مطف|مات|زيت|شمع|matte|satin|oil|wax/i.test(finish) ? 0.2 : /لامع|لكر|gloss|lacquer|poly/i.test(finish) ? 1 : 0.7,
