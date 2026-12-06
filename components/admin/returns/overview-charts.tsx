@@ -15,10 +15,10 @@ import {
 import { returnClaimLabel } from "@/lib/returns/admin-labels";
 
 const CLAIM_COLORS: Record<string, string> = {
-  DEFECT: "var(--returns-purple-500, #7c5cff)",
-  NOT_AS_DESCRIBED: "var(--returns-purple-700, #4b2fd6)",
-  CHANGE_OF_MIND: "var(--returns-champagne, #c9a86a)",
-  OTHER: "var(--returns-purple-300, #b5a6ff)",
+  DEFECT: "var(--rad-ac)",
+  NOT_AS_DESCRIBED: "var(--rad-info, var(--rad-ac))",
+  CHANGE_OF_MIND: "var(--rad-warn)",
+  OTHER: "var(--rad-tx3, var(--rad-tx2))",
 };
 
 export function ReturnsOverviewCharts({
@@ -142,7 +142,7 @@ export function ReturnsOverviewCharts({
                 type="monotone"
                 dataKey="requests"
                 name={ar ? "طلبات" : "Requests"}
-                stroke="var(--returns-purple-400, #8f7aff)"
+                stroke="var(--rad-ac)"
                 strokeWidth={2}
                 dot={false}
                 isAnimationActive
@@ -153,7 +153,7 @@ export function ReturnsOverviewCharts({
                 type="monotone"
                 dataKey="refunded"
                 name={ar ? "مسترد $" : "Refunded $"}
-                stroke="var(--returns-champagne, #c9a86a)"
+                stroke="var(--rad-warn)"
                 strokeWidth={2}
                 strokeDasharray="5 4"
                 dot={false}

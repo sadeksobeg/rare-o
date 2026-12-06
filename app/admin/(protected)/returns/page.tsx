@@ -20,6 +20,7 @@ export default async function AdminReturnsPage({
     status?: string;
     claim?: string;
     assignee?: string;
+    overdue?: string;
   }>;
 }) {
   const { locale } = await getRequestDictionary();
@@ -27,13 +28,16 @@ export default async function AdminReturnsPage({
   const status = (sp.status || "").trim();
   const claim = (sp.claim || "").trim();
   const assignee = (sp.assignee || "").trim();
+  const overdue =
+    sp.overdue === "1" || sp.overdue === "true" || sp.overdue === "yes";
 
   const [bundle, rows, counts, overview, charts, admins] = await Promise.all([
     loadReturnPolicyBundle(),
     listReturnRequests({
-      status: status || undefined,
+      status: overdue ? undefined : status || undefined,
       claimKind: claim || undefined,
       assignee: assignee || undefined,
+      overdue: overdue || undefined,
     }),
     countReturnRequestsByStatus(),
     getReturnsOverviewKpis(),
@@ -54,6 +58,8 @@ export default async function AdminReturnsPage({
       createdAt: r.createdAt.toISOString(),
       assigneeAdminId: r.assigneeAdminId,
       assigneeName: r.assigneeName,
+      orderReference: r.orderReference || r.retailRequest?.reference || "",
+      retailRequestId: r.retailRequest?.id ?? null,
       product: r.product,
     })),
     overview.responseSlaDays
@@ -67,6 +73,7 @@ export default async function AdminReturnsPage({
         statusFilter={status}
         claimFilter={claim}
         assigneeFilter={assignee}
+        overdueFilter={overdue}
         counts={counts}
         policyEnabled={bundle.enabled}
         overview={overview}

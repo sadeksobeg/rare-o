@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { Copy, MessageCircle, Link2 } from "lucide-react";
+import { Copy, MessageCircle, Link2, Tag } from "lucide-react";
 
 import {
   auditReturnTrackLinkCopyAction,
   auditReturnTrackWaOpenAction,
   ensureReturnTrackTokenAction,
 } from "@/app/returns-actions";
+import { RETURNS_WA_TAG } from "@/lib/returns/wa-handoff";
 import { formErrorClass } from "@/lib/ui/form-classes";
 
 export function ReturnTrackShareTools({
@@ -25,7 +26,7 @@ export function ReturnTrackShareTools({
   const [trackUrl, setTrackUrl] = useState<string | null>(null);
   const [trackPath, setTrackPath] = useState<string | null>(null);
   const [deepLink, setDeepLink] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"link" | "tag" | null>(null);
 
   useEffect(() => {
     const fd = new FormData();
@@ -45,7 +46,7 @@ export function ReturnTrackShareTools({
 
   return (
     <section
-      className="rad-card space-y-3 p-4"
+      className="rad-card space-y-3 border-[color:var(--rad-ac)]/25 p-4 ring-1 ring-[color:var(--rad-ac)]/15"
       aria-labelledby="track-share-tools"
       data-returns-track-tools
     >
@@ -97,11 +98,11 @@ export function ReturnTrackShareTools({
             start(async () => {
               try {
                 await navigator.clipboard.writeText(trackUrl);
-                setCopied(true);
+                setCopied("link");
                 const fd = new FormData();
                 fd.set("id", returnId);
                 await auditReturnTrackLinkCopyAction(fd);
-                setTimeout(() => setCopied(false), 2000);
+                setTimeout(() => setCopied(null), 2000);
               } catch {
                 setError(ar ? "تعذّر النسخ" : "Copy failed");
               }
@@ -109,7 +110,7 @@ export function ReturnTrackShareTools({
           }}
         >
           <Copy className="size-3.5" strokeWidth={1.5} aria-hidden />
-          {copied
+          {copied === "link"
             ? ar
               ? "تم النسخ"
               : "Copied"
@@ -136,14 +137,45 @@ export function ReturnTrackShareTools({
           <MessageCircle className="size-3.5" strokeWidth={1.5} aria-hidden />
           {ar ? "افتح واتساب بالرابط" : "Open WhatsApp with link"}
         </button>
+
+        <button
+          type="button"
+          className="rad-btn rad-ghost rad-sm min-h-11 inline-flex items-center gap-1.5"
+          onClick={() => {
+            setError(null);
+            start(async () => {
+              try {
+                await navigator.clipboard.writeText(RETURNS_WA_TAG);
+                setCopied("tag");
+                setTimeout(() => setCopied(null), 2000);
+              } catch {
+                setError(ar ? "تعذّر النسخ" : "Copy failed");
+              }
+            });
+          }}
+        >
+          <Tag className="size-3.5" strokeWidth={1.5} aria-hidden />
+          {copied === "tag"
+            ? ar
+              ? "تم نسخ الوسم"
+              : "Tag copied"
+            : ar
+              ? "نسخ وسم الدردشة"
+              : "Copy chat tag"}
+        </button>
       </div>
 
-      {customerPhone ? (
-        <p className="text-xs text-[color:var(--rad-tx2)]">
-          {ar ? "هاتف العميل:" : "Customer phone:"}{" "}
-          <bdi dir="ltr">{customerPhone}</bdi>
-        </p>
-      ) : null}
+      <p className="text-xs text-[color:var(--rad-tx2)]">
+        {ar ? "وسم المطابقة:" : "Match tag:"}{" "}
+        <bdi dir="ltr">{RETURNS_WA_TAG}</bdi>
+        {customerPhone ? (
+          <>
+            {" · "}
+            {ar ? "هاتف العميل:" : "Customer phone:"}{" "}
+            <bdi dir="ltr">{customerPhone}</bdi>
+          </>
+        ) : null}
+      </p>
     </section>
   );
 }
