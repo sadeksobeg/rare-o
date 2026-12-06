@@ -44,11 +44,19 @@ function mapProduct(
       nameAr: p.category.nameAr,
       nameEn: p.category.nameEn,
     },
+    mediaPresentation: p.mediaPresentation,
     images: p.images.map((img) => ({
       path: img.path,
       altAr: img.altAr,
       altEn: img.altEn,
       kind: img.kind,
+      focalX: img.focalX,
+      focalY: img.focalY,
+      focusRx: img.focusRx,
+      focusRy: img.focusRy,
+      focusRot: img.focusRot,
+      feather: img.feather,
+      blurPath: img.blurPath,
     })),
   };
 }

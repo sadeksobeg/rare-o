@@ -1,4 +1,9 @@
 /** Everything the product stage shows, for the store and for the trader portal. */
+import {
+  DEFAULT_DEPTH_ELLIPSE,
+  isDepthFieldPresentation,
+  type DepthEllipse,
+} from "@/lib/catalog/depth-field";
 import { imageTone, type ImageTone } from "@/lib/catalog/image-tone";
 import { slotMeta } from "@/lib/catalog/media-slots";
 import { oudParams, type OudParams } from "@/lib/catalog/oud-geometry";
@@ -7,7 +12,20 @@ import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { localizedName } from "@/lib/utils";
 
-export type PieceView = { path: string; alt: string; label: string; note: string | null; tone: ImageTone };
+export type PieceView = {
+  /** Original photograph — used for open/zoom. */
+  path: string;
+  /** Optional low-res blur plate for depth_field (same photo). */
+  blurPath: string | null;
+  alt: string;
+  label: string;
+  note: string | null;
+  tone: ImageTone;
+  ellipse: DepthEllipse;
+};
+
+/** How the storefront frames photographs. */
+export type PiecePresentation = "default" | "depth_field";
 
 export type Piece = {
   id: string;
@@ -18,6 +36,7 @@ export type Piece = {
   category: string;
   categorySlug: string | null;
   isOud: boolean;
+  presentation: PiecePresentation;
   views: PieceView[];
   video: string | null;
   audio: string | null;
@@ -27,6 +46,17 @@ export type Piece = {
   /** Geometry for the 3D model, when the piece has any oud details. */
   oud: OudParams | null;
 };
+
+export function piecePresentationFromProduct(
+  mediaPresentation: string | null | undefined
+): PiecePresentation {
+  return isDepthFieldPresentation(mediaPresentation) ? "depth_field" : "default";
+}
+
+/** @deprecated Prefer piecePresentationFromProduct(mediaPresentation). */
+export function piecePresentationForSlug(_slug: string): PiecePresentation {
+  return "default";
+}
 
 /** Filled-in-for-now texts are not content. */
 export { meaningful } from "@/lib/catalog/meaningful";
@@ -45,8 +75,23 @@ type Row = {
   specsTextAr: string;
   specsTextEn: string;
   oudSpecs: unknown;
+  mediaPresentation?: string | null;
   category: { nameAr: string; nameEn: string; slug: string } | null;
-  images: { path: string; altAr: string; altEn: string; kind: string; slot: string }[];
+  images: {
+    path: string;
+    altAr: string;
+    altEn: string;
+    kind: string;
+    slot: string;
+    focalX?: number;
+    focalY?: number;
+    focusRx?: number;
+    focusRy?: number;
+    focusRot?: number;
+    feather?: number;
+    blurPath?: string | null;
+    stagePath?: string | null;
+  }[];
 };
 
 /** Which wood a view is about, so the caption says something true of that picture. */
@@ -72,17 +117,32 @@ export async function buildPiece(row: Row, locale: Locale, dict: Dictionary): Pr
   ).map((s) => ({ ...s, label: copy[s.key] }));
   const modelName = localizedName(locale, row.modelNameAr ?? "", row.modelNameEn ?? "");
   const modelNumber = (row.modelNumber ?? "").trim();
-  const pictures = row.images.filter((i) => i.kind === "image");
+  const presentation = piecePresentationFromProduct(row.mediaPresentation);
+  // One path → one view; never show the same file twice in the gallery.
+  const pictures = row.images.filter((i) => i.kind === "image").filter((i, _, all) => {
+    const first = all.find((x) => x.path === i.path);
+    return first === i;
+  });
   const views = await Promise.all(
     pictures.map(async (i, n) => {
       const slot = slotMeta(i.slot);
       const fact = (VIEW_SPEC[i.slot] ?? []).map((k) => specs.find((s) => s.key === k)).find(Boolean);
+      const ellipse: DepthEllipse = {
+        focalX: i.focalX ?? DEFAULT_DEPTH_ELLIPSE.focalX,
+        focalY: i.focalY ?? DEFAULT_DEPTH_ELLIPSE.focalY,
+        focusRx: i.focusRx ?? DEFAULT_DEPTH_ELLIPSE.focusRx,
+        focusRy: i.focusRy ?? DEFAULT_DEPTH_ELLIPSE.focusRy,
+        focusRot: i.focusRot ?? DEFAULT_DEPTH_ELLIPSE.focusRot,
+        feather: i.feather ?? DEFAULT_DEPTH_ELLIPSE.feather,
+      };
       return {
         path: i.path,
+        blurPath: i.blurPath?.trim() || null,
         alt: localizedName(locale, i.altAr, i.altEn) || `${name} — ${n + 1}`,
         label: slot ? (ar ? slot.labelAr : slot.labelEn) : ar ? `لقطة ${n + 1}` : `View ${n + 1}`,
         note: fact ? `${fact.label}: ${fact.value}` : null,
         tone: await imageTone(i.path),
+        ellipse,
       };
     })
   );
@@ -100,6 +160,7 @@ export async function buildPiece(row: Row, locale: Locale, dict: Dictionary): Pr
     category: row.category ? localizedName(locale, row.category.nameAr, row.category.nameEn) : "",
     categorySlug: row.category?.slug ?? null,
     isOud: Boolean(row.category?.slug.includes("oud")) || specs.length > 0,
+    presentation,
     views,
     video: row.images.find((i) => i.kind === "video")?.path ?? null,
     audio: row.images.find((i) => i.kind === "audio")?.path ?? null,

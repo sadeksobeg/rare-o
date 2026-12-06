@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import { ChevronLeft, ChevronRight, Expand, Shrink, ZoomIn } from "lucide-react";
 import { OudTeardown } from "@/components/oud3d/oud-teardown";
 import { pieceChapters } from "@/components/storefront/piece/piece-anatomy";
+import { DepthFieldMedia } from "@/components/storefront/depth-field-media";
+import { objectPositionStyle } from "@/lib/catalog/image-focal";
 import type { Piece } from "@/lib/catalog/piece";
 import type { PieceCopy } from "@/lib/storefront/piece-copy";
 
@@ -132,6 +134,7 @@ export function PieceShowcase({
       className="ro-sc"
       data-tab={tab}
       data-full={full || undefined}
+      data-presentation={piece.presentation === "depth_field" ? "depth_field" : undefined}
       role={full ? "dialog" : undefined}
       aria-modal={full || undefined}
       aria-label={piece.name}
@@ -173,17 +176,29 @@ export function PieceShowcase({
                   aria-label={`${i + 1} / ${views.length}: ${v.label}`}
                 >
                   <button type="button" onClick={() => onZoom(i)} aria-label={`${copy.open}: ${v.label}`}>
-                    {/* eslint-disable-next-line @next/next/no-img-element -- uploads are served as they are */}
-                    <img
-                      src={v.path}
-                      alt={v.alt}
-                      width={v.tone.width}
-                      height={v.tone.height}
-                      loading={i === 0 ? "eager" : "lazy"}
-                      fetchPriority={i === 0 ? "high" : "auto"}
-                      decoding="async"
-                      draggable={false}
-                    />
+                    {piece.presentation === "depth_field" ? (
+                      <DepthFieldMedia
+                        path={v.path}
+                        blurPath={v.blurPath}
+                        alt={v.alt}
+                        ellipse={v.ellipse}
+                        priority={i === 0}
+                        className="ro-sc__dof"
+                      />
+                    ) : (
+                      // eslint-disable-next-line @next/next/no-img-element -- uploads are served as they are
+                      <img
+                        src={v.path}
+                        alt={v.alt}
+                        width={v.tone.width}
+                        height={v.tone.height}
+                        loading={i === 0 ? "eager" : "lazy"}
+                        fetchPriority={i === 0 ? "high" : "auto"}
+                        decoding="async"
+                        draggable={false}
+                        style={objectPositionStyle(v.ellipse.focalX, v.ellipse.focalY)}
+                      />
+                    )}
                   </button>
                 </figure>
               ))}
@@ -213,8 +228,18 @@ export function PieceShowcase({
               <div className="ro-sc__thumbs" role="group" aria-label={copy.views}>
                 {views.map((v, i) => (
                   <button key={`${i}:${v.path}`} type="button" aria-current={i === at ? "true" : undefined} aria-label={v.label} onClick={() => goPhoto(i)}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={v.path} alt="" loading="lazy" decoding="async" />
+                    {piece.presentation === "depth_field" ? (
+                      <DepthFieldMedia path={v.path} blurPath={v.blurPath} alt="" ellipse={v.ellipse} className="ro-sc__dof-thumb" />
+                    ) : (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={v.path}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        style={objectPositionStyle(v.ellipse.focalX, v.ellipse.focalY)}
+                      />
+                    )}
                   </button>
                 ))}
               </div>

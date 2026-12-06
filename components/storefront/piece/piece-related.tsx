@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PriceBlock } from "@/components/storefront/catalog/price-block";
 import { href } from "@/lib/href";
+import { objectPositionStyle } from "@/lib/catalog/image-focal";
 import type { Locale } from "@/lib/i18n/config";
 import { localizedName } from "@/lib/utils";
 
@@ -11,7 +12,7 @@ type Row = {
   nameEn: string;
   retailPrice: { toString(): string } | number | string | null;
   currency: string | null;
-  images: { path: string; kind: string }[];
+  images: { path: string; kind: string; focalX?: number; focalY?: number }[];
 };
 
 export function PieceRelated({
@@ -41,7 +42,13 @@ export function PieceRelated({
                 <span className="ro-pc-rel__img">
                   {img ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={img.path} alt="" loading="lazy" decoding="async" />
+                    <img
+                      src={img.path}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      style={objectPositionStyle(img.focalX, img.focalY)}
+                    />
                   ) : null}
                 </span>
                 <b>{name}</b>

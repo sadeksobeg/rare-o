@@ -42,8 +42,8 @@ export const PRODUCT_MEDIA_SLOTS = [
     sortOrder: 4,
     labelAr: "عرض كامل",
     labelEn: "Full view",
-    hintAr: "القطعة كاملة في إطار واضح",
-    hintEn: "The full piece in a clear frame",
+    hintAr: "لقطة مختلفة بالكامل — لا تعِد نفس صورة الوجه",
+    hintEn: "A distinct full-body shot — never reuse the front photo",
   },
   {
     id: "video",
