@@ -29,7 +29,9 @@ function pillState(health: InboxHealthView): "connected" | "outbound-off" | "dis
   if (health.state === "CONNECTED") {
     return health.outboundEnabled ? "connected" : "outbound-off";
   }
-  if (health.state === "RECONNECTING" || health.state === "CONNECTING") return "reconnecting";
+  // CONNECTING is used both for fresh pairing and for restore — do not treat it
+  // as "session exists / reconnecting" or the pairing form (and code) disappear.
+  if (health.state === "RECONNECTING") return "reconnecting";
   return "disconnected";
 }
 
@@ -59,16 +61,31 @@ export function RadConnectionSheet({
   const router = useRouter();
   const [phone, setPhone] = useState(health.pairingPhone ?? "");
   const [pairError, setPairError] = useState<string | null>(null);
+  /** Keeps the pairing form visible after «طلب الرمز» until code/QR arrives. */
+  const [pairingHold, setPairingHold] = useState(false);
   const phoneDigits = phone.replace(/\D/g, "");
   const pairingShown = Boolean(health.pairingCode || health.qrDataUrl);
   const awaitingWorker =
     health.linkCommand === "pair" || health.linkCommand === "qr";
+  const state = pillState(health);
+  // Ops/disconnect panel only when truly linked or restoring a known session —
+  // not while requesting a pairing code (CONNECTING opens the socket first).
+  const showOpsPanel =
+    !pairingShown &&
+    !awaitingWorker &&
+    !pairingHold &&
+    health.state !== "CONNECTING" &&
+    (state === "connected" ||
+      state === "outbound-off" ||
+      (health.state === "RECONNECTING" && Boolean(health.lastConnectedAt)));
 
   function requestPairing(wantQr: boolean) {
     setPairError(null);
+    setPairingHold(true);
     startTransition(async () => {
       const result = await adminRequestWhatsAppPairingAction(phone, wantQr);
       if (!result.ok) {
+        setPairingHold(false);
         setPairError(
           result.error === "INVALID_PHONE" ? ib.pairInvalidPhone : ib.pairFailed
         );
@@ -95,6 +112,7 @@ export function RadConnectionSheet({
 
   function requestLogout() {
     setPairError(null);
+    setPairingHold(false);
     startTransition(async () => {
       const result = await adminWhatsAppLogoutAction();
       if (!result.ok) {
@@ -109,11 +127,16 @@ export function RadConnectionSheet({
 
   const triggerRef = useRef<Element | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const state = pillState(health);
 
   useEffect(() => {
     setRateDraft(String(health.outboundGlobalRatePerMin || 20));
   }, [health.outboundGlobalRatePerMin]);
+
+  useEffect(() => {
+    if (pairingShown || health.state === "CONNECTED") {
+      setPairingHold(false);
+    }
+  }, [pairingShown, health.state]);
 
   function applyKillSwitch(enabled: boolean) {
     startTransition(async () => {
@@ -169,10 +192,10 @@ export function RadConnectionSheet({
 
   // The worker writes the code/QR back asynchronously — poll while waiting.
   useEffect(() => {
-    if (!open || !(awaitingWorker || pairingShown || reconnecting || loggingOut)) return;
+    if (!open || !(awaitingWorker || pairingHold || pairingShown || reconnecting || loggingOut)) return;
     const id = window.setInterval(() => router.refresh(), 3000);
     return () => window.clearInterval(id);
-  }, [open, awaitingWorker, pairingShown, reconnecting, loggingOut, router]);
+  }, [open, awaitingWorker, pairingHold, pairingShown, reconnecting, loggingOut, router]);
 
   useEffect(() => {
     if (!open) return;
@@ -190,7 +213,7 @@ export function RadConnectionSheet({
         ? ib.connConnected
         : state === "outbound-off"
           ? ib.connOutboundOff
-          : state === "reconnecting"
+          : showOpsPanel && state === "reconnecting"
             ? ib.connReconnecting
             : ib.connDisconnected;
 
@@ -245,11 +268,11 @@ export function RadConnectionSheet({
           <p>
             {health.outboundKillSwitch
               ? ib.killSheetBody
-              : state === "connected"
+              : showOpsPanel && state === "connected"
                 ? ib.connSheetConnectedBody
-                : state === "outbound-off"
+                : showOpsPanel && state === "outbound-off"
                   ? ib.connSheetOutboundOffBody
-                  : state === "reconnecting"
+                  : showOpsPanel
                     ? ib.connSheetReconnectingBody
                     : ib.connSheetDisconnectedBody}
           </p>
@@ -267,7 +290,7 @@ export function RadConnectionSheet({
             </div>
           ) : null}
 
-          {state === "connected" || state === "outbound-off" || state === "reconnecting" ? (
+          {showOpsPanel ? (
             <>
               <div className="rad-stl">
                 <div>
