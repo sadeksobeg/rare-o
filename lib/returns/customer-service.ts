@@ -318,7 +318,7 @@ export async function postCustomerReturnMessage(input: {
 
   const row = await prisma.returnRequest.findFirst({
     where: { reference: track.view.reference },
-    select: { id: true },
+    select: { id: true, reference: true, claimKind: true, status: true },
   });
   if (!row) return { ok: false, error: "ORDER_VERIFY_FAILED" };
 
@@ -331,6 +331,18 @@ export async function postCustomerReturnMessage(input: {
       payload: { source: "returns_ui_v2" },
     },
   });
+
+  try {
+    const { notifyOpsReturnEvent } = await import("@/lib/returns/notify-ops");
+    notifyOpsReturnEvent({
+      event: "return_request.customer_reply",
+      reference: row.reference,
+      claimKind: row.claimKind,
+      status: row.status,
+    });
+  } catch {
+    /* ignore */
+  }
 
   return {
     ok: true,

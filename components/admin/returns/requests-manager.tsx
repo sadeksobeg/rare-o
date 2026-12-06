@@ -165,6 +165,8 @@ export function ReturnsRequestsManager({
         customerName: r.customerName,
         customerPhone: r.customerPhone,
         priceUsd: r.priceUsd,
+        paidUsd: r.priceUsd,
+        windowDays: r.windowDays,
         assigneeName: r.assigneeName || "",
         createdAt: r.createdAt,
         productName: ar ? r.product.nameAr : r.product.nameEn,
@@ -178,6 +180,17 @@ export function ReturnsRequestsManager({
     a.click();
     URL.revokeObjectURL(url);
   }
+
+  const serverExportHref = (() => {
+    const sp = new URLSearchParams();
+    if (statusFilter) sp.set("status", statusFilter);
+    if (claimFilter) sp.set("claim", claimFilter);
+    if (assigneeFilter) sp.set("assignee", assigneeFilter);
+    const q = sp.toString();
+    return q
+      ? `/api/admin/returns-export?${q}`
+      : "/api/admin/returns-export";
+  })();
 
   return (
     <div className="space-y-6" data-returns-board>
@@ -213,13 +226,21 @@ export function ReturnsRequestsManager({
             <Settings2 className="size-3.5" strokeWidth={1.5} aria-hidden />
             {ar ? "إعداد السياسة والطبقات" : "Policy & tiers settings"}
           </Link>
+          <Link
+            href={serverExportHref}
+            prefetch={false}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--rad-bd)] px-3 py-1.5 text-xs min-h-9 text-[color:var(--rad-tx2)] hover:text-[color:var(--rad-tx)]"
+          >
+            <Download className="size-3.5" strokeWidth={1.5} aria-hidden />
+            {ar ? "تصدير CSV (خادم)" : "Export CSV (server)"}
+          </Link>
           <button
             type="button"
             onClick={exportCsv}
             className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--rad-bd)] px-3 py-1.5 text-xs min-h-9 text-[color:var(--rad-tx2)] hover:text-[color:var(--rad-tx)]"
           >
             <Download className="size-3.5" strokeWidth={1.5} aria-hidden />
-            {ar ? "تصدير CSV" : "Export CSV"}
+            {ar ? "تصدير القائمة" : "Export filtered list"}
           </button>
         </div>
       </header>
