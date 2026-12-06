@@ -473,18 +473,16 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
       if (!sock) {
         throw new Error("SOCKET_NOT_OPEN");
       }
-      // Baileys must finish the initial handshake (QR / connecting) before
-      // requestPairingCode — calling too early yields Connection Closed / 428.
+      // Wait for the noise handshake only — do NOT wait for `qr` here.
+      // Waiting on QR parks the pair path and never reaches requestPairingCode.
       try {
         await sock.waitForConnectionUpdate(
           async (u) =>
-            Boolean(u.qr) ||
-            u.connection === "connecting" ||
-            u.connection === "open",
-          25_000
+            u.connection === "connecting" || u.connection === "open",
+          20_000
         );
       } catch {
-        await new Promise((resolve) => setTimeout(resolve, 3_000));
+        await new Promise((resolve) => setTimeout(resolve, 2_000));
       }
 
       if (!this.sock) {
