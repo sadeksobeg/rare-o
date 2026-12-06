@@ -135,8 +135,18 @@ export function RadConnectionSheet({
   useEffect(() => {
     if (pairingShown || health.state === "CONNECTED") {
       setPairingHold(false);
+      return;
     }
-  }, [pairingShown, health.state]);
+    // Worker finished the link command with ERROR — surface it (was silent).
+    if (
+      pairingHold &&
+      !awaitingWorker &&
+      health.state === "ERROR"
+    ) {
+      setPairingHold(false);
+      setPairError(ib.pairFailed);
+    }
+  }, [pairingShown, health.state, pairingHold, awaitingWorker, ib.pairFailed]);
 
   function applyKillSwitch(enabled: boolean) {
     startTransition(async () => {
@@ -446,6 +456,12 @@ export function RadConnectionSheet({
                 <p role="alert" style={{ color: "var(--rad-err)" }}>
                   {pairError}
                 </p>
+              ) : null}
+
+              {health.state === "ERROR" && health.detailSafe ? (
+                <div className="rad-bn rad-err" role="alert" style={{ margin: 0 }}>
+                  <span>{health.detailSafe}</span>
+                </div>
               ) : null}
 
               {awaitingWorker && !pairingShown ? (

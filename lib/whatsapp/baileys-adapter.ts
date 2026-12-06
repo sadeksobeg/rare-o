@@ -462,19 +462,31 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
     if (!sock) {
       throw new Error("SOCKET_NOT_OPEN");
     }
-    // Baileys requires the socket handshake to have started before pairing.
-    await new Promise((resolve) => setTimeout(resolve, 1_500));
+    // Baileys must finish the initial handshake (QR / connecting) before
+    // requestPairingCode — calling too early yields Connection Closed / 428.
+    try {
+      await sock.waitForConnectionUpdate(
+        (u) =>
+          Boolean(u.qr) ||
+          u.connection === "connecting" ||
+          u.connection === "open",
+        25_000
+      );
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 3_000));
+    }
 
     const code = await sock.requestPairingCode(phone);
-    await this.setHealth(
-      "AUTHENTICATION_REQUIRED",
-      "Pairing code available for authorized admin authentication"
-    );
+    // Persist code before further health writes so a close race cannot hide it.
     await this.events.onPairingCode?.({
       code,
       phone,
       createdAt: nowIso(),
     });
+    await this.setHealth(
+      "AUTHENTICATION_REQUIRED",
+      "Pairing code available for authorized admin authentication"
+    );
   }
 
   async stop(): Promise<void> {
@@ -812,6 +824,8 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
         auth: state,
         printQRInTerminal: false,
         logger: baileysLogger,
+        // Chrome desktop UA — WA often rejects default/WEB pairing (405 / Connection Closed).
+        browser: ["Windows", "Chrome", "Chrome 114.0.5735.198"],
         /** Pull chat roster + recent history like WhatsApp Web */
         syncFullHistory: true,
         shouldSyncHistoryMessage: () => true,
