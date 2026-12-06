@@ -1,16 +1,20 @@
 /**
  * Create a synthetic TEST retail order + shipment for returns E2E.
- * Never uses real customer data.
+ * Never uses real customer data. Schema fields match prisma RetailRequest + Shipment.
  *
  *   npx tsx scripts/returns-create-test-order.ts
  *   npx tsx scripts/returns-create-test-order.ts --undelivered
+ *   npx tsx scripts/returns-create-test-order.ts --list
  *   npx tsx scripts/returns-create-test-order.ts --cleanup --ref=RO-TEST-...
+ *
+ * See docs/ops/RETURNS-SYNTHETIC-TEST-RUNBOOK-AR.md
  */
 import { randomBytes } from "node:crypto";
 import { prisma } from "../lib/db/prisma";
 
 const TEST_NAME = "TEST Returns Customer";
 const TEST_PHONE = "963900000099";
+const TEST_REF_PREFIX = "RO-TEST-";
 
 function arg(name: string): string | null {
   const hit = process.argv.find((a) => a.startsWith(`--${name}=`));
@@ -20,7 +24,61 @@ function has(flag: string): boolean {
   return process.argv.includes(`--${flag}`);
 }
 
+async function listTestRows() {
+  const retail = await prisma.retailRequest.findMany({
+    where: {
+      OR: [
+        { reference: { startsWith: TEST_REF_PREFIX } },
+        { customerPhone: TEST_PHONE },
+      ],
+    },
+    select: {
+      id: true,
+      reference: true,
+      status: true,
+      customerPhone: true,
+      createdAt: true,
+      _count: { select: { returnRequests: true, shipments: true } },
+    },
+    orderBy: { createdAt: "desc" },
+    take: 50,
+  });
+  const orphanReturns = await prisma.returnRequest.findMany({
+    where: {
+      OR: [
+        { orderReference: { startsWith: TEST_REF_PREFIX } },
+        { customerPhone: TEST_PHONE },
+      ],
+    },
+    select: {
+      id: true,
+      reference: true,
+      orderReference: true,
+      status: true,
+      retailRequestId: true,
+      createdAt: true,
+    },
+    orderBy: { createdAt: "desc" },
+    take: 50,
+  });
+  console.log(
+    JSON.stringify(
+      {
+        ok: true,
+        note: "TEST rows are NOT auto-excluded from admin reports — always --cleanup",
+        retail,
+        returnRequests: orphanReturns,
+      },
+      null,
+      2
+    )
+  );
+}
+
 async function cleanup(ref: string) {
+  if (!ref.startsWith(TEST_REF_PREFIX)) {
+    throw new Error(`Refuse cleanup: ref must start with ${TEST_REF_PREFIX}`);
+  }
   const retail = await prisma.retailRequest.findFirst({
     where: { reference: ref },
     select: { id: true },
@@ -30,7 +88,9 @@ async function cleanup(ref: string) {
     return;
   }
   const returns = await prisma.returnRequest.findMany({
-    where: { retailRequestId: retail.id },
+    where: {
+      OR: [{ retailRequestId: retail.id }, { orderReference: ref }],
+    },
     select: { id: true, reference: true },
   });
   for (const r of returns) {
@@ -46,6 +106,8 @@ async function cleanup(ref: string) {
   }
   await prisma.shipment.deleteMany({ where: { retailRequestId: retail.id } });
   await prisma.retailRequestLine.deleteMany({ where: { requestId: retail.id } });
+  // Handoff events cascade on RetailRequest delete; explicit clear keeps cleanup idempotent.
+  await prisma.retailHandoffEvent.deleteMany({ where: { requestId: retail.id } });
   await prisma.retailRequest.delete({ where: { id: retail.id } });
   console.log(
     JSON.stringify({
@@ -57,6 +119,10 @@ async function cleanup(ref: string) {
 }
 
 async function main() {
+  if (has("list")) {
+    await listTestRows();
+    return;
+  }
   if (has("cleanup")) {
     const ref = arg("ref");
     if (!ref) throw new Error("--ref required with --cleanup");
