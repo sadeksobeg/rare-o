@@ -4,7 +4,7 @@
  * WORKER-ONLY: do not import this module from Next.js route handlers or
  * client components. The web process never holds the Baileys socket.
  *
- * Pin: @whiskeysockets/baileys@6.7.24
+ * Pin: @whiskeysockets/baileys@7.1.0
  */
 
 import makeWASocket, {
@@ -858,7 +858,9 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
       const sock = makeWASocket({
         version,
         auth: state,
-        printQRInTerminal: false,
+        // Baileys 7: create idle, then connect — required for reliable pairing codes.
+        autoConnect: false,
+        reconnect: false,
         logger: baileysLogger,
         // Chrome desktop UA — WA often rejects default/WEB pairing (405 / Connection Closed).
         browser: ["Windows", "Chrome", "Chrome 114.0.5735.198"],
@@ -899,9 +901,9 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
       sock.ev.on("contacts.update", (list) => {
         void this.handleContactsUpsert(list);
       });
-      sock.ev.on("chats.phoneNumberShare", (payload) => {
-        void this.handlePhoneNumberShare(payload);
-      });
+      // chats.phoneNumberShare removed in Baileys 7 event map — LID maps arrive via contacts/history.
+
+      await sock.connect();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Socket open failed";
       await this.setHealth("ERROR", message.slice(0, 200));
@@ -1227,9 +1229,15 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
 
     // Always try identity first (even for stubs we skip) so senderPn maps LID→phone
     const ts = messageTimestampIso(msg);
+    const keyExtras = msg.key as {
+      senderPn?: string | null;
+      participantPn?: string | null;
+      remoteJidAlt?: string | null;
+      participantAlt?: string | null;
+    };
     const identity = this.contacts.resolve(waRemoteJid, {
-      senderPn: msg.key.senderPn ?? null,
-      participantPn: msg.key.participantPn ?? null,
+      senderPn: keyExtras.senderPn ?? keyExtras.remoteJidAlt ?? null,
+      participantPn: keyExtras.participantPn ?? keyExtras.participantAlt ?? null,
       pushName: msg.pushName ?? null,
     });
     if (identity.e164 || identity.displayName) {
