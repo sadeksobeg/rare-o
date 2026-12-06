@@ -5,7 +5,16 @@ import {
   recordReturnRefundFormAction,
   updateReturnRequestStatusFormAction,
 } from "@/app/returns-actions";
+import {
+  AssigneePanel,
+  EligibilityStripPanel,
+  PolicySnapshotPanel,
+  ReplyTemplatesPanel,
+  TimelineBar,
+} from "@/components/admin/returns/request-detail-panels";
+import { SlaBadge } from "@/components/admin/returns/sla-badge";
 import { Pill } from "@/components/ui-kit";
+import { requireAdminSession } from "@/lib/auth/admin-session";
 import { getRequestDictionary } from "@/lib/i18n/server";
 import {
   returnClaimLabel,
@@ -14,8 +23,18 @@ import {
   returnStatusLabel,
   returnStatusTone,
 } from "@/lib/returns/admin-labels";
-import { getReturnRequest } from "@/lib/returns/admin-service";
+import {
+  getReturnRequest,
+  listAdminAssignees,
+} from "@/lib/returns/admin-service";
+import { buildEligibilityStrip } from "@/lib/returns/eligibility";
+import { loadReturnPolicyBundle } from "@/lib/returns/ensure";
+import {
+  canDecideOrRefundAmount,
+  supportRefundLimitUsd,
+} from "@/lib/returns/permissions";
 import { RETURN_REQUEST_STATUSES } from "@/lib/returns/types";
+import { getAdminRole } from "@/lib/staff/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -27,15 +46,33 @@ export default async function AdminReturnRequestDetailPage({
   const { id } = await params;
   const { locale } = await getRequestDictionary();
   const ar = locale === "ar";
-  const row = await getReturnRequest(id);
+  const session = await requireAdminSession();
+  const role = await getAdminRole(session.sub);
+  const refundLimit = supportRefundLimitUsd();
+  const [row, bundle, admins] = await Promise.all([
+    getReturnRequest(id),
+    loadReturnPolicyBundle(),
+    listAdminAssignees(),
+  ]);
   if (!row) notFound();
   const name = ar ? row.product.nameAr : row.product.nameEn;
   const photos = Array.isArray(row.photoPaths)
     ? (row.photoPaths as string[]).filter((p) => typeof p === "string")
     : [];
+  const paidUsd = Number(row.paidUsd);
+  const strip = buildEligibilityStrip({
+    claimKind: row.claimKind,
+    windowDays: row.windowDays,
+    paidUsd,
+    deliveryStatus: row.deliveryStatus,
+    windowStartsAt: row.windowStartsAt,
+    windowEndsAt: row.windowEndsAt,
+    policySnapshot: row.policySnapshot,
+  });
+  const canRefundHere = canDecideOrRefundAmount(role, paidUsd, refundLimit);
 
   return (
-    <div className="space-y-6 max-w-2xl">
+    <div className="space-y-6 max-w-3xl" data-returns-detail>
       <p>
         <Link
           href="/admin/returns"
@@ -53,26 +90,35 @@ export default async function AdminReturnRequestDetailPage({
           <Pill tone={returnStatusTone(row.status)}>
             {returnStatusLabel(row.status, ar)}
           </Pill>
+          <SlaBadge
+            createdAt={row.createdAt}
+            responseSlaDays={bundle.copy.responseSlaDays}
+            status={row.status}
+            ar={ar}
+          />
         </div>
         <p className="text-sm text-[color:var(--rad-tx2)]">
-          {name} · <bdi dir="ltr">${Number(row.paidUsd)}</bdi> · {row.windowDays}
-          {ar ? " يوم" : " days"}
+          {name} · <bdi dir="ltr">${paidUsd}</bdi> · {returnClaimLabel(row.claimKind, ar)}
         </p>
         <p className="text-xs text-[color:var(--rad-tx2)]">
           {returnStatusHint(row.status, ar)}
         </p>
       </header>
 
-      <dl className="grid gap-2 text-sm">
+      <TimelineBar ar={ar} status={row.status} />
+      <EligibilityStripPanel ar={ar} strip={strip} />
+      <PolicySnapshotPanel
+        ar={ar}
+        snapshot={row.policySnapshot}
+        windowDays={row.windowDays}
+      />
+
+      <dl className="grid gap-2 text-sm rad-card p-4">
         <div>
           <dt className="text-[color:var(--rad-tx2)]">{ar ? "طلب التجزئة" : "Retail order"}</dt>
           <dd>
             <bdi dir="ltr">{row.orderReference || row.retailRequest?.reference || "—"}</bdi>
           </dd>
-        </div>
-        <div>
-          <dt className="text-[color:var(--rad-tx2)]">{ar ? "النوع" : "Claim"}</dt>
-          <dd>{returnClaimLabel(row.claimKind, ar)}</dd>
         </div>
         <div>
           <dt className="text-[color:var(--rad-tx2)]">{ar ? "الاسم" : "Name"}</dt>
@@ -82,12 +128,6 @@ export default async function AdminReturnRequestDetailPage({
           <dt className="text-[color:var(--rad-tx2)]">{ar ? "الهاتف" : "Phone"}</dt>
           <dd>
             <bdi dir="ltr">{row.customerPhone}</bdi>
-          </dd>
-        </div>
-        <div>
-          <dt className="text-[color:var(--rad-tx2)]">{ar ? "المدفوع" : "Paid"}</dt>
-          <dd>
-            <bdi dir="ltr">${Number(row.paidUsd)}</bdi>
           </dd>
         </div>
         <div>
@@ -134,15 +174,17 @@ export default async function AdminReturnRequestDetailPage({
         </div>
         {photos.length ? (
           <div>
-            <dt className="text-[color:var(--rad-tx2)]">{ar ? "صور" : "Photos"}</dt>
-            <dd className="flex flex-wrap gap-2">
+            <dt className="text-[color:var(--rad-tx2)]">
+              {ar ? `صور العميل (${photos.length})` : `Customer photos (${photos.length})`}
+            </dt>
+            <dd className="mt-2 flex flex-wrap gap-2">
               {photos.map((p) => (
                 <a
                   key={p}
                   href={p}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="underline underline-offset-2"
+                  className="inline-flex min-h-11 items-center rounded-lg border border-[color:var(--rad-bd)] px-3 py-2 text-xs underline-offset-2 hover:underline"
                 >
                   <bdi dir="ltr">{p.split("/").pop()}</bdi>
                 </a>
@@ -150,28 +192,23 @@ export default async function AdminReturnRequestDetailPage({
             </dd>
           </div>
         ) : null}
-        {row.whatsAppDeepLink ? (
-          <div>
-            <dt className="text-[color:var(--rad-tx2)]">WhatsApp</dt>
-            <dd>
-              <a
-                href={row.whatsAppDeepLink}
-                className="underline underline-offset-2"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {ar ? "فتح الرابط" : "Open link"}
-              </a>
-            </dd>
-          </div>
-        ) : null}
       </dl>
+
+      <AssigneePanel
+        ar={ar}
+        requestId={row.id}
+        currentAssigneeId={row.assigneeAdminId}
+        currentAssigneeName={row.assigneeName}
+        admins={admins}
+      />
+
+      <ReplyTemplatesPanel ar={ar} requestId={row.id} locale={locale} />
 
       <form
         action={updateReturnRequestStatusFormAction}
         className="space-y-3 rounded-lg border border-[color:var(--rad-bd)] p-4"
       >
-        <h3 className="text-sm font-medium">{ar ? "الحالة" : "Status"}</h3>
+        <h3 className="text-sm font-medium">{ar ? "القرار / الحالة" : "Decision / status"}</h3>
         <input type="hidden" name="id" value={row.id} />
         <div className="rad-fx">
           <label className="rad-lb" htmlFor="return-status">
@@ -202,7 +239,7 @@ export default async function AdminReturnRequestDetailPage({
             className="w-full rounded-md border border-[color:var(--rad-bd)] bg-transparent px-3 py-2 text-sm"
           />
         </div>
-        <button type="submit" className="rad-btn rad-pri rad-sm">
+        <button type="submit" className="rad-btn rad-pri rad-sm min-h-11">
           {ar ? "حفظ الحالة" : "Save status"}
         </button>
       </form>
@@ -214,11 +251,6 @@ export default async function AdminReturnRequestDetailPage({
         <h3 className="text-sm font-medium">
           {ar ? "تعديل يدوي لتاريخ التسليم" : "Manual delivery date"}
         </h3>
-        <p className="text-xs text-[color:var(--rad-tx2)]">
-          {ar
-            ? "لا ساعة احتياطية تلقائية من الشحن. استخدم هذا عند تأكيد الاستلام يدوياً."
-            : "No automatic shippedAt fallback. Use when delivery is confirmed manually."}
-        </p>
         <input type="hidden" name="id" value={row.id} />
         <div className="rad-fx">
           <label className="rad-lb" htmlFor="deliveredAt">
@@ -248,10 +280,9 @@ export default async function AdminReturnRequestDetailPage({
             minLength={3}
             rows={2}
             className="w-full rounded-md border border-[color:var(--rad-bd)] bg-transparent px-3 py-2 text-sm"
-            placeholder={ar ? "مثال: العميل أكّد الاستلام واتساباً" : "e.g. customer confirmed on WhatsApp"}
           />
         </div>
-        <button type="submit" className="rad-btn rad-sec rad-sm">
+        <button type="submit" className="rad-btn rad-sec rad-sm min-h-11">
           {ar ? "حفظ تاريخ التسليم" : "Save delivery date"}
         </button>
       </form>
@@ -263,6 +294,13 @@ export default async function AdminReturnRequestDetailPage({
         <h3 className="text-sm font-medium">
           {ar ? "تسجيل استرداد يدوي" : "Record manual refund"}
         </h3>
+        {!canRefundHere ? (
+          <p className="text-xs text-[color:var(--rad-warn,#fbbf24)]" role="status">
+            {ar
+              ? `مبلغ القطعة فوق حد الدعم الفني (${refundLimit}$). يلزم مالك أو مدير.`
+              : `Piece amount exceeds support limit ($${refundLimit}). Owner or manager required.`}
+          </p>
+        ) : null}
         <input type="hidden" name="id" value={row.id} />
         <div className="rad-fx">
           <label className="rad-lb" htmlFor="refund-amount">
@@ -275,8 +313,13 @@ export default async function AdminReturnRequestDetailPage({
             step="0.01"
             min="0"
             required
+            disabled={!canRefundHere}
             className="rad-inp w-full"
-            defaultValue={row.refundAmount != null ? String(Number(row.refundAmount)) : ""}
+            defaultValue={
+              row.refundAmount != null
+                ? String(Number(row.refundAmount))
+                : String(paidUsd)
+            }
           />
         </div>
         <div className="rad-fx">
@@ -287,6 +330,7 @@ export default async function AdminReturnRequestDetailPage({
             id="refundedAt"
             name="refundedAt"
             type="datetime-local"
+            disabled={!canRefundHere}
             className="rad-inp w-full"
             defaultValue={
               row.refundedAt ? row.refundedAt.toISOString().slice(0, 16) : ""
@@ -295,23 +339,28 @@ export default async function AdminReturnRequestDetailPage({
         </div>
         <div className="rad-fx">
           <label className="rad-lb" htmlFor="refund-note">
-            {ar ? "ملاحظة" : "Note"}
+            {ar ? "ملاحظة / خصم تلف" : "Note / damage deduction"}
           </label>
           <textarea
             id="refund-note"
             name="note"
             rows={2}
+            disabled={!canRefundHere}
             className="w-full rounded-md border border-[color:var(--rad-bd)] bg-transparent px-3 py-2 text-sm"
             defaultValue={row.refundNote}
           />
         </div>
-        <button type="submit" className="rad-btn rad-sec rad-sm">
+        <button
+          type="submit"
+          className="rad-btn rad-sec rad-sm min-h-11"
+          disabled={!canRefundHere}
+        >
           {ar ? "حفظ الاسترداد" : "Save refund"}
         </button>
       </form>
 
       <section className="space-y-2">
-        <h3 className="text-sm font-medium">{ar ? "سجل الطلب" : "Request log"}</h3>
+        <h3 className="text-sm font-medium">{ar ? "سجل النشاط" : "Activity log"}</h3>
         {!row.events.length ? (
           <p className="text-sm text-[color:var(--rad-tx2)]">
             {ar ? "لا أحداث بعد." : "No events yet."}

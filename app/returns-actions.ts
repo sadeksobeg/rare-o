@@ -7,12 +7,20 @@ import { requireAdminSession } from "@/lib/auth/admin-session";
 import { consumeRateLimit } from "@/lib/auth/public-rate-limit";
 import { writeAdminAudit } from "@/lib/auth/admin-audit";
 import {
+  assignReturnRequest,
+  bulkUpdateReturnRequests,
   overrideReturnDelivery,
+  postReturnTemplateReply,
   recordReturnRefund,
   replaceReturnPolicyTiers,
   updateReturnPolicyConfig,
   updateReturnRequestStatus,
 } from "@/lib/returns/admin-service";
+import {
+  canDecideOrRefundAmount,
+  canEditReturnPolicy,
+  supportRefundLimitUsd,
+} from "@/lib/returns/permissions";
 import {
   RETURN_BASELINE_VERSION,
   baselineCopy,
@@ -26,6 +34,7 @@ import {
 } from "@/lib/returns/media";
 import { createReturnRequest } from "@/lib/returns/request-service";
 import { prisma } from "@/lib/db/prisma";
+import { getAdminRole } from "@/lib/staff/roles";
 import {
   returnPolicyConfigSchema,
   returnPolicyTierSchema,
@@ -172,11 +181,15 @@ export async function recordReturnRefundFormAction(
   formData: FormData
 ): Promise<void> {
   const session = await requireAdminSession();
+  const role = await getAdminRole(session.sub);
   const id = String(formData.get("id") || "");
   const amount = Number(formData.get("amount"));
   const raw = String(formData.get("refundedAt") || "");
   const refundedAt = raw ? new Date(raw) : new Date();
   const note = String(formData.get("note") || "");
+  if (!canDecideOrRefundAmount(role, amount, supportRefundLimitUsd())) {
+    return;
+  }
   await recordReturnRefund({
     id,
     amount,
@@ -189,6 +202,118 @@ export async function recordReturnRefundFormAction(
   revalidatePath("/admin/returns");
 }
 
+export async function assignReturnRequestAction(
+  formData: FormData
+): Promise<ReturnsActionResult> {
+  let session;
+  try {
+    session = await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
+  const id = String(formData.get("id") || "");
+  const assigneeAdminIdRaw = String(formData.get("assigneeAdminId") || "");
+  if (!id) return { ok: false, error: "INVALID" };
+  let assigneeName = String(formData.get("assigneeName") || "");
+  if (assigneeAdminIdRaw && !assigneeName) {
+    const admin = await prisma.adminUser.findUnique({
+      where: { id: assigneeAdminIdRaw },
+      select: { name: true, email: true },
+    });
+    assigneeName = admin?.name || admin?.email || "";
+  }
+  const result = await assignReturnRequest({
+    id,
+    assigneeAdminId: assigneeAdminIdRaw || null,
+    assigneeName: assigneeAdminIdRaw ? assigneeName : "",
+    actorAdminId: session.sub,
+    actorLabel: session.email || session.sub,
+  });
+  if (!result.ok) return { ok: false, error: result.error };
+  revalidatePath("/admin/returns");
+  revalidatePath(`/admin/returns/${id}`);
+  return { ok: true };
+}
+
+export async function bulkReturnRequestsAction(
+  formData: FormData
+): Promise<ReturnsActionResult> {
+  let session;
+  try {
+    session = await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
+  const idsRaw = String(formData.get("ids") || "");
+  const ids = idsRaw
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const status = String(formData.get("status") || "").trim() || undefined;
+  const assigneeAdminIdRaw = String(formData.get("assigneeAdminId") || "");
+  const touchAssignee = Boolean(assigneeAdminIdRaw);
+  const clearAssignee = assigneeAdminIdRaw === "__clear__";
+  let assigneeName = "";
+  if (touchAssignee && !clearAssignee) {
+    const admin = await prisma.adminUser.findUnique({
+      where: { id: assigneeAdminIdRaw },
+      select: { name: true, email: true },
+    });
+    assigneeName = admin?.name || admin?.email || "";
+  }
+  const result = await bulkUpdateReturnRequests({
+    ids,
+    status,
+    assigneeAdminId: touchAssignee
+      ? clearAssignee
+        ? null
+        : assigneeAdminIdRaw
+      : undefined,
+    assigneeName: touchAssignee ? (clearAssignee ? "" : assigneeName) : undefined,
+    actorAdminId: session.sub,
+    actorLabel: session.email || session.sub,
+  });
+  if (!result.ok) return { ok: false, error: result.error };
+  revalidatePath("/admin/returns");
+  return { ok: true };
+}
+
+export async function postReturnTemplateReplyAction(
+  formData: FormData
+): Promise<ReturnsActionResult> {
+  let session;
+  try {
+    session = await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
+  const id = String(formData.get("id") || "");
+  const templateId = String(formData.get("templateId") || "");
+  const locale = String(formData.get("locale") || "ar") === "en" ? "en" : "ar";
+  const result = await postReturnTemplateReply({
+    id,
+    templateId,
+    locale,
+    actorAdminId: session.sub,
+    actorLabel: session.email || session.sub,
+  });
+  if (!result.ok) return { ok: false, error: result.error };
+  revalidatePath(`/admin/returns/${id}`);
+  return { ok: true };
+}
+
+export async function postReturnTemplateReplyFormAction(
+  formData: FormData
+): Promise<void> {
+  await postReturnTemplateReplyAction(formData);
+}
+
+export async function assignReturnRequestFormAction(
+  formData: FormData
+): Promise<void> {
+  await assignReturnRequestAction(formData);
+}
+
 export async function saveReturnPolicyConfigAction(
   formData: FormData
 ): Promise<ReturnsActionResult> {
@@ -198,6 +323,8 @@ export async function saveReturnPolicyConfigAction(
   } catch (e) {
     return handleAdminSessionError(e);
   }
+  const role = await getAdminRole(session.sub);
+  if (!canEditReturnPolicy(role)) return { ok: false, error: "FORBIDDEN" };
   const parsed = returnPolicyConfigSchema.safeParse({
     enabled: formData.get("enabled") === "1" || formData.get("enabled") === "true",
     introAr: formData.get("introAr") || "",
@@ -274,6 +401,8 @@ export async function saveReturnPolicyTiersAction(
   } catch (e) {
     return handleAdminSessionError(e);
   }
+  const role = await getAdminRole(session.sub);
+  if (!canEditReturnPolicy(role)) return { ok: false, error: "FORBIDDEN" };
   let data: unknown;
   try {
     data = JSON.parse(rawJson);
@@ -327,6 +456,8 @@ export async function restoreReturnPolicyBaselineAction(): Promise<ReturnsAction
   } catch (e) {
     return handleAdminSessionError(e);
   }
+  const role = await getAdminRole(session.sub);
+  if (!canEditReturnPolicy(role)) return { ok: false, error: "FORBIDDEN" };
   await updateReturnPolicyConfig({ enabled: true, copy: baselineCopy() });
   await replaceReturnPolicyTiers(
     baselineTiers().map((t, i) => ({

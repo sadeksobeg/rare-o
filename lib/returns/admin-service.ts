@@ -1,15 +1,34 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
+import { RETURN_OPEN_STATUSES } from "@/lib/returns/admin-labels";
 import { DEFAULT_RETURN_COPY, windowBoundsFromDelivery } from "@/lib/returns/policy";
+import { computeReturnSla, isTerminalReturnStatus } from "@/lib/returns/sla";
+import { findReturnReplyTemplate } from "@/lib/returns/templates";
 import {
   RETURN_REQUEST_STATUSES,
   type ReturnPolicyCopy,
   type ReturnRequestStatus,
 } from "@/lib/returns/types";
 
-export async function listReturnRequests(filter?: { status?: string }) {
+export type ReturnListFilter = {
+  status?: string;
+  claimKind?: string;
+  assignee?: string;
+  overdue?: boolean;
+};
+
+export async function listReturnRequests(filter?: ReturnListFilter) {
+  const where: Prisma.ReturnRequestWhereInput = {};
+  if (filter?.status) where.status = filter.status;
+  if (filter?.claimKind) where.claimKind = filter.claimKind;
+  if (filter?.assignee === "unassigned") {
+    where.OR = [{ assigneeAdminId: null }, { assigneeAdminId: "" }];
+  } else if (filter?.assignee) {
+    where.assigneeAdminId = filter.assignee;
+  }
+
   return prisma.returnRequest.findMany({
-    where: filter?.status ? { status: filter.status } : undefined,
+    where,
     include: {
       product: { select: { id: true, slug: true, nameAr: true, nameEn: true } },
     },
@@ -18,7 +37,6 @@ export async function listReturnRequests(filter?: { status?: string }) {
   });
 }
 
-/** Counts by status for the admin board KPI strip. */
 export async function countReturnRequestsByStatus(): Promise<
   Record<string, number>
 > {
@@ -31,6 +49,152 @@ export async function countReturnRequestsByStatus(): Promise<
     out[row.status] = row._count._all;
   }
   return out;
+}
+
+export type ReturnsOverviewKpis = {
+  openCount: number;
+  overdueCount: number;
+  avgResolutionDays: number | null;
+  refundedThisMonthUsd: number;
+  responseSlaDays: number;
+};
+
+export async function getReturnsOverviewKpis(): Promise<ReturnsOverviewKpis> {
+  const config = await prisma.returnPolicyConfig.findUnique({
+    where: { id: "default" },
+    select: { responseSlaDays: true },
+  });
+  const responseSlaDays =
+    config?.responseSlaDays || DEFAULT_RETURN_COPY.responseSlaDays;
+
+  const openRows = await prisma.returnRequest.findMany({
+    where: { status: { in: [...RETURN_OPEN_STATUSES] } },
+    select: { id: true, createdAt: true, status: true },
+    take: 500,
+  });
+  const now = new Date();
+  let overdueCount = 0;
+  for (const r of openRows) {
+    const sla = computeReturnSla({
+      createdAt: r.createdAt,
+      responseSlaDays,
+      status: r.status,
+      now,
+    });
+    if (sla.state === "overdue") overdueCount += 1;
+  }
+
+  const closed = await prisma.returnRequest.findMany({
+    where: {
+      status: { in: ["COMPLETED", "REFUNDED", "REJECTED", "CANCELLED"] },
+    },
+    select: { createdAt: true, updatedAt: true },
+    orderBy: { updatedAt: "desc" },
+    take: 100,
+  });
+  let avgResolutionDays: number | null = null;
+  if (closed.length) {
+    const sum = closed.reduce(
+      (acc, r) => acc + (r.updatedAt.getTime() - r.createdAt.getTime()),
+      0
+    );
+    avgResolutionDays =
+      Math.round((sum / closed.length / (24 * 60 * 60 * 1000)) * 10) / 10;
+  }
+
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const refunds = await prisma.returnRequest.findMany({
+    where: {
+      refundedAt: { gte: monthStart },
+      refundAmount: { not: null },
+    },
+    select: { refundAmount: true },
+    take: 500,
+  });
+  const refundedThisMonthUsd = refunds.reduce(
+    (acc, r) => acc + (r.refundAmount != null ? Number(r.refundAmount) : 0),
+    0
+  );
+
+  return {
+    openCount: openRows.length,
+    overdueCount,
+    avgResolutionDays,
+    refundedThisMonthUsd: Math.round(refundedThisMonthUsd * 100) / 100,
+    responseSlaDays,
+  };
+}
+
+export type ClaimKindChartSlice = { key: string; count: number };
+export type TimelineChartPoint = {
+  day: string;
+  requests: number;
+  refunded: number;
+};
+
+export async function getReturnsChartData(days = 30): Promise<{
+  byClaimKind: ClaimKindChartSlice[];
+  timeline: TimelineChartPoint[];
+}> {
+  const since = new Date();
+  since.setDate(since.getDate() - days);
+  since.setHours(0, 0, 0, 0);
+
+  const [claimGroups, recent] = await Promise.all([
+    prisma.returnRequest.groupBy({
+      by: ["claimKind"],
+      _count: { _all: true },
+    }),
+    prisma.returnRequest.findMany({
+      where: { createdAt: { gte: since } },
+      select: { createdAt: true, refundedAt: true, refundAmount: true },
+      take: 1000,
+    }),
+  ]);
+
+  const byClaimKind = claimGroups.map((g) => ({
+    key: g.claimKind,
+    count: g._count._all,
+  }));
+
+  const timelineMap = new Map<string, TimelineChartPoint>();
+  for (let i = 0; i < days; i++) {
+    const d = new Date(since);
+    d.setDate(since.getDate() + i);
+    const key = d.toISOString().slice(0, 10);
+    timelineMap.set(key, { day: key, requests: 0, refunded: 0 });
+  }
+  for (const r of recent) {
+    const key = r.createdAt.toISOString().slice(0, 10);
+    const row = timelineMap.get(key);
+    if (row) row.requests += 1;
+  }
+  const refunds = await prisma.returnRequest.findMany({
+    where: { refundedAt: { gte: since }, refundAmount: { not: null } },
+    select: { refundedAt: true, refundAmount: true },
+    take: 1000,
+  });
+  for (const r of refunds) {
+    if (!r.refundedAt) continue;
+    const key = r.refundedAt.toISOString().slice(0, 10);
+    const row = timelineMap.get(key);
+    if (row) row.refunded += Number(r.refundAmount) || 0;
+  }
+
+  return {
+    byClaimKind,
+    timeline: [...timelineMap.values()],
+  };
+}
+
+export async function listAdminAssignees(): Promise<
+  { id: string; name: string; email: string; role: string }[]
+> {
+  return prisma.adminUser.findMany({
+    select: { id: true, name: true, email: true, role: true },
+    orderBy: { name: "asc" },
+    take: 100,
+  });
 }
 
 export async function getReturnRequest(id: string) {
@@ -56,7 +220,7 @@ export async function getReturnRequest(id: string) {
 
 async function appendEvent(input: {
   requestId: string;
-  kind: "STATUS" | "DELIVERY_OVERRIDE" | "REFUND" | "NOTE";
+  kind: "STATUS" | "DELIVERY_OVERRIDE" | "REFUND" | "NOTE" | "TEMPLATE" | "ASSIGN";
   note: string;
   actorAdminId?: string | null;
   actorLabel?: string;
@@ -111,7 +275,6 @@ export async function updateReturnRequestStatus(input: {
   }
 }
 
-/** Manual delivery confirmation — no automatic shippedAt fallback. */
 export async function overrideReturnDelivery(input: {
   id: string;
   deliveredAt: Date;
@@ -197,6 +360,177 @@ export async function recordReturnRefund(input: {
   } catch {
     return { ok: false, error: "NOT_FOUND" };
   }
+}
+
+export async function assignReturnRequest(input: {
+  id: string;
+  assigneeAdminId: string | null;
+  assigneeName: string;
+  actorAdminId?: string;
+  actorLabel?: string;
+}): Promise<{ ok: true } | { ok: false; error: "NOT_FOUND" }> {
+  try {
+    await prisma.returnRequest.update({
+      where: { id: input.id },
+      data: {
+        assigneeAdminId: input.assigneeAdminId,
+        assigneeName: input.assigneeName || "",
+      },
+    });
+    await appendEvent({
+      requestId: input.id,
+      kind: "ASSIGN",
+      note: input.assigneeAdminId
+        ? `assigned → ${input.assigneeName || input.assigneeAdminId}`
+        : "unassigned",
+      actorAdminId: input.actorAdminId,
+      actorLabel: input.actorLabel,
+      payload: {
+        assigneeAdminId: input.assigneeAdminId,
+        assigneeName: input.assigneeName,
+      },
+    });
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "NOT_FOUND" };
+  }
+}
+
+export async function bulkUpdateReturnRequests(input: {
+  ids: string[];
+  status?: string;
+  assigneeAdminId?: string | null;
+  assigneeName?: string;
+  actorAdminId?: string;
+  actorLabel?: string;
+}): Promise<{ ok: true; updated: number } | { ok: false; error: string }> {
+  const ids = [...new Set(input.ids.filter(Boolean))].slice(0, 50);
+  if (!ids.length) return { ok: false, error: "INVALID" };
+  if (
+    input.status &&
+    !RETURN_REQUEST_STATUSES.includes(input.status as ReturnRequestStatus)
+  ) {
+    return { ok: false, error: "INVALID_STATUS" };
+  }
+
+  let updated = 0;
+  for (const id of ids) {
+    if (input.status) {
+      const res = await updateReturnRequestStatus({
+        id,
+        status: input.status,
+        actorAdminId: input.actorAdminId,
+        actorLabel: input.actorLabel,
+      });
+      if (res.ok) updated += 1;
+    }
+    if (input.assigneeAdminId !== undefined) {
+      const res = await assignReturnRequest({
+        id,
+        assigneeAdminId: input.assigneeAdminId,
+        assigneeName: input.assigneeName || "",
+        actorAdminId: input.actorAdminId,
+        actorLabel: input.actorLabel,
+      });
+      if (res.ok && !input.status) updated += 1;
+    }
+  }
+  return { ok: true, updated };
+}
+
+export async function postReturnTemplateReply(input: {
+  id: string;
+  templateId: string;
+  locale: "ar" | "en";
+  actorAdminId?: string;
+  actorLabel?: string;
+}): Promise<{ ok: true; body: string } | { ok: false; error: "NOT_FOUND" | "INVALID" }> {
+  const tpl = findReturnReplyTemplate(input.templateId);
+  if (!tpl) return { ok: false, error: "INVALID" };
+  const row = await prisma.returnRequest.findUnique({
+    where: { id: input.id },
+    select: { id: true },
+  });
+  if (!row) return { ok: false, error: "NOT_FOUND" };
+  const body = input.locale === "en" ? tpl.bodyEn : tpl.bodyAr;
+  await appendEvent({
+    requestId: input.id,
+    kind: "TEMPLATE",
+    note: body,
+    actorAdminId: input.actorAdminId,
+    actorLabel: input.actorLabel,
+    payload: { templateId: tpl.id, locale: input.locale },
+  });
+  return { ok: true, body };
+}
+
+export function buildReturnsCsv(
+  rows: {
+    reference: string;
+    status: string;
+    claimKind: string;
+    customerName: string;
+    customerPhone: string;
+    priceUsd: number;
+    assigneeName: string;
+    createdAt: string;
+    productName: string;
+  }[],
+  opts?: { hideCustomer?: boolean }
+): string {
+  const header = [
+    "reference",
+    "status",
+    "claimKind",
+    "product",
+    "priceUsd",
+    "assignee",
+    "createdAt",
+    ...(opts?.hideCustomer ? [] : ["customerName", "customerPhone"]),
+  ];
+  const escape = (v: string | number) => {
+    const s = String(v ?? "");
+    if (/[",\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+    return s;
+  };
+  const lines = [header.join(",")];
+  for (const r of rows) {
+    const cols = [
+      r.reference,
+      r.status,
+      r.claimKind,
+      r.productName,
+      r.priceUsd,
+      r.assigneeName || "",
+      r.createdAt,
+      ...(opts?.hideCustomer ? [] : [r.customerName, r.customerPhone]),
+    ];
+    lines.push(cols.map(escape).join(","));
+  }
+  return lines.join("\n");
+}
+
+export function sortBySlaDue<
+  T extends { createdAt: string | Date; status: string },
+>(rows: T[], responseSlaDays: number, now = new Date()): T[] {
+  return [...rows].sort((a, b) => {
+    const sa = computeReturnSla({
+      createdAt: a.createdAt,
+      responseSlaDays,
+      status: a.status,
+      now,
+    });
+    const sb = computeReturnSla({
+      createdAt: b.createdAt,
+      responseSlaDays,
+      status: b.status,
+      now,
+    });
+    if (isTerminalReturnStatus(a.status) !== isTerminalReturnStatus(b.status)) {
+      return isTerminalReturnStatus(a.status) ? 1 : -1;
+    }
+    return sa.remainingMs - sb.remainingMs;
+  });
 }
 
 export async function updateReturnPolicyConfig(input: {
