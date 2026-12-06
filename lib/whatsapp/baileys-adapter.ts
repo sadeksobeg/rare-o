@@ -466,7 +466,7 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
     // requestPairingCode — calling too early yields Connection Closed / 428.
     try {
       await sock.waitForConnectionUpdate(
-        (u) =>
+        async (u) =>
           Boolean(u.qr) ||
           u.connection === "connecting" ||
           u.connection === "open",
