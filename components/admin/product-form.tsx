@@ -366,6 +366,7 @@ export function ProductForm({
             labels={f}
             values={product?.oudSpecs ?? EMPTY_OUD_SPECS_FORM}
             translate={translateLabels}
+            locale={locale}
           />
         </div>
         </div>

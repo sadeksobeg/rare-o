@@ -62,5 +62,15 @@ ok(oudParams(null).given.length === 0, "no measures: common size");
 ok(oudParams({ measures: { faceWidthMm: 36 } }).W === 360, "centimetres read as such");
 ok(!oudParams({ measures: { faceWidthMm: 9000 } }).given.includes("W"), "impossible measure not drawn");
 ok(woodFromText("خشب الورد", "maple") === "rosewood" && woodFromText("", "maple") === "maple", "woods");
+{
+  const painted = oudParams({
+    wood: { back: { ar: "جوز", en: "Walnut" }, face: { ar: "شوح", en: "Spruce" } },
+    modelWood: { back: "rosewood", face: "cedar", shade: "dark" },
+  });
+  ok(painted.wood.back === "rosewood" && painted.wood.face === "cedar", "modelWood overrides text");
+  ok(painted.shadeId === "dark" && painted.shade > 1.1, "shade depth darkens");
+  const plain = oudParams({ wood: { back: { ar: "جوز", en: "Walnut" } } });
+  ok(plain.wood.back === "walnut" && plain.shadeId === "natural" && plain.shade === 1, "no modelWood keeps text + natural");
+}
 console.log(`oud-geometry: ${n - bad}/${n}`);
 process.exit(bad ? 1 : 0);

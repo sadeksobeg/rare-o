@@ -1,4 +1,10 @@
 import type { Locale } from "@/lib/i18n/config";
+import {
+  isOudWood,
+  isOudWoodShade,
+  type OudWood,
+  type OudWoodShade,
+} from "@/lib/catalog/oud-wood-look";
 
 export type BilingualText = { ar: string; en: string };
 
@@ -8,6 +14,13 @@ export type OudWoodSpecs = {
   pegs?: BilingualText;
   fingerboard?: BilingualText;
   bridge?: BilingualText;
+};
+
+/** 3D anatomy paint only — never listed on the storefront spec sheet. */
+export type OudModelWood = {
+  back?: OudWood;
+  face?: OudWood;
+  shade?: OudWoodShade;
 };
 
 export type OudMeasureSpecs = {
@@ -40,6 +53,8 @@ export type OudBridgeMount = "fixed" | "floating";
 
 export type OudSpecs = {
   wood?: OudWoodSpecs;
+  /** Optional overrides that drive the teardown colours. */
+  modelWood?: OudModelWood;
   measures?: OudMeasureSpecs;
   roses?: OudRoseSpecs;
   bridgeMount?: OudBridgeMount;
@@ -116,6 +131,9 @@ export type OudSpecsFormValues = {
   standardNeck: "" | "yes" | "no";
   finishAr: string;
   finishEn: string;
+  modelWoodBack: "" | OudWood;
+  modelWoodFace: "" | OudWood;
+  modelWoodShade: "" | OudWoodShade;
 };
 
 export const EMPTY_OUD_SPECS_FORM: OudSpecsFormValues = {
@@ -146,6 +164,9 @@ export const EMPTY_OUD_SPECS_FORM: OudSpecsFormValues = {
   standardNeck: "",
   finishAr: "",
   finishEn: "",
+  modelWoodBack: "",
+  modelWoodFace: "",
+  modelWoodShade: "",
 };
 
 function asBilingual(value: unknown): BilingualText | undefined {
@@ -209,8 +230,18 @@ export function parseOudSpecs(value: unknown): OudSpecs | null {
   }
 
   const finish = asBilingual(raw.finish);
+  const modelRaw =
+    raw.modelWood && typeof raw.modelWood === "object" && !Array.isArray(raw.modelWood)
+      ? (raw.modelWood as Record<string, unknown>)
+      : {};
+  const modelWood: OudModelWood = {};
+  if (isOudWood(modelRaw.back)) modelWood.back = modelRaw.back;
+  if (isOudWood(modelRaw.face)) modelWood.face = modelRaw.face;
+  if (isOudWoodShade(modelRaw.shade)) modelWood.shade = modelRaw.shade;
+
   const specs: OudSpecs = {};
   if (Object.keys(wood).length > 0) specs.wood = wood;
+  if (Object.keys(modelWood).length > 0) specs.modelWood = modelWood;
   if (Object.keys(measures).length > 0) specs.measures = measures;
   const rosesRaw = raw.roses && typeof raw.roses === "object" && !Array.isArray(raw.roses) ? (raw.roses as Record<string, unknown>) : {};
   const roses: OudRoseSpecs = {};
@@ -275,6 +306,11 @@ export function oudSpecsFromFormData(formData: FormData): OudSpecs | null {
       ar: String(formData.get("oudFinishAr") ?? ""),
       en: String(formData.get("oudFinishEn") ?? ""),
     },
+    modelWood: {
+      back: String(formData.get("oudModelWoodBack") ?? ""),
+      face: String(formData.get("oudModelWoodFace") ?? ""),
+      shade: String(formData.get("oudModelWoodShade") ?? ""),
+    },
   });
 }
 
@@ -317,6 +353,9 @@ export function oudSpecsFormDefaults(
           : "",
     finishAr: parsed.finish?.ar ?? "",
     finishEn: parsed.finish?.en ?? "",
+    modelWoodBack: parsed.modelWood?.back ?? "",
+    modelWoodFace: parsed.modelWood?.face ?? "",
+    modelWoodShade: parsed.modelWood?.shade ?? "",
   };
 }
 

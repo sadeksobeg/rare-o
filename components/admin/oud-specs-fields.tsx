@@ -1,6 +1,7 @@
 "use client";
 
 import type { CSSProperties, ReactNode } from "react";
+import { OudModelWoodPicker } from "@/components/admin/oud-model-wood-picker";
 import { OudSpecIconMark } from "@/components/catalog/oud-spec-icon";
 import {
   SuggestEnTextPair,
@@ -73,11 +74,14 @@ export function OudSpecsFields({
   labels,
   values,
   translate,
+  locale = "ar",
 }: {
   labels: Dictionary["adminUi"]["form"];
   values: OudSpecsFormValues;
   translate: SuggestEnLabels;
+  locale?: string;
 }) {
+  const ar = locale !== "en";
   const wood: WoodRow[] = [
     {
       arName: "oudWoodBackAr",
@@ -183,6 +187,20 @@ export function OudSpecsFields({
             />
           </FieldIconLabel>
         ))}
+        <OudModelWoodPicker
+          ar={ar}
+          back={values.modelWoodBack}
+          face={values.modelWoodFace}
+          shade={values.modelWoodShade}
+          labels={{
+            title: labels.oudModelWoodTitle,
+            hint: labels.oudModelWoodHint,
+            bowl: labels.oudModelWoodBowl,
+            face: labels.oudModelWoodFace,
+            depth: labels.oudModelWoodDepth,
+            auto: labels.oudModelWoodAuto,
+          }}
+        />
       </SpecSection>
 
       <SpecSection title={labels.oudMeasuresTitle} icon="faceWidth" index={1}>

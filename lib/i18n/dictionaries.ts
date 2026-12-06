@@ -1171,6 +1171,12 @@ type Dict = {
       oudSpecsTitle: string;
       oudSpecsHint: string;
       oudWoodTitle: string;
+      oudModelWoodTitle: string;
+      oudModelWoodHint: string;
+      oudModelWoodBowl: string;
+      oudModelWoodFace: string;
+      oudModelWoodDepth: string;
+      oudModelWoodAuto: string;
       oudMeasuresTitle: string;
       oudDetailsTitle: string;
       oudWoodBack: string;
@@ -3151,6 +3157,13 @@ const ar: Dict = {
       oudSpecsTitle: "مواصفات العود (اختياري)",
       oudSpecsHint: "املأ ما ينطبق على هذه القطعة. الحقول الفارغة لا تظهر في المتجر.",
       oudWoodTitle: "نوع الخشب",
+      oudModelWoodTitle: "لون نموذج التشريح",
+      oudModelWoodHint:
+        "اختر عائلة الخشب ودرجة الفاتح/الغامق لتطابق صورة القطعة. هذا يلوّن النموذج ثلاثي الأبعاد فقط ولا يظهر في بطاقة المواصفات في المتجر.",
+      oudModelWoodBowl: "القصعة والظهر",
+      oudModelWoodFace: "الوجه (الصدر)",
+      oudModelWoodDepth: "درجة اللون",
+      oudModelWoodAuto: "تلقائي من النص",
       oudMeasuresTitle: "مقاسات العود",
       oudDetailsTitle: "المواصفات",
       oudWoodBack: "الظهر",
@@ -5208,6 +5221,13 @@ const en: Dict = {
       oudSpecsTitle: "Oud specifications (optional)",
       oudSpecsHint: "Fill only what applies. Empty fields stay hidden on the storefront.",
       oudWoodTitle: "Wood type",
+      oudModelWoodTitle: "Anatomy model colour",
+      oudModelWoodHint:
+        "Pick a wood family and light/dark depth to match the product photo. This paints the 3D teardown only and never appears on the storefront spec sheet.",
+      oudModelWoodBowl: "Bowl and back",
+      oudModelWoodFace: "Soundboard (face)",
+      oudModelWoodDepth: "Shade depth",
+      oudModelWoodAuto: "From text labels",
       oudMeasuresTitle: "Oud measurements",
       oudDetailsTitle: "Specifications",
       oudWoodBack: "Back",

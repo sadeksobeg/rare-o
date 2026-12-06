@@ -13,6 +13,7 @@ import {
   type OudParams,
   type OudWood,
 } from "@/lib/catalog/oud-geometry";
+import { OUD_WOOD_LOOK, shadeHex } from "@/lib/catalog/oud-wood-look";
 
 type T = typeof THREE_NS;
 export type OudPart = "face" | "back" | "neck" | "fingerboard" | "pegs" | "bridge" | "strings" | "braces";
@@ -22,15 +23,7 @@ export type OudApart = { face: number; ribs: number; neck: number; board: number
 export const U = 0.01;
 export const RIBS = OUD_LAYOUT.ribs;
 
-const TEX: Record<OudWood, { file: string; tint: number; hex: string }> = {
-  rosewood: { file: "rosewood", tint: 0xbd765a, hex: "#7a3f2a" },
-  walnut: { file: "walnut", tint: 0x9a7350, hex: "#6f4e34" },
-  mahogany: { file: "mahogany", tint: 0xb8724c, hex: "#8a4c30" },
-  ebony: { file: "ebony", tint: 0x4b403c, hex: "#1d1714" },
-  maple: { file: "maple", tint: 0xe6c79a, hex: "#dcbb8a" },
-  spruce: { file: "maple", tint: 0xf0cf98, hex: "#e2bf88" },
-  cedar: { file: "maple", tint: 0xc98f5c, hex: "#b9804f" },
-};
+const TEX = OUD_WOOD_LOOK;
 
 export type OudModel = {
   group: THREE_NS.Group;
@@ -91,7 +84,7 @@ export function buildOud(
     return t;
   };
   const mat = (w: OudWood, gloss = p.gloss, shade = 1) => {
-    const color = new THREE.Color(TEX[w].tint).multiplyScalar(shade);
+    const color = new THREE.Color(TEX[w].tint).multiplyScalar(shade * p.shade);
     const base = { map: wood(w), color, side: THREE.DoubleSide as THREE_NS.Side, roughness: 0.72 - gloss * 0.34 };
     return keep(
       opts.fine && gloss > 0.4
@@ -575,14 +568,15 @@ function paintFace(c: HTMLCanvasElement, p: OudParams, wood: HTMLImageElement | 
   c.width = w;
   c.height = Math.round(p.L * 1.005 * s);
   const g = c.getContext("2d")!;
-  g.fillStyle = TEX[p.wood.face].hex;
+  const faceHex = shadeHex(TEX[p.wood.face].hex, p.shade);
+  g.fillStyle = faceHex;
   g.fillRect(0, 0, c.width, c.height);
   if (wood) {
     g.globalAlpha = 0.8;
     g.drawImage(wood, 0, 0, c.width, c.height);
     g.globalAlpha = 1;
     g.globalCompositeOperation = "multiply";
-    g.fillStyle = TEX[p.wood.face].hex;
+    g.fillStyle = faceHex;
     g.fillRect(0, 0, c.width, c.height);
     g.globalCompositeOperation = "source-over";
   }
