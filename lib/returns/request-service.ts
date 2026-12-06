@@ -295,6 +295,12 @@ export async function createReturnRequest(
         whatsAppDeepLink: deepLink,
       },
     });
+    const { notifyOpsNewReturnRequest } = await import("@/lib/returns/notify-ops");
+    notifyOpsNewReturnRequest({
+      reference: row.reference,
+      claimKind: row.claimKind,
+      status: row.status,
+    });
     return {
       ok: true,
       id: row.id,

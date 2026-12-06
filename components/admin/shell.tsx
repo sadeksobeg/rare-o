@@ -59,8 +59,15 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
     },
   });
 
-  const [unreadInbox, retailAwaiting, dealCandidates, wholesaleAwaiting, activeBrokerage, opsAlerts] =
-    await Promise.all([
+  const [
+    unreadInbox,
+    retailAwaiting,
+    dealCandidates,
+    wholesaleAwaiting,
+    activeBrokerage,
+    opsAlerts,
+    returnsAwaiting,
+  ] = await Promise.all([
       prisma.whatsAppConversation.count({ where: { unreadCount: { gt: 0 } } }),
       prisma.retailRequest.count({
         where: {
@@ -89,6 +96,9 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
       import("@/lib/whatsapp/messaging/ops-alerts")
         .then((m) => m.listOpsAlertItems())
         .catch(() => []),
+      prisma.returnRequest.count({
+        where: { status: { in: ["PENDING", "UNDER_REVIEW"] } },
+      }),
     ]);
   const dealsAwaiting = dealCandidates.filter((d) => {
     const last = d.entries[0]?.actorRole;
@@ -140,7 +150,7 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
       items: [
         ...(isSupport ? [{ href: "/admin/support", label: sc.consoleTitle, badge: onlineOthers }] : []),
         { href: "/admin/shipping", label: a.shipping },
-        { href: "/admin/returns", label: a.returns },
+        { href: "/admin/returns", label: a.returns, badge: returnsAwaiting },
         { href: "/admin/notifications", label: dict.adminUi.notificationsTitle },
         { href: "/admin/settings", label: dict.adminUi.settingsHubTitle },
       ],
