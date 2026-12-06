@@ -364,6 +364,38 @@ model StaffChannelRead {
   lastReadAt DateTime @default(now())
 }
 
+/// Support-authored copy for `/admin/support-plan` (singleton).
+model SupportPlanContent {
+  id                  String   @id @default("default")
+  pageTitleAr         String   @default("")
+  pageTitleEn         String   @default("")
+  pageLeadAr          String   @default("")
+  pageLeadEn          String   @default("")
+  heroNoteAr          String   @default("")
+  heroNoteEn          String   @default("")
+  coversTitleAr       String   @default("")
+  coversTitleEn       String   @default("")
+  /// JSON array of { arTitle, enTitle, arBody, enBody }
+  featuresJson        String   @default("[]")
+  showMembershipCard  Boolean  @default(true)
+  showMonthStats      Boolean  @default(true)
+  updatedAt           DateTime @updatedAt
+}
+
+/// Support-authored marquee shown atop every admin page (singleton).
+model AdminAnnouncementBanner {
+  id        String   @id @default("default")
+  enabled   Boolean  @default(false)
+  textAr    String   @default("")
+  textEn    String   @default("")
+  href      String   @default("")
+  /// info | success | warn
+  tone      String   @default("info")
+  /// slow | normal | fast
+  speed     String   @default("normal")
+  updatedAt DateTime @updatedAt
+}
+
 /// Append-only admin audit trail (F3)
 model AdminAuditLog {
   id        String   @id @default(cuid())

@@ -24,6 +24,10 @@ import {
 import { RecordPaymentButton } from "@/components/admin/staff/record-payment-button";
 import { SubscriptionForm } from "@/components/admin/staff/subscription-form";
 import {
+  AdminBannerEditor,
+  SupportPlanContentEditor,
+} from "@/components/admin/staff/plan-cms-editors";
+import {
   deleteStaffSubscriptionAction,
   setStaffSubscriptionActiveAction,
   undoStaffPaymentAction,
@@ -35,6 +39,11 @@ import { formatDate, formatRelative } from "@/lib/i18n/format";
 import { getRequestDictionary } from "@/lib/i18n/server";
 import { billedMonths, dueDateOf, monthKey, monthStatus, type MonthStatus } from "@/lib/staff/billing";
 import { staffCopy } from "@/lib/staff/copy";
+import {
+  getAdminAnnouncementBanner,
+  getSupportPlanCms,
+  localizeCmsField,
+} from "@/lib/staff/plan-cms";
 import { getAdminRole } from "@/lib/staff/roles";
 
 export const dynamic = "force-dynamic";
@@ -88,18 +97,36 @@ export default async function SupportPlanPage() {
   const sub = member
     ? await prisma.staffSubscription.findUnique({ where: { adminId: member.id }, include: { payments: { orderBy: { periodMonth: "desc" } } } })
     : null;
-  const [fixedThisMonth, openErrors, supportMsgs, admins, names] = await Promise.all([
+  const [fixedThisMonth, openErrors, supportMsgs, admins, names, cms, banner] = await Promise.all([
     prisma.appErrorLog.count({ where: { resolvedAt: { gte: monthStart } } }).catch(() => 0),
     prisma.appErrorLog.count({ where: { resolvedAt: null } }).catch(() => 0),
     prisma.staffMessage.count({ where: { authorId: { in: staff.map((s) => s.id) }, createdAt: { gte: monthStart } } }),
     prisma.adminUser.findMany({ select: { totpEnabledAt: true } }),
     prisma.adminUser.findMany({ select: { id: true, name: true } }),
+    getSupportPlanCms(),
+    getAdminAnnouncementBanner(),
   ]);
   const nameById = new Map(names.map((n) => [n.id, n.name]));
   const backups = backupsSince(monthStart);
   const build = getBuildInfo();
   const builtAt = build.builtAt && !Number.isNaN(Date.parse(build.builtAt)) ? new Date(build.builtAt) : null;
   const twoStep = admins.filter((a) => a.totpEnabledAt).length;
+  const pageTitle = localizeCmsField(locale, cms.pageTitleAr, cms.pageTitleEn, c.payTitle, c.payTitle);
+  const pageLead = localizeCmsField(
+    locale,
+    cms.pageLeadAr,
+    cms.pageLeadEn,
+    canManage ? c.payLead : c.payLeadClient,
+    canManage ? c.payLead : c.payLeadClient
+  );
+  const coversTitle = localizeCmsField(
+    locale,
+    cms.coversTitleAr,
+    cms.coversTitleEn,
+    "ما تشمله الخطة",
+    "What the plan covers"
+  );
+  const heroNote = localizeCmsField(locale, cms.heroNoteAr, cms.heroNoteEn, "", "");
 
   // ---- the plan's state, told straight
   const fee = sub ? Number(sub.monthlyFee) : 125;
@@ -140,16 +167,12 @@ export default async function SupportPlanPage() {
               }
             : { key: "good", label: L("سارية ومدفوعة", "Active, paid"), line: L("كل الأشهر مدفوعة. شكراً لك.", "Every month is paid. Thank you.") };
 
-  const features = [
-    { Icon: Activity, t: L("مراقبة مستمرة", "Constant watch"), d: L("الموقع وواتساب وقاعدة البيانات تحت المراقبة، ونتدخل قبل أن يلاحظ عملاؤك.", "Site, WhatsApp and database watched; we act before your customers notice.") },
-    { Icon: DatabaseBackup, t: L("نسخ احتياطي يومي", "Daily backups"), d: L("بياناتك وصورك تُحفظ كل يوم، ويمكن استعادتها عند الحاجة.", "Your data and pictures saved every day, restorable when needed.") },
-    { Icon: Wrench, t: L("إصلاح الأعطال", "Fixing faults"), d: L("أي خطأ يظهر على الموقع يُسجَّل تلقائياً ويُعالج.", "Any error on the site is logged by itself and fixed.") },
-    { Icon: ShieldCheck, t: L("الأمان والتحديثات", "Security and updates"), d: L("تحديثات أمان، حماية الدخول، والتحقق بخطوتين.", "Security updates, sign-in protection and two-step checks.") },
-    { Icon: Gauge, t: L("الأداء والسرعة", "Speed"), d: L("صفحات أسرع وتجربة أنعم على الجوال والكمبيوتر.", "Faster pages, smoother on phone and desktop.") },
-    { Icon: Search, t: L("الظهور في البحث", "Search visibility"), d: L("عناوين ووصف وخريطة موقع تساعد زبائنك على إيجادك.", "Titles, descriptions and a sitemap that help buyers find you.") },
-    { Icon: MessagesSquare, t: L("تواصل مباشر", "Direct line"), d: L("قناة الفريق مفتوحة لأي ملاحظة أو طلب.", "The team channel is open for any note or request.") },
-    { Icon: BarChart3, t: L("متابعة شهرية", "Monthly follow-up"), d: L("ما أُنجز كل شهر بالأرقام، في هذه الصفحة.", "What was done each month, in numbers, on this page.") },
-  ];
+  const featureIcons = [Activity, DatabaseBackup, Wrench, ShieldCheck, Gauge, Search, MessagesSquare, BarChart3] as const;
+  const features = cms.features.map((f, i) => ({
+    Icon: featureIcons[i % featureIcons.length]!,
+    t: locale === "ar" ? f.arTitle || f.enTitle : f.enTitle || f.arTitle,
+    d: locale === "ar" ? f.arBody || f.enBody : f.enBody || f.arBody,
+  }));
   const thisMonth = [
     { Icon: DatabaseBackup, n: String(backups.count), t: L("نسخة احتياطية هذا الشهر", "backups this month"), s: backups.last ? L(`آخرها ${formatRelative(backups.last, locale)}`, `last ${formatRelative(backups.last, locale)}`) : "" },
     { Icon: Wrench, n: String(fixedThisMonth), t: L("خطأ عولج هذا الشهر", "errors fixed this month"), s: openErrors ? L(`${openErrors} قيد المعالجة`, `${openErrors} in hand`) : L("لا شيء مفتوح", "nothing open") },
@@ -180,24 +203,26 @@ export default async function SupportPlanPage() {
     <section data-admin-support-plan="" className="sp">
       <header className="rad-phead">
         <div className="min-w-0">
-          <h1>{c.payTitle}</h1>
-          <p>{canManage ? c.payLead : c.payLeadClient}</p>
+          <h1>{pageTitle}</h1>
+          <p>{pageLead}</p>
         </div>
       </header>
 
       {/* the plan, as a membership card beside its state */}
       <div className="sp-hero" data-state={state.key}>
-        <div className="sp-card" aria-hidden>
-          <span className="sp-card__brand">RARE OUD · CARE</span>
-          <span className="sp-card__title">{sub?.title || c.titleDefault}</span>
-          <span className="sp-card__chip" />
-          <span className="sp-card__foot">
-            <span>{member?.name ?? "Support"}</span>
-            <span dir="ltr">
-              {sub ? `${String(sub.startDate.getUTCMonth() + 1).padStart(2, "0")}/${String(sub.startDate.getUTCFullYear()).slice(-2)}` : "—"}
+        {cms.showMembershipCard ? (
+          <div className="sp-card" aria-hidden>
+            <span className="sp-card__brand">RARE OUD · CARE</span>
+            <span className="sp-card__title">{sub?.title || c.titleDefault}</span>
+            <span className="sp-card__chip" />
+            <span className="sp-card__foot">
+              <span>{member?.name ?? "Support"}</span>
+              <span dir="ltr">
+                {sub ? `${String(sub.startDate.getUTCMonth() + 1).padStart(2, "0")}/${String(sub.startDate.getUTCFullYear()).slice(-2)}` : "—"}
+              </span>
             </span>
-          </span>
-        </div>
+          </div>
+        ) : null}
         <div className="sp-hero__main">
           <span className="sp-pill">{state.label}</span>
           <h2>{sub?.title || c.titleDefault}</h2>
@@ -206,6 +231,7 @@ export default async function SupportPlanPage() {
             <span>{L("شهرياً", "a month")}</span>
           </p>
           <p className="sp-line">{state.line}</p>
+          {heroNote ? <p className="sp-hero__note">{heroNote}</p> : null}
           <dl className="sp-facts">
             <div>
               <dt>{L("المدفوع حتى الآن", "Paid so far")}</dt>
@@ -280,29 +306,31 @@ export default async function SupportPlanPage() {
       ) : null}
 
       {/* what the plan did this month, in numbers */}
-      <section className="sp-sec" aria-labelledby="sp-month">
-        <h2 id="sp-month">{L("هذا الشهر من أجل منصتك", "This month, for your platform")}</h2>
-        <p className="rad-con__how">
-          {L(
-            "أرقام حقيقية من المنصة لهذا الشهر: نسخ، أخطاء عولجت، رسائل دعم، وتحقق بخطوتين. استخدمها في المتابعة الشهرية مع العميل.",
-            "Real platform numbers for this month: backups, errors fixed, support messages and two-step coverage. Use them in the monthly follow-up with the client."
-          )}
-        </p>
-        <ul className="sp-stats">
-          {thisMonth.map(({ Icon, n, t, s }) => (
-            <li key={t}>
-              <Icon width={18} height={18} strokeWidth={1.5} aria-hidden />
-              <b>{n}</b>
-              <span>{t}</span>
-              {s ? <small>{s}</small> : null}
-            </li>
-          ))}
-        </ul>
-      </section>
+      {cms.showMonthStats ? (
+        <section className="sp-sec" aria-labelledby="sp-month">
+          <h2 id="sp-month">{L("هذا الشهر من أجل منصتك", "This month, for your platform")}</h2>
+          <p className="rad-con__how">
+            {L(
+              "أرقام حقيقية من المنصة لهذا الشهر: نسخ، أخطاء عولجت، رسائل دعم، وتحقق بخطوتين. استخدمها في المتابعة الشهرية مع العميل.",
+              "Real platform numbers for this month: backups, errors fixed, support messages and two-step coverage. Use them in the monthly follow-up with the client."
+            )}
+          </p>
+          <ul className="sp-stats">
+            {thisMonth.map(({ Icon, n, t, s }) => (
+              <li key={t}>
+                <Icon width={18} height={18} strokeWidth={1.5} aria-hidden />
+                <b>{n}</b>
+                <span>{t}</span>
+                {s ? <small>{s}</small> : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {/* what it covers */}
       <section className="sp-sec" aria-labelledby="sp-covers">
-        <h2 id="sp-covers">{L("ما تشمله الخطة", "What the plan covers")}</h2>
+        <h2 id="sp-covers">{coversTitle}</h2>
         <ul className="sp-feats">
           {features.map(({ Icon, t, d }) => (
             <li key={t}>
@@ -468,10 +496,46 @@ export default async function SupportPlanPage() {
               <SubscriptionForm
                 adminId={member.id}
                 c={c}
-                draft={{ title: c.titleDefault, monthlyFee: "125.00", currency: "USD", startMonth: monthKey(ahead), dueDay: 1, active: true, note: "" }}
+                draft={{ title: c.titleDefault, monthlyFee: "125.00", currency: "USD", startMonth: monthKey(monthStart), dueDay: 1, active: true, note: "" }}
               />
             </div>
           )}
+        </section>
+      ) : null}
+
+      {canManage ? (
+        <section className="sp-sec sp-manage" aria-labelledby="sp-cms">
+          <h2 id="sp-cms">{L("محتوى الصفحة والبانر", "Page content & banner")}</h2>
+          <p className="rad-con__how">
+            {L(
+              "حرّر النصوص والميزات التي يراها الأدمن في هذه الصفحة، والبانر الإخباري المتحرك أعلى كل لوحة الإدارة.",
+              "Edit the copy and features admins see on this page, plus the scrolling news banner atop every admin screen."
+            )}
+          </p>
+          <details className="sp-act sp-act--edit" open>
+            <summary>
+              <Sparkles width={18} height={18} strokeWidth={1.5} aria-hidden />
+              <span>
+                <b>{L("تحرير محتوى صفحة الخطة", "Edit plan page content")}</b>
+                <small>{L("العناوين، المقدمة، الميزات، وإظهار البطاقة/الإحصاءات.", "Titles, lead, features, card/stats visibility.")}</small>
+              </span>
+            </summary>
+            <div className="sp-form">
+              <SupportPlanContentEditor initial={cms} locale={locale === "ar" ? "ar" : "en"} />
+            </div>
+          </details>
+          <details className="sp-act sp-act--edit">
+            <summary>
+              <Activity width={18} height={18} strokeWidth={1.5} aria-hidden />
+              <span>
+                <b>{L("بانر إخباري أعلى الإدارة", "Admin-wide news banner")}</b>
+                <small>{L("نص متحرك يظهر فوق كل صفحات لوحة الإدارة.", "Scrolling text above every admin page.")}</small>
+              </span>
+            </summary>
+            <div className="sp-form">
+              <AdminBannerEditor initial={banner} locale={locale === "ar" ? "ar" : "en"} />
+            </div>
+          </details>
         </section>
       ) : null}
 

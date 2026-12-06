@@ -539,11 +539,186 @@ details.sp-act {
     grid-template-columns: 1fr;
   }
 }
+.sp-hero[data-state="good"] {
+  --st: var(--rad-ok);
+  --st-s: var(--rad-oks);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--rad-ok) 28%, transparent);
+}
+.sp-hero__note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--st) 10%, var(--rad-surface2));
+  color: var(--rad-tx2);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.sp-hero:not(:has(.sp-card)) {
+  grid-template-columns: 1fr;
+}
+.sp-stats {
+  gap: 12px;
+}
+.sp-cms {
+  display: grid;
+  gap: 14px;
+}
+.sp-cms__grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+.sp-cms__full {
+  grid-column: 1 / -1;
+}
+.sp-cms label {
+  display: grid;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--rad-tx2);
+}
+.sp-cms input,
+.sp-cms textarea,
+.sp-cms select {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--rad-bd);
+  background: var(--rad-surface);
+  color: var(--rad-tx);
+  font: inherit;
+}
+.sp-cms__check {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  grid-template-columns: none !important;
+}
+.sp-cms__check input {
+  width: auto;
+}
+.sp-cms__sub {
+  margin: 4px 0 0;
+  font-size: 15px;
+}
+.sp-cms__feats {
+  display: grid;
+  gap: 12px;
+}
+.sp-cms__feat {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--rad-bd);
+  border-radius: 14px;
+  background: var(--rad-surface2);
+}
+.sp-cms__feat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.sp-cms__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.sp-cms__preview {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--rad-bd);
+  font-size: 13.5px;
+}
+.sp-cms__preview[data-tone="success"] {
+  border-color: color-mix(in oklab, var(--rad-ok) 40%, var(--rad-bd));
+  background: var(--rad-oks);
+}
+.sp-cms__preview[data-tone="warn"] {
+  border-color: color-mix(in oklab, var(--rad-warn) 40%, var(--rad-bd));
+  background: var(--rad-warns);
+}
+
+/* Admin-wide announcement marquee */
+.rad-announce {
+  --rad-announce-bg: color-mix(in oklab, #5b4a9a 35%, var(--rad-surface));
+  --rad-announce-fg: #f4eefc;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  overflow: hidden;
+  border-bottom: 1px solid color-mix(in oklab, #c9a35b 35%, transparent);
+  background:
+    linear-gradient(90deg, transparent, color-mix(in oklab, #c9a35b 18%, transparent), transparent),
+    var(--rad-announce-bg);
+  color: var(--rad-announce-fg);
+}
+.rad-announce[data-tone="success"] {
+  --rad-announce-bg: color-mix(in oklab, var(--rad-ok) 28%, var(--rad-surface));
+}
+.rad-announce[data-tone="warn"] {
+  --rad-announce-bg: color-mix(in oklab, var(--rad-warn) 30%, var(--rad-surface));
+}
+.rad-announce__viewport {
+  overflow: hidden;
+  padding: 8px 0;
+}
+.rad-announce__link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+.rad-announce__link:hover .rad-announce__item {
+  text-decoration: underline;
+}
+.rad-announce__track {
+  display: flex;
+  width: max-content;
+  gap: 3rem;
+  animation: rad-announce-scroll var(--rad-announce-dur, 28s) linear infinite;
+}
+[dir="rtl"] .rad-announce__track {
+  animation-name: rad-announce-scroll-rtl;
+}
+.rad-announce__item {
+  flex: none;
+  padding-inline: 1.5rem;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+@keyframes rad-announce-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes rad-announce-scroll-rtl {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(50%);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .sp-card,
   .sp-card::after,
   .sp-feats li {
     transition: none;
     transform: none;
+  }
+  .rad-announce__track {
+    animation: none;
+    width: 100%;
+    justify-content: center;
+  }
+  .rad-announce__item:nth-child(2) {
+    display: none;
   }
 }
