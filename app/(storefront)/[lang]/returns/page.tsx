@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-import { ReturnsPolicyView } from "@/components/storefront/pages/returns-policy-view";
 import { ReturnsV2View } from "@/components/storefront/returns/returns-v2-view";
-import { RETURNS_UI_V2 } from "@/lib/features";
 import { getRequestDictionary } from "@/lib/i18n/server";
 import { href } from "@/lib/href";
 import { loadReturnPolicyBundle } from "@/lib/returns/ensure";
@@ -32,26 +30,14 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
+/** WA-first Phase 1: policy + process + WhatsApp CTA only (no public verify). */
 export default async function ReturnsPage() {
   const { locale, dict } = await getRequestDictionary();
   const bundle = await loadReturnPolicyBundle();
   const text = pickReturnCopy(bundle.copy, locale);
 
-  if (RETURNS_UI_V2) {
-    return (
-      <ReturnsV2View
-        locale={locale}
-        dict={dict}
-        text={text}
-        tiers={bundle.tiers}
-        responseSlaDays={bundle.copy.responseSlaDays}
-        enabled={bundle.enabled}
-      />
-    );
-  }
-
   return (
-    <ReturnsPolicyView
+    <ReturnsV2View
       locale={locale}
       dict={dict}
       text={text}

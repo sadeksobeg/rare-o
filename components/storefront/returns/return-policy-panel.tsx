@@ -1,38 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState, useTransition } from "react";
-import { createReturnRequestAction } from "@/app/returns-actions";
+import { useId, useState } from "react";
+
 import {
   AssuranceReveal,
   AssuranceSeal,
 } from "@/components/storefront/returns/assurance-seal";
+import { ReturnsWaHandoffForm } from "@/components/storefront/returns/returns-wa-handoff";
 import { href } from "@/lib/href";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { pickReturnCopy } from "@/lib/returns/policy";
 import type { ReturnPolicyCopy } from "@/lib/returns/types";
-
-function mapError(code: string, t: Dictionary["returns"]): string {
-  switch (code) {
-    case "ORDER_VERIFY_FAILED":
-    case "ORDER_NOT_FOUND":
-    case "ORDER_MISMATCH":
-    case "NOT_ON_ORDER":
-      return t.errVerify;
-    case "DELIVERY_PENDING":
-      return t.errDelivery;
-    case "WINDOW_EXPIRED":
-      return t.errWindow;
-    case "RATE_LIMIT":
-      return t.errRate;
-    case "CHANGE_OF_MIND_UNAVAILABLE":
-    case "PRODUCT_EXCLUDED":
-      return t.noChangeOfMind;
-    default:
-      return t.errGeneric;
-  }
-}
 
 export function ReturnPolicyPanel({
   productId,
@@ -43,6 +23,7 @@ export function ReturnPolicyPanel({
   copy,
   locale,
   dict,
+  productSlug,
 }: {
   productId: string;
   productName: string;
@@ -52,18 +33,14 @@ export function ReturnPolicyPanel({
   copy: ReturnPolicyCopy;
   locale: Locale;
   dict: Dictionary;
+  productSlug?: string;
 }) {
+  void productId;
   const t = dict.returns;
   const text = pickReturnCopy(copy, locale);
   const panelId = useId();
   const [revealed, setRevealed] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
-  const [pending, start] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<{
-    reference: string;
-    deepLink: string | null;
-  } | null>(null);
 
   const softLine = productExcluded
     ? t.excludedTitle
@@ -158,10 +135,9 @@ export function ReturnPolicyPanel({
               className="ro-pc-returns__cta"
               onClick={() => {
                 setFormOpen((v) => !v);
-                setError(null);
               }}
             >
-              {t.requestCta}
+              {t.waHandoffCta}
             </button>
             <Link
               href={href("/returns", locale)}
@@ -174,151 +150,19 @@ export function ReturnPolicyPanel({
 
           {formOpen ? (
             <div className="ro-pc-returns__form-wrap">
-              {done ? (
-                <div className="ro-pc-returns__success" role="status">
-                  <h3>{t.successTitle}</h3>
-                  <p>{t.successBody}</p>
-                  <p>
-                    {t.referenceLabel}:{" "}
-                    <bdi dir="ltr" className="rad-mono">
-                      {done.reference}
-                    </bdi>
-                  </p>
-                  {done.deepLink ? (
-                    <a
-                      className="ro-pc-returns__cta"
-                      href={done.deepLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {t.openWhatsApp}
-                    </a>
-                  ) : null}
-                </div>
-              ) : (
-                <form
-                  className="ro-pc-returns__form"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const fd = new FormData(e.currentTarget);
-                    fd.set("productId", productId);
-                    fd.set("locale", locale);
-                    setError(null);
-                    start(async () => {
-                      const res = await createReturnRequestAction(fd);
-                      if (!res.ok) {
-                        setError(mapError(res.error, t));
-                        return;
-                      }
-                      setDone({
-                        reference: res.reference || "",
-                        deepLink: res.deepLink ?? null,
-                      });
-                    });
-                  }}
-                >
-                  <p className="ro-pc-returns__form-title">
-                    {t.formTitle}
-                    <span className="sr-only"> — {productName}</span>
-                  </p>
-                  <label>
-                    {t.orderReference}
-                    <input
-                      name="orderReference"
-                      required
-                      autoComplete="off"
-                      dir="ltr"
-                      maxLength={40}
-                      placeholder="RO-2026-…"
-                    />
-                  </label>
-                  <label>
-                    {t.name}
-                    <input
-                      name="customerName"
-                      required
-                      autoComplete="name"
-                      maxLength={120}
-                    />
-                  </label>
-                  <label>
-                    {t.phone}
-                    <input
-                      name="customerPhone"
-                      required
-                      autoComplete="tel"
-                      inputMode="tel"
-                      dir="ltr"
-                      maxLength={32}
-                    />
-                  </label>
-                  <label>
-                    {t.email}
-                    <input
-                      name="customerEmail"
-                      type="email"
-                      autoComplete="email"
-                      dir="ltr"
-                      maxLength={120}
-                    />
-                  </label>
-                  <label>
-                    {t.claimKind}
-                    <select name="claimKind" defaultValue="DEFECT" required>
-                      <option value="DEFECT">{t.claimDefect}</option>
-                      <option value="NOT_AS_DESCRIBED">
-                        {t.claimNotAsDescribed}
-                      </option>
-                      {changeOfMindEligible ? (
-                        <option value="CHANGE_OF_MIND">
-                          {t.claimChangeOfMind}
-                        </option>
-                      ) : null}
-                    </select>
-                  </label>
-                  <label>
-                    {t.reason}
-                    <input name="reason" required maxLength={200} />
-                  </label>
-                  <label>
-                    {t.detail}
-                    <textarea name="detail" rows={3} maxLength={2000} />
-                  </label>
-                  <label>
-                    {t.photos}
-                    <input
-                      name="photos"
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      multiple
-                    />
-                  </label>
-                  <label className="ro-pc-returns__check">
-                    <input type="checkbox" name="conditionOk" value="1" />
-                    {t.confirmCondition}
-                  </label>
-                  <label className="ro-pc-returns__check">
-                    <input type="checkbox" name="packagingOk" value="1" />
-                    {t.confirmPackaging}
-                  </label>
-                  <label className="ro-pc-returns__check">
-                    <input type="checkbox" name="accessoriesOk" value="1" />
-                    {t.confirmAccessories}
-                  </label>
-                  {error ? (
-                    <p role="alert" className="ro-pc-returns__error">
-                      {error}
-                    </p>
-                  ) : null}
-                  <button
-                    type="submit"
-                    className="ro-pc-returns__cta"
-                    disabled={pending}
-                  >
-                    {pending ? t.submitting : t.submit}
-                  </button>
-                </form>
-              )}
+              <p className="ro-pc-returns__form-title">
+                {t.waHandoffTitle}
+                <span className="sr-only"> — {productName}</span>
+              </p>
+              <p className="ro-pc-returns__note">{t.waHandoffLead}</p>
+              <ReturnsWaHandoffForm
+                locale={locale}
+                dict={dict}
+                productName={productName}
+                productSlug={productSlug}
+                defaultIntent={changeOfMindEligible ? "CHANGE_OF_MIND" : "DEFECT"}
+                compact
+              />
             </div>
           ) : null}
         </AssuranceReveal>

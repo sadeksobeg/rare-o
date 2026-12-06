@@ -234,7 +234,15 @@ export async function getReturnRequest(id: string) {
 
 async function appendEvent(input: {
   requestId: string;
-  kind: "STATUS" | "DELIVERY_OVERRIDE" | "REFUND" | "NOTE" | "TEMPLATE" | "ASSIGN";
+  kind:
+    | "STATUS"
+    | "DELIVERY_OVERRIDE"
+    | "REFUND"
+    | "NOTE"
+    | "TEMPLATE"
+    | "ASSIGN"
+    | "TRACK_LINK_COPY"
+    | "TRACK_WA_OPEN";
   note: string;
   actorAdminId?: string | null;
   actorLabel?: string;
@@ -250,6 +258,50 @@ async function appendEvent(input: {
       payload: input.payload,
     },
   });
+}
+
+/** Audit-only: admin copied the customer track link (no WhatsApp send). */
+export async function auditReturnTrackLinkCopy(input: {
+  id: string;
+  actorAdminId?: string;
+  actorLabel?: string;
+}): Promise<{ ok: true } | { ok: false; error: "NOT_FOUND" }> {
+  const row = await prisma.returnRequest.findUnique({
+    where: { id: input.id },
+    select: { id: true, reference: true },
+  });
+  if (!row) return { ok: false, error: "NOT_FOUND" };
+  await appendEvent({
+    requestId: row.id,
+    kind: "TRACK_LINK_COPY",
+    note: "Copied customer track link",
+    actorAdminId: input.actorAdminId,
+    actorLabel: input.actorLabel,
+    payload: { reference: row.reference },
+  });
+  return { ok: true };
+}
+
+/** Audit-only: admin opened wa.me with prefilled track link (manual; not server send). */
+export async function auditReturnTrackWaOpen(input: {
+  id: string;
+  actorAdminId?: string;
+  actorLabel?: string;
+}): Promise<{ ok: true } | { ok: false; error: "NOT_FOUND" }> {
+  const row = await prisma.returnRequest.findUnique({
+    where: { id: input.id },
+    select: { id: true, reference: true },
+  });
+  if (!row) return { ok: false, error: "NOT_FOUND" };
+  await appendEvent({
+    requestId: row.id,
+    kind: "TRACK_WA_OPEN",
+    note: "Opened WhatsApp with track link (manual)",
+    actorAdminId: input.actorAdminId,
+    actorLabel: input.actorLabel,
+    payload: { reference: row.reference, channel: "wa.me" },
+  });
+  return { ok: true };
 }
 
 export async function updateReturnRequestStatus(input: {

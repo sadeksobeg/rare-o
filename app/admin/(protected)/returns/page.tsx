@@ -1,3 +1,4 @@
+import { AdminCreateReturnPanel } from "@/components/admin/returns/admin-create-return";
 import { ReturnsRequestsManager } from "@/components/admin/returns/requests-manager";
 import { getRequestDictionary } from "@/lib/i18n/server";
 import {
@@ -59,18 +60,21 @@ export default async function AdminReturnsPage({
   );
 
   return (
-    <ReturnsRequestsManager
-      locale={locale}
-      statusFilter={status}
-      claimFilter={claim}
-      assigneeFilter={assignee}
-      counts={counts}
-      policyEnabled={bundle.enabled}
-      overview={overview}
-      byClaimKind={charts.byClaimKind}
-      timeline={charts.timeline}
-      admins={admins}
-      rows={sorted}
-    />
+    <div className="space-y-6">
+      <AdminCreateReturnPanel locale={locale} />
+      <ReturnsRequestsManager
+        locale={locale}
+        statusFilter={status}
+        claimFilter={claim}
+        assigneeFilter={assignee}
+        counts={counts}
+        policyEnabled={bundle.enabled}
+        overview={overview}
+        byClaimKind={charts.byClaimKind}
+        timeline={charts.timeline}
+        admins={admins}
+        rows={sorted}
+      />
+    </div>
   );
 }
