@@ -293,6 +293,25 @@ export type BaileysWhatsAppAdapterOptions = {
 /**
  * Production WhatsApp adapter backed by Baileys multi-device.
  */
+
+/** Build the minimal WAMessage Baileys needs to render a real quote. */
+function buildQuotedOptions(
+  jid: string,
+  quoted?: { waMessageId: string; fromMe: boolean; text: string } | null
+) {
+  if (!quoted?.waMessageId) return undefined;
+  return {
+    quoted: {
+      key: {
+        remoteJid: jid,
+        fromMe: quoted.fromMe,
+        id: quoted.waMessageId,
+      },
+      message: { conversation: quoted.text || "" },
+    },
+  } as const;
+}
+
 export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
   private readonly session: WhatsAppSessionStoreConfig;
   private readonly events: WhatsAppAdapterEvents;
@@ -302,6 +321,7 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
   private state: WhatsAppConnectionState = "DISCONNECTED";
   private detail: string | undefined;
   private lastConnectedAt: string | null = null;
+  private connectedPhone: string | null = null;
   private updatedAt: string = nowIso();
   private starting = false;
   private stopped = false;
@@ -343,9 +363,11 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
     } catch {
       /* presence is cosmetic — never fail the send over it */
     }
-    const base = kind === "recording" ? 400 : 250;
-    const perUnit = kind === "recording" ? 60 : 18;
-    const duration = Math.min(2_500, base + contentLength * perUnit);
+    // Short "typing…" beat (cosmetic anti-spam realism) — kept brief so a
+    // reply leaves in about a second, not several.
+    const base = kind === "recording" ? 300 : 200;
+    const perUnit = kind === "recording" ? 40 : 8;
+    const duration = Math.min(1_000, base + contentLength * perUnit);
     await new Promise((resolve) => setTimeout(resolve, duration));
     try {
       await this.sock.sendPresenceUpdate("paused", jid);
@@ -375,6 +397,7 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
       state: this.state,
       detail: this.detail,
       lastConnectedAt: this.lastConnectedAt,
+      connectedPhone: this.connectedPhone,
       updatedAt: this.updatedAt,
     };
   }
@@ -597,7 +620,11 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
 
     try {
       await this.simulateTyping(jid, "composing", text.length);
-      const result = await this.sock.sendMessage(jid, { text });
+      const result = await this.sock.sendMessage(
+        jid,
+        { text },
+        buildQuotedOptions(jid, input.quoted) as never
+      );
       const waMessageId = result?.key?.id;
       if (!waMessageId) {
         return {
@@ -697,14 +724,14 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
             image: input.bytes,
             caption,
             mimetype: mime,
-          });
+          }, buildQuotedOptions(jid, input.quoted) as never);
           break;
         case "video":
           result = await this.sock.sendMessage(jid, {
             video: input.bytes,
             caption,
             mimetype: mime,
-          });
+          }, buildQuotedOptions(jid, input.quoted) as never);
           break;
         case "audio": {
           const asPtt = input.ptt !== false;
@@ -724,7 +751,7 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
             input.seconds > 0
               ? { seconds: Math.max(1, Math.round(input.seconds)) }
               : {}),
-          });
+          }, buildQuotedOptions(jid, input.quoted) as never);
           break;
         }
         case "document":
@@ -733,7 +760,7 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
             mimetype: mime,
             fileName: input.fileName?.trim() || "file",
             caption,
-          });
+          }, buildQuotedOptions(jid, input.quoted) as never);
           break;
         default:
           return {
@@ -864,6 +891,12 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
       // A burst of outbound traffic the instant the session reconnects is a
       // known ban signal — arm a brief cooldown before sends resume.
       noteConnectionEstablished();
+      // Own number: "9639xxxxxxxx:12@s.whatsapp.net" → digits before the device suffix.
+      const selfId = this.sock?.user?.id ?? "";
+      const selfDigits = selfId.split("@")[0]?.split(":")[0]?.replace(/\D/g, "") ?? "";
+      if (selfDigits.length >= 8 && selfDigits.length <= 15) {
+        this.connectedPhone = selfDigits;
+      }
       await this.setHealth("CONNECTED", "Baileys connection open");
       // Nudge app-state / roster sync so chat list fills beyond the last open slice
       void this.requestRosterRefresh();

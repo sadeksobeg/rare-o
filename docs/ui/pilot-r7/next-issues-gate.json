@@ -1,0 +1,42 @@
+{
+  "ok": false,
+  "count": 9,
+  "issues": [
+    {
+      "text": "SyntaxError: Invalid or unexpected token",
+      "url": "http://localhost:3000/admin/login"
+    },
+    {
+      "text": "SyntaxError: Invalid or unexpected token",
+      "url": "http://localhost:3000/admin"
+    },
+    {
+      "text": "SyntaxError: Invalid or unexpected token",
+      "url": "http://localhost:3000/admin"
+    },
+    {
+      "text": "SyntaxError: Invalid or unexpected token",
+      "url": "http://localhost:3000/admin/profile"
+    },
+    {
+      "text": "SyntaxError: Invalid or unexpected token",
+      "url": "http://localhost:3000/admin/settings"
+    },
+    {
+      "text": "SyntaxError: Invalid or unexpected token",
+      "url": "http://localhost:3000/trader/login"
+    },
+    {
+      "text": "SyntaxError: Invalid or unexpected token",
+      "url": "http://localhost:3000/trader"
+    },
+    {
+      "text": "SyntaxError: Invalid or unexpected token",
+      "url": "http://localhost:3000/trader"
+    },
+    {
+      "text": "SyntaxError: Invalid or unexpected token",
+      "url": "http://localhost:3000/trader/deals"
+    }
+  ]
+}

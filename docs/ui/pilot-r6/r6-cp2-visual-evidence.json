@@ -1,0 +1,40 @@
+{
+  "generatedAt": "2026-11-09T14:51:50.185Z",
+  "files": [
+    "r6-traders-list-dark-1440-ar.png",
+    "r6-traders-list-light-1440-ar.png",
+    "r6-traders-list-dark-390-ar.png",
+    "r6-traders-create-open-dark-1440-ar.png",
+    "r6-offers-list-dark-1440-ar.png",
+    "r6-offers-new-dark-1440-ar.png",
+    "r6-offers-detail-dark-1440-ar.png",
+    "r6-offers-list-light-1440-ar.png",
+    "r6-offers-new-light-1440-ar.png",
+    "r6-offers-detail-light-1440-ar.png",
+    "r6-offers-new-dark-390-ar.png",
+    "r6-offers-detail-dark-390-ar.png",
+    "r6-product-editor-dark-1440-ar.png",
+    "r6-product-editor-media-dark-1440-ar.png",
+    "r6-product-editor-light-1440-ar.png",
+    "r6-product-editor-media-light-1440-ar.png",
+    "r6-product-editor-dark-390-ar.png",
+    "r6-product-editor-light-390-ar.png",
+    "r6-product-new-dark-1440-ar.png",
+    "r6-product-new-light-1440-ar.png",
+    "r6-products-list-dark-1440-ar.png",
+    "r6-categories-dark-1440-ar.png",
+    "r6-products-list-light-1440-ar.png",
+    "r6-categories-light-1440-ar.png",
+    "r6-products-list-dark-390-ar.png",
+    "r6-products-list-light-390-ar.png",
+    "r6-brokerage-kanban-dark-1440-ar.png",
+    "r6-brokerage-detail-dark-1440-ar.png",
+    "r6-deal-negotiation-dark-1440-ar.png"
+  ],
+  "ids": {
+    "productId": "cmv2ii17e000meplc1q96p6s8",
+    "offerId": "cmw94eyij0011epqc8fmyx4y1",
+    "broId": "cmvtkxi0z0001epm4f28vkjuz",
+    "dealId": "cmw94eyfj000cepqcxlxdnxz4"
+  }
+}

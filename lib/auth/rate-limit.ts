@@ -69,3 +69,20 @@ export function clearLoginFailures(
 ): void {
   buckets.delete(key(scope, identity));
 }
+
+/** Support console: sign-ins currently failing or locked (scope and identity only, nothing secret). */
+export function listLoginLocks(): { scope: string; identity: string; failures: number; lockedForSec: number }[] {
+  const now = Date.now();
+  const out: { scope: string; identity: string; failures: number; lockedForSec: number }[] = [];
+  for (const [k, b] of buckets) {
+    if (now - b.firstFailureAt > WINDOW_MS && b.lockedUntil <= now) continue;
+    const i = k.indexOf(":");
+    out.push({
+      scope: k.slice(0, i),
+      identity: k.slice(i + 1),
+      failures: b.failures,
+      lockedForSec: b.lockedUntil > now ? Math.ceil((b.lockedUntil - now) / 1000) : 0,
+    });
+  }
+  return out.sort((a, b) => b.lockedForSec - a.lockedForSec || b.failures - a.failures);
+}

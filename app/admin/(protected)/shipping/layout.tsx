@@ -1,3 +1,4 @@
+import { ShippingGuide } from "@/components/admin/shipping/guide";
 import { ShippingSubnav } from "@/components/admin/shipping/shipping-subnav";
 import { getRequestDictionary } from "@/lib/i18n/server";
 
@@ -16,12 +17,16 @@ export default async function ShippingLayout({
           <h1>{dict.admin.shipping}</h1>
           <p>
             {ar
-              ? "تحكم كامل بالدول والطرق والأسعار والاعتماد والمحاكاة."
-              : "Full control of countries, methods, rates, verification, and simulation."}
+              ? "اختر الوجهة، عملتها، وطرق الشحن وأسعارها. العميل والتاجر يرون السعر بعملة الوجهة ويُحفظ مع الطلب."
+              : "Pick a destination, its currency, its methods and prices. Customers and traders see the price in that currency, stored on the request."}
           </p>
         </div>
       </header>
       <ShippingSubnav locale={locale} />
+      <details className="rad-shipguide">
+        <summary>{ar ? "كيف يعمل الشحن؟" : "How does shipping work?"}</summary>
+        <ShippingGuide ar={ar} />
+      </details>
       {children}
     </section>
   );

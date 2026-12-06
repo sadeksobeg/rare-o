@@ -97,6 +97,7 @@ async function main() {
     currency: "USD",
     quantity: 1,
     message: "seed",
+    destinationCountry: "سوريا",
   });
   cleanupState.dealId = deal.id;
 

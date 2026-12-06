@@ -10,6 +10,8 @@ Copy from `.env.example` / `.env.production.example`. Never commit secrets.
 | `AUTH_SECRET` | JWT signing (≥16 chars) |
 | `WHATSAPP_BUSINESS_E164` | wa.me handoff digits (no `+`) |
 | `NEXT_PUBLIC_SITE_URL` | Canonical URL for sitemap/OG |
+| `GOOGLE_SITE_VERIFICATION` | Optional. Google Search Console HTML-tag content value (emitted as `<meta name="google-site-verification">`) |
+| `BING_SITE_VERIFICATION` | Optional. Bing Webmaster `msvalidate.01` content value |
 
 ## Admin / seed (bootstrap only)
 

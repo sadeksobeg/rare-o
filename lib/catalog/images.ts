@@ -2,14 +2,33 @@ import { mkdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
 import sharp from "sharp";
+import { applyWatermark, keepOriginal, setWatermark } from "@/lib/catalog/watermark";
 
 import { prisma } from "@/lib/db/prisma";
 import { probeImageDimensions } from "@/lib/catalog/image-dimensions";
+import {
+  normalizeDepthEllipse,
+  type DepthEllipse,
+} from "@/lib/catalog/depth-field";
+import {
+  blurStemFromPublicPath,
+  writeBlurDerivative,
+} from "@/lib/catalog/depth-field-blur";
+import { clampFocal } from "@/lib/catalog/image-focal";
+import {
+  isProductMediaSlotId,
+  slotMeta,
+} from "@/lib/catalog/media-slots";
+
 const MAX_MEDIA = 8;
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 48 * 1024 * 1024;
 const MAX_AUDIO_BYTES = 16 * 1024 * 1024;
-const MIN_LONG_SIDE = 1600;
+/** Soft floor — studio compresses afterward; phone photos must still clear. */
+const MIN_LONG_SIDE = 600;
+/** Longest edge after compression (saves disk + bandwidth). */
+const MAX_LONG_SIDE = 2000;
+const WEBP_QUALITY = 78;
 
 const ALLOWED_IMAGE = new Set([
   "image/jpeg",
@@ -46,7 +65,7 @@ const EXT: Record<string, string> = {
 };
 
 /** Magic-byte sniff — do not trust client MIME alone. */
-function detectMediaMagic(buf: Buffer): "image" | "video" | "audio" | null {
+export function detectMediaMagic(buf: Buffer): "image" | "video" | "audio" | null {
   if (buf.length < 12) return null;
   // JPEG
   if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return "image";
@@ -109,13 +128,34 @@ export async function attachProductImage(input: {
   file: File;
   altAr?: string;
   altEn?: string;
-}): Promise<{ ok: true } | { ok: false; error: ImageActionError }> {
+  /** Named studio slot — replaces any existing row in the same slot. */
+  slot?: string;
+  /** The row shown in that slot (older products have rows without a slot name). */
+  replaceId?: string;
+  watermark?: boolean;
+}): Promise<{ ok: true; path: string } | { ok: false; error: ImageActionError }> {
   const product = await prisma.product.findUnique({
     where: { id: input.productId },
     select: { id: true, _count: { select: { images: true } } },
   });
   if (!product) return { ok: false, error: "NOT_FOUND" };
-  if (product._count.images >= MAX_MEDIA) {
+
+  const slot =
+    input.slot && isProductMediaSlotId(input.slot) ? input.slot : "";
+  const meta = slot ? slotMeta(slot) : null;
+
+  const existingInSlot = slot
+    ? ((await prisma.productImage.findFirst({
+        where: { productId: input.productId, slot },
+      })) ??
+      (input.replaceId
+        ? await prisma.productImage.findFirst({
+            where: { id: input.replaceId, productId: input.productId, kind: meta?.kind },
+          })
+        : null))
+    : null;
+
+  if (!existingInSlot && product._count.images >= MAX_MEDIA) {
     return { ok: false, error: "MAX" };
   }
 
@@ -124,6 +164,12 @@ export async function attachProductImage(input: {
   const isVideo = ALLOWED_VIDEO.has(type);
   const isAudio = ALLOWED_AUDIO.has(type);
   if (!isImage && !isVideo && !isAudio) return { ok: false, error: "TYPE" };
+
+  if (meta) {
+    if (meta.kind === "image" && !isImage) return { ok: false, error: "TYPE" };
+    if (meta.kind === "video" && !isVideo) return { ok: false, error: "TYPE" };
+    if (meta.kind === "audio" && !isAudio) return { ok: false, error: "TYPE" };
+  }
 
   const maxBytes = isVideo
     ? MAX_VIDEO_BYTES
@@ -150,10 +196,19 @@ export async function attachProductImage(input: {
     if (!dims || Math.max(dims.width, dims.height) < MIN_LONG_SIDE) {
       return { ok: false, error: "DIM" };
     }
-    // Re-encode via sharp — strips metadata / scripts; forces raster webp.
+    // Compress: rotate, fit inside 2000px, WebP — strips EXIF and cuts disk use.
     try {
       outBuf = Buffer.from(
-        await sharp(buf).rotate().webp({ quality: 85 }).toBuffer()
+        await sharp(buf)
+          .rotate()
+          .resize({
+            width: MAX_LONG_SIDE,
+            height: MAX_LONG_SIDE,
+            fit: "inside",
+            withoutEnlargement: true,
+          })
+          .webp({ quality: WEBP_QUALITY, effort: 4 })
+          .toBuffer()
       );
       outExt = "webp";
     } catch {
@@ -161,29 +216,76 @@ export async function attachProductImage(input: {
     }
   }
 
-  const name = `${Date.now()}-${randomBytes(6).toString("hex")}.${outExt}`;
+  const stem = `${Date.now()}-${randomBytes(6).toString("hex")}`;
+  let suffix = "";
+  if (isImage && input.watermark !== false) {
+    const marked = await applyWatermark(outBuf);
+    if (marked !== outBuf) {
+      await keepOriginal(input.productId, stem, outBuf);
+      outBuf = Buffer.from(marked);
+      suffix = "-wm";
+    }
+  }
+  const name = `${stem}${suffix}.${outExt}`;
   const dir = path.join(uploadsRoot(), input.productId);
   await mkdir(dir, { recursive: true });
   await writeFile(path.join(dir, name), outBuf);
 
   const publicPath = `/uploads/${input.productId}/${name}`;
-  const maxSort = await prisma.productImage.aggregate({
-    where: { productId: input.productId },
-    _max: { sortOrder: true },
-  });
+  const kind = isVideo ? "video" : isAudio ? "audio" : "image";
+  const sortOrder =
+    meta?.sortOrder ??
+    ((
+      await prisma.productImage.aggregate({
+        where: { productId: input.productId },
+        _max: { sortOrder: true },
+      })
+    )._max.sortOrder ?? -1) + 1;
 
-  await prisma.productImage.create({
-    data: {
-      productId: input.productId,
-      path: publicPath,
-      altAr: input.altAr?.trim() || "",
-      altEn: input.altEn?.trim() || "",
-      sortOrder: (maxSort._max.sortOrder ?? -1) + 1,
-      kind: isVideo ? "video" : isAudio ? "audio" : "image",
-    },
-  });
+  if (existingInSlot) {
+    await prisma.productImage.update({
+      where: { id: existingInSlot.id },
+      data: {
+        path: publicPath,
+        altAr: input.altAr?.trim() || existingInSlot.altAr,
+        altEn: input.altEn?.trim() || existingInSlot.altEn,
+        kind,
+        sortOrder,
+        slot,
+        // New file → reset framing so the previous crop does not mislead.
+        focalX: 50,
+        focalY: 50,
+      },
+    });
+    if (existingInSlot.path.startsWith("/uploads/")) {
+      const abs = path.join(
+        process.cwd(),
+        "public",
+        existingInSlot.path.replace(/^\//, "")
+      );
+      try {
+        await unlink(abs);
+      } catch {
+        /* gone */
+      }
+    }
+  } else {
+    await prisma.productImage.create({
+      data: {
+        productId: input.productId,
+        path: publicPath,
+        altAr: input.altAr?.trim() || "",
+        altEn: input.altEn?.trim() || "",
+        sortOrder,
+        kind,
+        slot,
+        focalX: 50,
+        focalY: 50,
+      },
+    });
+  }
 
-  return { ok: true };
+  return { ok: true, path: publicPath };
 }
 
 export async function removeProductImage(
@@ -204,6 +306,15 @@ export async function removeProductImage(
   }
 
   return { ok: true };
+}
+
+/** Adds or takes off the house seal on one picture. */
+export async function setProductImageWatermark(imageId: string, on: boolean): Promise<string | null> {
+  const row = await prisma.productImage.findUnique({ where: { id: imageId } });
+  if (!row || row.kind !== "image" || !row.path.startsWith("/uploads/")) return null;
+  const next = await setWatermark(row.productId, row.path, on);
+  if (next !== row.path) await prisma.productImage.update({ where: { id: row.id }, data: { path: next } });
+  return next;
 }
 
 export async function reorderProductImage(
@@ -255,4 +366,97 @@ export async function updateProductImageAlts(input: {
   } catch {
     return { ok: false, error: "NOT_FOUND" };
   }
+}
+
+export async function updateProductImageFocal(input: {
+  imageId: string;
+  focalX: number;
+  focalY: number;
+}): Promise<{ ok: true } | { ok: false; error: ImageActionError }> {
+  try {
+    await prisma.productImage.update({
+      where: { id: input.imageId },
+      data: {
+        focalX: clampFocal(input.focalX),
+        focalY: clampFocal(input.focalY),
+      },
+    });
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "NOT_FOUND" };
+  }
+}
+
+export async function updateProductImageDepthEllipse(input: {
+  imageId: string;
+  ellipse: Partial<DepthEllipse>;
+}): Promise<{ ok: true } | { ok: false; error: ImageActionError }> {
+  const e = normalizeDepthEllipse(input.ellipse);
+  try {
+    await prisma.productImage.update({
+      where: { id: input.imageId },
+      data: {
+        focalX: e.focalX,
+        focalY: e.focalY,
+        focusRx: e.focusRx,
+        focusRy: e.focusRy,
+        focusRot: e.focusRot,
+        feather: e.feather,
+      },
+    });
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "NOT_FOUND" };
+  }
+}
+
+/** Ensure a low-res blur plate exists for depth_field presentation. */
+export async function ensureProductImageBlurPath(
+  imageId: string
+): Promise<string | null> {
+  const row = await prisma.productImage.findUnique({ where: { id: imageId } });
+  if (!row || row.kind !== "image" || !row.path.startsWith("/uploads/")) return null;
+  if (row.blurPath) return row.blurPath;
+  const abs = path.join(process.cwd(), "public", row.path.replace(/^\//, ""));
+  const blurPath = await writeBlurDerivative({
+    sourceAbs: abs,
+    productId: row.productId,
+    stem: blurStemFromPublicPath(row.path),
+  });
+  await prisma.productImage.update({
+    where: { id: row.id },
+    data: { blurPath },
+  });
+  return blurPath;
+}
+
+/**
+ * Drop image rows that reuse another image path on the same product
+ * (keeps the earliest sortOrder). Also removes orphan upload files for those rows.
+ */
+export async function dedupeProductImagePaths(
+  productId: string
+): Promise<{ removed: number }> {
+  const rows = await prisma.productImage.findMany({
+    where: { productId, kind: "image" },
+    orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+  });
+  const seen = new Set<string>();
+  const dupes: typeof rows = [];
+  for (const row of rows) {
+    if (seen.has(row.path)) dupes.push(row);
+    else seen.add(row.path);
+  }
+  for (const row of dupes) {
+    await prisma.productImage.delete({ where: { id: row.id } });
+    if (row.path.startsWith("/uploads/")) {
+      const abs = path.join(process.cwd(), "public", row.path.replace(/^\//, ""));
+      try {
+        await unlink(abs);
+      } catch {
+        /* gone */
+      }
+    }
+  }
+  return { removed: dupes.length };
 }

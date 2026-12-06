@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 import { AlertTriangle, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import type { ActionResult } from "@/app/actions";
@@ -165,35 +164,19 @@ export function LoginForm({
             : null;
 
   const showTotp = Boolean(totpLabel) || forcedState === "2fa";
-  /* Admin stays dark-ceremony. Trader form follows portal light default;
-     brand panel remains ink cinematic on both. */
-  const authTheme = role === "trader" ? "light" : "dark";
+  /* One dark ceremony for both doors: the house at night, a lit panel to sign in. */
+  const authTheme = "dark";
 
   return (
     <MotionProvider surface={role === "admin" ? "admin" : "trader"}>
     <main
       data-portal={role === "admin" ? "admin" : "trader"}
       data-theme={authTheme}
-      className={cn(
-        "ro-portal grid min-h-[100dvh] w-full max-w-[100vw] grid-cols-1 overflow-x-hidden min-[901px]:grid-cols-[1.15fr_1fr]",
-        role === "trader"
-          ? "bg-[color:var(--rad-c0,#F5EFE6)]"
-          : "bg-[color:var(--rad-c0,#0B080D)]"
-      )}
+      className="ro-portal ro-auth grid min-h-[100dvh] w-full max-w-[100vw] grid-cols-1 overflow-x-hidden min-[901px]:grid-cols-[1.1fr_1fr]"
     >
+      <div className="ro-auth__sky" aria-hidden />
       {/* Living brand scene — compact ≤120px on phone; stacks below 901px */}
-      <section className="relative flex max-h-[120px] min-h-[100px] flex-col justify-between overflow-hidden bg-[#0B080D] p-4 text-[var(--ro-sand-100)] min-[901px]:max-h-none min-[901px]:min-h-[100dvh] min-[901px]:self-stretch min-[901px]:p-8">
-        <div
-          className="pointer-events-none absolute inset-0 motion-safe:animate-[ro-portal-ambient_9s_var(--ro-ease-resonance)_infinite]"
-          aria-hidden
-          style={{
-            background: [
-              "radial-gradient(38% 46% at 24% 28%, rgba(82,39,124,0.55), transparent 60%)",
-              "radial-gradient(44% 50% at 78% 70%, rgba(184,134,63,0.22), transparent 62%)",
-              "radial-gradient(60% 60% at 50% 100%, rgba(50,16,79,0.65), transparent 65%)",
-            ].join(","),
-          }}
-        />
+      <section className="ro-auth__brand relative flex flex-col justify-between p-5 text-[var(--ro-sand-100)] min-[901px]:min-h-[100dvh] min-[901px]:self-stretch min-[901px]:p-10">
         <div className="absolute inset-x-0 top-[8%] bottom-[34%] hidden min-[901px]:block">
           <LogoSceneMount className="h-full w-full" />
         </div>
@@ -248,54 +231,15 @@ export function LoginForm({
       </section>
 
       {/* Form panel — trader light default; admin dark ceremony */}
-      <section
-        className={cn(
-          "relative flex min-h-0 flex-1 items-start justify-center p-5 min-[901px]:min-h-[100dvh] min-[901px]:items-center min-[901px]:p-10",
-          role === "trader"
-            ? "bg-[color:var(--rad-c0,#F5EFE6)]"
-            : "bg-[color:var(--rad-c0,#0B080D)]"
-        )}
-      >
-        <div
-          className={cn(
-            "w-full max-w-md rounded-[18px] border border-[color:var(--rad-bd2)] p-6 sm:max-w-sm sm:p-8",
-            role === "trader"
-              ? "bg-[color:var(--rad-surface,#FFFFFF)] shadow-[var(--rad-sh,0_1px_2px_rgba(11,8,13,.05),0_12px_28px_-20px_rgba(50,16,79,.35))]"
-              : "bg-[color:var(--rad-surface,#15101A)] shadow-[var(--rad-sh,0_24px_60px_-28px_rgba(0,0,0,.7))]"
-          )}
-        >
-          <div
-            role="tablist"
-            aria-label={brand}
-            className="mb-6 grid grid-cols-2 gap-1 rounded-[10px] bg-[color:var(--rad-surface3)] p-1"
-          >
-            <Link
-              href="/admin/login"
-              role="tab"
-              aria-selected={role === "admin"}
-              className={cn(
-                "rounded-[8px] px-3 py-2 text-center text-sm font-semibold transition-colors duration-[var(--ro-dur-fast)]",
-                role === "admin"
-                  ? "bg-[color:var(--rad-surface2)] text-[color:var(--rad-tx)] shadow-[0_1px_3px_rgba(0,0,0,.35)]"
-                  : "text-[color:var(--rad-tx3)] hover:text-[color:var(--rad-tx)]"
-              )}
-            >
-              {roleAdminLabel}
-            </Link>
-            <Link
-              href="/trader/login"
-              role="tab"
-              aria-selected={role === "trader"}
-              className={cn(
-                "rounded-[8px] px-3 py-2 text-center text-sm font-semibold transition-colors duration-[var(--ro-dur-fast)]",
-                role === "trader"
-                  ? "bg-[color:var(--rad-surface2)] text-[color:var(--rad-tx)] shadow-[0_1px_3px_rgba(0,0,0,.35)]"
-                  : "text-[color:var(--rad-tx3)] hover:text-[color:var(--rad-tx)]"
-              )}
-            >
-              {roleTraderLabel}
-            </Link>
-          </div>
+      <section className="relative flex min-h-0 flex-1 items-start justify-center px-5 pb-10 min-[901px]:min-h-[100dvh] min-[901px]:items-center min-[901px]:p-10">
+        <div className="ro-auth__card w-full max-w-[26rem]">
+          {/* the mark, on a phone, where the art cannot be */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/logo-cream.png" alt="" width={44} height={44} className="ro-auth__mark" decoding="async" />
+          <p className="ro-auth__role">
+            <i aria-hidden />
+            {role === "admin" ? roleAdminLabel : roleTraderLabel}
+          </p>
 
           {view === "forgot" && canForgot ? (
             <>
@@ -332,14 +276,9 @@ export function LoginForm({
             </>
           ) : (
             <>
-              <h1
-                className="mb-1 text-[26px] font-semibold"
-                style={{ color: "var(--rad-tx)", fontFamily: "var(--rad-font, inherit)" }}
-              >
-                {title}
-              </h1>
+              <h1 className="ro-auth__title">{title}</h1>
               {subtitle ? (
-                <p className="mb-6 text-sm leading-relaxed text-[color:var(--rad-tx2)]">
+                <p className="ro-auth__lead">
                   {subtitle}
                 </p>
               ) : hint ? (

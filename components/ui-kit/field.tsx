@@ -92,7 +92,7 @@ export function Select({
   ...props
 }: SelectHTMLAttributes<HTMLSelectElement> & { invalid?: boolean }) {
   return (
-    <div className="rad-slc-wrap">
+    <div className="rad-slc-wrap" dir={props.dir}>
       <select
         id={id}
         className={cn("rad-slc", invalid && "rad-err", className)}

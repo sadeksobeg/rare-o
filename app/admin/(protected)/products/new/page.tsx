@@ -1,7 +1,6 @@
 ﻿import { ProductForm } from "@/components/admin/product-form";
 import { Card, DetailBack, DetailHeader, PayNote } from "@/components/ui-kit";
 import { listAllCategories } from "@/lib/catalog/service";
-import { isPromoFeaturesEnabled } from "@/lib/config/feature-flags";
 import { getRequestDictionary } from "@/lib/i18n/server";
 
 export default async function NewProductPage() {
@@ -24,7 +23,7 @@ export default async function NewProductPage() {
             categories={categories}
             labels={dict.adminUi}
             locale={locale}
-            showCompareAtPrice={isPromoFeaturesEnabled()}
+            showCompareAtPrice
           />
         </div>
       </Card>

@@ -7,6 +7,7 @@ import {
   type ComponentType,
 } from "react";
 import {
+  AppWindow,
   BadgePercent,
   BellRing,
   Compass,
@@ -23,9 +24,13 @@ import {
   Truck,
   UserCog,
   Users,
+  Wallet,
+  LifeBuoy,
+  MessagesSquare,
   type LucideProps,
 } from "lucide-react";
-import { usePathname } from "next/navigation";
+import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
 import { PendingNavLink } from "@/components/ui/pending-nav-link";
 import { cn } from "@/lib/utils";
 
@@ -37,6 +42,7 @@ type IconComp = ComponentType<LucideProps>;
 const NAV_ICONS: Record<string, IconComp> = {
   "/admin": LayoutDashboard,
   "/admin/inbox": MessageSquareText,
+  "/admin/inbox?ch=platform": AppWindow,
   "/admin/requests": ShoppingBag,
   "/admin/deals": Handshake,
   "/admin/wholesale": Package,
@@ -47,12 +53,18 @@ const NAV_ICONS: Record<string, IconComp> = {
   "/admin/customers": Users,
   "/admin/traders": Store,
   "/admin/team": UserCog,
+  "/admin/channel": MessagesSquare,
+  "/admin/support-plan": Wallet,
+  "/admin/support": LifeBuoy,
   "/admin/shipping": Truck,
   "/admin/notifications": BellRing,
   "/admin/settings": Settings,
 };
 
-function itemActive(pathname: string, href: string) {
+function itemActive(pathname: string, href: string, ch: string | null) {
+  if (href.startsWith("/admin/inbox") && pathname.startsWith("/admin/inbox")) {
+    return href.endsWith("ch=platform") === (ch === "platform");
+  }
   if (href === "/admin") return pathname === "/admin";
   return pathname === href || pathname.startsWith(`${href}/`);
 }
@@ -85,6 +97,7 @@ export function RadSidebar({
   mobileOpen?: boolean;
 }) {
   const pathname = usePathname();
+  const ch = useSearchParams().get("ch");
   const initial = userName.trim().slice(0, 1) || "?";
 
   return (
@@ -115,7 +128,7 @@ export function RadSidebar({
           <div key={group.title}>
             <div className="rad-ngl">{group.title}</div>
             {group.items.map((item) => {
-              const active = itemActive(pathname, item.href);
+              const active = itemActive(pathname, item.href, ch);
               const Icon = NAV_ICONS[item.href] ?? LayoutDashboard;
               return (
                 <PendingNavLink
@@ -137,7 +150,7 @@ export function RadSidebar({
         ))}
       </nav>
       <div className="rad-side-foot">
-        <a href="/admin/profile" className="rad-me">
+        <Link href="/admin/profile" className="rad-me">
           <span className="rad-av" aria-hidden>
             {initial}
           </span>
@@ -145,7 +158,7 @@ export function RadSidebar({
             <b>{userName}</b>
             <span>{userRole}</span>
           </span>
-        </a>
+        </Link>
         <button
           type="button"
           className="rad-colbtn"

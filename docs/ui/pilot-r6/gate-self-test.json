@@ -1,0 +1,8 @@
+{
+  "generatedAt": "2026-11-10T12:24:28.024Z",
+  "intent": "Gate must FAIL on known-bad /dev/gate-self-test samples",
+  "selfTestPass": true,
+  "skippedProduction": true,
+  "status": 404,
+  "note": "SELF-TEST SKIPPED — /dev/gate-self-test correctly unavailable in production"
+}

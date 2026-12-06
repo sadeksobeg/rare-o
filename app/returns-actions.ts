@@ -1,0 +1,798 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+
+import { requireAdminSession } from "@/lib/auth/admin-session";
+import { consumeRateLimit } from "@/lib/auth/public-rate-limit";
+import { writeAdminAudit } from "@/lib/auth/admin-audit";
+import {
+  assignReturnRequest,
+  bulkUpdateReturnRequests,
+  overrideReturnDelivery,
+  postReturnTemplateReply,
+  publishReturnPolicyDraft,
+  recordReturnRefund,
+  replaceReturnPolicyTiers,
+  restoreReturnPolicyPrevious,
+  saveReturnPolicyDraft,
+  updateProductReturnException,
+  updateReturnPolicyConfig,
+  updateReturnRequestStatus,
+  upsertReturnReplyTemplate,
+} from "@/lib/returns/admin-service";
+import {
+  canDecideOrRefundAmount,
+  canEditReturnPolicy,
+  supportRefundLimitUsd,
+} from "@/lib/returns/permissions";
+import {
+  RETURN_BASELINE_VERSION,
+  baselineCopy,
+  baselineTiers,
+  detectBaselineWarnings,
+} from "@/lib/returns/baseline";
+import type { ReturnPolicyPayload } from "@/lib/returns/control-center";
+import {
+  collectReturnPhotoFiles,
+  preflightReturnPhotos,
+  saveReturnPhotos,
+} from "@/lib/returns/media";
+import {
+  checkOrderReturnEligibility,
+  loadCustomerReturnTrack,
+  postCustomerReturnMessage,
+  type CustomerMessageView,
+  type CustomerTrackView,
+  type EligibilityResult,
+} from "@/lib/returns/customer-service";
+import { RETURN_BASELINE } from "@/lib/returns/baseline";
+import { createReturnRequest } from "@/lib/returns/request-service";
+import { prisma } from "@/lib/db/prisma";
+import { getAdminRole } from "@/lib/staff/roles";
+import {
+  productReturnExceptionSchema,
+  returnCustomerMessageSchema,
+  returnEligibilityCheckSchema,
+  returnPolicyConfigSchema,
+  returnPolicyDraftPayloadSchema,
+  returnPolicyTierSchema,
+  returnReplyTemplateSchema,
+  returnRequestCreateSchema,
+  returnRequestStatusSchema,
+  returnTrackVerifySchema,
+} from "@/lib/validation/schemas";
+
+export type ReturnsActionResult =
+  | {
+      ok: true;
+      reference?: string;
+      deepLink?: string | null;
+      messageText?: string;
+    }
+  | { ok: false; error: string };
+
+export type ReturnEligibilityActionResult =
+  | Extract<EligibilityResult, { ok: true }>
+  | { ok: false; error: string };
+
+export type ReturnTrackActionResult =
+  | { ok: true; view: CustomerTrackView }
+  | { ok: false; error: string };
+
+export type ReturnCustomerMessageActionResult =
+  | { ok: true; message: CustomerMessageView }
+  | { ok: false; error: string };
+
+function clientKeyFromHeaders(h: Headers): string {
+  return (
+    h.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    h.get("x-real-ip")?.trim() ||
+    "local"
+  );
+}
+
+function returnVerifyRateLimit(clientKey: string, phone: string) {
+  return consumeRateLimit({
+    scope: "return-verify",
+    identity: `${clientKey}|${phone.replace(/\D/g, "").slice(-12)}`,
+    max: RETURN_BASELINE.verifyMaxAttempts,
+    windowMs: RETURN_BASELINE.verifyWindowMinutes * 60 * 1000,
+  });
+}
+
+function handleAdminSessionError(e: unknown): ReturnsActionResult {
+  const msg = e instanceof Error ? e.message : "";
+  if (msg === "UNAUTHORIZED" || msg === "FORBIDDEN") return { ok: false, error: msg };
+  return { ok: false, error: "GENERIC" };
+}
+
+export async function createReturnRequestAction(
+  formData: FormData
+): Promise<ReturnsActionResult> {
+  const h = await headers();
+  const clientKey =
+    h.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    h.get("x-real-ip")?.trim() ||
+    "local";
+  const phone = String(formData.get("customerPhone") || "");
+  const rl = consumeRateLimit({
+    scope: "return-request",
+    identity: `${clientKey}|${phone.replace(/\D/g, "").slice(-12)}`,
+    max: 5,
+    windowMs: 15 * 60 * 1000,
+  });
+  if (!rl.allowed) {
+    return { ok: false, error: "RATE_LIMIT" };
+  }
+
+  const photos = collectReturnPhotoFiles(formData);
+  const pre = preflightReturnPhotos(photos);
+  if (!pre.ok) return { ok: false, error: pre.error };
+
+  const parsed = returnRequestCreateSchema.safeParse({
+    productId: formData.get("productId"),
+    orderReference: formData.get("orderReference"),
+    customerName: formData.get("customerName"),
+    customerPhone: formData.get("customerPhone"),
+    customerEmail: formData.get("customerEmail") || "",
+    claimKind: formData.get("claimKind") || "CHANGE_OF_MIND",
+    reason: formData.get("reason"),
+    detail: formData.get("detail") || "",
+    locale: formData.get("locale") || "ar",
+    conditionOk:
+      formData.get("conditionOk") === "1" || formData.get("conditionOk") === "true",
+    packagingOk:
+      formData.get("packagingOk") === "1" || formData.get("packagingOk") === "true",
+    accessoriesOk:
+      formData.get("accessoriesOk") === "1" ||
+      formData.get("accessoriesOk") === "true",
+    photoPaths: [],
+  });
+  if (!parsed.success) return { ok: false, error: "INVALID" };
+
+  const result = await createReturnRequest(parsed.data);
+  if (!result.ok) return { ok: false, error: result.error };
+
+  if (photos.length) {
+    const saved = await saveReturnPhotos(result.id, photos);
+    if (saved.ok && saved.paths.length) {
+      await prisma.returnRequest.update({
+        where: { id: result.id },
+        data: { photoPaths: saved.paths },
+      });
+    }
+  }
+
+  revalidatePath("/admin/returns");
+  return {
+    ok: true,
+    reference: result.reference,
+    deepLink: result.deepLink,
+    messageText: result.messageText,
+  };
+}
+
+export async function updateReturnRequestStatusAction(
+  formData: FormData
+): Promise<ReturnsActionResult> {
+  let session;
+  try {
+    session = await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
+  const parsed = returnRequestStatusSchema.safeParse({
+    id: formData.get("id"),
+    status: formData.get("status"),
+    adminNote: formData.get("adminNote") || "",
+  });
+  if (!parsed.success) return { ok: false, error: "INVALID" };
+
+  const result = await updateReturnRequestStatus({
+    ...parsed.data,
+    actorAdminId: session.sub,
+    actorLabel: session.email || session.sub,
+  });
+  if (!result.ok) return { ok: false, error: result.error };
+
+  revalidatePath("/admin/returns");
+  revalidatePath(`/admin/returns/${parsed.data.id}`);
+  return { ok: true };
+}
+
+/** Form-action friendly wrapper (must return void). */
+export async function updateReturnRequestStatusFormAction(
+  formData: FormData
+): Promise<void> {
+  await updateReturnRequestStatusAction(formData);
+}
+
+export async function overrideReturnDeliveryFormAction(
+  formData: FormData
+): Promise<void> {
+  const session = await requireAdminSession();
+  const id = String(formData.get("id") || "");
+  const reason = String(formData.get("reason") || "");
+  const raw = String(formData.get("deliveredAt") || "");
+  const deliveredAt = new Date(raw);
+  await overrideReturnDelivery({
+    id,
+    deliveredAt,
+    reason,
+    actorAdminId: session.sub,
+    actorLabel: session.email || session.sub,
+  });
+  revalidatePath(`/admin/returns/${id}`);
+  revalidatePath("/admin/returns");
+}
+
+export async function recordReturnRefundFormAction(
+  formData: FormData
+): Promise<void> {
+  const session = await requireAdminSession();
+  const role = await getAdminRole(session.sub);
+  const id = String(formData.get("id") || "");
+  const amount = Number(formData.get("amount"));
+  const raw = String(formData.get("refundedAt") || "");
+  const refundedAt = raw ? new Date(raw) : new Date();
+  const note = String(formData.get("note") || "");
+  if (!canDecideOrRefundAmount(role, amount, supportRefundLimitUsd())) {
+    return;
+  }
+  await recordReturnRefund({
+    id,
+    amount,
+    refundedAt,
+    note,
+    actorAdminId: session.sub,
+    actorLabel: session.email || session.sub,
+  });
+  revalidatePath(`/admin/returns/${id}`);
+  revalidatePath("/admin/returns");
+}
+
+export async function assignReturnRequestAction(
+  formData: FormData
+): Promise<ReturnsActionResult> {
+  let session;
+  try {
+    session = await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
+  const id = String(formData.get("id") || "");
+  const assigneeAdminIdRaw = String(formData.get("assigneeAdminId") || "");
+  if (!id) return { ok: false, error: "INVALID" };
+  let assigneeName = String(formData.get("assigneeName") || "");
+  if (assigneeAdminIdRaw && !assigneeName) {
+    const admin = await prisma.adminUser.findUnique({
+      where: { id: assigneeAdminIdRaw },
+      select: { name: true, email: true },
+    });
+    assigneeName = admin?.name || admin?.email || "";
+  }
+  const result = await assignReturnRequest({
+    id,
+    assigneeAdminId: assigneeAdminIdRaw || null,
+    assigneeName: assigneeAdminIdRaw ? assigneeName : "",
+    actorAdminId: session.sub,
+    actorLabel: session.email || session.sub,
+  });
+  if (!result.ok) return { ok: false, error: result.error };
+  revalidatePath("/admin/returns");
+  revalidatePath(`/admin/returns/${id}`);
+  return { ok: true };
+}
+
+export async function bulkReturnRequestsAction(
+  formData: FormData
+): Promise<ReturnsActionResult> {
+  let session;
+  try {
+    session = await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
+  const idsRaw = String(formData.get("ids") || "");
+  const ids = idsRaw
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const status = String(formData.get("status") || "").trim() || undefined;
+  const assigneeAdminIdRaw = String(formData.get("assigneeAdminId") || "");
+  const touchAssignee = Boolean(assigneeAdminIdRaw);
+  const clearAssignee = assigneeAdminIdRaw === "__clear__";
+  let assigneeName = "";
+  if (touchAssignee && !clearAssignee) {
+    const admin = await prisma.adminUser.findUnique({
+      where: { id: assigneeAdminIdRaw },
+      select: { name: true, email: true },
+    });
+    assigneeName = admin?.name || admin?.email || "";
+  }
+  const result = await bulkUpdateReturnRequests({
+    ids,
+    status,
+    assigneeAdminId: touchAssignee
+      ? clearAssignee
+        ? null
+        : assigneeAdminIdRaw
+      : undefined,
+    assigneeName: touchAssignee ? (clearAssignee ? "" : assigneeName) : undefined,
+    actorAdminId: session.sub,
+    actorLabel: session.email || session.sub,
+  });
+  if (!result.ok) return { ok: false, error: result.error };
+  revalidatePath("/admin/returns");
+  return { ok: true };
+}
+
+export async function postReturnTemplateReplyAction(
+  formData: FormData
+): Promise<ReturnsActionResult> {
+  let session;
+  try {
+    session = await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
+  const id = String(formData.get("id") || "");
+  const templateId = String(formData.get("templateId") || "");
+  const locale = String(formData.get("locale") || "ar") === "en" ? "en" : "ar";
+  const result = await postReturnTemplateReply({
+    id,
+    templateId,
+    locale,
+    actorAdminId: session.sub,
+    actorLabel: session.email || session.sub,
+  });
+  if (!result.ok) return { ok: false, error: result.error };
+  revalidatePath(`/admin/returns/${id}`);
+  return { ok: true };
+}
+
+export async function postReturnTemplateReplyFormAction(
+  formData: FormData
+): Promise<void> {
+  await postReturnTemplateReplyAction(formData);
+}
+
+export async function assignReturnRequestFormAction(
+  formData: FormData
+): Promise<void> {
+  await assignReturnRequestAction(formData);
+}
+
+export async function saveReturnPolicyConfigAction(
+  formData: FormData
+): Promise<ReturnsActionResult> {
+  let session;
+  try {
+    session = await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
+  const role = await getAdminRole(session.sub);
+  if (!canEditReturnPolicy(role)) return { ok: false, error: "FORBIDDEN" };
+  const parsed = returnPolicyConfigSchema.safeParse({
+    enabled: formData.get("enabled") === "1" || formData.get("enabled") === "true",
+    introAr: formData.get("introAr") || "",
+    introEn: formData.get("introEn") || "",
+    defectCoverAr: formData.get("defectCoverAr") || "",
+    defectCoverEn: formData.get("defectCoverEn") || "",
+    changeOfMindAr: formData.get("changeOfMindAr") || "",
+    changeOfMindEn: formData.get("changeOfMindEn") || "",
+    remedyAr: formData.get("remedyAr") || "",
+    remedyEn: formData.get("remedyEn") || "",
+    misuseAr: formData.get("misuseAr") || "",
+    misuseEn: formData.get("misuseEn") || "",
+    expertAr: formData.get("expertAr") || "",
+    expertEn: formData.get("expertEn") || "",
+    forceMajeureAr: formData.get("forceMajeureAr") || "",
+    forceMajeureEn: formData.get("forceMajeureEn") || "",
+    conditionAr: formData.get("conditionAr") || "",
+    conditionEn: formData.get("conditionEn") || "",
+    packagingAr: formData.get("packagingAr") || "",
+    packagingEn: formData.get("packagingEn") || "",
+    accessoriesAr: formData.get("accessoriesAr") || "",
+    accessoriesEn: formData.get("accessoriesEn") || "",
+    returnShippingPayer: formData.get("returnShippingPayer") || "customer",
+    returnShippingAr: formData.get("returnShippingAr") || "",
+    returnShippingEn: formData.get("returnShippingEn") || "",
+    responseSlaDays: Number(formData.get("responseSlaDays") || 3),
+    responseSlaAr: formData.get("responseSlaAr") || "",
+    responseSlaEn: formData.get("responseSlaEn") || "",
+    noteAr: formData.get("noteAr") || "",
+    noteEn: formData.get("noteEn") || "",
+  });
+  if (!parsed.success) return { ok: false, error: "INVALID" };
+
+  const { enabled, ...copy } = parsed.data;
+  const warnReason = String(formData.get("baselineWarnReason") || "").trim();
+  const warnings = detectBaselineWarnings({
+    tiers: [],
+    copy,
+    enabled,
+  });
+  if (warnings.length && warnReason.length < 3) {
+    return { ok: false, error: "BASELINE_WARN_REASON_REQUIRED" };
+  }
+  await updateReturnPolicyConfig({ enabled, copy });
+  if (warnings.length) {
+    await writeAdminAudit({
+      adminId: session.sub,
+      action: "returns.policy.baseline_warn_ack",
+      targetType: "ReturnPolicyConfig",
+      targetId: "default",
+      meta: { warnings, reason: warnReason, version: RETURN_BASELINE_VERSION },
+    });
+  }
+  await writeAdminAudit({
+    adminId: session.sub,
+    action: "returns.policy.config_saved",
+    targetType: "ReturnPolicyConfig",
+    targetId: "default",
+    meta: { enabled },
+  });
+  revalidatePath("/admin/returns/config");
+  revalidatePath("/catalog");
+  revalidatePath("/");
+  return { ok: true };
+}
+
+export async function saveReturnPolicyTiersAction(
+  rawJson: string,
+  warnReason = ""
+): Promise<ReturnsActionResult> {
+  let session;
+  try {
+    session = await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
+  const role = await getAdminRole(session.sub);
+  if (!canEditReturnPolicy(role)) return { ok: false, error: "FORBIDDEN" };
+  let data: unknown;
+  try {
+    data = JSON.parse(rawJson);
+  } catch {
+    return { ok: false, error: "INVALID" };
+  }
+  const parsed = returnPolicyTierSchema.safeParse(data);
+  if (!parsed.success) return { ok: false, error: "INVALID" };
+
+  const warnings = detectBaselineWarnings({
+    tiers: parsed.data,
+    copy: {
+      returnShippingAr: "أصلية",
+      returnShippingEn: "original",
+      defectCoverAr: "تالف 7",
+      defectCoverEn: "damaged 7",
+    },
+    enabled: true,
+  });
+  if (warnings.some((w) => w.startsWith("COM_WINDOW_BELOW_14")) && warnReason.trim().length < 3) {
+    return { ok: false, error: "BASELINE_WARN_REASON_REQUIRED" };
+  }
+  await replaceReturnPolicyTiers(parsed.data);
+  if (warnings.some((w) => w.startsWith("COM_WINDOW_BELOW_14"))) {
+    await writeAdminAudit({
+      adminId: session.sub,
+      action: "returns.policy.baseline_warn_ack",
+      targetType: "ReturnPolicyTier",
+      targetId: "all",
+      meta: { warnings, reason: warnReason.trim(), version: RETURN_BASELINE_VERSION },
+    });
+  }
+  await writeAdminAudit({
+    adminId: session.sub,
+    action: "returns.policy.tiers_saved",
+    targetType: "ReturnPolicyTier",
+    targetId: "all",
+    meta: { count: parsed.data.length },
+  });
+  revalidatePath("/admin/returns/config");
+  revalidatePath("/catalog");
+  revalidatePath("/");
+  return { ok: true };
+}
+
+/** Owner-only restore of seed baseline v1.0 into live config + tiers. */
+export async function restoreReturnPolicyBaselineAction(): Promise<ReturnsActionResult> {
+  let session;
+  try {
+    session = await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
+  const role = await getAdminRole(session.sub);
+  if (!canEditReturnPolicy(role)) return { ok: false, error: "FORBIDDEN" };
+  const copy = baselineCopy();
+  const tiers = baselineTiers().map((t, i) => ({
+    id: i === 0 ? "rpt_under_100" : "rpt_100_plus",
+    ...t,
+  }));
+  const payload: ReturnPolicyPayload = {
+    enabled: true,
+    showOnPdp: true,
+    photosEnabled: true,
+    maxPhotos: 4,
+    inspectSlaDays: 3,
+    refundSlaDays: 14,
+    slaWarnPercent: 80,
+    alertBadgeEnabled: true,
+    alertEmailEnabled: false,
+    copy,
+    tiers,
+  };
+  await saveReturnPolicyDraft(payload);
+  const published = await publishReturnPolicyDraft();
+  if (!published.ok) {
+    await updateReturnPolicyConfig({ enabled: true, copy, ops: payload });
+    await replaceReturnPolicyTiers(tiers);
+  }
+  await writeAdminAudit({
+    adminId: session.sub,
+    action: "returns.policy.restore_baseline",
+    targetType: "ReturnPolicyConfig",
+    targetId: "default",
+    meta: { version: RETURN_BASELINE_VERSION },
+  });
+  revalidatePath("/admin/returns/config");
+  revalidatePath("/catalog");
+  revalidatePath("/returns");
+  revalidatePath("/");
+  return { ok: true };
+}
+
+/** Phase B — save Control Center draft (buyer-invisible). */
+export async function saveReturnPolicyDraftAction(
+  rawJson: string,
+  warnReason = ""
+): Promise<ReturnsActionResult> {
+  let session;
+  try {
+    session = await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
+  const role = await getAdminRole(session.sub);
+  if (!canEditReturnPolicy(role)) return { ok: false, error: "FORBIDDEN" };
+
+  let data: unknown;
+  try {
+    data = JSON.parse(rawJson);
+  } catch {
+    return { ok: false, error: "INVALID" };
+  }
+  const parsed = returnPolicyDraftPayloadSchema.safeParse(data);
+  if (!parsed.success) return { ok: false, error: "INVALID" };
+
+  const payload = parsed.data as ReturnPolicyPayload;
+  const warnings = detectBaselineWarnings({
+    tiers: payload.tiers,
+    copy: payload.copy,
+    enabled: payload.enabled,
+  });
+  if (warnings.length && warnReason.trim().length < 3) {
+    return { ok: false, error: "BASELINE_WARN_REASON_REQUIRED" };
+  }
+
+  await saveReturnPolicyDraft(payload);
+  if (warnings.length) {
+    await writeAdminAudit({
+      adminId: session.sub,
+      action: "returns.policy.baseline_warn_ack",
+      targetType: "ReturnPolicyConfig",
+      targetId: "default",
+      meta: { warnings, reason: warnReason.trim(), version: RETURN_BASELINE_VERSION, stage: "draft" },
+    });
+  }
+  await writeAdminAudit({
+    adminId: session.sub,
+    action: "returns.policy.draft_saved",
+    targetType: "ReturnPolicyConfig",
+    targetId: "default",
+    meta: { enabled: payload.enabled },
+  });
+  revalidatePath("/admin/returns/config");
+  return { ok: true };
+}
+
+/** Phase B — publish draft to storefront; previous live kept for restore. */
+export async function publishReturnPolicyDraftAction(): Promise<ReturnsActionResult> {
+  let session;
+  try {
+    session = await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
+  const role = await getAdminRole(session.sub);
+  if (!canEditReturnPolicy(role)) return { ok: false, error: "FORBIDDEN" };
+
+  const result = await publishReturnPolicyDraft();
+  if (!result.ok) return { ok: false, error: result.error };
+  await writeAdminAudit({
+    adminId: session.sub,
+    action: "returns.policy.published",
+    targetType: "ReturnPolicyConfig",
+    targetId: "default",
+    meta: {},
+  });
+  revalidatePath("/admin/returns/config");
+  revalidatePath("/catalog");
+  revalidatePath("/returns");
+  revalidatePath("/");
+  return { ok: true };
+}
+
+/** Phase B — restore previous published snapshot into live. */
+export async function restoreReturnPolicyPreviousAction(): Promise<ReturnsActionResult> {
+  let session;
+  try {
+    session = await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
+  const role = await getAdminRole(session.sub);
+  if (!canEditReturnPolicy(role)) return { ok: false, error: "FORBIDDEN" };
+
+  const result = await restoreReturnPolicyPrevious();
+  if (!result.ok) return { ok: false, error: result.error };
+  await writeAdminAudit({
+    adminId: session.sub,
+    action: "returns.policy.restore_previous",
+    targetType: "ReturnPolicyConfig",
+    targetId: "default",
+    meta: {},
+  });
+  revalidatePath("/admin/returns/config");
+  revalidatePath("/catalog");
+  revalidatePath("/returns");
+  revalidatePath("/");
+  return { ok: true };
+}
+
+export async function saveReturnReplyTemplateAction(
+  formData: FormData
+): Promise<ReturnsActionResult> {
+  let session;
+  try {
+    session = await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
+  const role = await getAdminRole(session.sub);
+  if (!canEditReturnPolicy(role)) return { ok: false, error: "FORBIDDEN" };
+
+  const parsed = returnReplyTemplateSchema.safeParse({
+    id: formData.get("id") || undefined,
+    key: formData.get("key") || undefined,
+    labelAr: formData.get("labelAr") || "",
+    labelEn: formData.get("labelEn") || "",
+    bodyAr: formData.get("bodyAr") || "",
+    bodyEn: formData.get("bodyEn") || "",
+    sortOrder: formData.get("sortOrder") || undefined,
+    active:
+      formData.get("active") === "1" ||
+      formData.get("active") === "true" ||
+      formData.get("active") === "on",
+  });
+  if (!parsed.success) return { ok: false, error: "INVALID" };
+
+  const result = await upsertReturnReplyTemplate(parsed.data);
+  if (!result.ok) return { ok: false, error: result.error };
+  await writeAdminAudit({
+    adminId: session.sub,
+    action: "returns.template.saved",
+    targetType: "ReturnReplyTemplate",
+    targetId: result.id,
+    meta: {},
+  });
+  revalidatePath("/admin/returns/config");
+  return { ok: true };
+}
+
+export async function saveProductReturnExceptionAction(
+  formData: FormData
+): Promise<ReturnsActionResult> {
+  let session;
+  try {
+    session = await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
+  const role = await getAdminRole(session.sub);
+  if (!canEditReturnPolicy(role)) return { ok: false, error: "FORBIDDEN" };
+
+  const rawDays = String(formData.get("returnCustomWindowDays") ?? "").trim();
+  const parsed = productReturnExceptionSchema.safeParse({
+    productId: formData.get("productId"),
+    returnsExcluded:
+      formData.get("returnsExcluded") === "1" ||
+      formData.get("returnsExcluded") === "true" ||
+      formData.get("returnsExcluded") === "on",
+    returnCustomWindowDays: rawDays === "" ? null : Number(rawDays),
+  });
+  if (!parsed.success) return { ok: false, error: "INVALID" };
+
+  const result = await updateProductReturnException(parsed.data);
+  if (!result.ok) return { ok: false, error: result.error };
+  await writeAdminAudit({
+    adminId: session.sub,
+    action: "returns.product_exception.saved",
+    targetType: "Product",
+    targetId: parsed.data.productId,
+    meta: {
+      returnsExcluded: parsed.data.returnsExcluded,
+      returnCustomWindowDays: parsed.data.returnCustomWindowDays,
+    },
+  });
+  revalidatePath("/admin/returns/config");
+  revalidatePath(`/admin/products/${parsed.data.productId}`);
+  return { ok: true };
+}
+
+/** Phase C — eligibility checker (opaque order + phone). */
+export async function checkReturnEligibilityAction(
+  formData: FormData
+): Promise<ReturnEligibilityActionResult> {
+  const h = await headers();
+  const phone = String(formData.get("customerPhone") || "");
+  const rl = returnVerifyRateLimit(clientKeyFromHeaders(h), phone);
+  if (!rl.allowed) return { ok: false, error: "RATE_LIMIT" };
+
+  const parsed = returnEligibilityCheckSchema.safeParse({
+    orderReference: formData.get("orderReference"),
+    customerPhone: formData.get("customerPhone"),
+    locale: formData.get("locale") || "ar",
+  });
+  if (!parsed.success) return { ok: false, error: "INVALID" };
+
+  const result = await checkOrderReturnEligibility(parsed.data);
+  if (!result.ok) return { ok: false, error: result.error };
+  return result;
+}
+
+/** Phase C — track return by RR reference + phone. */
+export async function trackReturnRequestAction(
+  formData: FormData
+): Promise<ReturnTrackActionResult> {
+  const h = await headers();
+  const phone = String(formData.get("customerPhone") || "");
+  const rl = returnVerifyRateLimit(clientKeyFromHeaders(h), phone);
+  if (!rl.allowed) return { ok: false, error: "RATE_LIMIT" };
+
+  const parsed = returnTrackVerifySchema.safeParse({
+    returnReference: formData.get("returnReference"),
+    customerPhone: formData.get("customerPhone"),
+    locale: formData.get("locale") || "ar",
+  });
+  if (!parsed.success) return { ok: false, error: "INVALID" };
+
+  const result = await loadCustomerReturnTrack(parsed.data);
+  if (!result.ok) return { ok: false, error: result.error };
+  return result;
+}
+
+/** Phase C — customer message on track page. */
+export async function postCustomerReturnMessageAction(
+  formData: FormData
+): Promise<ReturnCustomerMessageActionResult> {
+  const h = await headers();
+  const phone = String(formData.get("customerPhone") || "");
+  const rl = returnVerifyRateLimit(clientKeyFromHeaders(h), phone);
+  if (!rl.allowed) return { ok: false, error: "RATE_LIMIT" };
+
+  const parsed = returnCustomerMessageSchema.safeParse({
+    returnReference: formData.get("returnReference"),
+    customerPhone: formData.get("customerPhone"),
+    body: formData.get("body"),
+  });
+  if (!parsed.success) return { ok: false, error: "INVALID" };
+
+  const result = await postCustomerReturnMessage(parsed.data);
+  if (!result.ok) return { ok: false, error: result.error };
+  return result;
+}

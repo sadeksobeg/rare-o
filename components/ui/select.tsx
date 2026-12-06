@@ -51,7 +51,7 @@ export function Select({
         {label}
         {required ? " *" : ""}
       </span>
-      <span className="relative block">
+      <span className="relative block" dir={rest.dir}>
         <select
           id={fieldId}
           name={name}

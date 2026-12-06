@@ -1,3 +1,4 @@
+import { OffersNav } from "@/components/admin/offers-nav";
 import {
   OffersListView,
   type OffersListRow,
@@ -58,6 +59,8 @@ export default async function AdminOffersPage({
   });
 
   return (
+    <>
+    <OffersNav current="offers" ar={ar} />
     <OffersListView
       title={a.offers}
       lead={u.offersLead}
@@ -95,5 +98,6 @@ export default async function AdminOffersPage({
         newOffer: u.newOffer,
       }}
     />
+    </>
   );
 }

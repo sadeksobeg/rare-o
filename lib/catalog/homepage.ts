@@ -36,6 +36,7 @@ function mapProduct(
       p.compareAtPrice != null ? p.compareAtPrice.toString() : null,
     currency: p.currency ?? "",
     availability: p.availability,
+    stockQuantity: p.stockQuantity,
     updatedAt: p.updatedAt.toISOString(),
     category: {
       id: p.category.id,
@@ -43,10 +44,19 @@ function mapProduct(
       nameAr: p.category.nameAr,
       nameEn: p.category.nameEn,
     },
+    mediaPresentation: p.mediaPresentation,
     images: p.images.map((img) => ({
       path: img.path,
       altAr: img.altAr,
       altEn: img.altEn,
+      kind: img.kind,
+      focalX: img.focalX,
+      focalY: img.focalY,
+      focusRx: img.focusRx,
+      focusRy: img.focusRy,
+      focusRot: img.focusRot,
+      feather: img.feather,
+      blurPath: img.blurPath,
     })),
   };
 }
@@ -56,7 +66,7 @@ async function fetchPublishedProducts() {
     where: { status: "published" },
     include: {
       category: true,
-      images: { orderBy: { sortOrder: "asc" }, take: 2 },
+      images: { orderBy: { sortOrder: "asc" }, take: 8 },
     },
     orderBy: { updatedAt: "desc" },
   });
@@ -79,12 +89,23 @@ export async function loadHomepageDiscoveryData() {
     productCount: products.filter((p) => p.category.slug === c.slug).length,
   }));
 
-  // Prefer product with a real image for hero/featured
-  const withImage = products.find((p) => p.images[0]?.path);
-  const heroProduct = withImage ?? products[0] ?? null;
+  // Prefer real oud-tier pieces for hero/featured (not accessory stock).
+  const oudFirst = [
+    ...products.filter((p) => isOudTierSlug(p.category.slug)),
+    ...products.filter((p) => !isOudTierSlug(p.category.slug)),
+  ];
+  const withImage = oudFirst.find((p) => p.images[0]?.path);
+  const heroProduct = withImage ?? oudFirst[0] ?? null;
   const featuredInstrument =
-    products.find((p) => p.id !== heroProduct?.id && p.images[0]?.path) ??
-    products.find((p) => p.id !== heroProduct?.id) ??
+    oudFirst.find(
+      (p) =>
+        p.id !== heroProduct?.id &&
+        isOudTierSlug(p.category.slug) &&
+        p.images[0]?.path
+    ) ??
+    oudFirst.find((p) => p.id !== heroProduct?.id && isOudTierSlug(p.category.slug)) ??
+    oudFirst.find((p) => p.id !== heroProduct?.id && p.images[0]?.path) ??
+    oudFirst.find((p) => p.id !== heroProduct?.id) ??
     heroProduct;
 
   const available = products.filter((p) => p.availability === "available");
@@ -147,7 +168,7 @@ export async function loadHomepageDiscoveryData() {
 
 export const getHomepageDiscoveryData = unstable_cache(
   loadHomepageDiscoveryData,
-  ["homepage-discovery-v3"],
+  ["homepage-discovery-v4-flagship"],
   { revalidate: 60, tags: ["homepage", "catalog"] }
 );
 

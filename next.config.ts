@@ -43,10 +43,20 @@ const nextConfig: NextConfig = {
   // Tree-shake lucide icon imports (material LH unused-JS win on portal shells).
   experimental: {
     optimizePackageImports: ["lucide-react"],
-    // WA-W2 outbound media (images ≤10MB, docs ≤25MB) via server actions.
+    // Product videos (≤48MB) and WhatsApp media go through server actions.
     serverActions: {
-      bodySizeLimit: "25mb",
+      bodySizeLimit: "50mb",
     },
+  },
+  // Standalone Next does not serve runtime files under public/uploads reliably.
+  // Rewrite to the Node media route (nginx also aliases /uploads/ in production).
+  async rewrites() {
+    return [
+      {
+        source: "/uploads/:path*",
+        destination: "/api/media/:path*",
+      },
+    ];
   },
   images: {
     formats: ["image/avif", "image/webp"],
@@ -72,15 +82,29 @@ const nextConfig: NextConfig = {
     }
     return [
       { source: "/:path*", headers },
-      {
-        source: "/_next/static/:path*",
+      // Hashed production chunks only. In dev the same path is unhashed, and
+      // `immutable` made the browser keep a stale page bundle.
+      ...(isProd
+        ? [
+            {
+              source: "/_next/static/:path*",
+              headers: [
+                {
+                  key: "Cache-Control",
+                  value: "public, max-age=31536000, immutable",
+                },
+              ],
+            },
+          ]
+        : []),
+      // Story media: long-lived so browsers and a CDN can keep it. Rename a file
+      // when its content changes.
+      ...["/story/:path*", "/audio/:path*"].map((source) => ({
+        source,
         headers: [
-          {
-            key: "Cache-Control",
-            value: "public, max-age=31536000, immutable",
-          },
+          { key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" },
         ],
-      },
+      })),
       {
         source: "/brand/:path*",
         headers: [

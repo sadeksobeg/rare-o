@@ -1,0 +1,629 @@
+/* ===================================================================
+   Promo carousel — the house's occasion slides (store, traders, preview).
+   Motion is transform/opacity only and stops under reduced motion.
+   Occasion colours (2026-11-28, owner request) live here only.
+   =================================================================== */
+.pc {
+  --pc-h: clamp(26rem, 62svh, 36rem);
+  --pc-r: 1.6rem;
+  --pc-gut: clamp(1.25rem, 4vw, 3.5rem);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--pc-r);
+  color: #f7efe4;
+  background: #0b080d;
+  box-shadow: 0 30px 80px -40px #000;
+  touch-action: pan-y;
+  /* it follows its own width: a phone, or the editor's phone frame */
+  container-type: inline-size;
+}
+/* the store's band: dark like the story, starting under the floating header */
+.pc-band {
+  background: #0b080d;
+  padding: calc(var(--ro-header-h, 4.6rem) + 0.75rem) clamp(0.75rem, 2.5vw, 2rem) clamp(0.5rem, 1.5vw, 1rem);
+}
+.pc--store {
+  margin-inline: auto;
+  max-inline-size: 104rem;
+}
+.pc--trader {
+  --pc-h: clamp(18rem, 42svh, 24rem);
+  margin-block-end: 1.25rem;
+}
+.pc--preview {
+  /* the store's own height, so the preview is the real thing */
+  --pc-h: 34rem;
+}
+.pc-track {
+  position: relative;
+  block-size: var(--pc-h);
+}
+.pc-slide {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  opacity: 0;
+  transition: opacity 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.pc-slide[data-on] {
+  opacity: 1;
+  z-index: 1;
+}
+
+/* ---------- layouts ---------- */
+.pc-copy {
+  position: relative;
+  z-index: 3;
+  align-self: center;
+  display: grid;
+  justify-items: start;
+  gap: 0.85rem;
+  padding: var(--pc-gut);
+  max-inline-size: 40rem;
+}
+.pc-media {
+  position: relative;
+  z-index: 2;
+  overflow: hidden;
+}
+.pc-media img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  transform: scale(1.08);
+  transition: transform 8s cubic-bezier(0.2, 0.6, 0.2, 1);
+}
+.pc-slide[data-on] .pc-media img {
+  transform: scale(1);
+}
+/* split: words on one side, the picture on the other, cut on a soft diagonal */
+.pc-l-split {
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+}
+.pc-l-split .pc-copy {
+  grid-column: 1;
+  grid-row: 1;
+}
+.pc-l-split .pc-media {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 1rem;
+  margin-inline-start: 0;
+  border-radius: calc(var(--pc-r) - 0.4rem);
+  box-shadow: 0 30px 60px -30px #000;
+}
+/* full: the picture behind everything, darkened toward the words */
+.pc-l-full .pc-media {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.pc-l-full .pc-media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #0b080df0 0%, #0b080d99 45%, #0b080d10 80%);
+}
+[dir="rtl"] .pc-l-full .pc-media::after {
+  background: linear-gradient(270deg, #0b080df0 0%, #0b080d99 45%, #0b080d10 80%);
+}
+/* center: the words in the middle, the picture as a quiet ground */
+.pc-l-center .pc-copy {
+  justify-self: center;
+  justify-items: center;
+  text-align: center;
+}
+.pc-l-center .pc-media {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: 0.28;
+}
+@container (max-width: 760px) {
+  .pc-track {
+    --pc-h: clamp(30rem, 78svh, 38rem);
+  }
+  .pc--trader .pc-track {
+    --pc-h: clamp(24rem, 62svh, 30rem);
+  }
+  .pc--preview .pc-track {
+    --pc-h: 34rem;
+  }
+  .pc-title {
+    font-size: clamp(1.7rem, 8cqi, 2.4rem);
+  }
+  .pc-l-split {
+    grid-template-columns: 1fr;
+    grid-template-rows: 38% minmax(0, 1fr);
+  }
+  .pc-copy {
+    gap: 0.6rem;
+    padding-inline: 1.15rem;
+  }
+  .pc-l-split .pc-copy {
+    align-self: start;
+  }
+  .pc-count__u {
+    min-inline-size: 3rem;
+    padding: 0.3rem 0.4rem;
+  }
+  .pc-count__u b {
+    font-size: 1.15rem;
+  }
+  .pc-cta {
+    min-block-size: 2.75rem;
+    padding-inline: 1.2rem;
+  }
+  .pc-body {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font-size: 0.92rem;
+  }
+  .pc-l-split .pc-media {
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0.75rem 0.75rem 0;
+    border-radius: calc(var(--pc-r) - 0.35rem);
+  }
+  .pc-l-split .pc-copy {
+    grid-row: 2;
+    padding-block: 1rem 4.2rem;
+  }
+  .pc-l-full .pc-media::after,
+  [dir="rtl"] .pc-l-full .pc-media::after {
+    background: linear-gradient(0deg, #0b080df2 0%, #0b080d99 50%, #0b080d22 100%);
+  }
+  .pc-l-full .pc-copy,
+  .pc-l-center .pc-copy {
+    align-self: end;
+    padding-block-end: 4.4rem;
+  }
+}
+
+/* ---------- words ---------- */
+.pc-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--pc-acc, #d9b46a) 18%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pc-acc, #d9b46a) 45%, transparent);
+  color: var(--pc-acc, #e8c98a);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.pc-title {
+  margin: 0;
+  font-family: var(--ro-font-display, serif);
+  font-size: clamp(2rem, 4.6vw, 3.9rem);
+  font-weight: 500;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+.pc-body {
+  margin: 0;
+  max-inline-size: 34rem;
+  font-size: clamp(0.95rem, 1.3vw, 1.1rem);
+  line-height: 1.7;
+  color: #f7efe4d9;
+}
+.pc-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-block-size: 3.1rem;
+  margin-block-start: 0.4rem;
+  padding-inline: 1.5rem;
+  border-radius: 99px;
+  background: var(--pc-btn, #f4e7d8);
+  color: var(--pc-btn-ink, #0b080d);
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 14px 30px -14px var(--pc-btn, #f4e7d8);
+  transition: transform 0.25s ease;
+}
+.pc-cta:hover {
+  transform: translateY(-2px);
+}
+.pc-cta:hover .pc-cta__arrow {
+  transform: translateX(3px);
+}
+[dir="rtl"] .pc-cta:hover .pc-cta__arrow {
+  transform: translateX(-3px);
+}
+.pc-cta__arrow {
+  transition: transform 0.25s ease;
+}
+.pc :focus-visible {
+  outline: 2px solid var(--pc-acc, #e8c98a);
+  outline-offset: 3px;
+}
+/* words rise in when their slide arrives */
+.pc-slide .pc-copy > * {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.pc-slide[data-on] .pc-copy > * {
+  opacity: 1;
+  transform: none;
+}
+.pc-slide[data-on] .pc-copy > :nth-child(2) {
+  transition-delay: 0.1s;
+}
+.pc-slide[data-on] .pc-copy > :nth-child(3) {
+  transition-delay: 0.2s;
+}
+.pc-slide[data-on] .pc-copy > :nth-child(4) {
+  transition-delay: 0.3s;
+}
+.pc-slide[data-on] .pc-copy > :nth-child(5) {
+  transition-delay: 0.4s;
+}
+
+/* ---------- countdown ---------- */
+.pc-count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+.pc-count__k {
+  inline-size: 100%;
+  font-size: 0.78rem;
+  color: #f7efe4b3;
+}
+.pc-count__u {
+  display: grid;
+  justify-items: center;
+  min-inline-size: 3.6rem;
+  padding: 0.45rem 0.5rem;
+  border-radius: 0.8rem;
+  background: #ffffff14;
+  box-shadow: inset 0 0 0 1px #ffffff1f;
+  backdrop-filter: blur(10px);
+}
+.pc-count__u b {
+  font-size: 1.45rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  direction: ltr;
+}
+.pc-count__u small {
+  font-size: 0.7rem;
+  color: #f7efe4b3;
+}
+
+/* ---------- timer bars and controls ---------- */
+.pc-bars {
+  position: absolute;
+  z-index: 5;
+  inset-block-start: 1rem;
+  inset-inline: var(--pc-gut);
+  display: flex;
+  gap: 0.4rem;
+}
+.pc-bars button {
+  flex: 1;
+  display: grid;
+  align-items: center;
+  block-size: 1.5rem;
+}
+.pc-bars i {
+  display: block;
+  block-size: 3px;
+  border-radius: 3px;
+  background: #ffffff38;
+  overflow: hidden;
+  position: relative;
+}
+.pc-bars i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+[dir="rtl"] .pc-bars i::after {
+  transform-origin: right;
+}
+.pc-bars i[data-state="done"]::after,
+.pc-bars i[data-state="hold"]::after {
+  transform: none;
+}
+.pc-bars i[data-state="run"]::after {
+  animation: pc-run var(--dwell) linear forwards;
+}
+@keyframes pc-run {
+  to {
+    transform: none;
+  }
+}
+.pc-ctrl {
+  position: absolute;
+  z-index: 5;
+  inset-block-end: 1rem;
+  inset-inline-end: 1rem;
+  display: flex;
+  gap: 0.4rem;
+}
+.pc-ctrl button {
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border-radius: 50%;
+  background: #0b080d8c;
+  color: #fff;
+  box-shadow: inset 0 0 0 1px #ffffff2e;
+  backdrop-filter: blur(10px);
+  transition: transform 0.2s ease;
+}
+.pc-ctrl button:hover {
+  transform: scale(1.06);
+}
+
+/* ---------- scenery ---------- */
+.pc-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+/* plain tones */
+.pc-t-tone-ink {
+  background: radial-gradient(ellipse 70% 90% at 80% 50%, #2a1c38, #0b080d 70%);
+}
+.pc-t-tone-plum {
+  --pc-acc: #d9b8f0;
+  background: radial-gradient(ellipse 70% 90% at 75% 40%, #4a1d6e, #12081c 72%);
+}
+.pc-t-tone-sand {
+  --pc-acc: #7a4f1e;
+  --pc-btn: #1a1210;
+  --pc-btn-ink: #f7efe4;
+  color: #1a1210;
+  background: radial-gradient(ellipse 70% 90% at 75% 40%, #f6e8d3, #e5cfae 75%);
+}
+.pc-t-tone-sand .pc-body,
+.pc-t-tone-sand .pc-count__k,
+.pc-t-tone-sand .pc-count__u small {
+  color: #1a1210cc;
+}
+
+/* christmas: deep pine, warm gold, snow and a garland of lights */
+.pc-t-christmas {
+  --pc-acc: #f0c86e;
+  --pc-btn: #f0c86e;
+  background:
+    radial-gradient(ellipse 60% 80% at 85% 20%, #8f1d2c88, transparent 60%),
+    radial-gradient(ellipse 80% 90% at 30% 100%, #0f4a35, #06231a 70%);
+}
+.pc-garland {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  inline-size: 100%;
+  block-size: 3.5rem;
+  color: #2c6b4f;
+}
+.pc-bulb {
+  animation: pc-blink 2.4s ease-in-out infinite;
+}
+.pc-b0 {
+  fill: #f0c86e;
+}
+.pc-b1 {
+  fill: #e0475a;
+  animation-delay: 0.8s;
+}
+.pc-b2 {
+  fill: #f7efe4;
+  animation-delay: 1.6s;
+}
+@keyframes pc-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+/* winter: ice and snow */
+.pc-t-winter {
+  --pc-acc: #bfe3ff;
+  --pc-btn: #e9f6ff;
+  background: radial-gradient(ellipse 80% 90% at 75% 30%, #1d4a73, #071827 72%);
+}
+.pc-snow i {
+  position: absolute;
+  inset-block-start: -2%;
+  inset-inline-start: var(--x);
+  inline-size: calc(6px * var(--s));
+  block-size: calc(6px * var(--s));
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0.75;
+  animation: pc-fall calc(9s / var(--s)) linear infinite;
+  animation-delay: calc(var(--d) * -1);
+}
+@keyframes pc-fall {
+  to {
+    transform: translate(2.5rem, calc(var(--pc-h) + 2rem));
+  }
+}
+/* ramadan: night blue, a crescent, lanterns that sway, stars */
+.pc-t-ramadan {
+  --pc-acc: #f3d27a;
+  --pc-btn: #f3d27a;
+  background: radial-gradient(ellipse 80% 90% at 80% 15%, #23306b, #090d24 70%);
+}
+.pc-moon {
+  position: absolute;
+  inset-block-start: 8%;
+  inset-inline-end: 8%;
+  inline-size: clamp(4rem, 9vw, 7rem);
+  color: #f3d27a;
+  filter: drop-shadow(0 0 24px #f3d27a88);
+}
+.pc-lantern {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: var(--x);
+  inline-size: 2.4rem;
+  block-size: calc(var(--h) + 3.5rem);
+  color: #c9973c;
+  transform-origin: top center;
+  animation: pc-sway 4s ease-in-out infinite;
+  animation-delay: var(--d);
+}
+.pc-flame {
+  fill: #ffe7a3;
+  animation: pc-blink 1.8s ease-in-out infinite;
+}
+@keyframes pc-sway {
+  50% {
+    transform: rotate(4deg);
+  }
+}
+.pc-star,
+.pc-spark {
+  position: absolute;
+  inset-inline-start: var(--x);
+  inset-block-start: var(--y);
+  inline-size: 3px;
+  block-size: 3px;
+  border-radius: 50%;
+  background: #fff7d6;
+  animation: pc-twinkle 2.6s ease-in-out infinite;
+  animation-delay: var(--d);
+}
+@keyframes pc-twinkle {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: scale(0.6);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.4);
+  }
+}
+/* eid: plum and gold, sparkles */
+.pc-t-eid {
+  --pc-acc: #f0cf7e;
+  --pc-btn: #f0cf7e;
+  background: radial-gradient(ellipse 80% 90% at 75% 30%, #5a2380, #1b0a2a 70%);
+}
+.pc-eid .pc-spark {
+  inline-size: 5px;
+  block-size: 5px;
+  background: #f0cf7e;
+  border-radius: 1px;
+  transform: rotate(45deg);
+}
+/* new year: night with light bursts */
+.pc-t-newyear {
+  --pc-acc: #ffd987;
+  --pc-btn: #ffd987;
+  background: radial-gradient(ellipse 80% 90% at 70% 20%, #2b1f4a, #07060c 70%);
+}
+.pc-burst {
+  position: absolute;
+  inset-inline-start: var(--x);
+  inset-block-start: var(--y);
+}
+.pc-burst i {
+  position: absolute;
+  inline-size: 2px;
+  block-size: 2.4rem;
+  border-radius: 2px;
+  background: linear-gradient(#ffd987, transparent);
+  transform-origin: top center;
+  transform: rotate(var(--a)) scaleY(0);
+  animation: pc-burst 3.3s ease-out infinite;
+  animation-delay: var(--d, 0s);
+}
+.pc-burst:nth-child(2) i {
+  background: linear-gradient(#e7a6ff, transparent);
+  animation-delay: 1.1s;
+}
+.pc-burst:nth-child(3) i {
+  background: linear-gradient(#9fe4ff, transparent);
+  animation-delay: 2.2s;
+}
+@keyframes pc-burst {
+  0% {
+    transform: rotate(var(--a)) scaleY(0);
+    opacity: 1;
+  }
+  40% {
+    transform: rotate(var(--a)) scaleY(1) translateY(0.6rem);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(var(--a)) scaleY(0.2) translateY(2.2rem);
+    opacity: 0;
+  }
+}
+/* black friday: black, a running band, amber */
+.pc-t-blackfriday {
+  --pc-acc: #ffb547;
+  --pc-btn: #ffb547;
+  background: #050505;
+}
+.pc-bf__band {
+  position: absolute;
+  inset-block-end: 18%;
+  inset-inline-start: 0;
+  white-space: nowrap;
+  font-family: var(--ro-font-display, serif);
+  font-size: clamp(3rem, 9vw, 7rem);
+  font-weight: 700;
+  color: transparent;
+  -webkit-text-stroke: 1px #ffb54740;
+  animation: pc-band 40s linear infinite;
+}
+@keyframes pc-band {
+  to {
+    transform: translateX(-50%);
+  }
+}
+/* launch: plum light rays */
+.pc-t-launch {
+  --pc-acc: #e3c6ff;
+  background: radial-gradient(ellipse 70% 90% at 70% 40%, #3d1a5c, #0b080d 72%);
+}
+.pc-rays {
+  position: absolute;
+  inset: -50%;
+  background: conic-gradient(from 0deg at 70% 45%, transparent 0 8deg, #ffffff10 8deg 12deg, transparent 12deg 30deg, #ffffff0c 30deg 33deg, transparent 33deg 60deg);
+  animation: pc-spin 60s linear infinite;
+}
+@keyframes pc-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-scene *,
+  .pc-scene,
+  .pc-bars i::after,
+  .pc-media img,
+  .pc-slide .pc-copy > * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .pc-media img,
+  .pc-slide .pc-copy > * {
+    transform: none;
+  }
+  .pc-slide {
+    transition: none;
+  }
+}

@@ -75,6 +75,7 @@ async function main() {
     descriptionEn: "Media security check — E2E",
     modelNumber: "MEDIA-SEC-1",
     statedPriceUsd: 500,
+    quantity: 1,
   });
 
   const file = new File([PNG_1X1], "test.png", { type: "image/png" });
@@ -213,7 +214,10 @@ async function main() {
     );
   }
 
-  await prisma.brokerageRequest.delete({ where: { id: request.id } });
+  // Restrict FK: wipe every brokerage request for these fixture traders (incl. leftovers).
+  await prisma.brokerageRequest.deleteMany({
+    where: { traderId: { in: [traderA.id, traderB.id] } },
+  });
   await prisma.traderAccount.deleteMany({
     where: { id: { in: [traderA.id, traderB.id] } },
   });

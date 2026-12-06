@@ -28,7 +28,8 @@ export const RETAIL_REQUEST_TRANSITIONS: Record<
   readonly RetailRequestStatus[]
 > = {
   draft: ["ready_for_handoff", "cancelled"],
-  ready_for_handoff: ["handoff_opened", "cancelled"],
+  // The team can also reach out first, without the customer opening WhatsApp.
+  ready_for_handoff: ["handoff_opened", "in_follow_up", "cancelled"],
   handoff_opened: ["in_follow_up", "completed", "cancelled"],
   in_follow_up: ["completed", "cancelled"],
   completed: [],

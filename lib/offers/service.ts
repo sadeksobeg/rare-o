@@ -7,6 +7,7 @@ export type UpsertPublicOfferInput = {
   titleEn?: string;
   summaryAr?: string;
   summaryEn?: string;
+  imagePath?: string | null;
   dealProposalId?: string | null;
   productId?: string | null;
   sortOrder?: number;
@@ -45,6 +46,7 @@ export async function createPublicCuratedOffer(input: UpsertPublicOfferInput) {
       titleEn: input.titleEn?.trim() || "",
       summaryAr: input.summaryAr?.trim() || "",
       summaryEn: input.summaryEn?.trim() || "",
+      imagePath: input.imagePath?.trim() || null,
       dealProposalId: input.dealProposalId || null,
       productId: input.productId || null,
       sortOrder: input.sortOrder ?? 0,
@@ -68,6 +70,9 @@ export async function updatePublicCuratedOffer(
       titleEn: input.titleEn?.trim() || "",
       summaryAr: input.summaryAr?.trim() || "",
       summaryEn: input.summaryEn?.trim() || "",
+      ...(input.imagePath !== undefined
+        ? { imagePath: input.imagePath?.trim() || null }
+        : {}),
       dealProposalId: input.dealProposalId || null,
       productId: input.productId || null,
       sortOrder: input.sortOrder ?? 0,
@@ -117,9 +122,27 @@ export async function setPublicOfferStatus(
   });
 }
 
+/** Fixture / regression offers that must never lead the public storefront. */
+const STOREFRONT_OFFER_EXCLUDE = {
+  OR: [
+    { slug: { startsWith: "reg-gate-" } },
+    { slug: { startsWith: "test-" } },
+    { slug: { startsWith: "demo-" } },
+    { titleAr: { contains: "فحص البوابة" } },
+    { titleAr: { contains: "تجريب" } },
+    { titleEn: { contains: "test offer", mode: "insensitive" as const } },
+    { summaryAr: { contains: "يجب نشره" } },
+    { summaryEn: { contains: "must publish", mode: "insensitive" as const } },
+    { product: { is: { slug: "demo-string-instrument" } } },
+  ],
+};
+
 export async function listPublishedPublicOffers() {
   return prisma.publicCuratedOffer.findMany({
-    where: { status: "published" },
+    where: {
+      status: "published",
+      NOT: STOREFRONT_OFFER_EXCLUDE,
+    },
     orderBy: [{ sortOrder: "asc" }, { publishedAt: "desc" }],
     include: {
       product: {
@@ -143,8 +166,12 @@ export async function listPublishedPublicOffers() {
 }
 
 export async function getPublishedPublicOfferBySlug(slug: string) {
-  return prisma.publicCuratedOffer.findFirst({
-    where: { slug, status: "published" },
+  const offer = await prisma.publicCuratedOffer.findFirst({
+    where: {
+      slug,
+      status: "published",
+      NOT: STOREFRONT_OFFER_EXCLUDE,
+    },
     include: {
       product: {
         select: {
@@ -161,6 +188,7 @@ export async function getPublishedPublicOfferBySlug(slug: string) {
       },
     },
   });
+  return offer;
 }
 
 export async function listPublicOffersForAdmin() {

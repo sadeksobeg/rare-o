@@ -27,6 +27,7 @@ import {
   confirmDealPayment,
   createDealProposal,
   getDealForTrader,
+  adminIssueDealInvoice,
 } from "../lib/deals/service";
 import {
   createPublicCuratedOffer,
@@ -197,8 +198,9 @@ async function main() {
   );
 
   // WhatsApp helper builds from env
-  const prepared = prepareWhatsAppHandoff(retail.handoffPayload);
-  assert(prepared.deepLink.includes(process.env.WHATSAPP_BUSINESS_E164!.replace(/\D/g, "")), "WA number from env");
+  const prepared = await prepareWhatsAppHandoff(retail.handoffPayload);
+  const { resolveBusinessE164 } = await import("../lib/whatsapp/business-number");
+  assert(prepared.deepLink.includes(await resolveBusinessE164()), "WA number from linked account / env");
 
   // ------------------------------------------------------------------
   // 3) Deals + negotiation + no auto catalog/offer
@@ -214,6 +216,7 @@ async function main() {
     quantity: 2,
     conditionsNotes: "reg",
     message: "initial propose",
+    destinationCountry: "سوريا",
   });
   assert(deal.status === "proposed", "deal starts proposed");
 
@@ -255,8 +258,8 @@ async function main() {
   });
   assert(countered.deal.status === "negotiating", "counter stays negotiating");
   assert(
-    Number(countered.deal.proposedPrice) === 80,
-    "payment-first: counter must not change price"
+    Number(countered.deal.proposedPrice) === 75,
+    "counter offer updates the proposed price (d9bd3ad)"
   );
   assert(countered.deal.quantity === 3, "counter may update quantity");
 
@@ -304,7 +307,9 @@ async function main() {
     proposedPrice: 120,
     currency: "TEST",
     conditionsNotes: "custom opportunity",
+    quantity: 1,
     message: "propose non-catalog",
+    destinationCountry: "سوريا",
   });
   assert(nonCat.productId == null, "non-catalog has no productId");
   await expectThrow(
@@ -317,6 +322,8 @@ async function main() {
         proposedPrice: 1,
         currency: "TEST",
         productId: product!.id,
+        quantity: 1,
+        destinationCountry: "سوريا",
       }),
     "non-catalog cannot reference product"
   );
@@ -381,7 +388,9 @@ async function main() {
     modelNumber: "GATE-1",
     proposedPrice: 70,
     currency: "TEST",
+    quantity: 1,
     message: "gate check: still negotiating",
+    destinationCountry: "سوريا",
   });
   const draftOnNegotiating = await createPublicCuratedOffer({
     slug: `reg-gate-negotiating-${Date.now()}`,
@@ -397,6 +406,8 @@ async function main() {
     "publish gate rejects a deal not yet accepted (proposed)"
   );
 
+  // Phased follow-up (d9bd3ad): payment confirmation requires an issued invoice.
+  await adminIssueDealInvoice({ dealId: accepted.deal.id, adminId: admin!.id });
   const paid = await confirmDealPayment({
     dealId: accepted.deal.id,
     adminId: admin!.id,
@@ -415,9 +426,18 @@ async function main() {
     productId: product!.id,
   });
   await setPublicOfferStatus(draftOnConfirmed.id, "published");
+  // The storefront hides `reg-gate-*` fixtures, so read the stored status.
+  const confirmedRow = await prisma.publicCuratedOffer.findUnique({
+    where: { id: draftOnConfirmed.id },
+    select: { status: true },
+  });
   assert(
-    !!(await getPublishedPublicOfferBySlug(draftOnConfirmed.slug)),
+    confirmedRow?.status === "published",
     "publish gate accepts a payment_confirmed deal"
+  );
+  assert(
+    (await getPublishedPublicOfferBySlug(draftOnConfirmed.slug)) === null,
+    "storefront hides reg-gate fixture offers"
   );
 
   // ------------------------------------------------------------------

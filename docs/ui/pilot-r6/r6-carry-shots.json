@@ -1,0 +1,51 @@
+{
+  "files": [
+    "r6-brokerage-kanban-dark-1440-ar.png",
+    "r6-brokerage-detail-dark-1440-ar.png",
+    "r6-customer-detail-edit-dark-1440-ar.png",
+    "r6-deal-negotiation-dark-1440-ar.png",
+    "r6-wholesale-ops-dark-1440-ar.png",
+    "r6-products-list-dark-1440-ar.png",
+    "r6-products-list-light-1440-ar.png",
+    "r6-products-list-dark-390-ar.png",
+    "r6-categories-dark-1440-ar.png",
+    "r6-categories-light-1440-ar.png"
+  ],
+  "phoneGate": [
+    {
+      "text": "+963 9•• ••• 003",
+      "direction": "ltr",
+      "unicodeBidi": "isolate",
+      "startsPlus": true,
+      "ok": true
+    },
+    {
+      "text": "+963 9•• ••• 654",
+      "direction": "ltr",
+      "unicodeBidi": "isolate",
+      "startsPlus": true,
+      "ok": true
+    },
+    {
+      "text": "+963 9•• ••• 003",
+      "direction": "ltr",
+      "unicodeBidi": "isolate",
+      "startsPlus": true,
+      "ok": true
+    },
+    {
+      "text": "+963 9•• ••• 003",
+      "direction": "ltr",
+      "unicodeBidi": "isolate",
+      "startsPlus": true,
+      "ok": true
+    },
+    {
+      "text": "+963 9•• ••• 003",
+      "direction": "ltr",
+      "unicodeBidi": "isolate",
+      "startsPlus": true,
+      "ok": true
+    }
+  ]
+}

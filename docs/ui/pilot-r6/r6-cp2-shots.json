@@ -1,0 +1,27 @@
+{
+  "files": [
+    "r6-product-editor-dark-1440-ar.png",
+    "r6-product-editor-dark-390-ar.png",
+    "r6-product-editor-light-1440-ar.png",
+    "r6-product-editor-light-390-ar.png",
+    "r6-product-new-dark-1440-ar.png",
+    "r6-product-new-dark-390-ar.png",
+    "r6-product-new-light-1440-ar.png",
+    "r6-product-new-light-390-ar.png",
+    "r6-products-list-dark-1440-ar.png",
+    "r6-categories-dark-1440-ar.png",
+    "r6-products-list-light-1440-ar.png",
+    "r6-categories-light-1440-ar.png",
+    "r6-products-list-dark-390-ar.png",
+    "r6-brokerage-kanban-dark-1440-ar.png",
+    "r6-brokerage-detail-dark-1440-ar.png",
+    "r6-deal-negotiation-dark-1440-ar.png",
+    "r6-traders-list-dark-1440-ar.png",
+    "r6-traders-list-light-1440-ar.png",
+    "r6-offers-list-dark-1440-ar.png",
+    "r6-offers-list-light-1440-ar.png"
+  ],
+  "productId": "cmv2ii17e000meplc1q96p6s8",
+  "broId": "cmvtkxi0z0001epm4f28vkjuz",
+  "dealId": "cmw94eyfj000cepqcxlxdnxz4"
+}

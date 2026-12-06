@@ -32,15 +32,22 @@ export type ActionQueueRow = {
 };
 
 export type KpiSeries = {
+  /** last 7 days, oldest → newest (same days as `days`) */
   points: number[];
   today: number;
   yesterday: number;
+  /** created in the last 7 days, and in the 7 before them */
+  week: number;
+  prevWeek: number;
 };
 
 export type AdminKpiSeriesMap = {
+  /** day keys (YYYY-MM-DD) for `points`, oldest → newest */
+  days: string[];
   retail: KpiSeries;
   deals: KpiSeries;
   wholesale: KpiSeries;
+  brokerage: KpiSeries;
   inbox: KpiSeries;
 };
 
@@ -65,7 +72,7 @@ export type RetailPipeline = {
   completed: number;
 };
 
-export type ActivityFeedDomain = "retail" | "deal" | "wholesale";
+export type ActivityFeedDomain = "retail" | "deal" | "wholesale" | "brokerage" | "trader";
 
 export type ActivityFeedItem = {
   id: string;
@@ -78,6 +85,10 @@ export type ActivityFeedItem = {
   at: Date;
   actor: string;
   detail?: string | null;
+  /** ready-made label (brokerage events carry their own words); else the UI maps eventKey */
+  label?: string | null;
+  /** how many events in a row on the same record were folded into this one */
+  count?: number;
 };
 
 /** Admin home metrics — KPI counts from approved status / nextActor table (D40). */
@@ -188,15 +199,9 @@ export async function getAdminHomeData() {
   };
 }
 
-export type RequestsTrend = {
-  /** Oldest → newest daily totals (retail + deals + wholesale created). */
-  points: number[];
-  total: number;
-};
-
 /**
  * D31b — merged retail / deal / wholesale where nextActor === admin,
- * oldest first, max 8.
+ * newest first.
  */
 export async function getActionQueueRows(
   limit = 8
@@ -224,6 +229,7 @@ export async function getActionQueueRows(
         createdAt: true,
         _count: { select: { lines: true } },
       },
+      orderBy: { updatedAt: "desc" },
       take: 40,
     }),
     prisma.dealProposal.findMany({
@@ -247,6 +253,7 @@ export async function getActionQueueRows(
           select: { actorRole: true },
         },
       },
+      orderBy: { updatedAt: "desc" },
       take: 40,
     }),
     prisma.wholesaleRequest.findMany({
@@ -264,6 +271,7 @@ export async function getActionQueueRows(
         createdAt: true,
         trader: { select: { displayName: true } },
       },
+      orderBy: { updatedAt: "desc" },
       take: 40,
     }),
   ]);
@@ -316,57 +324,146 @@ export async function getActionQueueRows(
     });
   }
 
-  rows.sort((a, b) => a.ageAt.getTime() - b.ageAt.getTime());
+  // newest first: what just came in is what the admin looks for
+  rows.sort((a, b) => b.ageAt.getTime() - a.ageAt.getTime());
   return rows.slice(0, limit);
 }
 
 /**
- * D31 — last 10 events from RetailHandoffEvent, NegotiationEntry,
- * WholesaleRequestEvent (read-only union).
+ * D31 — what happened lately, newest first: request, deal, wholesale and
+ * brokerage events, new requests and new traders. Runs of events on the same
+ * record are folded into one line ("× 4"). Every item opens its record.
  */
 export async function getActivityFeedItems(
   limit = 10
 ): Promise<ActivityFeedItem[]> {
-  const [handoffs, negotiations, wholesaleEvents] = await Promise.all([
-    prisma.retailHandoffEvent.findMany({
-      orderBy: { createdAt: "desc" },
-      take: limit,
-      select: {
-        id: true,
-        eventType: true,
-        actor: true,
-        note: true,
-        createdAt: true,
-        request: { select: { id: true, reference: true } },
-      },
-    }),
-    prisma.negotiationEntry.findMany({
-      orderBy: { createdAt: "desc" },
-      take: limit,
-      select: {
-        id: true,
-        action: true,
-        actorRole: true,
-        message: true,
-        createdAt: true,
-        deal: { select: { id: true, reference: true } },
-      },
-    }),
-    prisma.wholesaleRequestEvent.findMany({
-      orderBy: { createdAt: "desc" },
-      take: limit,
-      select: {
-        id: true,
-        eventType: true,
-        actorRole: true,
-        note: true,
-        createdAt: true,
-        request: { select: { id: true, reference: true } },
-      },
-    }),
-  ]);
+  const take = limit * 3;
+  const [handoffs, negotiations, wholesaleEvents, brokerageEvents, newRetail, newDeals, newWholesale, newTraders] =
+    await Promise.all([
+      prisma.retailHandoffEvent.findMany({
+        where: { request: uiVisibleRetailRequestWhere() },
+        orderBy: { createdAt: "desc" },
+        take,
+        select: {
+          id: true,
+          eventType: true,
+          actor: true,
+          note: true,
+          createdAt: true,
+          request: { select: { id: true, reference: true } },
+        },
+      }),
+      prisma.negotiationEntry.findMany({
+        where: { deal: uiVisibleDealWhere() },
+        orderBy: { createdAt: "desc" },
+        take,
+        select: {
+          id: true,
+          action: true,
+          actorRole: true,
+          message: true,
+          createdAt: true,
+          deal: { select: { id: true, reference: true } },
+        },
+      }),
+      prisma.wholesaleRequestEvent.findMany({
+        where: { request: uiVisibleWholesaleWhere() },
+        orderBy: { createdAt: "desc" },
+        take,
+        select: {
+          id: true,
+          eventType: true,
+          actorRole: true,
+          note: true,
+          createdAt: true,
+          request: { select: { id: true, reference: true } },
+        },
+      }),
+      prisma.brokerageEvent.findMany({
+        orderBy: { createdAt: "desc" },
+        take,
+        select: {
+          id: true,
+          kind: true,
+          actor: true,
+          toStatus: true,
+          messageAr: true,
+          messageEn: true,
+          createdAt: true,
+          request: { select: { id: true, reference: true } },
+        },
+      }),
+      prisma.retailRequest.findMany({
+        where: uiVisibleRetailRequestWhere(),
+        orderBy: { createdAt: "desc" },
+        take: limit,
+        select: { id: true, reference: true, customerName: true, createdAt: true },
+      }),
+      prisma.dealProposal.findMany({
+        where: uiVisibleDealWhere(),
+        orderBy: { createdAt: "desc" },
+        take: limit,
+        select: { id: true, reference: true, title: true, createdAt: true },
+      }),
+      prisma.wholesaleRequest.findMany({
+        where: uiVisibleWholesaleWhere(),
+        orderBy: { createdAt: "desc" },
+        take: limit,
+        select: { id: true, reference: true, createdAt: true, trader: { select: { displayName: true } } },
+      }),
+      prisma.traderAccount.findMany({
+        where: uiVisibleTraderWhere(),
+        orderBy: { createdAt: "desc" },
+        take: limit,
+        select: { id: true, displayName: true, email: true, createdAt: true },
+      }),
+    ]);
 
   const items: ActivityFeedItem[] = [
+    ...newRetail.map((r) => ({
+      id: `retail-new-${r.id}`,
+      domain: "retail" as const,
+      reference: r.reference,
+      eventKey: "created",
+      href: `/admin/requests/${r.id}`,
+      at: r.createdAt,
+      actor: "customer",
+      detail: r.customerName,
+    })),
+    ...newDeals
+      .filter((d) => !isUiHiddenReference(d.reference))
+      .map((d) => ({
+        id: `deal-new-${d.id}`,
+        domain: "deal" as const,
+        reference: d.reference,
+        eventKey: "created",
+        href: `/admin/deals/${d.id}`,
+        at: d.createdAt,
+        actor: "trader",
+        detail: d.title,
+      })),
+    ...newWholesale
+      .filter((w) => !isUiHiddenReference(w.reference))
+      .map((w) => ({
+        id: `wholesale-new-${w.id}`,
+        domain: "wholesale" as const,
+        reference: w.reference,
+        eventKey: "created",
+        href: `/admin/wholesale/${w.id}`,
+        at: w.createdAt,
+        actor: "trader",
+        detail: w.trader.displayName,
+      })),
+    ...newTraders.map((tr) => ({
+      id: `trader-new-${tr.id}`,
+      domain: "trader" as const,
+      reference: tr.displayName || tr.email,
+      eventKey: "created",
+      href: `/admin/traders/${tr.id}`,
+      at: tr.createdAt,
+      actor: "trader",
+      detail: null,
+    })),
     ...handoffs.map((e) => ({
       id: `retail-${e.id}`,
       domain: "retail" as const,
@@ -401,10 +498,33 @@ export async function getActivityFeedItems(
         actor: e.actorRole,
         detail: e.note,
       })),
+    ...brokerageEvents
+      .filter((e) => !isUiHiddenReference(e.request.reference))
+      .map((e) => ({
+        id: `brokerage-${e.id}`,
+        domain: "brokerage" as const,
+        reference: e.request.reference,
+        eventKey: e.toStatus ?? e.kind,
+        href: `/admin/brokerage/${e.request.id}`,
+        at: e.createdAt,
+        actor: e.actor,
+        detail: null,
+        label: e.messageAr || e.messageEn || null,
+      })),
   ];
 
   items.sort((a, b) => b.at.getTime() - a.at.getTime());
-  return items.slice(0, limit);
+  // a run of events on the same record is one line: its latest event, "× n"
+  const folded: ActivityFeedItem[] = [];
+  for (const it of items) {
+    const last = folded[folded.length - 1];
+    if (last && last.domain === it.domain && last.reference === it.reference) {
+      last.count = (last.count ?? 1) + 1;
+      continue;
+    }
+    folded.push({ ...it, count: 1 });
+  }
+  return folded.slice(0, limit);
 }
 
 /** Retail KPI only — used by Slice A regression (new storefront request). */
@@ -420,101 +540,123 @@ export async function countRetailAwaitingAdmin(): Promise<number> {
 }
 
 function sevenDaysAgo(): Date {
-  return new Date(Date.now() - 8 * 24 * 60 * 60 * 1000);
+  // 14 days back (+1 for the time zone edge): this week against the one before
+  return new Date(Date.now() - 15 * 24 * 60 * 60 * 1000);
 }
 
-function toSeries(dates: readonly Date[], keys: readonly string[]): KpiSeries {
-  const counts: Record<string, number> = Object.fromEntries(
-    keys.map((key) => [key, 0])
-  );
+function toSeries(dates: readonly Date[], keys14: readonly string[]): KpiSeries {
+  const counts: Record<string, number> = Object.fromEntries(keys14.map((key) => [key, 0]));
   for (const date of dates) {
     const key = formatDayKey(date);
     if (key in counts) counts[key] += 1;
   }
-  const points = keys.map((key) => counts[key] ?? 0);
+  const all = keys14.map((key) => counts[key] ?? 0);
+  const points = all.slice(-7);
+  const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
   return {
     points,
     today: points[points.length - 1] ?? 0,
     yesterday: points[points.length - 2] ?? 0,
+    week: sum(points),
+    prevWeek: sum(all.slice(0, -7)),
   };
 }
 
 async function getKpiSeries(since: Date): Promise<AdminKpiSeriesMap> {
-  const keys = lastCalendarDayKeys(7);
-  const retail = await prisma.retailRequest.findMany({
-    where: {
-      AND: [uiVisibleRetailRequestWhere(), { createdAt: { gte: since } }],
-    },
-    select: { createdAt: true },
-  });
-  const deals = await prisma.dealProposal.findMany({
-    where: {
-      AND: [uiVisibleDealWhere(), { createdAt: { gte: since } }],
-    },
-    select: { createdAt: true },
-  });
-  const wholesale = await prisma.wholesaleRequest.findMany({
-    where: {
-      AND: [uiVisibleWholesaleWhere(), { createdAt: { gte: since } }],
-    },
-    select: { createdAt: true },
-  });
-  const inbound = await prisma.whatsAppMessage.findMany({
-    where: { direction: "inbound", createdAt: { gte: since } },
-    select: { createdAt: true },
-  });
+  const keys14 = lastCalendarDayKeys(14);
+  const [retail, deals, wholesale, brokerage, inbound] = await Promise.all([
+    prisma.retailRequest.findMany({
+      where: { AND: [uiVisibleRetailRequestWhere(), { createdAt: { gte: since } }] },
+      select: { createdAt: true },
+    }),
+    prisma.dealProposal.findMany({
+      where: { AND: [uiVisibleDealWhere(), { createdAt: { gte: since } }] },
+      select: { createdAt: true },
+    }),
+    prisma.wholesaleRequest.findMany({
+      where: { AND: [uiVisibleWholesaleWhere(), { createdAt: { gte: since } }] },
+      select: { createdAt: true },
+    }),
+    prisma.brokerageRequest.findMany({
+      where: { createdAt: { gte: since } },
+      select: { createdAt: true, reference: true },
+    }),
+    prisma.whatsAppMessage.findMany({
+      where: { direction: "inbound", createdAt: { gte: since } },
+      select: { createdAt: true },
+    }),
+  ]);
   return {
-    retail: toSeries(
-      retail.map((row) => row.createdAt),
-      keys
+    days: keys14.slice(-7),
+    retail: toSeries(retail.map((row) => row.createdAt), keys14),
+    deals: toSeries(deals.map((row) => row.createdAt), keys14),
+    wholesale: toSeries(wholesale.map((row) => row.createdAt), keys14),
+    brokerage: toSeries(
+      brokerage.filter((row) => !isUiHiddenReference(row.reference)).map((row) => row.createdAt),
+      keys14
     ),
-    deals: toSeries(
-      deals.map((row) => row.createdAt),
-      keys
-    ),
-    wholesale: toSeries(
-      wholesale.map((row) => row.createdAt),
-      keys
-    ),
-    inbox: toSeries(
-      inbound.map((row) => row.createdAt),
-      keys
-    ),
+    inbox: toSeries(inbound.map((row) => row.createdAt), keys14),
   };
 }
+
+export type TrendItem = {
+  id: string;
+  domain: "retail" | "deal" | "wholesale";
+  reference: string;
+  who: string;
+  href: string;
+  day: string;
+};
+
+export type RequestsTrend = {
+  /** day keys, oldest → newest */
+  days: string[];
+  /** Oldest → newest daily totals (retail + deals + wholesale created). */
+  points: number[];
+  byDomain: { retail: number[]; deal: number[]; wholesale: number[] };
+  total: number;
+  /** every request behind the bars, newest first, for the day list and the export */
+  items: TrendItem[];
+};
 
 async function getRequestsTrend(days: number): Promise<RequestsTrend> {
   const since = new Date(Date.now() - (days + 1) * 24 * 60 * 60 * 1000);
   const keys = lastCalendarDayKeys(days);
   const [retail, deals, wholesale] = await Promise.all([
     prisma.retailRequest.findMany({
-      where: {
-        AND: [uiVisibleRetailRequestWhere(), { createdAt: { gte: since } }],
-      },
-      select: { createdAt: true },
+      where: { AND: [uiVisibleRetailRequestWhere(), { createdAt: { gte: since } }] },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, reference: true, customerName: true, createdAt: true },
     }),
     prisma.dealProposal.findMany({
-      where: {
-        AND: [uiVisibleDealWhere(), { createdAt: { gte: since } }],
-      },
-      select: { createdAt: true },
+      where: { AND: [uiVisibleDealWhere(), { createdAt: { gte: since } }] },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, reference: true, title: true, createdAt: true },
     }),
     prisma.wholesaleRequest.findMany({
-      where: {
-        AND: [uiVisibleWholesaleWhere(), { createdAt: { gte: since } }],
-      },
-      select: { createdAt: true },
+      where: { AND: [uiVisibleWholesaleWhere(), { createdAt: { gte: since } }] },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, reference: true, createdAt: true, trader: { select: { displayName: true } } },
     }),
   ]);
-  const dates = [
-    ...retail.map((r) => r.createdAt),
-    ...deals.map((d) => d.createdAt),
-    ...wholesale.map((w) => w.createdAt),
+  const inRange = new Set(keys);
+  const all: (TrendItem & { at: number })[] = [
+    ...retail.map((r) => ({ id: r.id, domain: "retail" as const, reference: r.reference, who: r.customerName, href: `/admin/requests/${r.id}`, day: formatDayKey(r.createdAt), at: r.createdAt.getTime() })),
+    ...deals.map((d) => ({ id: d.id, domain: "deal" as const, reference: d.reference, who: d.title, href: `/admin/deals/${d.id}`, day: formatDayKey(d.createdAt), at: d.createdAt.getTime() })),
+    ...wholesale.map((w) => ({ id: w.id, domain: "wholesale" as const, reference: w.reference, who: w.trader.displayName, href: `/admin/wholesale/${w.id}`, day: formatDayKey(w.createdAt), at: w.createdAt.getTime() })),
   ];
-  const series = toSeries(dates, keys);
+  const items = all.filter((i) => inRange.has(i.day));
+  items.sort((a, b) => b.at - a.at);
+  const per = (domain: TrendItem["domain"]) =>
+    keys.map((k) => items.filter((i) => i.domain === domain && i.day === k).length);
+  const byDomain = { retail: per("retail"), deal: per("deal"), wholesale: per("wholesale") };
+  const points = keys.map((_, i) => byDomain.retail[i]! + byDomain.deal[i]! + byDomain.wholesale[i]!);
   return {
-    points: series.points,
-    total: series.points.reduce((a, b) => a + b, 0),
+    days: keys,
+    points,
+    byDomain,
+    total: points.reduce((a, b) => a + b, 0),
+    items: items.slice(0, 400).map((i) => ({ id: i.id, domain: i.domain, reference: i.reference, who: i.who, href: i.href, day: i.day })),
   };
 }
 

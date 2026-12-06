@@ -8,6 +8,7 @@ import {
 } from "@/components/admin/settings-shell";
 import { AppearanceCard } from "@/components/portal/appearance-card";
 import { getAdminSession } from "@/lib/auth/admin-session";
+import { adminLoginPath } from "@/lib/auth/admin-gate";
 import { prisma } from "@/lib/db/prisma";
 import { getRequestDictionary } from "@/lib/i18n/server";
 
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
 
 export default async function AdminProfilePage() {
   const session = await getAdminSession();
-  if (!session) redirect("/admin/login");
+  if (!session) redirect(adminLoginPath());
 
   const [admin, { dict, locale }] = await Promise.all([
     prisma.adminUser.findUnique({
@@ -31,7 +32,7 @@ export default async function AdminProfilePage() {
     }),
     getRequestDictionary(),
   ]);
-  if (!admin) redirect("/admin/login");
+  if (!admin) redirect(adminLoginPath());
 
   const a = dict.auth;
   const u = dict.adminUi;

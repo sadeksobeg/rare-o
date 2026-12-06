@@ -1,4 +1,4 @@
-# PROJECT_AUDIT — RARE OUD platform
+﻿# PROJECT_AUDIT — RARE OUD platform
 
 Tracking doc for the comprehensive audit/repair mission. This project already
 carries an extensive internal QA history — see `docs/pro-readiness/FINAL-REPORT.md`
@@ -563,3 +563,181 @@ sensitive credentials + TLS; field-level Postgres PII still out of scope):
 - Matrix: FINAL-REPORT + DELIVERY-VS-CONTRACT — **7.1–7.5 PASS**; **9.1 live WhatsApp** remains the open owner gate
 
 `npm run report:counts` after matrix edit: PASS 30 · PARTIAL 3 · OWNER-ACTION 0.
+
+## 2026-11-14 — Wholesale test round 1 (findings)
+Fixed (6ddebdf): `WH-YYYY-NNNN` reference collided in a real test run (9000 values, no retry) → now `WH-YYYY-XXXXXX` (crypto, 5 retries); admin now gets a live toast on new wholesale request / quote accepted / declined.
+Open (not fixed, awaiting owner direction):
+1. Admin wholesale detail: "Operations" (the quote/transition controls) sits below the shipping card — primary action is buried; same stage-gating as retail (show only what applies) is advisable.
+2. Admin wholesale detail: the "تتبّع الشحنة" button in the shipping card has no handler (dead button); shipping fields show even before confirmation.
+3. Trader is notified in-portal only (`notifyTrader`); no WhatsApp message to the trader on quote / status change (retail has this). Needs owner decision.
+4. No admin ops-alert entry for wholesale (dashboard queue only).
+Not yet covered: full UI walk-through with browser (trader create → admin quote → accept → handoff), deals track.
+
+## 2026-11-14 — Deals test round 1 (findings)
+Fixed (6a5457f + label): `DP-YYYY-NNNN` reference (4 digits, Math.random, no retry) → `DP-YYYY-XXXXXX` crypto + retry; admin live toast on new deal / trader reply / accept / reject / close; trader now told in platform inbox + WhatsApp on admin accept/reject/close/counter and payment confirmation (`lib/trader/notify-channels.ts`); trader deal page label "الإجمالي" for a unit-price field → "السعر المقترح". New check: `npm run test:deals-flow` (8 pass).
+Verified in browser (local): trader creates non-catalog deal (3-step wizard) → admin sees it → admin accept (confirm dialog) → awaiting_payment card with "confirm payment" action.
+Open (awaiting owner direction):
+1. Unclear whether `proposedPrice` is per-unit or total (form label "السعر (مطلوب)"); admin card says "الشروط التجارية الحالية". Decide and label consistently.
+2. Admin awaiting_payment view repeats the commercial terms twice (payment card + details card).
+3. Admin deal reply form lists all five actions at once (continue/counter/accept/reject/close); stage-gating like wholesale/retail would reduce confusion.
+4. Payment-confirm step not clicked in browser (covered by service check).
+
+## 2026-11-15 — Wholesale phased fulfilment
+Added (additive migrations 20261115100000/100100, backfill grandfathers already-confirmed rows): after "confirmed" the request moves through phases awaiting_trader → payment → shipping → ready_to_complete (`wholesalePhase`). Rules enforced server-side: admin cannot confirm a quotation (only the trader can); invoice/shipping/complete require the previous phase; tracking number optional; payment confirm requires an issued invoice. Trader chooses to confirm via platform or WhatsApp; admin sends the invoice link into the trader chat (platform + WhatsApp) in one click; trader "I have paid" notice; public invoice `/wholesale-invoice/<token>`. `npm run test:wholesale-phases` (21 checks).
+Open: invoice is a print-to-PDF page + link in chat (no server-generated PDF attachment); decide if a real PDF file attachment is wanted (needs a PDF library).
+
+## 2026-11-15 — Stock + deals phased follow-up
+Added (additive migrations 20261115120000_product_stock, 20261115140000_deal_phases): per-product `stockQuantity` (null = untracked) reserved atomically on retail/wholesale request creation, released on cancel; sold out → availability unavailable; low-stock/out alerts (live toast + alerts panel + warning on product page and list column); trader picker and request errors show the available number. Deals: model number optional; price counters by either side with turn-based accept (you cannot accept your own offer); after acceptance deals follow invoice → payment (trader reports via platform or WhatsApp) → shipping (tracking optional) → completion, with a public `/deal-invoice/<token>`; deal price is treated as UNIT price × quantity in the new UI. `npm run test:stock` (11), `test:deals-flow` (20).
+Open: deals no longer expose a dedicated "payment_confirmed" terminal state in the UI — completion is `completedAt` on a payment_confirmed deal; dashboards counting `payment_confirmed` still include completed deals.
+
+## 2026-11-15 — Brokerage rebuilt (payment last, photo stage, inspection table)
+Additive migrations 20261115170000_brokerage_photo_requests, 20261115180000_brokerage_payment_last. New order: SUBMITTED → ACCEPTED → INSPECTION_SCHEDULED → INSPECTED → PURCHASED → AWAITING_PAYMENT (invoice) → PAYMENT_CONFIRMED → SHIPPED → DELIVERED → CLOSED. Requests created under the old payment-first order keep working (legacy transitions kept). Gating enforced in the service (date before scheduling, report before INSPECTED, purchase + payment + carrier before SHIPPED, invoice before payment confirmation; tracking optional). Photo stage: admin asks for specific photos, trader uploads via drag&drop uploader (12 per batch, 30 per request) or sends extras; live toast + timeline. Inspection report = animated scored table + grade ring (`checklist` column now holds JSON rows; old free-text reports still render). Reference BR-YYYY-XXXXXX. Trader notified on platform + WhatsApp at every admin step; public `/brokerage-invoice/<token>`. `npm run test:brokerage-flow` (21).
+Open: brokerage list pages (admin/trader) were not restyled in this slice; the old `brokerage-admin-panel.tsx` is now unused and can be deleted; `test:brokerage-media-security` needs a running server (unchanged).
+
+## 2026-11-22 — State check of uncommitted `shipping/phase-2` work (Nov 15–19)
+Uncommitted on top of `80a08a2`: ~140 modified + ~100 new source files. Contents: hidden admin sign-in (`/admin/login` → 404, real path `/e/<ADMIN_LOGIN_KEY>`), token-gated client copy-review page (`/r/copy/<token>`), `/uploads` served via `/api/media` + nginx alias, product media studio slots, offer cover image, brokerage inspection approval + SYP price + inspection studio, deal destination country / governorate area, trader self-confirm payment + close on deals, storefront redesign (OudFolio, page-stage, editorial bands, destination flow), `/lab/hero` art lab (gsap, lenis, wavesurfer.js added). Five additive migrations (20261115200000 … 20261116150000), all `ADD COLUMN` / `CREATE INDEX`. Deploy scripts `apply-admin-gate.sh`, `apply-nov16-batch.sh`, `apply-media-images.sh` indicate parts of this were deployed from uncommitted code.
+Verified: `tsc --noEmit` clean; `next lint` 0 errors (26 warnings); `test:wholesale-security`, `test:security-storage`, `test:stock` (11), `test:brokerage-flow` (21), `test:wholesale-phases` (21), `test:d2-restore` pass.
+Fixed this session (tests only, plus one a11y attribute): `test:week3` was already red at HEAD (counter-offer price change + invoice-before-payment from d9bd3ad) and now also needed `destinationCountry`/`quantity`, plus the storefront hiding `reg-gate-*` fixtures → assertions updated, 63 pass. `test:deals-flow` needed an actor on `adminCompleteDeal` → 20 pass. `test:d1-axe` visited `/admin/login` (now 404) → maps to `/e/<key>` with the key redacted in AXE-RESULTS.json; waits for entrance animations to settle (contrast flakes); hero logo `div` got `role="img"` (aria-prohibited-attr).
+Open (awaiting owner direction):
+1. Orphaned code: `components/storefront/flagship/*` (9 scenes, superseded on Nov 19 by OudFolio home), `home/home-scroll-story.tsx`, `home/story-chapters.tsx`, `lib/lab/oud-art/palette.ts`. `docs/storefront/FLAGSHIP-DELIVERY.md` still says the home page uses the flagship stack — it does not. Keep or delete?
+2. `lib/offers/service.ts` hides storefront offers by content heuristics (title contains «تجريب», summary contains "must publish", …) — could hide a real offer; safer to clean the fixture rows and keep only slug prefixes.
+3. `docs/storefront/HOME-STORYBOARD.md` says "no code before owner approval" while story-chapters code exists (unused).
+4. Production may be running code that is not in git until this work is committed.
+
+### 2026-11-22 — Support engineer package (uncommitted, branch `storefront/storytelling`)
+- **Schema (additive only):** migration `20261122120000_staff_roles_pay_channel`, which adds:
+  - `AdminUser.role` (`owner`/`admin`/`support`, default `admin`; the earliest admin becomes the owner);
+  - `StaffSubscription`, `StaffPayment` (unique per month), `StaffMessage`, `StaffChannelRead`.
+- **Admin pages:**
+  - `/admin/team`: role column and an owner-only role switch. The last owner cannot be demoted. Owner-only "new staff account" with a one-time temporary password; the new user must change the password at first sign-in.
+  - `/admin/team/staff` (owner-only, checked server-side): retainer (default 125 USD/month), month status (paid/due/overdue/upcoming), payment record and history. Record-keeping only — no online payment.
+  - `/admin/channel`: team thread with note/issue/done types, unread badge in the sidebar, refresh every 20 s.
+  - All changes write audit rows: `staff.create`, `staff.role`, `staff.subscription`, `staff.payment`.
+- **Recovery tool:** `scripts/admin-reset-password.ts`. It issues a temporary password, signs the account out everywhere and writes an audit row. Before this, a locked-out admin had no path back in.
+- **SEO:** optional `GOOGLE_SITE_VERIFICATION` / `BING_SITE_VERIFICATION` meta tags; `/shipping` added to the sitemap.
+- **Docs:** `docs/support/` (Arabic handbook: role and access, routines, platform map, scenario playbooks, SEO, reply templates).
+- **Checks:**
+  - tsc OK; lint OK on changed files;
+  - week3 63/63; wholesale-security OK; security-storage OK;
+  - new `test:staff` 22/22;
+  - d1-axe 104/104 with admin login (new pages added to the run).
+- **Open gaps:**
+  - `check:i18n` ternary ratchet already fails before this work (≈189 > baseline 53, mostly storefront/admin code from earlier rounds). Impact: low. Effort: medium (move strings to the dictionary).
+  - No customer-data export button for privacy requests. Impact: medium. Effort: small.
+  - Support copy lives in `lib/staff/copy.ts`, not in `dictionaries.ts`.
+
+### 2026-11-22 (later) — Role model reversed: the developer company manages accounts; client presence
+- **Role model:** `support` = the developer company. Only support creates accounts, changes roles, manages the support plan and opens the support console. `owner`/`admin` = the client, who runs every store page and cannot create or change accounts. The rule is enforced in server actions, not only hidden in the UI.
+- **Guards:** no self role change; the last owner and the last support account cannot be demoted.
+- **Bootstrap:** the first support account is created on the server with `scripts/create-support-account.ts`.
+- **Support plan:** moved to `/admin/support-plan`. Support records payments; the client sees it read-only, with a disclosure that support can see presence.
+- **Presence:**
+  - additive migration `20261122150000_admin_presence` adds `AdminUser.lastSeenAt/lastSeenPath/lastSeenIp/lastUserAgent/lastLoginAt` and the `AdminPresenceEvent` table;
+  - `POST /api/admin/presence` heartbeat runs every 45 s, and every 20 s for support;
+  - sign-in records a `login` event; coming back after 5 minutes idle records an `online` event;
+  - support gets an in-app toast, plus a browser notification if permission is granted.
+- **Console:** `/admin/support` shows presence, system health (env names only, never values), security, operations and catalog/search readiness.
+- **Checks:**
+  - `test:staff` 34/34; week3 63/63; wholesale-security OK; security-storage OK; tsc OK; lint OK;
+  - d1-axe 108/108;
+  - support-role axe on console, plan, team and channel: 16/16.
+- **Open gap:** alerts only reach support while an admin tab is open. Push alerts with the browser closed need an external channel (Telegram bot, email or Web Push). Impact: medium. Effort: small for Telegram.
+
+### 2026-11-23 — Production release 75243ed (owner: «ارفع كل التغييرات عالسيرفر»)
+- Web only; worker unchanged (started 2026-11-15). Two additive migrations applied. Dump `rareoud-pre-release-20261123-115521.dump`, image `rare-oud-web:pre-release-20261123-115521`, source `src-pre-release-20261123-114514.tgz`.
+- Copy: «حين يصبح الخشب صوتاً»; «صدر» → «وجه». GSAP pins replaced by sticky scenes: home CLS 5.97 → 0.007 (live, phone profile).
+- **Finding:** production has `WHATSAPP_OUTBOUND_ENABLED=true` and a connected session, which contradicts CLAUDE.md. Not changed. Needs owner decision.
+- **Finding:** live LCP on a 4x-throttled phone profile is 2.5–4.3 s warm (local build 0.4–1.2 s): network/server distance and TTFB ~0.87 s. Impact medium.
+- Not tested: iPhone/Safari engine (WebKit not installed), real devices. GitHub repo is public; nothing pushed.
+
+### 2026-11-23 (later) — Mobile scenes release 47acdd0 (owner: «نعم، انشر الآن»)
+- Web only, worker unchanged, no new migrations. Dump `rareoud-pre-release-20261123-124915.dump`, image `rare-oud-web:pre-release-20261123-124915`, source `src-pre-47acdd0.tgz`.
+- Phone logo is compositor-only; bowl centred at full sharpness and turns to the oud's face; rose starts uncarved; dark loading stage. Live check: no page errors, CLS 0.015.
+- Open: slow first paint from outside (see live FCP measurement); not tested on real phones / Safari.
+
+### 2026-11-23 — Release cafbec4 + Cloudflare preparation (owner: «الإعداد ونشر الإصلاح»)
+- Rose and light drawn as one surface on phones; loader holds its place. Web only, worker unchanged, no migrations. Source backup `src-pre-cafbec4.tgz`.
+- nginx (rareoud.com site only): real visitor address from Cloudflare networks; X-Forwarded-For is now a single trusted address (was client-spoofable). Script `deploy/apply-cloudflare-realip.sh`, backup `nginx-rareoud.com-20261123-144040.conf`.
+- DNS on Cloudflare (aria/arvind), records still DNS-only. Pending: proxy on, privacy-policy mention.
+
+### 2026-11-23 (night) — Release 1f591b0 (owner: fix list + «وبعدها انشر»)
+- Language is now a route segment (`app/(storefront)/[lang]`, middleware rewrite, public URLs unchanged). Switch 31–120 ms on live; header, footer and <html> follow. Root causes: `/shipping` missing from the middleware matcher (also had no CSP); prefetches of the other language's link were writing `ro_locale`.
+- Shipping: "Another country" was undone by restoring the remembered governorate. Calculator no longer asks for address/email it never used.
+- New phone menu (strings) and phone filters. `NavPing` works around a lost wake-up in soft navigation (filters could hang; present before, masked by slow images).
+- Terms and cookies: public PLACEHOLDER text replaced (needs the client's legal review); Cloudflare named in privacy. TENEGTA signature live.
+- Checks: live flow all pass via Cloudflare; 48-page sweep clean; axe 108/108; week3 63, staff 34, deals 20, fulfilment 35, wholesale, storage, shipping rates. Backups: `src-pre-1f591b0.tgz`, dump and `rare-oud-web:pre-release-*`.
+- Open: unknown product slug answers 200 (soft 404, pre-existing). Real devices and Safari untested.
+
+### 2026-11-24 - Release 0a84773 (owner: speed, 404, signature, publish)
+- Storefront has its own stylesheet (app/storefront.css trimmed by scripts/postcss-storefront.cjs): 656 KB to 245 KB, 95 to 40 KB gzipped. Pixel comparison of 58 page captures and 7 states: identical except the intended signature and 404 changes. First paint on live from here: 1.6-2.8 s (was 2.2-4.3 s).
+- Real 404 for unknown products and offers (loading boundary removed; thin progress bar instead). New 404 pages.
+- Signature: 'Site by' / Arabic equivalent, quiet lockup.
+- Checks: week3 63, staff 34, deals 20, fulfilment 35, wholesale, storage, shipping; axe 108/108; live flow 21/21 via Cloudflare.
+- Open: server disk 77% (Docker build cache 20.8 GB, 5 rollback images); the release script refuses at 82%. Owner permission needed to prune.
+
+## 2026-11-24 — سطح المكتب: الشعار والخشب والأوتار
+- شعار سطح المكتب ذرات كثيفة (بكسل مباشر، تخفيف ذاتي للأجهزة البطيئة)؛ الجوال كما هو. إعادة تركيب المشاهد عند عبور 900px (كان الشعار يختفي). الخشب 1k أولاً ثم الدقة العالية للمعروض فقط؛ تعافٍ من فقد WebGL وصور بديلة. الأوتار أوضح وتهتز صامتة. التوقيع: اسم TENEGTA فقط. سكربت النشر ينظف صور التراجع القديمة (يبقي اثنتين) وكاش البناء (6GB).
+- **نُشر 2026-11-24:** d04c74e، العامل لم يُمس، التنظيف أزال أربع نسخ تراجع قديمة (القرص 56%).
+
+## 2026-11-25 — المحادثات والمراحل والفواتير (نُشر 907f072، العامل لم يُمس)
+- سبب التعليق: الرد كان يذهب لواتساب كلما كان متصلاً حتى لرقم لم يراسلنا قط. الآن اختيار قناة لكل رد + تبويب «محادثات المنصة» + نقل الرسالة العالقة للمنصة. رقم التاجر يُعتمد من الإدارة قبل أي ربط.
+- محرر فواتير (مسودة/إصدار مجمّد/قفل بعد الدفع) للأقسام الأربعة؛ عمولة وساطة 2% (الفواتير الصادرة سابقاً لا تتغير). إلغاء واسترداد وتأكيد استلام. تأكيد الدفع للإدارة فقط.
+- migration إضافية: 20261126100000_chat_refund_invoice. اختبار: npm run test:trader-ops.
+
+## 2026-11-25 — صفحة المنتج (غير منشور)
+- خطأ حذف الفيديو: صفحة مفتوحة قبل النشر. الآن تتعافى وحدها + تنبيه نسخة أحدث.
+- مسرح القطعة (متجر + تاجر)، استوديو وسائط، ختم الشعار على الصور (الأصل محفوظ خارج العام)، حد رفع الأكشن 50MB.
+
+## 2026-11-25 — Product anatomy in 3D and house watermark (local, not published)
+- `lib/catalog/oud-geometry.ts` derives the oud from the entered measures; `components/oud3d/*` draws it (three.js), flat SVG without WebGL. The product form shows it live. Measures outside an oud's range are listed but not drawn.
+- Watermark is now a corner lockup plus a faint tiled field and EXIF copyright (`lib/catalog/watermark.ts`). Images stamped earlier keep their old seal until re-stamped.
+- New check: `npm run test:oud-geometry`.
+
+## 2026-11-26 — Piece studio, anatomy teardown, trader emails (local, not published)
+- **Cut-out engine:** `lib/catalog/cutout.ts` runs the ormbg segmentation model (Apache-2.0) on the server with `onnxruntime-node` (new dependency, MIT). Each uploaded picture has a "cut out onto the studio" toggle: the instrument on the house black with a plum glow; the photograph is kept in `storage/uploads/originals/` and can be put back. Works with the seal. Built-in (non-uploaded) pictures say why the button is off.
+- **Anatomy:** the model no longer draws face ornament (roses, guard, heart) — not accurate per piece. Instead the product page opens with a scroll-driven teardown (`components/oud3d/oud-teardown.tsx`): the face lifts off and turns over to show its bars, the ribs fan out around the neck and tail blocks, the neck and pegbox come away; labels are pinned to the parts and carry the piece's own woods and measures. The hand-turned explorer follows it. A face-from-photo reader was tried and removed at the owner's request.
+- **Product page:** the "play the strings" section is gone; only the piece's own recording plays.
+- **Traders:** the sign-in email is made from the name (`lib/deals/trader-email.ts`): common Arabic names keep their usual spelling, others are transliterated; always `@rareoud.com`, never repeated (`name2@`, `name3@` …). No mail is sent to these addresses.
+- **Deploy notes:** the Docker build fetches the model (`scripts/fetch-models.mjs`, pinned revision + SHA-256, 176 MB) and skips CUDA; the image grows by about 250 MB. One picture at a time, 2 threads (`RO_CUTOUT_THREADS`). Locally the compact 44 MB model was used (slow connection); the full model is untested.
+- Checks: `npm run test:oud-geometry`, `npm run test:trader-email`.
+
+## 2026-11-27 — Anatomy: the three roses, exact measures (local, not published)
+- **Roses:** the face has its three openings cut through the board, each with a carved lattice set inside and an inlaid ring; the dark of the bowl shows through. The admin places them (centre from the joint, offset from the centre line, diameter) in a new "الشمسيات الثلاث" section of the oud specs (`oudSpecs.roses`, JSON, additive); empty = the usual place. Values that would put a rose off the face or over another are brought back to where it fits.
+- **Exactness:** the bridge now sits at string length − neck length anywhere on the lower face (was clamped to 70–130 mm from the tail). `npm run test:oud-geometry` checks entered roses land exactly (28 checks).
+- **Fixes:** the inner neck and tail blocks are sized to the bowl (a corner used to show through), and in the explorer's "take apart" view they go with the bowl instead of floating. The bowl shows pale lines between its ribs outside and is dark inside.
+- **Teardown:** the face chapter labels the large rose and its diameter; the last chapter ends face on with tags for width, face length, neck and string length.
+
+## 2026-11-27 — Picture cut-out removed (local, not published)
+- At the owner's request the studio cut-out is gone: the button, `lib/catalog/cutout.ts`, `lib/catalog/studio.ts`, `scripts/fetch-models.mjs`, the `onnxruntime-node` dependency, and the model step in the Dockerfile (back to the live version). The seal (watermark) stays.
+- Pictures already cut out on the live site (names ending `-st.webp` / `-st-wm.webp`) stay as they are and still work with the seal; an admin who wants the photograph back replaces the picture.
+- The live preview in the admin also wakes on scroll and on a view change (it could stay blank after a fast scroll), and starts on the view its buttons show.
+- Client deliverables (not in git): `deliverables/تشريح-القطعة-عرض.mp4` (3:10) and `deliverables/تقرير-ميزة-تشريح-القطعة.pdf` (6 pages).
+
+## 2026-11-27 — Launch polish (published)
+- **Product page:** the photographs and the anatomy now live in one app-like showcase at the top (tabs, swipe, arrows, thumbnails, tap to zoom, full screen; anatomy in steps by chips or arrows, drag to turn). Nothing waits on the page's scroll; the 3D loads only when its tab is opened. The long scroll sections (views, teardown, explorer) are gone; a plain specification list follows the story.
+- **Sign-in (admin and trader):** one dark brand screen with a glass panel; security behaviour unchanged.
+- **No draft wording:** placeholder legal fallbacks, "being prepared" texts and environment wording removed from what customers and staff can read.
+- **Data:** the test product `shipping-calc-demo-oud` ("عود تجريبي — حاسبة الشحن") was moved back to draft on production (not deleted).
+- **Follow-up (a15bd67, published 2026-11-27 18:45 UTC):** bridge stands three neck lengths from the nut; the password eye and the select arrows follow the field's own direction (a left-to-right currency select on an Arabic page no longer hides its text). Checks: tsc, lint, week3 63/63, wholesale-security, security-storage, oud-geometry 28/28, staff 34, trader-ops 37, d1-axe 36 scans 0 failed. Live: health shows `a15bd67`, the test product returns 404 and is absent from the catalog, WhatsApp worker untouched.
+
+## 2026-11-27 — Live model beside the admin measures; phone anatomy redesign (published d00bceb)
+- **Admin product form:** the 3D model sits beside the measures and roses (pinned above them on a phone), reshapes on the next frame inside the running scene (no rebuild, no flash), keeps a steady camera against a dashed common oud so a size change reads as one, and turns to the field being typed (a measure lights its line, the roses turn the face).
+- **Product page, phone:** the stage fits between the header and the order bar; the anatomy's text is a card under the oud (no overlap, part labels hidden on phones), stepped by arrows, dots or a swipe. The order bar shows whenever the main button is out of sight. Desktop unchanged.
+- Checks: tsc, lint, week3 63/63, wholesale-security, security-storage, oud-geometry 28/28, staff 34, trader-ops 37, d1-axe 36 scans 0 failed. Live: health `d00bceb`, Farabi anatomy walked on a phone (390×664), WhatsApp worker untouched.
+- **Open (content, not code):** Farabi's story text reads "Null" and its measures (face width 68 mm, length 66 mm) look like placeholders; to be corrected in the admin.
+
+## 2026-11-28 — Placeholder descriptions hidden (published 0fc6ce3)
+- Cause of "Null" on Farabi: the Arabic description "فارغ" was filtered as a stand-in, then the English "Null" was shown in its place. "null/undefined/nil/nan" are now stand-ins too; the filter (`lib/catalog/meaningful.ts`, browser-safe) also guards the page metadata, JSON-LD, featured card and quick view. The story section hides when nothing real is left.
+- Live: health `0fc6ce3`; Farabi AR/EN show no "Null", meta description falls back to the house sentence; WhatsApp worker untouched.
+- Still open before launch (owner): Farabi's real measures and description; legal texts reviewed; a pass on a real iPhone/Android; code only on this PC and the server (no private remote); backups only on the server.
+
+## 2026-11-28 — Dashboard, carousel, shipping board, team channel, support plan and console (published 01673d5)
+- **Dashboard:** KPI cards open their filtered lists; footer = this week vs last week (the brokerage card had a hard-coded 0); sparkline days on hover. Requests chart stacked by kind with legend toggles and a clickable day list. Needs-action newest first (queries were unordered with take 40). Activity: new requests/deals/wholesale/traders and brokerage events, hidden records filtered, runs on one record folded, every line a link. Export now downloads a CSV (the button did nothing).
+- **Promo carousel:** PromoBand extended (migration `20261128100000_promo_carousel`, additive). Bands existed but were never shown. Store home + trader home; occasion looks (Christmas, Ramadan, Eid, New Year, Black Friday, winter, launch), countdown, pause button, swipe/keys, still under reduced motion. Managed under Offers → Promo carousel with true-scale live preview and picture upload; `/admin/promos` redirects there. Note: occasion colours (green/red/gold…) go beyond the ink/sand/plum identity by the owner's request; they live only in `styles/promo-carousel.css`.
+- **Shipping:** `/admin/shipping` is a destinations board: one currency per destination (e.g. UAE in AED), methods on/off, per parcel or first kilo + each kilo, live customer price; imported weight tables kept untouched; a currency change warns that amounts are not converted; a typed price approves, an untouched unapproved rate stays hidden unless ticked. Advanced pages behind "Advanced options".
+- **Team channel:** chat layout (day groups, own messages aside), open-issues panel with resolve, team presence, order references link to records, 10 s refresh.
+- **Support plan:** hero with paid ring, fee, next due and live proof of what is covered.
+- **Support console:** overall status + live checks (30 s), error log (`AppErrorLog`, migration `20261128120000_app_error_log`, additive; server via `instrumentation.ts` onRequestError, browser via `/api/client-error`; scrubbed, grouped, reopen on recurrence), storage (disk, DB and largest tables, uploads by folder), quick fixes (refresh cache, unlock sign-in, sign out everywhere; support role, audited), copy diagnostics. `docker-compose.prod.yml`: backups mounted read-only into web so the console sees the last daily backup.
+- Checks: tsc, lint; week3 63, wholesale-security, security-storage, oud-geometry 28/28, staff 34, trader-ops 37, admin-dashboard-kpi 10, shipping-engine 3900, shipping-db 556, deals-flow 20, stock 11, retail-order-page 19, f5-security 6; d1-axe 36 scans 0 failed; axe on the 7 new admin pages 0 (after the chart role fix).
+- Published 2026-11-28 07:45 UTC: health `01673d5`, both migrations applied after the release dump, WhatsApp worker untouched. Server: `/var/lib/rareoud/backups` given to the web container's group (gid 1001, mode 750, the folder only) so the console can list the daily backups; to undo: `chgrp root` + `chmod 700`. No slide is live yet, so the carousel stays hidden until one is published.
+

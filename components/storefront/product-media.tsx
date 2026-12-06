@@ -1,6 +1,7 @@
-import Image from "next/image";
 import { AudioThumbTile } from "@/components/storefront/audio-player-stage";
 import { MaterialPlate } from "@/components/storefront/material-plate";
+import { RoImage } from "@/components/ui/ro-image";
+import { objectPositionStyle } from "@/lib/catalog/image-focal";
 import { cn } from "@/lib/utils";
 
 export type MediaItem = {
@@ -8,6 +9,8 @@ export type MediaItem = {
   alt: string;
   /** image | video | audio — admin-uploaded media kind */
   kind?: "image" | "video" | "audio" | string;
+  focalX?: number;
+  focalY?: number;
 };
 
 export function ProductMedia({
@@ -33,12 +36,13 @@ export function ProductMedia({
         {primary.kind === "audio" ? (
           <AudioThumbTile className="size-full" />
         ) : (
-          <Image
+          <RoImage
             src={primary.path}
             alt={primary.alt}
             fill
             sizes="(max-width: 768px) 100vw, 50vw"
             className="object-cover"
+            style={objectPositionStyle(primary.focalX, primary.focalY)}
             priority={priority}
           />
         )}
@@ -50,12 +54,13 @@ export function ProductMedia({
               key={img.path}
               className="relative size-[72px] shrink-0 overflow-hidden rounded-[var(--ro-r-xs)] bg-ro-sunken"
             >
-              <Image
+              <RoImage
                 src={img.path}
                 alt={img.alt}
                 fill
                 sizes="72px"
                 className="object-cover"
+                style={objectPositionStyle(img.focalX, img.focalY)}
               />
             </li>
           ))}
@@ -71,12 +76,18 @@ export function ProductThumb({
   plateCaption,
   className,
   kind,
+  focalX = 50,
+  focalY = 50,
+  fit = "cover",
 }: {
   path?: string | null;
   alt: string;
   plateCaption: string;
   className?: string;
   kind?: string;
+  focalX?: number;
+  focalY?: number;
+  fit?: "cover" | "contain";
 }) {
   if (!path) {
     return (
@@ -123,13 +134,17 @@ export function ProductThumb({
         className
       )}
     >
-      <Image
+      <RoImage
         src={path}
         alt={alt}
         fill
         sizes="(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 240px"
         quality={72}
-        className="ro-media-zoom object-cover"
+        className={cn(
+          "ro-media-zoom transition-[transform,opacity] duration-500 ease-out group-hover:scale-[1.03]",
+          fit === "contain" ? "object-contain p-3" : "object-cover"
+        )}
+        style={objectPositionStyle(focalX, focalY)}
       />
     </div>
   );

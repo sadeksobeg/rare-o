@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, Package } from "lucide-react";
+import { BrokerageAppointmentCard } from "@/components/brokerage/appointment-card";
 import { BrokerageHeroStrip } from "@/components/brokerage/hero-strip";
 import { brokerageStatusLabel } from "@/components/brokerage/labels";
 import { BrokerageLifecycleRail } from "@/components/brokerage/lifecycle-rail";
@@ -10,8 +11,20 @@ import { BrokerageStatusBrief } from "@/components/brokerage/status-brief";
 import { BrokerageTimeline } from "@/components/brokerage/timeline";
 import { BrokerageNeedsInfoActions } from "@/components/trader/brokerage-needs-info-actions";
 import { BrokerageQuoteActions } from "@/components/trader/brokerage-quote-actions";
-import { PaymentHandoffCard } from "@/components/trader/payment-handoff-card";
-import { getBrokerageForTrader } from "@/lib/brokerage/service";
+import { InspectionTable } from "@/components/brokerage/inspection-table";
+import { ScoreVerdict } from "@/components/brokerage/score-verdict";
+import { checklistScore, parseChecklist } from "@/lib/brokerage/inspection";
+import { BrokerageApprovalCard } from "@/components/trader/brokerage-approval-card";
+import { BrokeragePaymentCard } from "@/components/trader/brokerage-payment-card";
+import { traderBrokerageDecisionAction } from "@/app/brokerage-actions";
+import { DecisionButton } from "@/components/trader/decision-button";
+import { RefundNotice } from "@/components/trader/refund-notice";
+import { canTraderTransition } from "@/lib/brokerage/status";
+import { resolveBusinessE164OrNull } from "@/lib/whatsapp/business-number";
+import { BrokeragePhotoRequests } from "@/components/trader/brokerage-photo-requests";
+import { getBrokerageForTrader, listBrokeragePhotoRequests } from "@/lib/brokerage/service";
+import { invoiceTotals } from "@/lib/invoices/content";
+import { publicInvoice } from "@/lib/invoices/service";
 import { parsePhotoPaths } from "@/lib/brokerage/media-shared";
 import { getTraderSession } from "@/lib/auth/trader-session";
 import { getRequestDictionary } from "@/lib/i18n/server";
@@ -36,6 +49,12 @@ export default async function TraderBrokerageDetailPage({
   const quote = row.quote;
   const requestPhotos = parsePhotoPaths(row.photoPaths);
   const inspectionPhotos = parsePhotoPaths(row.inspection?.photoPaths);
+  const invoice = row.status === "AWAITING_PAYMENT" ? await publicInvoice("brokerage", row.id) : null;
+  const photoBatches = await listBrokeragePhotoRequests(row.id);
+  const bizWa = row.status === "INSPECTED" && !row.inspectionApprovedAt ? await resolveBusinessE164OrNull() : null;
+  const approvalWaLink = bizWa
+    ? `https://wa.me/${bizWa}?text=${encodeURIComponent(`أوافق على نتيجة المعاينة لطلب الوساطة ${row.reference} ونتابع الشراء.`)}`
+    : null;
 
   return (
     <section className="space-y-6 pb-[calc(120px+env(safe-area-inset-bottom,0px))] min-[901px]:pb-0">
@@ -69,12 +88,37 @@ export default async function TraderBrokerageDetailPage({
         audience="trader"
       />
 
+      {row.inspectionAt ? (
+        <BrokerageAppointmentCard
+          when={row.inspectionAt}
+          location={row.inspectionLocation}
+          assignee={row.inspectionAssignee}
+          locale={locale}
+        />
+      ) : null}
+
       <div className="rad-card px-4 py-5 sm:px-6">
         <p className="mb-3 text-[0.65rem] font-medium text-[color:var(--rad-tx3)]">
           {t.brokeragePath}
         </p>
         <BrokerageLifecycleRail status={row.status} locale={locale} />
       </div>
+
+      {(row.cityAr || row.cityEn) ? (
+        <div className="rad-card p-4 sm:p-5">
+          <p className="text-[0.65rem] text-[color:var(--rad-tx3)]">المدينة التي توجد فيها القطعة</p>
+          <p className="mt-1 text-lg font-semibold text-[color:var(--rad-tx)]">
+            {localizedName(locale, row.cityAr, row.cityEn)}
+            {row.placeNameAr || row.placeNameEn
+              ? ` — ${localizedName(locale, row.placeNameAr, row.placeNameEn)}`
+              : ""}
+          </p>
+        </div>
+      ) : null}
+
+      {row.inspection ? (
+        <ScoreVerdict score={checklistScore(parseChecklist(row.inspection.checklist) ?? [])} />
+      ) : null}
 
       {row.modelNumber?.trim() || row.statedPriceUsd != null ? (
         <div className="rad-card grid gap-3 p-5 text-sm sm:grid-cols-2">
@@ -101,7 +145,11 @@ export default async function TraderBrokerageDetailPage({
                 dir="ltr"
               >
                 <bdi dir="ltr">
-                  {formatMoney(row.statedPriceUsd, "USD", locale)}
+                  {formatMoney(
+                    row.statedPriceUsd,
+                    row.statedPriceCurrency === "SYP" ? "SYP" : "USD",
+                    locale
+                  )}
                 </bdi>
               </p>
             </div>
@@ -110,17 +158,74 @@ export default async function TraderBrokerageDetailPage({
       ) : null}
 
       {row.status === "AWAITING_PAYMENT" ? (
-        <PaymentHandoffCard
-          kind="brokerage"
-          recordId={row.id}
-          title={t.brokeragePayTitle}
-          body={t.brokeragePayBody}
-          openLabel={t.dealPayOpenWa}
-          unavailableLabel={t.dealPayUnavailable}
-          deepLink={row.whatsAppDeepLink}
-          messageText={row.handoffMessageText}
+        <BrokeragePaymentCard
+          requestId={row.id}
+          invoiceUrl={row.invoiceToken ? `/brokerage-invoice/${row.invoiceToken}` : null}
+          whatsAppDeepLink={row.whatsAppDeepLink}
+          claimed={Boolean(row.paymentClaimedAt)}
+          amount={invoice ? { ...invoiceTotals(invoice.content), percent: invoice.content.commissionPercent, currency: invoice.content.currency } : null}
         />
       ) : null}
+
+      {row.status === "INSPECTED" ? (
+        <BrokerageApprovalCard
+          requestId={row.id}
+          whatsAppLink={approvalWaLink}
+          approved={row.inspectionApprovedAt ? { via: row.inspectionApprovedVia } : null}
+        />
+      ) : null}
+
+      <RefundNotice due={Boolean(row.refundDueAt)} refunded={Boolean(row.refundedAt)} note={row.refundNote} />
+
+      {row.status === "SHIPPED" ? (
+        <div className="rad-card flex flex-wrap items-center justify-between gap-3 p-5">
+          <p className="text-sm text-[color:var(--rad-tx2)]">
+            {row.carrier ? `الناقل: ${row.carrier}` : "قطعتك في الطريق"}
+            {row.trackingRef ? (
+              <>
+                {" · "}رقم التتبع: <bdi dir="ltr">{row.trackingRef}</bdi>
+              </>
+            ) : null}
+          </p>
+          <DecisionButton
+            action={traderBrokerageDecisionAction}
+            fields={{ id: row.id, decision: "received" }}
+            label="استلمت القطعة"
+            title="تأكيد استلام القطعة؟"
+            body="أكّد بعد وصول القطعة إليك وتفقّدها."
+            confirmLabel="نعم، استلمتها"
+          />
+        </div>
+      ) : null}
+
+      {canTraderTransition(row.status, "CANCELLED") && !row.purchasedAt ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <DecisionButton
+            action={traderBrokerageDecisionAction}
+            fields={{ id: row.id, decision: "cancel" }}
+            label={row.status === "INSPECTED" ? "لا أوافق على النتيجة — إلغاء الطلب" : "إلغاء الطلب"}
+            title="إلغاء طلب الوساطة؟"
+            body={row.paymentConfirmedAt ? "يتوقف الطلب ولا تُشترى القطعة، ويُسجَّل مبلغك للإعادة." : "يتوقف الطلب ولا يمكن إعادة فتحه."}
+            confirmLabel="إلغاء الطلب"
+            destructive
+            withReason
+          />
+        </div>
+      ) : null}
+
+      <BrokeragePhotoRequests
+        requestId={row.id}
+        canSend={!["DELIVERED", "CLOSED", "DECLINED", "REJECTED", "CANCELLED"].includes(row.status)}
+        batches={photoBatches.map((b) => ({
+          id: b.id,
+          note: b.note,
+          requestedBy: b.requestedBy,
+          traderNote: b.traderNote,
+          photos: parsePhotoPaths(b.photoPaths),
+          fulfilled: Boolean(b.fulfilledAt),
+          createdAt: b.createdAt.toLocaleDateString("ar"),
+        }))}
+      />
 
       <BrokeragePhotoGallery
         paths={requestPhotos}
@@ -133,6 +238,12 @@ export default async function TraderBrokerageDetailPage({
           <h2 className="mb-3 text-lg font-semibold text-[color:var(--rad-tx)]">
             {t.brokerageInfoNeeded}
           </h2>
+          {(() => {
+            const ask = [...row.events].reverse().find((e) => e.toStatus === "NEEDS_INFO")?.messageAr;
+            return ask && !ask.startsWith("الحالة") ? (
+              <p className="mb-3 whitespace-pre-line text-sm text-[color:var(--rad-tx)]">«{ask}»</p>
+            ) : null;
+          })()}
           <BrokerageNeedsInfoActions
             requestId={row.id}
             locale={locale}
@@ -204,36 +315,15 @@ export default async function TraderBrokerageDetailPage({
       ) : null}
 
       {row.inspection ? (
-        <div className="rad-card p-5">
-          <h2 className="text-lg font-semibold text-[color:var(--rad-tx)]">
-            {t.brokerageInspectionReport}
-          </h2>
-          <p className="mt-3 inline-flex rounded-md bg-[color-mix(in_srgb,var(--rad-ac)_14%,var(--rad-surface3))] px-2.5 py-1 text-sm font-semibold text-[color:var(--rad-ac)]">
-            {t.brokerageGrade}: {row.inspection.grade}
-          </p>
-          <p className="mt-3 text-sm text-[color:var(--rad-tx)]">
-            {localizedName(
-              locale,
-              row.inspection.verdictAr,
-              row.inspection.verdictEn
-            )}
-          </p>
-          <p className="mt-1 text-sm text-[color:var(--rad-tx2)]">
-            {localizedName(
-              locale,
-              row.inspection.notesAr,
-              row.inspection.notesEn
-            )}
-          </p>
-          {inspectionPhotos.length > 0 ? (
-            <div className="mt-4">
-              <BrokeragePhotoGallery
-                paths={inspectionPhotos}
-                title={t.brokerageInspectionPhotos}
-              />
-            </div>
-          ) : null}
-        </div>
+        <InspectionTable
+          grade={row.inspection.grade}
+          checklist={row.inspection.checklist}
+          verdict={localizedName(locale, row.inspection.verdictAr, row.inspection.verdictEn)}
+          notes={localizedName(locale, row.inspection.notesAr, row.inspection.notesEn)}
+        />
+      ) : null}
+      {inspectionPhotos.length > 0 ? (
+        <BrokeragePhotoGallery paths={inspectionPhotos} title={t.brokerageInspectionPhotos} />
       ) : null}
 
       {(row.carrier || row.trackingRef) && (

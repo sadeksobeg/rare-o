@@ -1,0 +1,38 @@
+{
+  "shots": [
+    {
+      "name": "r4-requests-dark-1440-ar.png",
+      "metrics": {
+        "h1": "طلبات التجزئة",
+        "hasTable": true,
+        "hasSeg": true,
+        "rows": 24,
+        "bulkVisible": false
+      }
+    },
+    {
+      "name": "r4-requests-light-1440-ar.png",
+      "metrics": {
+        "h1": "طلبات التجزئة",
+        "hasTable": true,
+        "hasSeg": true,
+        "rows": 24,
+        "bulkVisible": false
+      }
+    },
+    {
+      "name": "r4-requests-dark-390-ar.png",
+      "metrics": {
+        "h1": "طلبات التجزئة",
+        "hasTable": true,
+        "hasSeg": true,
+        "rows": 24,
+        "bulkVisible": false
+      }
+    }
+  ],
+  "issues": {
+    "issueCount": 0,
+    "clicked": "clicked"
+  }
+}

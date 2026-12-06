@@ -40,10 +40,15 @@ export type InboxConversationListItem = {
   name: string | null;
   /** Masked phone only — full E.164 only via audited reveal action. */
   participantE164: string | null;
+  /** full number, digits only — stripped (phone-visibility) before a viewer who may not see it */
+  phoneFull?: string | null;
   /** True when a full number exists server-side (enables reveal). */
   hasPhone: boolean;
   lastMessagePreview: string;
   lastMessageAt: string | null;
+  /** Direction/status of the newest visible message (list preview prefix + tick). */
+  lastMessageDirection: "inbound" | "outbound" | null;
+  lastMessageStatus: string | null;
   unreadCount: number;
   hasUnread: boolean;
   archived: boolean;
@@ -53,6 +58,11 @@ export type InboxConversationListItem = {
   link: InboxLinkSummary;
   /** CHAT-F1: same-phone ownership conflict — desk badge only */
   phoneConflict: boolean;
+  /** Owned by a trader who reads the portal */
+  onPlatform: boolean;
+  /** Has a WhatsApp address (not a portal-only thread) */
+  onWhatsApp: boolean;
+  lastMessageChannel: string | null;
 };
 
 export type InboxMessageItem = {
@@ -95,6 +105,9 @@ export type InboxCrmParty = {
     companyName: string;
     /** active | … — only an active account can read platform replies */
     status: string;
+    contactPreference: string;
+    phoneSubmitted: string | null;
+    phoneRequestedAt: string | null;
   } | null;
 };
 
@@ -112,6 +125,8 @@ export type InboxConversationDetail = {
   waChatId: string;
   /** Masked phone only — full E.164 only via audited reveal action. */
   participantE164: string | null;
+  /** full number, digits only — stripped (phone-visibility) before a viewer who may not see it */
+  phoneFull?: string | null;
   hasPhone: boolean;
   unreadCount: number;
   archived: boolean;
@@ -119,6 +134,10 @@ export type InboxConversationDetail = {
   blocked: boolean;
   link: InboxLinkSummary;
   crm: InboxCrmParty;
+  /** Real WhatsApp traffic exists here */
+  waReachable: boolean;
+  /** Where replies go unless the admin chooses */
+  preferredChannel: "platform" | "whatsapp";
   messages: InboxMessageItem[];
   notes: InboxNoteItem[];
   tags: string[];
@@ -237,6 +256,7 @@ async function listInboxConversationsImpl(
       linkType: true,
       linkId: true,
       tags: true,
+      traderId: true,
       // Fallback when denormalized preview/time are empty — latest message only.
       messages: {
         where: { hiddenAt: null },
@@ -248,6 +268,9 @@ async function listInboxConversationsImpl(
           messageType: true,
           waTimestamp: true,
           createdAt: true,
+          direction: true,
+          status: true,
+          channel: true,
         },
       },
     },
@@ -283,10 +306,18 @@ async function listInboxConversationsImpl(
         }),
         name: r.displayName?.trim() || null,
         participantE164: formatMaskedPhone(phoneDigits),
+        phoneFull: phoneDigits || null,
         hasPhone: Boolean(phoneDigits),
         // Raw tags — UI humanizes via humanizeInboxPreview.
         lastMessagePreview: derivedPreview,
         lastMessageAt: toIso(lastAt),
+        lastMessageDirection:
+          latest?.direction === "outbound"
+            ? "outbound"
+            : latest?.direction === "inbound"
+              ? "inbound"
+              : null,
+        lastMessageStatus: latest?.status ?? null,
         unreadCount: r.unreadCount,
         hasUnread: r.unreadCount > 0,
         archived: Boolean(r.archivedAt),
@@ -294,6 +325,9 @@ async function listInboxConversationsImpl(
         blocked: Boolean(r.blockedAt),
         link: toLinkSummary(r),
         phoneConflict: r.tags.includes("phone-conflict"),
+        onPlatform: Boolean(r.traderId) || r.waChatId.endsWith("@platform.local"),
+        onWhatsApp: !r.waChatId.endsWith("@platform.local"),
+        lastMessageChannel: latest?.channel ?? null,
       };
     });
 }
@@ -325,7 +359,16 @@ export async function getInboxConversation(
     include: {
       customer: { select: { id: true, name: true, phone: true } },
       trader: {
-        select: { id: true, displayName: true, phone: true, companyName: true, status: true },
+        select: {
+          id: true,
+          displayName: true,
+          phone: true,
+          companyName: true,
+          status: true,
+          contactPreference: true,
+          phoneSubmitted: true,
+          phoneRequestedAt: true,
+        },
       },
       messages: {
         where: { hiddenAt: null },
@@ -352,6 +395,8 @@ export async function getInboxConversation(
   if (!row) return null;
 
   const now = new Date();
+  const { conversationReach } = await import("@/lib/trader/contact");
+  const reach = await conversationReach(row.id);
   const phoneDigits = resolveConversationPhoneDigits({
     participantE164: row.participantE164,
     waChatId: row.waChatId,
@@ -366,6 +411,7 @@ export async function getInboxConversation(
     name: row.displayName?.trim() || null,
     waChatId: row.waChatId,
     participantE164: formatMaskedPhone(phoneDigits),
+    phoneFull: phoneDigits || null,
     hasPhone: Boolean(phoneDigits),
     unreadCount: row.unreadCount,
     archived: Boolean(row.archivedAt),
@@ -374,8 +420,12 @@ export async function getInboxConversation(
     link: toLinkSummary(row),
     crm: {
       customer: row.customer,
-      trader: row.trader,
+      trader: row.trader
+        ? { ...row.trader, phoneRequestedAt: row.trader.phoneRequestedAt?.toISOString() ?? null }
+        : null,
     },
+    waReachable: reach.waReachable,
+    preferredChannel: reach.preferred,
     messages: row.messages.map((m) => {
       const parsed = m.storageKey ? parseStorageKey(m.storageKey) : null;
       const thumb = m.thumbnailKey ? parseStorageKey(m.thumbnailKey) : null;

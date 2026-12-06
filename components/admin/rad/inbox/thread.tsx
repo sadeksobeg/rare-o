@@ -1,5 +1,6 @@
 "use client";
 
+import { LinkifiedText } from "@/components/ui/linkified-text";
 import {
   useCallback,
   useEffect,
@@ -10,14 +11,16 @@ import {
   type ReactNode,
 } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import {
   isPlatformOnlyChatId,
   isWhatsAppLive,
+  parseReplyChannel,
   resolveReplyRoute,
+  type ReplyChannel,
 } from "@/lib/whatsapp/messaging/reply-route";
-import {
+import { AppWindow, MessageCircle,
   Check,
   CheckCheck,
   ChevronDown,
@@ -79,6 +82,8 @@ import {
   adminSendWhatsAppMediaAction,
   adminSendWhatsAppTextAction,
 } from "@/app/whatsapp-actions";
+import { adminRerouteToPlatformAction } from "@/app/trader-contact-actions";
+import { TraderContactBar } from "@/components/admin/rad/inbox/trader-contact-bar";
 import { cn } from "@/lib/utils";
 
 type Mode = "reply" | "note";
@@ -146,6 +151,7 @@ export function RadThread({
     {}
   );
   const [draftReady, setDraftReady] = useState(false);
+  const [liveInbound, setLiveInbound] = useState<InboxMessageItem[]>([]);
   const msgsRef = useRef<HTMLDivElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
   const draftTimer = useRef<number | null>(null);
@@ -164,23 +170,42 @@ export function RadThread({
     health.state === "AUTHENTICATION_REQUIRED" ||
     health.state === "CONNECTING" ||
     health.state === "RECONNECTING";
-  const mediaBlocked =
+  const mediaBlockedOnWa =
     sendingPaused ||
     whatsappDown ||
     conversation.blocked ||
     conversation.archived;
-  // Same resolver the send action uses — the chip below is a promise the
+  // Same resolver the send action uses — the switch below is a promise the
   // server keeps, not a guess.
+  const chParam = useSearchParams().get("ch");
+  const fromUrl = parseReplyChannel(chParam);
+  const suffix = fromUrl ? `?ch=${fromUrl}` : "";
+  const [chosen, setChosen] = useState<ReplyChannel | null>(fromUrl);
+  useEffect(() => setChosen(fromUrl), [conversation.id, fromUrl]);
+  const hasPlatformAccount = conversation.crm.trader?.status === "active";
+  const platformOnly = isPlatformOnlyChatId(conversation.waChatId);
+  const whatsappLive = isWhatsAppLive(health);
+  const requested = chosen ?? conversation.preferredChannel;
   const replyRoute = resolveReplyRoute({
-    whatsappLive: isWhatsAppLive(health),
-    hasPlatformAccount: conversation.crm.trader?.status === "active",
-    platformOnly: isPlatformOnlyChatId(conversation.waChatId),
+    whatsappLive,
+    hasPlatformAccount,
+    platformOnly,
+    requested,
   });
+  /** Both channels are real options here: the admin picks, per message. */
+  const canChoose = hasPlatformAccount && !platformOnly;
   const replyUsesPlatform = replyRoute.channel === "platform";
+  // The platform carries text only.
+  const mediaBlocked = mediaBlockedOnWa || replyUsesPlatform;
   const replyBlocked = replyRoute.channel === "none";
 
   const openSearch = useCallback(() => setSearchOpen(true), []);
   useThreadSearchHotkey(openSearch, true);
+
+  useEffect(() => {
+    const ids = new Set(conversation.messages.map((m) => m.id));
+    setLiveInbound((prev) => (prev.length ? prev.filter((m) => !ids.has(m.id)) : prev));
+  }, [conversation.messages]);
 
   useEffect(() => {
     const known = new Set(
@@ -195,6 +220,7 @@ export function RadThread({
 
   useEffect(() => {
     setOptimistic([]);
+    setLiveInbound([]);
     setStatusOverrides({});
     setReplyTo(null);
     setText("");
@@ -204,18 +230,43 @@ export function RadThread({
     stickToBottom.current = true;
   }, [conversation.id]);
 
+  // Latest composer state, readable from async callbacks without re-running effects.
+  const textRef = useRef("");
+  const replyToRef = useRef<InboxMessageItem | null>(null);
+  const messagesRef = useRef(conversation.messages);
+  textRef.current = text;
+  replyToRef.current = replyTo;
+  messagesRef.current = conversation.messages;
+  // Id of the conversation the pending (debounced) draft write belongs to.
+  const pendingDraftFor = useRef<string | null>(null);
+
+  const writeDraft = useCallback(
+    (conversationId: string, body: string, reply: InboxMessageItem | null) => {
+      const fd = new FormData();
+      fd.set("conversationId", conversationId);
+      fd.set("body", body);
+      if (reply) fd.set("replyToMessageId", reply.id);
+      void adminSaveComposerDraftAction(fd);
+    },
+    []
+  );
+
+  // Load the saved draft ONCE per conversation. It used to re-run on every
+  // message refresh and overwrite what the admin was typing (or had just
+  // deleted) with the stale server copy — the "deleted text comes back" bug.
   useEffect(() => {
     let cancelled = false;
     (async () => {
       const res = await adminGetComposerDraftAction(conversation.id);
       if (cancelled || !res.ok) {
-        setDraftReady(true);
+        if (!cancelled) setDraftReady(true);
         return;
       }
       const draft = res.data;
-      if (draft?.body) setText(draft.body);
-      if (draft?.replyToMessageId) {
-        const hit = conversation.messages.find(
+      // Never clobber text the admin already started typing meanwhile.
+      if (draft?.body && !textRef.current) setText(draft.body);
+      if (draft?.replyToMessageId && !replyToRef.current) {
+        const hit = messagesRef.current.find(
           (m) => m.id === draft.replyToMessageId
         );
         if (hit) setReplyTo(hit);
@@ -225,22 +276,33 @@ export function RadThread({
     return () => {
       cancelled = true;
     };
-  }, [conversation.id, conversation.messages]);
+  }, [conversation.id]);
 
   useEffect(() => {
     if (!draftReady) return;
     if (draftTimer.current) window.clearTimeout(draftTimer.current);
+    pendingDraftFor.current = conversation.id;
+    const id = conversation.id;
     draftTimer.current = window.setTimeout(() => {
-      const fd = new FormData();
-      fd.set("conversationId", conversation.id);
-      fd.set("body", text);
-      if (replyTo) fd.set("replyToMessageId", replyTo.id);
-      void adminSaveComposerDraftAction(fd);
+      pendingDraftFor.current = null;
+      writeDraft(id, text, replyTo);
     }, 600);
     return () => {
       if (draftTimer.current) window.clearTimeout(draftTimer.current);
     };
-  }, [text, replyTo, conversation.id, draftReady]);
+  }, [text, replyTo, conversation.id, draftReady, writeDraft]);
+
+  // Switching conversation / leaving: flush the pending write instead of
+  // dropping it, otherwise the previous server draft (old text) survives.
+  useEffect(() => {
+    const id = conversation.id;
+    return () => {
+      if (pendingDraftFor.current === id) {
+        pendingDraftFor.current = null;
+        writeDraft(id, textRef.current, replyToRef.current);
+      }
+    };
+  }, [conversation.id, writeDraft]);
 
   useEffect(() => {
     const el = msgsRef.current;
@@ -263,10 +325,40 @@ export function RadThread({
         );
       }
     },
+    // The shell already refreshes on every new message; here we only paint the
+    // text instantly so the bubble appears before the server data returns.
     onMessageNew: (p) => {
-      if (p.conversationId === conversation.id) {
-        router.refresh();
-      }
+      if (p.conversationId !== conversation.id) return;
+      if (p.direction !== "inbound" || (p.messageType ?? "text") !== "text") return;
+      const id = p.messageId || `live-${p.eventId}`;
+      setLiveInbound((prev) =>
+        prev.some((m) => m.id === id)
+          ? prev
+          : [
+              ...prev,
+              {
+                id,
+                direction: "inbound",
+                channel: "whatsapp",
+                messageType: "text",
+                body: p.preview ?? "",
+                caption: null,
+                mediaMime: null,
+                mediaFileName: null,
+                mediaSize: null,
+                mediaDurationSec: null,
+                mediaUrl: null,
+                thumbnailUrl: null,
+                isPtt: false,
+                replyTo: null,
+                status: "delivered",
+                errorSafe: null,
+                clientRequestId: null,
+                waTimestamp: null,
+                createdAt: new Date().toISOString(),
+              },
+            ]
+      );
     },
   });
 
@@ -276,21 +368,29 @@ export function RadThread({
       const status = statusOverrides[m.id] ?? m.status;
       byId.set(m.id, { ...m, status });
     }
-    for (const m of optimistic) {
-      if (m.clientRequestId) {
-        const serverHit = conversation.messages.find(
-          (s) => s.clientRequestId === m.clientRequestId
-        );
-        if (serverHit) continue;
-      }
-      byId.set(m.id, m);
-    }
-    return Array.from(byId.values()).sort((a, b) => {
+    const sortedServer = Array.from(byId.values()).sort((a, b) => {
       const ta = new Date(a.waTimestamp ?? a.createdAt).getTime();
       const tb = new Date(b.waTimestamp ?? b.createdAt).getTime();
       return ta - tb;
     });
-  }, [conversation.messages, optimistic, statusOverrides]);
+    // Not-yet-confirmed bubbles (optimistic sends, live inbound ghosts) are the
+    // newest by definition. Never sort them by the browser clock: a PC clock a
+    // few minutes behind the server would hide a fresh send above older rows.
+    const tail: InboxMessageItem[] = [];
+    for (const m of liveInbound) {
+      if (!byId.has(m.id)) tail.push(m);
+    }
+    for (const m of optimistic) {
+      if (m.clientRequestId) {
+        const serverHit = conversation.messages.find(
+          (sm) => sm.clientRequestId === m.clientRequestId
+        );
+        if (serverHit) continue;
+      }
+      if (!byId.has(m.id)) tail.push(m);
+    }
+    return [...sortedServer, ...tail];
+  }, [conversation.messages, optimistic, statusOverrides, liveInbound]);
 
   function onMsgsScroll() {
     const el = msgsRef.current;
@@ -422,6 +522,8 @@ export function RadThread({
   const rows = useMemo(() => {
     const out: React.ReactNode[] = [];
     let lastDay: string | null = null;
+    let lastChannel: string | null = null;
+    let prevBubble: InboxMessageItem | null = null;
     const unreadFrom =
       conversation.unreadCount > 0
         ? mergedMessages.length - conversation.unreadCount
@@ -440,6 +542,27 @@ export function RadThread({
           </div>
         );
       }
+      if (m.messageType !== "system" && m.channel !== lastChannel) {
+        lastChannel = m.channel;
+        const plat = m.channel === "platform";
+        out.push(
+          <div
+            className={cn("rad-chsep", plat ? "rad-chsep-plat" : "rad-chsep-wa")}
+            key={`c-${m.id}`}
+            role="separator"
+          >
+            {plat ? (
+              <AppWindow width={13} height={13} strokeWidth={1.75} aria-hidden />
+            ) : (
+              <MessageCircle width={13} height={13} strokeWidth={1.75} aria-hidden />
+            )}
+            <span>
+              {plat ? dict.inbox.channelPlatform : dict.inbox.channelWhatsApp}
+            </span>
+          </div>
+        );
+        prevBubble = null;
+      }
       if (i === unreadFrom && m.direction === "inbound") {
         out.push(
           <div className="rad-nsep" key={`n-${m.id}`}>
@@ -454,11 +577,24 @@ export function RadThread({
           </div>
         );
       }
+      const grouped =
+        prevBubble !== null &&
+        prevBubble.direction === m.direction &&
+        prevBubble.channel === m.channel &&
+        m.messageType !== "system" &&
+        Math.abs(
+          new Date(m.waTimestamp ?? m.createdAt).getTime() -
+            new Date(prevBubble.waTimestamp ?? prevBubble.createdAt).getTime()
+        ) < 3 * 60_000;
+      prevBubble = m.messageType === "system" ? null : m;
       out.push(
         <Bubble
-          key={m.id}
+          // Stable across optimistic → server swap (id changes, clientRequestId
+          // does not) so the bubble is not unmounted and re-faded-in.
+          key={m.clientRequestId ?? m.id}
           m={m}
           i={i}
+          grouped={grouped}
           locale={locale}
           ib={ib}
           inbox={dict.inbox}
@@ -490,6 +626,34 @@ export function RadThread({
               router.refresh();
             });
           }}
+          onPlatform={
+            hasPlatformAccount &&
+            m.direction === "outbound" &&
+            m.channel === "whatsapp" &&
+            m.messageType === "text" &&
+            !m.id.startsWith("opt-") &&
+            (m.status === "pending" || m.status === "failed")
+              ? () => {
+                  startTransition(async () => {
+                    const fd = new FormData();
+                    fd.set("messageId", m.id);
+                    const result = await adminRerouteToPlatformAction(fd);
+                    if (!result.ok) {
+                      toast.error(
+                        result.error === "TOO_LATE"
+                          ? locale === "ar"
+                            ? "الرسالة قيد الإرسال على واتساب الآن"
+                            : "Already going out on WhatsApp"
+                          : dict.inbox.sendFailed
+                      );
+                      return;
+                    }
+                    toast.success(locale === "ar" ? "أُرسلت على المنصة" : "Sent on the platform");
+                    router.refresh();
+                  });
+                }
+              : undefined
+          }
           onRetry={
             m.status === "failed" && m.direction === "outbound"
               ? () => {
@@ -518,6 +682,7 @@ export function RadThread({
     mergedMessages,
     conversation.unreadCount,
     dict.inbox,
+    hasPlatformAccount,
     ib,
     locale,
     router,
@@ -525,7 +690,7 @@ export function RadThread({
 
   function sendReply() {
     const v = text.trim();
-    if (!v || pending || replyBlocked) return;
+    if (!v || replyBlocked) return;
     const clientRequestId = newClientRequestId();
     const nowIso = new Date().toISOString();
     const optimisticChannel = replyUsesPlatform ? "platform" : "whatsapp";
@@ -558,12 +723,15 @@ export function RadThread({
     setText("");
     const replyId = replyTo?.id ?? null;
     setReplyTo(null);
-    startTransition(async () => {
+    // Plain async call (not a transition): the composer must stay usable while
+    // the server action and the follow-up refresh run in the background.
+    void (async () => {
       const fd = new FormData();
       fd.set("conversationId", conversation.id);
       fd.set("text", v);
       fd.set("clientRequestId", clientRequestId);
       if (replyId) fd.set("replyToMessageId", replyId);
+      fd.set("channel", requested);
       const result = await adminSendWhatsAppTextAction(fd);
       if (!result.ok) {
         setOptimistic((prev) =>
@@ -603,7 +771,7 @@ export function RadThread({
       clearFd.set("body", "");
       void adminSaveComposerDraftAction(clearFd);
       router.refresh();
-    });
+    })();
   }
 
   function saveNote() {
@@ -676,7 +844,7 @@ export function RadThread({
       >
         <div className="rad-th">
           <Link
-            href="/admin/inbox"
+            href={`/admin/inbox${suffix}`}
             className="rad-ib rad-backb"
             aria-label={ib.backToList}
           >
@@ -731,6 +899,10 @@ export function RadThread({
             <ThreadOverflowMenu conversation={conversation} ib={ib} />
           </div>
         </div>
+
+        {conversation.crm.trader ? (
+          <TraderContactBar key={conversation.id} trader={conversation.crm.trader} waReachable={conversation.waReachable} locale={locale} />
+        ) : null}
 
         <ThreadSearch
           open={searchOpen}
@@ -866,13 +1038,46 @@ export function RadThread({
                 {ib.composerNoteTab}
               </button>
               <span className="sp" />
+              {mode === "reply" && canChoose ? (
+                <div className="rad-chsw" role="radiogroup" aria-label={locale === "ar" ? "قناة الإرسال" : "Send via"}>
+                  {(["platform", "whatsapp"] as const).map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      role="radio"
+                      aria-checked={replyRoute.channel === c}
+                      data-ch={c}
+                      disabled={c === "whatsapp" && !whatsappLive}
+                      title={
+                        c === "whatsapp" && !whatsappLive
+                          ? locale === "ar"
+                            ? "واتساب غير متصل الآن"
+                            : "WhatsApp is not connected"
+                          : c === "whatsapp" && !conversation.waReachable
+                            ? locale === "ar"
+                              ? "لم يراسلنا هذا الرقم على واتساب بعد — قد لا تصل الرسالة"
+                              : "This number has not written on WhatsApp yet"
+                            : undefined
+                      }
+                      onClick={() => setChosen(c)}
+                    >
+                      {c === "platform" ? (
+                        <AppWindow width={13} height={13} strokeWidth={1.75} aria-hidden />
+                      ) : (
+                        <MessageCircle width={13} height={13} strokeWidth={1.75} aria-hidden />
+                      )}
+                      {c === "platform" ? dict.inbox.channelPlatform : dict.inbox.channelWhatsApp}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
             </div>
             <textarea
               ref={taRef}
               rows={1}
               placeholder={placeholder}
               value={text}
-              disabled={pending || replyDisabled}
+              disabled={replyDisabled}
               aria-label={placeholder}
               onChange={(e) => {
                 setText(e.target.value);
@@ -948,22 +1153,24 @@ export function RadThread({
                   <span className="sp" />
                   {mode === "reply" ? (
                     <span
-                      className={cn(
-                        "rad-hint rad-chipl",
-                        replyBlocked
-                          ? "rad-no"
-                          : replyUsesPlatform
-                            ? "rad-warn-chip"
-                            : "rad-ok"
-                      )}
+                      className={cn("rad-hint rad-chipl", replyBlocked ? "rad-no" : "rad-ok")}
                       data-channel={replyRoute.channel}
                       title={replyBlocked ? dict.inbox.composerNoChannelToast : undefined}
                     >
-                      {replyBlocked
-                        ? dict.inbox.composerNoChannel
-                        : replyUsesPlatform
-                          ? dict.inbox.composerWillUsePlatform
-                          : dict.inbox.composerWillUseWhatsApp}
+                      <span className="rad-hint-long">
+                        {replyBlocked
+                          ? dict.inbox.composerNoChannel
+                          : replyUsesPlatform
+                            ? dict.inbox.composerWillUsePlatform
+                            : dict.inbox.composerWillUseWhatsApp}
+                      </span>
+                      <span className="rad-hint-short">
+                        {replyBlocked
+                          ? dict.inbox.composerNoChannel
+                          : replyUsesPlatform
+                            ? dict.inbox.channelPlatform
+                            : dict.inbox.channelWhatsApp}
+                      </span>
                     </span>
                   ) : (
                     <span className="rad-hint">{ib.composerSendHint}</span>
@@ -975,9 +1182,12 @@ export function RadThread({
                       text.trim() && !pending && "rad-sendb-ready"
                     )}
                     disabled={!text.trim() || pending || replyDisabled}
+                    aria-label={mode === "note" ? ib.saveNoteButton : ib.sendButton}
                     onClick={mode === "reply" ? sendReply : saveNote}
                   >
-                    {mode === "note" ? ib.saveNoteButton : ib.sendButton}
+                    <span className="rad-sendb-t">
+                      {mode === "note" ? ib.saveNoteButton : ib.sendButton}
+                    </span>
                     <Send width={16} height={16} strokeWidth={1.5} aria-hidden />
                   </button>
                 </>
@@ -1035,7 +1245,9 @@ function ThreadHeaderBadges({
     chips.push(
       <span key="trader" className="rad-chipl rad-ok">
         {dict.inbox.linkedTraderChip}{" "}
-        <bdi dir="ltr">{conversation.crm.trader.displayName}</bdi>
+        <bdi dir="ltr" className="rad-chipl-name">
+          {conversation.crm.trader.displayName}
+        </bdi>
       </span>
     );
   }
@@ -1125,20 +1337,24 @@ function DeliveryTick({
 function Bubble({
   m,
   i,
+  grouped,
   locale,
   ib,
   inbox,
   onRetry,
+  onPlatform,
   onReply,
   onCopy,
   onHide,
 }: {
   m: InboxMessageItem;
   i: number;
+  grouped?: boolean;
   locale: Locale;
   ib: Dictionary["ib"];
   inbox: Dictionary["inbox"];
   onRetry?: () => void;
+  onPlatform?: () => void;
   onReply: () => void;
   onCopy: () => void;
   onHide: () => void;
@@ -1165,7 +1381,7 @@ function Bubble({
 
   return (
     <div
-      className={cn("rad-bb-row", isOut ? "rad-out" : "rad-in")}
+      className={cn("rad-bb-row", isOut ? "rad-out" : "rad-in", grouped && "rad-grp")}
       style={{ "--rad-i": i } as React.CSSProperties}
       data-msg-id={m.id}
     >
@@ -1185,20 +1401,39 @@ function Bubble({
             <span>{m.replyTo.body || m.replyTo.messageType}</span>
           </div>
         ) : null}
-        <span
-          className={cn(
-            "rad-chchip",
-            m.channel === "platform" ? "rad-chchip-plat" : "rad-chchip-wa"
-          )}
-        >
-          {m.channel === "platform"
-            ? inbox.channelPlatform
-            : inbox.channelWhatsApp}
-        </span>
         {showMedia ? <MediaBubbleBody m={m} ib={ib} /> : null}
-        {!showMedia && bodyLabel !== labels.empty ? bodyLabel : null}
+        {!showMedia && bodyLabel !== labels.empty ? (typeof bodyLabel === "string" ? <LinkifiedText text={bodyLabel} /> : bodyLabel) : null}
         <div className="rad-bm">
+          <span
+            className={cn(
+              "rad-bm-ch",
+              m.channel === "platform" ? "rad-bm-ch-plat" : "rad-bm-ch-wa"
+            )}
+            title={
+              m.channel === "platform"
+                ? inbox.channelPlatform
+                : inbox.channelWhatsApp
+            }
+            role="img"
+            aria-label={
+              m.channel === "platform"
+                ? inbox.channelPlatform
+                : inbox.channelWhatsApp
+            }
+          >
+            {m.channel === "platform" ? (
+              <AppWindow width={12} height={12} strokeWidth={1.75} aria-hidden />
+            ) : (
+              <MessageCircle width={12} height={12} strokeWidth={1.75} aria-hidden />
+            )}
+          </span>
           {timeOf(m, locale)}
+          {onPlatform ? (
+            <button type="button" className="rad-retry" onClick={onPlatform}>
+              <AppWindow width={13} height={13} strokeWidth={1.75} aria-hidden />
+              <span>{locale === "ar" ? "أرسلها على المنصة" : "Send on platform"}</span>
+            </button>
+          ) : null}
           {isOut && m.status === "failed" && onRetry ? (
             <button
               type="button"

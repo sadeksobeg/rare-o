@@ -109,9 +109,32 @@ async function main() {
     data.kpis.activeBrokerage === brokerage,
     `brokerage KPI ${data.kpis.activeBrokerage} === active ${brokerage}`
   );
+  // the chart offers 7, 14 and 30 days: 30 real points are loaded
   assert(
-    data.requestsTrend.points.length === 14,
-    `requests trend has 14 day points (${data.requestsTrend.points.length})`
+    data.requestsTrend.points.length === 30,
+    `requests trend has 30 day points (${data.requestsTrend.points.length})`
+  );
+  assert(
+    data.requestsTrend.points.every(
+      (v, i) =>
+        v ===
+        data.requestsTrend.byDomain.retail[i]! +
+          data.requestsTrend.byDomain.deal[i]! +
+          data.requestsTrend.byDomain.wholesale[i]!
+    ),
+    "each day's total equals retail + deals + wholesale"
+  );
+  assert(
+    data.requestsTrend.items.length === Math.min(400, data.requestsTrend.total),
+    `day list holds every request behind the bars (${data.requestsTrend.items.length} / ${data.requestsTrend.total})`
+  );
+  assert(
+    data.actionQueue.every((r, i, xs) => i === 0 || xs[i - 1]!.ageAt.getTime() >= r.ageAt.getTime()),
+    "needs-action list is newest first"
+  );
+  assert(
+    data.activityFeed.every((r) => typeof r.href === "string" && r.href.startsWith("/admin/")),
+    "every activity line opens an admin record"
   );
   assert(
     data.requestsTrend.total ===

@@ -16,11 +16,7 @@ export default async function SessionExpiredPage({
   const { portal } = await searchParams;
   const { dict } = await getRequestDictionary();
   const loginHref =
-    portal === "trader"
-      ? "/trader/login?notice=session_invalidated"
-      : portal === "admin"
-        ? "/admin/login?notice=session_invalidated"
-        : "/";
+    portal === "trader" ? "/trader/login?notice=session_invalidated" : "/";
 
   return (
     <main className="relative mx-auto flex min-h-[70vh] max-w-lg flex-col items-center justify-center px-6 text-center">
@@ -32,7 +28,7 @@ export default async function SessionExpiredPage({
       <h1 className="ro-type-h1">{dict.common.errorSession}</h1>
       <p className="mt-3 text-ro-text-2">{dict.common.errorBody}</p>
       <div className="mt-8 flex flex-wrap justify-center gap-3">
-        {portal === "admin" || portal === "trader" ? (
+        {portal === "trader" ? (
           <ButtonLink href={loginHref} variant="primary">
             {dict.common.signIn}
           </ButtonLink>

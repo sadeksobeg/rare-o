@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { Compass, FileDown, Handshake, Package, Plus, ShoppingBag } from "lucide-react";
-import { RadKpiCard } from "@/components/admin/rad/kpi-card";
+import { Compass, Handshake, Package, Plus, ShoppingBag } from "lucide-react";
+import { RadExportRequests } from "@/components/admin/rad/export-requests";
+import { RadKpiCard, type RadKpiTone } from "@/components/admin/rad/kpi-card";
 import {
   RadActionQueue,
   type RadQueueRow,
@@ -9,7 +10,7 @@ import {
 import { RadOrdersChart, type RadChartRange } from "@/components/admin/rad/orders-chart";
 import { RadWhatsAppCard } from "@/components/admin/rad/whatsapp-card";
 import { RadActivityTimeline } from "@/components/admin/rad/activity-timeline";
-import type { getAdminHomeData, ActionQueueDomain } from "@/lib/admin/dashboard";
+import type { getAdminHomeData, ActionQueueDomain, KpiSeries } from "@/lib/admin/dashboard";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/lib/i18n/config";
 import { formatDate, lastCalendarDayKeys } from "@/lib/i18n/format";
@@ -94,9 +95,10 @@ export function AdminDashboardContent({
     id: row.id,
     domain: row.domain,
     title: row.domain === "retail" ? row.reference : row.title,
+    // the customer first, then how many pieces
     subtitle:
       row.domain === "retail" && row.lineCount != null
-        ? plural(row.lineCount, locale, {
+        ? (row.subtitle ? `${row.subtitle} · ` : "") + plural(row.lineCount, locale, {
             zero: ad2.rowRequestZero,
             one: ad2.rowRequestOne,
             two: ad2.rowRequestTwo,
@@ -110,7 +112,68 @@ export function AdminDashboardContent({
     status: QUEUE_STATUS[row.domain],
   }));
 
-  const dateLabels = lastCalendarDayKeys(30);
+  const dateLabels = data.requestsTrend.days ?? lastCalendarDayKeys(30);
+  const kindLabels = { retail: a.filterRetail, deal: a.filterDeals, wholesale: a.filterWholesale };
+  // the seven days behind each card's bars, written out for the tooltip
+  const sparkDays = data.series.days.map((d) =>
+    formatDate(new Date(`${d}T12:00:00`), locale, { weekday: "long", day: "numeric", month: "short" })
+  );
+  // this week's new ones, and how that compares with the week before
+  const weekLine = (s: KpiSeries) => {
+    const diff = s.week - s.prevWeek;
+    return {
+      text: s.week ? ad2.kpiWeek.replace("{n}", String(s.week)) : ad2.kpiWeekNone,
+      delta: diff
+        ? { direction: diff > 0 ? ("up" as const) : ("down" as const), label: `${diff > 0 ? "+" : ""}${diff}` }
+        : null,
+    };
+  };
+  const kpis: {
+    key: string;
+    icon: React.ReactNode;
+    tone: RadKpiTone;
+    label: string;
+    value: number;
+    href: string;
+    series: KpiSeries;
+  }[] = [
+    {
+      key: "retail",
+      icon: <ShoppingBag width={17} height={17} strokeWidth={1.5} aria-hidden />,
+      tone: "ac",
+      label: ad2.kpiRetailNew,
+      value: data.kpis.retailAwaitingAdmin,
+      href: "/admin/requests?tab=waiting",
+      series: data.series.retail,
+    },
+    {
+      key: "deals",
+      icon: <Handshake width={17} height={17} strokeWidth={1.5} aria-hidden />,
+      tone: "warn",
+      label: a.kpiDeals,
+      value: data.kpis.dealsAwaitingAdmin,
+      href: "/admin/deals?tab=waiting",
+      series: data.series.deals,
+    },
+    {
+      key: "wholesale",
+      icon: <Package width={17} height={17} strokeWidth={1.5} aria-hidden />,
+      tone: "info",
+      label: ad2.kpiWholesale,
+      value: data.kpis.wholesaleAwaitingAdmin,
+      href: "/admin/wholesale?tab=waiting",
+      series: data.series.wholesale,
+    },
+    {
+      key: "brokerage",
+      icon: <Compass width={17} height={17} strokeWidth={1.5} aria-hidden />,
+      tone: "ok",
+      label: a.kpiBrokerage,
+      value: data.kpis.activeBrokerage,
+      href: "/admin/brokerage",
+      series: data.series.brokerage,
+    },
+  ];
   const statusLabels: Record<RadQueueStatus, string> = {
     new: ad2.statusNew,
     warn: ad2.statusAwaitingReply,
@@ -136,10 +199,18 @@ export function AdminDashboardContent({
           </p>
         </div>
         <div className="rad-pact">
-          <button type="button" className="rad-btn rad-gh">
-            <FileDown width={16} height={16} strokeWidth={1.5} aria-hidden />
-            {ad2.export}
-          </button>
+          <RadExportRequests
+            items={data.requestsTrend.items}
+            label={ad2.export}
+            fileName={ad2.exportName}
+            emptyLabel={ad2.exportEmpty}
+            kinds={kindLabels}
+            origin={
+              locale === "ar"
+                ? { date: "التاريخ", kind: "النوع", reference: "المرجع", who: "الاسم", link: "الرابط" }
+                : { date: "Date", kind: "Kind", reference: "Reference", who: "Name", link: "Link" }
+            }
+          />
           <Link href="/admin/products/new" prefetch={false} className="rad-btn rad-pri">
             <Plus width={16} height={16} strokeWidth={1.5} aria-hidden />
             {ad2.create}
@@ -148,70 +219,22 @@ export function AdminDashboardContent({
       </div>
 
       <section className="rad-kpis" aria-label={ad2.chartTitle}>
-        <RadKpiCard
-          icon={<ShoppingBag width={17} height={17} strokeWidth={1.5} aria-hidden />}
-          tone="ac"
-          label={ad2.kpiRetailNew}
-          value={data.kpis.retailAwaitingAdmin}
-          delta={
-            data.series.retail.today !== data.series.retail.yesterday
-              ? {
-                  direction: data.series.retail.today > data.series.retail.yesterday ? "up" : "down",
-                  label: `${data.series.retail.today > data.series.retail.yesterday ? "+" : ""}${data.series.retail.today - data.series.retail.yesterday}`,
-                }
-              : { direction: "flat", label: "0" }
-          }
-          deltaCaption={ad2.deltaVsLastWeek}
-          idleLabel={a.kpiIdle}
-          sparkline={data.series.retail.points}
-          style={{ "--rad-s": 1 } as React.CSSProperties}
-        />
-        <RadKpiCard
-          icon={<Handshake width={17} height={17} strokeWidth={1.5} aria-hidden />}
-          tone="warn"
-          label={a.kpiDeals}
-          value={data.kpis.dealsAwaitingAdmin}
-          delta={
-            data.series.deals.today !== data.series.deals.yesterday
-              ? {
-                  direction: data.series.deals.today > data.series.deals.yesterday ? "up" : "down",
-                  label: `${data.series.deals.today > data.series.deals.yesterday ? "+" : ""}${data.series.deals.today - data.series.deals.yesterday}`,
-                }
-              : { direction: "flat", label: "0" }
-          }
-          deltaCaption={ad2.deltaVsLastWeek}
-          idleLabel={a.kpiIdle}
-          sparkline={data.series.deals.points}
-          style={{ "--rad-s": 2 } as React.CSSProperties}
-        />
-        <RadKpiCard
-          icon={<Package width={17} height={17} strokeWidth={1.5} aria-hidden />}
-          tone="info"
-          label={ad2.kpiWholesale}
-          value={data.kpis.wholesaleAwaitingAdmin}
-          delta={
-            data.series.wholesale.today !== data.series.wholesale.yesterday
-              ? {
-                  direction: data.series.wholesale.today > data.series.wholesale.yesterday ? "up" : "down",
-                  label: `${data.series.wholesale.today > data.series.wholesale.yesterday ? "+" : ""}${data.series.wholesale.today - data.series.wholesale.yesterday}`,
-                }
-              : { direction: "flat", label: "0" }
-          }
-          deltaCaption={ad2.deltaVsLastWeek}
-          idleLabel={a.kpiIdle}
-          sparkline={data.series.wholesale.points}
-          style={{ "--rad-s": 3 } as React.CSSProperties}
-        />
-        <RadKpiCard
-          icon={<Compass width={17} height={17} strokeWidth={1.5} aria-hidden />}
-          tone="ok"
-          label={a.kpiBrokerage}
-          value={data.kpis.activeBrokerage}
-          delta={{ direction: "flat", label: "0" }}
-          deltaCaption={ad2.deltaFlat}
-          idleLabel={a.kpiIdle}
-          style={{ "--rad-s": 4 } as React.CSSProperties}
-        />
+        {kpis.map((k, i) => (
+          <RadKpiCard
+            key={k.key}
+            icon={k.icon}
+            tone={k.tone}
+            label={k.label}
+            value={k.value}
+            href={k.href}
+            openLabel={ad2.kpiOpen}
+            week={weekLine(k.series)}
+            idleLabel={a.kpiIdle}
+            sparkline={k.series.points}
+            sparkDays={sparkDays}
+            style={{ "--rad-s": i + 1 } as React.CSSProperties}
+          />
+        ))}
       </section>
 
       <div className="rad-grid">
@@ -238,7 +261,12 @@ export function AdminDashboardContent({
         <div className="rad-rail">
           <RadOrdersChart
             title={ad2.chartTitle}
-            points30={data.requestsTrend.points}
+            byDomain={data.requestsTrend.byDomain}
+            items={data.requestsTrend.items}
+            legend={kindLabels}
+            legendLabel={ad2.chartLegend}
+            hint={ad2.chartHint}
+            emptyDay={ad2.chartDayEmpty}
             dateLabels={dateLabels}
             defaultRange={14 as RadChartRange}
             rangeDaysTemplate={ad2.rangeDays}

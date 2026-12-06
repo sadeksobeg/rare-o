@@ -47,6 +47,9 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-rareoud}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-rareoud}?schema=public
       AUTH_SECRET: ${AUTH_SECRET:?set AUTH_SECRET}
+      ADMIN_LOGIN_KEY: ${ADMIN_LOGIN_KEY:?set ADMIN_LOGIN_KEY}
+      # Optional temporary client wording-review page (/r/copy/<token>). Empty → 404.
+      CLIENT_COPY_REVIEW_TOKEN: ${CLIENT_COPY_REVIEW_TOKEN:-}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@rareoud.local}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD}
       ADMIN_NAME: ${ADMIN_NAME:-RARE OUD Admin}
@@ -63,6 +66,8 @@ services:
       - /var/lib/rareoud/media/public:/app/public/uploads
       - /var/lib/rareoud/media/storage:/app/storage/uploads
       - /var/lib/rareoud/wa-auth:/app/.wa-auth
+      # read-only: the support console reads the age of the latest daily backup
+      - /var/lib/rareoud/backups:/app/backups:ro
     # Loopback only — host nginx terminates TLS for rareoud.com
     ports:
       - "127.0.0.1:${WEB_HOST_PORT:-3010}:3000"

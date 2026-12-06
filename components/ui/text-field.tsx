@@ -11,7 +11,8 @@ import { cn } from "@/lib/utils";
 
 type FieldShared = {
   label: string;
-  name: string;
+  /** Optional for controlled fields that are not submitted via native FormData. */
+  name?: string;
   required?: boolean;
   helper?: string;
   error?: string;
@@ -111,7 +112,8 @@ export function TextField({
         {label}
         {required ? " *" : ""}
       </label>
-      <div className="relative">
+      {/* the adornments follow the field's own direction (an email reads left to right even on an Arabic page) */}
+      <div className="relative" dir={autoDir}>
         {startAdornment ? (
           <span
             className="pointer-events-none absolute inset-y-0 start-0 z-10 flex w-10 items-center justify-center text-[var(--ro-plum-800)]"

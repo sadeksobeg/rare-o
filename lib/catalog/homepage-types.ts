@@ -4,6 +4,14 @@ export type HomepageProductImage = {
   path: string;
   altAr: string;
   altEn: string;
+  kind?: string;
+  focalX?: number;
+  focalY?: number;
+  focusRx?: number;
+  focusRy?: number;
+  focusRot?: number;
+  feather?: number;
+  blurPath?: string | null;
 };
 
 export type HomepageProduct = {
@@ -19,6 +27,8 @@ export type HomepageProduct = {
   compareAtPrice: string | null;
   currency: string;
   availability: string;
+  stockQuantity?: number | null;
+  mediaPresentation?: string;
   updatedAt: string;
   category: {
     id: string;

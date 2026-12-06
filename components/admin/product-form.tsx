@@ -2,17 +2,20 @@
 
 import { useActionState, useEffect, useState } from "react";
 import Link from "next/link";
+import { Check } from "lucide-react";
 import { upsertProductAction, type ActionResult } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { CurrencySelect } from "@/components/ui/currency-select";
 import { TextField } from "@/components/ui/text-field";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { OudLiveModel } from "@/components/admin/oud-live-model";
 import { OudSpecsFields } from "@/components/admin/oud-specs-fields";
 import { ProductLivePreview } from "@/components/admin/product-live-preview";
 import {
   SuggestEnButton,
   SuggestEnTextAreaPair,
+  SuggestEnTextPair,
   useSuggestEnglish,
 } from "@/components/admin/suggest-en";
 import {
@@ -27,7 +30,7 @@ import {
   formErrorClass,
 } from "@/lib/ui/form-classes";
 import { formatAdminMoney } from "@/lib/i18n/admin-format";
-import { Field, Select } from "@/components/ui-kit/field";
+import { Field, Input, Select } from "@/components/ui-kit/field";
 
 function fieldScore(value: string, weight = 1) {
   return value.trim().length > 0 ? weight : 0;
@@ -42,6 +45,9 @@ type ProductValues = {
   slug?: string;
   nameAr?: string;
   nameEn?: string;
+  modelNameAr?: string;
+  modelNameEn?: string;
+  modelNumber?: string;
   descriptionAr?: string;
   descriptionEn?: string;
   specsTextAr?: string;
@@ -52,7 +58,11 @@ type ProductValues = {
   currency?: string;
   status?: string;
   availability?: string;
+  stockQuantity?: string;
+  lowStockThreshold?: string;
   wholesaleEligible?: boolean;
+  returnsExcluded?: boolean;
+  returnCustomWindowDays?: number | null;
   badgeNew?: boolean;
   badgeFeatured?: boolean;
   badgeSale?: boolean;
@@ -66,20 +76,22 @@ export function ProductForm({
   product,
   labels,
   locale,
-  showCompareAtPrice = false,
+  showCompareAtPrice = true,
   imageCount = 0,
   previewImagePath = null,
+  media = { images: 0, video: false, audio: false },
 }: {
   categories: CategoryOption[];
   product?: ProductValues;
   labels: Dictionary["adminUi"];
   locale: Locale;
-  /** Gated by RO_PROMO_FEATURES — default hidden. */
+  /** Compare-at / discount field — on by default for real sales. */
   showCompareAtPrice?: boolean;
   /** Images already attached to the product (0 on create). */
   imageCount?: number;
   /** Primary image path for the live card preview. */
   previewImagePath?: string | null;
+  media?: { images: number; video: boolean; audio: boolean };
 }) {
   const ar = locale === "ar";
   const f = labels.form;
@@ -150,7 +162,9 @@ export function ProductForm({
         ? f.publishNeedsNameAr
         : state.error === "PUBLISH_NEEDS_IMAGE"
           ? f.publishNeedsImage
-          : state.error
+          : state.error === "MODEL_MARK_REQUIRED"
+            ? f.modelMarkRequired
+            : state.error
       : null;
 
   const previewPrice =
@@ -159,13 +173,13 @@ export function ProductForm({
       : price.trim() || "—";
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_17rem]">
+    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_18.5rem]">
     <form
       action={action}
-      className="relative max-w-2xl space-y-8 pb-20"
+      className="relative space-y-5 pb-20"
       onChange={() => setDirty(true)}
     >
-      <section id="sec-details" className="scroll-mt-28 space-y-4">
+      <section id="sec-details" className="rad-pform-sec scroll-mt-28 space-y-4">
       <h3
         className="text-base font-semibold"
         style={{ color: "var(--rad-tx)" }}
@@ -261,6 +275,28 @@ export function ProductForm({
           />
         </div>
       </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="sm:col-span-2">
+          <SuggestEnTextPair
+            arName="modelNameAr"
+            enName="modelNameEn"
+            arLabel={f.modelNameAr}
+            enLabel={f.modelNameEn}
+            arDefault={product?.modelNameAr ?? ""}
+            enDefault={product?.modelNameEn ?? ""}
+            labels={translateLabels}
+            dense
+          />
+        </div>
+        <TextField
+          name="modelNumber"
+          label={f.modelNumber}
+          helper={f.modelNumberHelp}
+          defaultValue={product?.modelNumber ?? ""}
+          dir="ltr"
+          dense
+        />
+      </div>
       <TextArea
         name="descriptionAr"
         label={f.descriptionAr}
@@ -312,11 +348,27 @@ export function ProductForm({
           ))}
         </Select>
       </Field>
-      <OudSpecsFields
-        labels={f}
-        values={product?.oudSpecs ?? EMPTY_OUD_SPECS_FORM}
-        translate={translateLabels}
-      />
+      </section>
+
+      <section id="sec-specs" className="rad-pform-sec scroll-mt-28 space-y-4">
+      <h3 className="text-base font-semibold" style={{ color: "var(--rad-tx)" }}>
+        {ar ? "الأخشاب والمقاسات — تظهر كتشريح تفاعلي" : "Woods & measures — shown as the interactive anatomy"}
+      </h3>
+      {/* the model stays beside the measures while they are typed */}
+      <div className="rad-oudwork">
+        <div className="rad-oudwork__in">
+        <div className="rad-oudwork__model">
+          <OudLiveModel ar={ar} />
+        </div>
+        <div className="rad-oudwork__fields">
+          <OudSpecsFields
+            labels={f}
+            values={product?.oudSpecs ?? EMPTY_OUD_SPECS_FORM}
+            translate={translateLabels}
+          />
+        </div>
+        </div>
+      </div>
       <SuggestEnTextAreaPair
         arName="specsTextAr"
         enName="specsTextEn"
@@ -329,18 +381,14 @@ export function ProductForm({
       />
       </section>
 
-      <section id="sec-pricing" className="scroll-mt-28 space-y-4">
+      <section id="sec-pricing" className="rad-pform-sec scroll-mt-28 space-y-4">
       <h3
         className="text-base font-semibold"
         style={{ color: "var(--rad-tx)" }}
       >
         {ar ? "التسعير والحالة" : "Pricing & status"}
       </h3>
-      <div
-        className={
-          showCompareAtPrice ? "grid gap-3 sm:grid-cols-2" : "grid gap-3"
-        }
-      >
+      <div className="grid gap-3 sm:grid-cols-2">
         <TextField
           name="retailPrice"
           label={f.retailPrice}
@@ -420,6 +468,36 @@ export function ProductForm({
         </Field>
       </div>
       <fieldset className="space-y-3 rounded-[var(--ro-r-sm)] border border-ro-line p-4">
+        <legend className={controlLabelTextClass}>المخزون</legend>
+        <p className="text-xs text-ro-muted">
+          حدّد عدد القطع المتاحة. عند كل طلب تُحجز القطع تلقائياً، ولا يستطيع أحد طلب أكثر من المتوفر، وتتحوّل الحالة إلى «غير متاح» عند النفاد وتصلك تنبيهات قبلها. اترك الحقل فارغاً لعدم تتبّع المخزون.
+        </p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="الكمية المتاحة" hint="فارغ = غير محدد (بلا حدّ)">
+            <Input
+              name="stockQuantity"
+              type="number"
+              min={0}
+              step={1}
+              inputMode="numeric"
+              dir="ltr"
+              defaultValue={product?.stockQuantity ?? ""}
+            />
+          </Field>
+          <Field label="تنبيه عند بقاء" hint="تصلك رسالة تحذير عندما تصل الكمية إلى هذا العدد أو أقل">
+            <Input
+              name="lowStockThreshold"
+              type="number"
+              min={0}
+              step={1}
+              inputMode="numeric"
+              dir="ltr"
+              defaultValue={product?.lowStockThreshold ?? "3"}
+            />
+          </Field>
+        </div>
+      </fieldset>
+      <fieldset className="space-y-3 rounded-[var(--ro-r-sm)] border border-ro-line p-4">
         <legend className={controlLabelTextClass}>{f.storeBadges}</legend>
         <p className="text-xs text-ro-muted">{f.storeBadgesHelp}</p>
         {(
@@ -454,6 +532,42 @@ export function ProductForm({
           </span>
         </span>
       </label>
+      <label className="flex items-start gap-2 text-sm">
+        <input
+          type="checkbox"
+          name="returnsExcluded"
+          defaultChecked={product?.returnsExcluded}
+          className="mt-1"
+        />
+        <span>
+          <span className={controlLabelTextClass}>{f.returnsExcluded}</span>
+          <span className="block text-xs text-ro-muted">
+            {f.returnsExcludedHelp}
+          </span>
+        </span>
+      </label>
+      <TextField
+        name="returnCustomWindowDays"
+        label={ar ? "مدة إرجاع مخصصة (أيام)" : "Custom return window (days)"}
+        type="number"
+        dense
+        defaultValue={
+          product?.returnCustomWindowDays == null
+            ? ""
+            : String(product.returnCustomWindowDays)
+        }
+        helper={
+          ar
+            ? "فارغ = طبقات السعر. يُتجاهل عند الاستثناء من تغيير الرأي."
+            : "Empty = price tiers. Ignored when change-of-mind is excluded."
+        }
+      />
+      </section>
+
+      <section id="sec-shipping" className="rad-pform-sec scroll-mt-28 space-y-4">
+      <h3 className="text-base font-semibold" style={{ color: "var(--rad-tx)" }}>
+        {ar ? "الشحن" : "Shipping"}
+      </h3>
       <div className="grid gap-3 sm:grid-cols-2">
         <TextField
           name="weightKg"
@@ -526,8 +640,29 @@ export function ProductForm({
         ) : null}
       </div>
     </form>
+    <aside className="space-y-4 xl:sticky xl:top-[84px]">
+    <div className="rad-pform-sec">
+      <h3 className="mb-3 text-sm font-semibold">{ar ? "جاهزية الصفحة" : "Page readiness"}</h3>
+      <ul className="rad-pform-ready">
+        {[
+          { ok: hasNameAr, t: ar ? "الاسم بالعربية" : "Arabic name" },
+          { ok: nameEn.trim().length > 0, t: ar ? "الاسم بالإنجليزية" : "English name" },
+          { ok: descAr.trim().length >= 60, t: ar ? "وصف عربي من جملتين على الأقل" : "Arabic description (2+ sentences)" },
+          { ok: price.trim().length > 0, t: ar ? "السعر" : "Price" },
+          { ok: media.images >= 3, t: ar ? `ثلاث صور على الأقل (${media.images})` : `Three pictures or more (${media.images})` },
+          { ok: media.video, t: ar ? "فيديو" : "Video" },
+          { ok: media.audio, t: ar ? "تسجيل صوت القطعة" : "Sound recording" },
+        ].map((r) => (
+          <li key={r.t} data-ok={r.ok || undefined}>
+            <span aria-hidden>{r.ok ? <Check className="size-3.5" strokeWidth={2.5} /> : null}</span>
+            {r.t}
+            <span className="sr-only">{r.ok ? (ar ? "مكتمل" : "done") : ar ? "ناقص" : "missing"}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
     <ProductLivePreview
-      className="hidden lg:block"
+      className="hidden xl:block"
       title={labels.livePreview}
       nameAr={nameAr}
       nameEn={nameEn}
@@ -536,6 +671,7 @@ export function ProductForm({
       imageSrc={previewImagePath}
       imageHint={f.publishNeedsImage}
     />
+    </aside>
     </div>
   );
 }

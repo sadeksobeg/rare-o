@@ -1,30 +1,73 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { VersionWatch } from "@/components/system/version-watch";
+import { NavPing } from "@/components/storefront/nav-ping";
 import { RadShellClient } from "@/components/admin/rad/shell-client";
 import type { RadNavGroup } from "@/components/admin/rad/sidebar";
 import { PortalThemeProvider } from "@/components/portal/portal-theme";
 import { OfflineBanner } from "@/components/system/offline-banner";
 import { SonnerToaster } from "@/components/ui/sonner-toaster";
 import { getAdminSessionChrome } from "@/lib/auth/admin-session";
+import { adminLoginPath } from "@/lib/auth/admin-gate";
 import { isPromoFeaturesEnabled } from "@/lib/config/feature-flags";
 import { prisma } from "@/lib/db/prisma";
 import { getRequestDictionary } from "@/lib/i18n/server";
+import { staffCopy } from "@/lib/staff/copy";
+import { getAdminRole } from "@/lib/staff/roles";
+import { PresenceBeacon } from "@/components/admin/staff/presence-beacon";
+import { ONLINE_WINDOW_MS } from "@/lib/staff/presence";
 import { countActiveBrokerage } from "@/lib/brokerage/service";
-import { statusesAwaitingAdmin } from "@/lib/ui/status";
+import { dealNextActor, statusesAwaitingAdmin } from "@/lib/ui/status";
 import {
+  uiVisibleDealWhere,
   uiVisibleRetailRequestWhere,
 } from "@/lib/admin/ui-hidden";
 
 export async function AdminShell({ children }: { children: React.ReactNode }) {
   const session = await getAdminSessionChrome();
-  if (!session) redirect("/admin/login");
+  if (!session) redirect(adminLoginPath());
 
   const { locale, dict } = await getRequestDictionary();
   const a = dict.admin;
   const ad2 = dict.ad2;
   const promoFeatures = isPromoFeaturesEnabled();
+  const sc = staffCopy(locale);
+  const [role, channelRead] = await Promise.all([
+    getAdminRole(session.sub),
+    prisma.staffChannelRead.findUnique({ where: { adminId: session.sub } }),
+  ]);
+  const isSupport = role === "support";
+  const onlineOthers = isSupport
+    ? await prisma.adminUser.count({
+        where: {
+          id: { not: session.sub },
+          lastSeenAt: { gt: new Date(Date.now() - ONLINE_WINDOW_MS) },
+        },
+      })
+    : 0;
+  const unreadPlatform = await prisma.whatsAppConversation.count({
+    where: {
+      unreadCount: { gt: 0 },
+      archivedAt: null,
+      OR: [{ traderId: { not: null } }, { waChatId: { endsWith: "@platform.local" } }],
+    },
+  });
+  const channelUnread = await prisma.staffMessage.count({
+    where: {
+      authorId: { not: session.sub },
+      ...(channelRead ? { createdAt: { gt: channelRead.lastReadAt } } : {}),
+    },
+  });
 
-  const [unreadInbox, retailAwaiting, activeBrokerage, opsAlerts] =
-    await Promise.all([
+  const [
+    unreadInbox,
+    retailAwaiting,
+    dealCandidates,
+    wholesaleAwaiting,
+    activeBrokerage,
+    opsAlerts,
+    returnsAwaiting,
+  ] = await Promise.all([
       prisma.whatsAppConversation.count({ where: { unreadCount: { gt: 0 } } }),
       prisma.retailRequest.count({
         where: {
@@ -34,11 +77,40 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
           ],
         },
       }),
+      prisma.dealProposal.findMany({
+        where: uiVisibleDealWhere(),
+        select: {
+          status: true,
+          entries: {
+            orderBy: { createdAt: "desc" },
+            take: 1,
+            select: { actorRole: true },
+          },
+        },
+        take: 500,
+      }),
+      prisma.wholesaleRequest.count({
+        where: { status: { in: statusesAwaitingAdmin("wholesale") } },
+      }),
       countActiveBrokerage(),
       import("@/lib/whatsapp/messaging/ops-alerts")
         .then((m) => m.listOpsAlertItems())
         .catch(() => []),
+      prisma.returnRequest.count({
+        where: {
+          status: {
+            in: ["PENDING", "AWAITING_INFO", "UNDER_REVIEW", "AWAITING_ITEM"],
+          },
+        },
+      }),
     ]);
+  const dealsAwaiting = dealCandidates.filter((d) => {
+    const last = d.entries[0]?.actorRole;
+    const lastRole = last === "admin" || last === "trader" ? last : null;
+    // Payment discussion is trader-led; badge admin when they must reply or confirm.
+    if (d.status === "awaiting_payment") return true;
+    return dealNextActor(d.status, lastRole) === "admin";
+  }).length;
   const opsUnread = opsAlerts.filter((o) => o.unread).length;
 
   const groups: RadNavGroup[] = [
@@ -47,9 +119,14 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
       items: [
         { href: "/admin", label: a.dashboard },
         { href: "/admin/inbox", label: a.inbox, badge: unreadInbox },
+        {
+          href: "/admin/inbox?ch=platform",
+          label: locale === "ar" ? "محادثات المنصة" : "Platform chats",
+          badge: unreadPlatform,
+        },
         { href: "/admin/requests", label: a.requests, badge: retailAwaiting },
-        { href: "/admin/deals", label: a.deals },
-        { href: "/admin/wholesale", label: a.wholesale },
+        { href: "/admin/deals", label: a.deals, badge: dealsAwaiting },
+        { href: "/admin/wholesale", label: a.wholesale, badge: wholesaleAwaiting },
         { href: "/admin/brokerage", label: a.brokerage, badge: activeBrokerage },
       ],
     },
@@ -68,12 +145,16 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
         { href: "/admin/customers", label: a.customers },
         { href: "/admin/traders", label: a.traders },
         { href: "/admin/team", label: a.team },
+        { href: "/admin/channel", label: sc.channelTitle, badge: channelUnread },
+        { href: "/admin/support-plan", label: sc.staffPayLink },
       ],
     },
     {
       title: dict.common.navSystem,
       items: [
+        ...(isSupport ? [{ href: "/admin/support", label: sc.consoleTitle, badge: onlineOthers }] : []),
         { href: "/admin/shipping", label: a.shipping },
+        { href: "/admin/returns", label: a.returns, badge: returnsAwaiting },
         { href: "/admin/notifications", label: dict.adminUi.notificationsTitle },
         { href: "/admin/settings", label: dict.adminUi.settingsHubTitle },
       ],
@@ -83,6 +164,7 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
   const pageLabels: Record<string, string> = {
     "/admin": a.dashboard,
     "/admin/inbox": a.inbox,
+    "/admin/invoices": locale === "ar" ? "الفواتير" : "Invoices",
     "/admin/requests": a.requests,
     "/admin/deals": a.deals,
     "/admin/wholesale": a.wholesale,
@@ -93,7 +175,11 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
     "/admin/customers": a.customers,
     "/admin/traders": a.traders,
     "/admin/team": a.team,
+    "/admin/channel": sc.channelTitle,
+    "/admin/support-plan": sc.staffPayLink,
+    "/admin/support": sc.consoleTitle,
     "/admin/shipping": a.shipping,
+    "/admin/returns": a.returns,
     "/admin/settings": dict.adminUi.settingsHubTitle,
     "/admin/notifications": dict.adminUi.notificationsTitle,
   };
@@ -107,12 +193,20 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
   return (
     <PortalThemeProvider defaultTheme="dark" dataPortal="admin" className="contents ro-portal">
       <SonnerToaster />
+      <VersionWatch locale={locale} />
+      <Suspense fallback={null}>
+        <NavPing />
+      </Suspense>
+      <PresenceBeacon
+        isSupport={isSupport}
+        labels={{ cameOnline: sc.cameOnline, signedIn: sc.signedIn, roles: sc.roles, open: sc.openConsole }}
+      />
       <RadShellClient
         groups={groups}
         brand="RARE OUD"
         brandSub={dict.common.adminBrandSub}
         userName={session.name}
-        userRole={ad2.userRole}
+        userRole={sc.roles[role]}
         navLabel={dict.common.navLabelAdmin}
         collapseLabel={ad2.collapseMenu}
         expandLabel={ad2.expandMenu}

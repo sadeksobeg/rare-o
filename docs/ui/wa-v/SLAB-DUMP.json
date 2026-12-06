@@ -1,0 +1,82 @@
+[
+  {
+    "tag": "svg",
+    "cls": "[object SVGAnimatedString]",
+    "tip": null,
+    "bg": "rgba(0, 0, 0, 0)",
+    "pos": "static",
+    "w": 18,
+    "h": 18,
+    "html": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"roun"
+  },
+  {
+    "tag": "BUTTON",
+    "cls": "rad-ib",
+    "tip": null,
+    "bg": "rgba(0, 0, 0, 0)",
+    "pos": "relative",
+    "w": 38,
+    "h": 38,
+    "html": "<button type=\"button\" class=\"rad-ib\" aria-label=\"المزيد\" aria-haspopup=\"menu\" aria-expanded=\"false\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 2"
+  },
+  {
+    "tag": "DIV",
+    "cls": "rad-th-ov",
+    "tip": null,
+    "bg": "rgba(0, 0, 0, 0)",
+    "pos": "relative",
+    "w": 38,
+    "h": 38,
+    "html": "<div class=\"rad-th-ov\"><button type=\"button\" class=\"rad-ib\" aria-label=\"المزيد\" aria-haspopup=\"menu\" aria-expanded=\"false\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height"
+  },
+  {
+    "tag": "DIV",
+    "cls": "rad-acts",
+    "tip": null,
+    "bg": "rgba(0, 0, 0, 0)",
+    "pos": "relative",
+    "w": 122,
+    "h": 38,
+    "html": "<div class=\"rad-acts\"><button type=\"button\" class=\"rad-ib\" data-tip=\"بحث في المحادثة\" aria-label=\"بحث في المحادثة\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" vi"
+  },
+  {
+    "tag": "DIV",
+    "cls": "rad-th",
+    "tip": null,
+    "bg": "rgb(21, 16, 26)",
+    "pos": "relative",
+    "w": 468,
+    "h": 68,
+    "html": "<div class=\"rad-th\"><a class=\"rad-ib rad-backb\" aria-label=\"رجوع\" href=\"/admin/inbox\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\""
+  },
+  {
+    "tag": "SECTION",
+    "cls": "rad-ct",
+    "tip": null,
+    "bg": "rgb(11, 8, 13)",
+    "pos": "relative",
+    "w": 468,
+    "h": 832,
+    "html": "<section class=\"rad-ct\" aria-label=\"صندوق واتساب\"><div class=\"rad-th\"><a class=\"rad-ib rad-backb\" aria-label=\"رجوع\" href=\"/admin/inbox\"><svg xmlns=\"http://www.w3.org/2000/svg\" widt"
+  },
+  {
+    "tag": "DIV",
+    "cls": "rad-ibx rad-tv",
+    "tip": null,
+    "bg": "rgba(0, 0, 0, 0)",
+    "pos": "relative",
+    "w": 1172,
+    "h": 832,
+    "html": "<div class=\"rad-ibx rad-tv\"><div class=\"rad-ib-list-slot\"><section class=\"rad-lc\" aria-label=\"بحث في المحادثات\"><div class=\"rad-lc-h\"><div class=\"rad-lc-t\"><h1>صندوق واتساب</h1><bu"
+  },
+  {
+    "tag": "MAIN",
+    "cls": "rad-page",
+    "tip": null,
+    "bg": "rgba(0, 0, 0, 0)",
+    "pos": "relative",
+    "w": 1172,
+    "h": 832,
+    "html": "<main id=\"main-content\" class=\"rad-page\"><!--$--><!--/$--><div class=\"rad-ibx rad-tv\"><div class=\"rad-ib-list-slot\"><section class=\"rad-lc\" aria-label=\"بحث في المحادثات\"><div class"
+  }
+]

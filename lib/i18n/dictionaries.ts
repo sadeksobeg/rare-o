@@ -11,6 +11,7 @@ type Dict = {
     admin: string;
     story: string;
     traders: string;
+    shipping: string;
     primaryAria: string;
     mobileAria: string;
     languageAria: string;
@@ -79,6 +80,7 @@ type Dict = {
     viewProduct: string;
     footerTagline: string;
     footerRights: string;
+    footerNewTab: string;
     footerExplore: string;
     search: string;
     searchPlaceholder: string;
@@ -197,6 +199,12 @@ type Dict = {
     galleryPrev: string;
     galleryNext: string;
     galleryCounter: string;
+    galleryPhoto: string;
+    galleryVideo: string;
+    galleryAudio: string;
+    galleryPlayVideo: string;
+    galleryPauseVideo: string;
+    galleryListen: string;
     priceWas: string;
     priceNow: string;
     onSale: string;
@@ -222,6 +230,7 @@ type Dict = {
       pegs: string;
       fingerboard: string;
       bridge: string;
+      bridgeMount: string;
       faceWidth: string;
       faceDepth: string;
       faceLength: string;
@@ -232,6 +241,8 @@ type Dict = {
       standardNeckNo: string;
       finish: string;
       mm: string;
+      bridgeMountFixed: string;
+      bridgeMountFloating: string;
     };
   };
   cart: {
@@ -255,6 +266,8 @@ type Dict = {
     summaryTitle: string;
     summaryTotal: string;
     summaryNote: string;
+    /** `{n}` = max stock units. */
+    stockMax: string;
   };
   request: {
     title: string;
@@ -288,6 +301,67 @@ type Dict = {
     submitting: string;
     opening: string;
   };
+  returns: {
+    title: string;
+    daysBadge: string;
+    noChangeOfMind: string;
+    excludedTitle: string;
+    defectTitle: string;
+    changeOfMindTitle: string;
+    remedyTitle: string;
+    termsTitle: string;
+    misuseTitle: string;
+    expertTitle: string;
+    forceMajeureTitle: string;
+    conditionTitle: string;
+    packagingTitle: string;
+    accessoriesTitle: string;
+    shippingTitle: string;
+    slaTitle: string;
+    requestCta: string;
+    formTitle: string;
+    orderReference: string;
+    name: string;
+    phone: string;
+    email: string;
+    claimKind: string;
+    claimChangeOfMind: string;
+    claimDefect: string;
+    claimNotAsDescribed: string;
+    reason: string;
+    detail: string;
+    photos: string;
+    confirmCondition: string;
+    confirmPackaging: string;
+    confirmAccessories: string;
+    submit: string;
+    submitting: string;
+    successTitle: string;
+    successBody: string;
+    openWhatsApp: string;
+    referenceLabel: string;
+    pageTitle: string;
+    pageLead: string;
+    tiersTitle: string;
+    daysUnit: string;
+    noReturnsBand: string;
+    learnMore: string;
+    /** Quiet mark label — never shout “return policy” on the surface. */
+    assuranceMark: string;
+    assuranceHint: string;
+    assuranceOpen: string;
+    assuranceClose: string;
+    aftercareTitle: string;
+    aftercareLead: string;
+    legalRightsNote: string;
+    errOrder: string;
+    errMismatch: string;
+    errVerify: string;
+    errDelivery: string;
+    errWindow: string;
+    errRate: string;
+    errGeneric: string;
+  };
   admin: {
     login: string;
     dashboard: string;
@@ -302,6 +376,7 @@ type Dict = {
     wholesale: string;
     brokerage: string;
     shipping: string;
+    returns: string;
     offers: string;
     promos: string;
     kpiRetail: string;
@@ -436,6 +511,22 @@ type Dict = {
     waDescriptionZero: string;
     waOpenInbox: string;
     activityTitle: string;
+    kpiWeek: string;
+    kpiWeekNone: string;
+    kpiVsPrev: string;
+    kpiOpen: string;
+    chartHint: string;
+    chartDayEmpty: string;
+    chartLegend: string;
+    actCreatedRetail: string;
+    actCreatedDeal: string;
+    actCreatedWholesale: string;
+    actCreatedTrader: string;
+    actTimes: string;
+    actBy: string;
+    exportName: string;
+    exportEmpty: string;
+    kpiBrokerage: string;
     userRole: string;
     paletteSearchPlaceholder: string;
     paletteEmpty: string;
@@ -550,6 +641,10 @@ type Dict = {
     connSheetHeartbeatLabel: string;
     connSheetLinkedNumberLabel: string;
     connSheetDisconnectButton: string;
+    connSheetDisconnectConfirmTitle: string;
+    connSheetDisconnectConfirmBody: string;
+    connSheetDisconnectDone: string;
+    connSheetDisconnectError: string;
     connSheetStep1: string;
     connSheetStep2: string;
     connSheetStep3: string;
@@ -812,6 +907,7 @@ type Dict = {
     traderCreateTitle: string;
     traderCreateLead: string;
     traderEmail: string;
+    traderEmailAuto: string;
     traderPassword: string;
     traderDisplayName: string;
     traderCompany: string;
@@ -1050,6 +1146,7 @@ type Dict = {
       publishNeedsProductOrPlate: string;
       publishNeedsNameAr: string;
       publishNeedsImage: string;
+      modelMarkRequired: string;
       publishRulesHint: string;
       setStatusTo: string;
       productNameAr: string;
@@ -1069,11 +1166,31 @@ type Dict = {
       oudWoodPegs: string;
       oudWoodFingerboard: string;
       oudWoodBridge: string;
+      modelNameAr: string;
+      modelNameEn: string;
+      modelNumber: string;
+      modelNumberHelp: string;
       oudFaceWidth: string;
       oudFaceDepth: string;
       oudFaceLength: string;
       oudNeckLength: string;
       oudStringLength: string;
+      oudRosesTitle: string;
+      oudRosesHint: string;
+      oudRoseShape: string;
+      oudRoseShapeRound: string;
+      oudRoseShapeOval: string;
+      oudRoseMainY: string;
+      oudRoseMainD: string;
+      oudRoseMainH: string;
+      oudRoseSmallY: string;
+      oudRoseSmallX: string;
+      oudRoseSmallD: string;
+      oudRoseSmallH: string;
+      oudBridgeMount: string;
+      oudBridgeMountFixed: string;
+      oudBridgeMountFloating: string;
+      oudAuto: string;
       oudStandardNeck: string;
       oudStandardNeckUnset: string;
       oudStandardNeckYes: string;
@@ -1096,6 +1213,8 @@ type Dict = {
       availabilityHelp: string;
       wholesaleEligible: string;
       wholesaleEligibleHelp: string;
+      returnsExcluded: string;
+      returnsExcludedHelp: string;
       storeBadges: string;
       storeBadgesHelp: string;
       badgeNew: string;
@@ -1618,6 +1737,7 @@ type Dict = {
     errorOffline: string;
     backOnline: string;
     toastDismiss: string;
+    skipLink: string;
     themeLight: string;
     themeDark: string;
     themeGroup: string;
@@ -1771,6 +1891,7 @@ const ar: Dict = {
     admin: "الإدارة",
     story: "قصتنا",
     traders: "التجّار",
+    shipping: "الشحن",
     primaryAria: "التنقل الرئيسي",
     mobileAria: "قائمة الجوال",
     languageAria: "التبديل إلى الإنجليزية",
@@ -1841,6 +1962,7 @@ const ar: Dict = {
     viewProduct: "عرض المنتج",
     footerTagline: "عود وخشب نادر بذوق ثقافي معاصر.",
     footerRights: "جميع الحقوق محفوظة.",
+    footerNewTab: "يفتح في نافذة جديدة",
     footerExplore: "استكشف",
     search: "بحث",
     searchPlaceholder: "ابحث في الكتالوج…",
@@ -1884,8 +2006,8 @@ const ar: Dict = {
   },
   catalog: {
     title: "الكتالوج",
-    empty: "المجموعة قيد التجهيز",
-    emptyHint: "نضيف قطعاً جديدة قريباً.",
+    empty: "لا قطع هنا الآن",
+    emptyHint: "جرّب تصنيفاً آخر، أو اسألنا عن قطعة تبحث عنها عبر واتساب.",
     search: "بحث",
     filters: "تصفية",
     allCategories: "كل الفئات",
@@ -1951,12 +2073,18 @@ const ar: Dict = {
     breadcrumb: "مسار التنقل",
     addedToast: "تمت إضافة {name} إلى قائمة الطلب",
     viewCart: "عرض القائمة",
-    galleryLabel: "صور المنتج",
-    galleryShowImage: "عرض الصورة {n}",
-    galleryEnlarge: "تكبير الصورة",
-    galleryPrev: "الصورة السابقة",
-    galleryNext: "الصورة التالية",
-    galleryCounter: "الصورة {current} من {total}",
+    galleryLabel: "وسائط القطعة",
+    galleryShowImage: "عرض الوسائط {n}",
+    galleryEnlarge: "تكبير العرض",
+    galleryPrev: "السابق",
+    galleryNext: "التالي",
+    galleryCounter: "{current} من {total}",
+    galleryPhoto: "صورة",
+    galleryVideo: "فيديو",
+    galleryAudio: "صوت",
+    galleryPlayVideo: "تشغيل الفيديو",
+    galleryPauseVideo: "إيقاف الفيديو",
+    galleryListen: "استمع للعينة",
     priceWas: "كان",
     priceNow: "الآن",
     onSale: "سعر مخفّض",
@@ -1984,6 +2112,9 @@ const ar: Dict = {
       pegs: "المفاتيح",
       fingerboard: "لوحة الأصابع",
       bridge: "مربط الأوتار",
+      bridgeMount: "الفرس",
+      bridgeMountFixed: "ثابت",
+      bridgeMountFloating: "متحرك",
       faceWidth: "عرض الوجه",
       faceDepth: "عمق الظهر",
       faceLength: "طول الوجه",
@@ -2016,6 +2147,7 @@ const ar: Dict = {
     summaryTotal: "المجموع المرجعي",
     summaryNote:
       "المجموع مرجعي وليس فاتورة — لا يوجد دفع على الموقع. يُؤكَّد السعر والشحن مع الفريق.",
+    stockMax: "المتاح حالياً: {n}",
   },
   request: {
     title: "تفاصيل الطلب",
@@ -2035,7 +2167,7 @@ const ar: Dict = {
     messagePreview: "نص الرسالة المعدّة:",
     listEmpty: "قائمة الطلب فارغة.",
     privacyConsent:
-      "بتجهيز الطلب فإنك توافق على استخدام بياناتك للتواصل معك عبر واتساب فقط، وفق {link}.",
+      "بتجهيز الطلب فإنك توافق على استخدام بياناتك للرد على طلبك أو استفسارك (بما في ذلك عبر واتساب عند الحاجة)، وفق {link}. تحديثات حالة الشحن عبر واتساب اختيارية ولا تُفعَّل إلا إذا وضعت علامة في الخانة أعلاه.",
     privacyLink: "سياسة الخصوصية",
     successTitle: "تم تجهيز طلبك",
     referenceLabel: "المرجع",
@@ -2051,6 +2183,68 @@ const ar: Dict = {
     submitting: "جارٍ التجهيز…",
     opening: "جارٍ الفتح…",
   },
+  returns: {
+    title: "عناية بعد التسليم",
+    daysBadge: "{n} يوم للاطمئنان",
+    noChangeOfMind: "لا نافذة اختيارية على هذه القطعة — يبقى غطاء التلف",
+    excludedTitle: "قطعة بعناية خاصة — دون نافذة اختيارية",
+    defectTitle: "إن وصلت تالفة أو غير مطابقة",
+    changeOfMindTitle: "إن غيّرت رأيك",
+    remedyTitle: "ما نقدّمه",
+    termsTitle: "الشروط الدقيقة",
+    misuseTitle: "سوء الاستخدام والحفظ",
+    expertTitle: "قرار الخبراء",
+    forceMajeureTitle: "الكوارث والأحداث",
+    conditionTitle: "الحالة الأصلية",
+    packagingTitle: "التغليف",
+    accessoriesTitle: "الملحقات",
+    shippingTitle: "شحن العودة",
+    slaTitle: "مهلة الرد",
+    requestCta: "ابدأ طلباً",
+    formTitle: "أرسل طلب العناية",
+    orderReference: "رقم طلب التجزئة",
+    name: "الاسم الكامل",
+    phone: "رقم واتساب المسجّل على الطلب",
+    email: "البريد (إن وُجد على الطلب)",
+    claimKind: "نوع الطلب",
+    claimChangeOfMind: "تغيير رأي",
+    claimDefect: "تالف عند الاستلام",
+    claimNotAsDescribed: "غير مطابق للوصف",
+    reason: "السبب",
+    detail: "تفاصيل إضافية",
+    photos: "صور (اختيارية — مهمة للتلف)",
+    confirmCondition: "أؤكّد أن القطعة بحالتها الأصلية",
+    confirmPackaging: "أؤكّد التغليف الآمن/الأصلي",
+    confirmAccessories: "أؤكّد إرجاع كل الملحقات",
+    submit: "إرسال الطلب",
+    submitting: "جارٍ الإرسال…",
+    successTitle: "وصلنا طلبك",
+    successBody: "أكمل المحادثة عبر واتساب لنؤكد الاستبدال بقطعة مطابقة.",
+    openWhatsApp: "افتح واتساب",
+    referenceLabel: "رقم الطلب",
+    pageTitle: "عناية بعد التسليم",
+    pageLead:
+      "غطاء للتالف وعدم المطابقة دائماً، ونافذة اختيارية تتدرّج حسب السعر المدفوع من لحظة تأكيد التسليم.",
+    tiersTitle: "نافذة الاطمئنان",
+    daysUnit: "{n} يوم",
+    noReturnsBand: "غطاء التلف فقط",
+    learnMore: "افتح الختم",
+    assuranceMark: "ختم العناية",
+    assuranceHint: "انقر على الدرع لمعرفة كيف نعتني بالقطعة بعد وصولها.",
+    assuranceOpen: "إظهار التفاصيل",
+    assuranceClose: "طيّ التفاصيل",
+    aftercareTitle: "طمأنينة بعد الباب",
+    aftercareLead: "رمز هادئ للعناية — التفاصيل تظهر عند الطلب، كما في بيوت الصنعة الراقية.",
+    legalRightsNote:
+      "مدد الاطمئنان التجارية لا تمنع حقوق المستهلك القانونية في بلدك؛ إن منحَك القانون مدة أطول أو حماية أوسع تبقى سارية.",
+    errOrder: "تعذّر التحقق من الطلب. راجع الرقم والهاتف المسجّل.",
+    errMismatch: "تعذّر التحقق من الطلب. راجع الرقم والهاتف المسجّل.",
+    errVerify: "تعذّر التحقق من الطلب. راجع الرقم والهاتف المسجّل.",
+    errDelivery: "نافذة الاطمئنان تبدأ بعد تأكيد التسليم.",
+    errWindow: "انتهت نافذة الاطمئنان.",
+    errRate: "محاولات كثيرة — حاول لاحقاً.",
+    errGeneric: "تعذّر الإرسال. حاول مجدداً.",
+  },
   admin: {
     login: "تسجيل دخول الإدارة",
     dashboard: "لوحة التحكم",
@@ -2065,6 +2259,7 @@ const ar: Dict = {
     wholesale: "الجملة",
     brokerage: "الوساطة",
     shipping: "الشحن",
+    returns: "الإرجاع",
     offers: "العروض",
     promos: "الترويج",
     kpiRetail: "طلبات تجزئة جديدة",
@@ -2104,7 +2299,7 @@ const ar: Dict = {
     imagesTitle: "صور وفيديو وصوت المنتج",
     imagesEmpty: "لا وسائط بعد — ارفع صورة أو فيديو أو صوتاً أعلاه.",
     imagesLimits:
-      "صورة: JPEG / PNG / WebP حتى 8 ميغابايت (الضلع الأطول ≥ 1600 بكسل) · فيديو: MP4 / WebM حتى 48 ميغابايت · صوت: MP3 / OGG حتى 16 ميغابايت · حد 8 ملفات",
+      "5 قوالب صور (وجه · ظهر · جانب · تفاصيل · كامل) + فيديو + صوت · تُضغط الصور تلقائياً إلى WebP · الضلع ≥ 600 بكسل · فيديو ≤ 48 ميغابايت · صوت ≤ 16 ميغابايت",
     imagesAdd: "رفع صورة أو فيديو أو صوت",
     imagesFileLabel: "اختر صورة أو فيديو أو صوتاً",
     imagesKindVideo: "فيديو",
@@ -2122,7 +2317,7 @@ const ar: Dict = {
       "نوع الملف غير مدعوم. استخدم صورة JPEG/PNG/WebP أو فيديو MP4/WebM أو صوت MP3/OGG.",
     imagesErrorSize:
       "الملف أكبر من الحد المسموح (8 ميغابايت للصورة، 48 للفيديو، 16 للصوت).",
-    imagesErrorDim: "للصور: الضلع الأطول يجب أن يكون 1600 بكسل على الأقل.",
+    imagesErrorDim: "للصور: الضلع الأطول يجب أن يكون 600 بكسل على الأقل.",
     imagesErrorMax: "وصلت إلى الحد الأقصى (8 ملفات).",
     imagesErrorGeneric: "تعذّر رفع الملف.",
     quickProduct: "منتج",
@@ -2203,6 +2398,22 @@ const ar: Dict = {
     waDescriptionZero: "الإرسال غير مفعّل حالياً.",
     waOpenInbox: "فتح الصندوق",
     activityTitle: "آخر النشاط",
+    kpiWeek: "{n} هذا الأسبوع",
+    kpiWeekNone: "لا جديد هذا الأسبوع",
+    kpiVsPrev: "{d} عن الأسبوع الماضي",
+    kpiOpen: "افتح القائمة",
+    chartHint: "اضغط على يوم لعرض طلباته",
+    chartDayEmpty: "لا طلبات في هذا اليوم",
+    chartLegend: "إظهار أو إخفاء النوع",
+    actCreatedRetail: "طلب تجزئة جديد",
+    actCreatedDeal: "صفقة جديدة",
+    actCreatedWholesale: "طلب جملة جديد",
+    actCreatedTrader: "انضم تاجر جديد",
+    actTimes: "× {n}",
+    actBy: "بواسطة",
+    exportName: "طلبات-آخر-30-يوماً",
+    exportEmpty: "لا طلبات في آخر 30 يوماً للتصدير",
+    kpiBrokerage: "وساطة نشطة",
     userRole: "مدير النظام",
     paletteSearchPlaceholder: "ابحث عن طلب أو عميل أو منتج، أو اكتب أمراً…",
     paletteEmpty: "لا نتائج لـ «{q}»",
@@ -2313,11 +2524,17 @@ const ar: Dict = {
     connSheetConnectedBody: "الحساب مرتبط ويستقبل الرسائل. الإرسال من الصندوق مفعّل.",
     connSheetOutboundOffBody:
       "الحساب مرتبط ويستقبل الرسائل، لكن الإرسال من الصندوق غير مفعّل من إعدادات الخادم.",
-    connSheetReconnectingBody: "جلسة الربط موجودة، ويجري استعادة الاتصال تلقائياً. لا حاجة لإجراء الآن.",
+    connSheetReconnectingBody:
+      "جلسة الربط موجودة ويجري استعادة الاتصال. إن طال الانتظار أو فشل مراراً، افصل الحساب ثم اربط من جديد.",
     connSheetDisconnectedBody: "لا توجد جلسة ربط نشطة. اربط رقم المؤسسة لاستقبال الرسائل.",
     connSheetHeartbeatLabel: "آخر نبضة اتصال قبل {s} ثانية",
     connSheetLinkedNumberLabel: "الرقم المرتبط",
     connSheetDisconnectButton: "فصل الحساب",
+    connSheetDisconnectConfirmTitle: "فصل حساب واتساب؟",
+    connSheetDisconnectConfirmBody:
+      "يُنهى الربط وتُمسح الجلسة المحفوظة على الخادم. لن تصل رسائل جديدة حتى تعيد الربط. لا يُرسل شيء للعملاء بهذا الإجراء.",
+    connSheetDisconnectDone: "تم فصل الحساب. يمكنك الربط من جديد عند الحاجة.",
+    connSheetDisconnectError: "تعذّر فصل الحساب. حاول مرة أخرى.",
     connSheetStep1: "افتح واتساب على هاتف المؤسسة",
     connSheetStep2: "الأجهزة المرتبطة ← ربط جهاز",
     connSheetStep3: "امسح الرمز الذي سيظهر هنا",
@@ -2555,7 +2772,7 @@ const ar: Dict = {
     settingsWhatsApp: "واتساب",
     settingsWhatsAppLead: "حالة الاتصال وإعادة الربط وإيقاف الإرسال من صندوق الوارد.",
     settingsBrand: "العلامة والتواصل",
-    settingsBrandLead: "بيانات التواصل العامة تُدار عبر متغيرات البيئة وصفحة التواصل.",
+    settingsBrandLead: "رقم واتساب والبريد الظاهران للزبائن يضبطهما فريق الدعم الفني عند الطلب.",
     settingsSecurity: "الأمان",
     settingsSecurityLead: "كلمة المرور والتحقق بخطوتين لهذا الحساب.",
     notificationsTitle: "مركز التنبيهات",
@@ -2605,6 +2822,7 @@ const ar: Dict = {
     traderCreateLead:
       "حسابات تُنشأ من الإدارة فقط. تُولَّد كلمة مرور مؤقتة وتُعرض مرة واحدة بعد الإنشاء.",
     traderEmail: "البريد الإلكتروني",
+    traderEmailAuto: "يُنشأ تلقائياً من الاسم، ولا يتكرر. هو اسم الدخول للتاجر.",
     traderPassword: "كلمة مرور مؤقتة (8 أحرف على الأقل)",
     traderDisplayName: "الاسم المعروض",
     traderCompany: "الشركة (اختياري)",
@@ -2702,11 +2920,11 @@ const ar: Dict = {
     settings2faOffShort: "غير مفعّل",
     teamTitle: "الفريق والأمان",
     teamLead:
-      "حسابات الإدارة الحقيقية — لا أدوار مالك/مدير/موظف في المخطط بعد. التحقق بخطوتين من صفحة الأمان.",
+      "حسابات الإدارة وأدوارها: مالك، مدير، دعم فني. التحقق بخطوتين من صفحة الأمان.",
     teamTabTeam: "الفريق",
     teamTabAudit: "سجل الأمان",
     teamInviteNote:
-      "دعوة أعضاء جدد ومصفوفة الصلاحيات تتطلب حقول أدوار في قاعدة البيانات — غير مُنفَّذة في هذه المرحلة. أنشئ الحساب عبر التشغيل/البذرة.",
+      "إنشاء الحسابات وتغيير الأدوار وخطة الدعم من صلاحية الدعم الفني (الشركة المطوّرة). المالك والمدير يملكان باقي صفحات الإدارة كاملة.",
     teamAuditFilter: "تصفية حسب الإجراء…",
     teamAuditExport: "تصدير CSV",
     teamAuditCount: "{n} حدثاً",
@@ -2890,6 +3108,8 @@ const ar: Dict = {
         "اربط منتجاً من الكتالوج أو أكّد إقرار لوحة المادة.",
       publishNeedsNameAr: "النشر يتطلب اسماً عربياً للمنتج.",
       publishNeedsImage: "النشر يتطلب صورة واحدة على الأقل. ارفع صورة ثم أعد المحاولة.",
+      modelMarkRequired:
+        "أدخل اسم الموديل أو رقم الموديل (أو الاثنين معاً).",
       publishRulesHint: "للنشر: اسم عربي وصورة واحدة على الأقل.",
       setStatusTo: "تعيين الحالة: {status}",
       productNameAr: "الاسم (عربي)",
@@ -2909,11 +3129,32 @@ const ar: Dict = {
       oudWoodPegs: "المفاتيح",
       oudWoodFingerboard: "لوحة الأصابع",
       oudWoodBridge: "مربط الأوتار",
+      modelNameAr: "اسم الموديل (عربي)",
+      modelNameEn: "اسم الموديل (إنجليزي)",
+      modelNumber: "رقم الموديل",
+      modelNumberHelp:
+        "مثل FR-01 — يظهر على العود وفي بطاقة الكتالوج. مطلوب اسم الموديل أو الرقم أو الاثنان معاً.",
       oudFaceWidth: "عرض الوجه",
       oudFaceDepth: "عمق الظهر",
       oudFaceLength: "طول الوجه",
       oudNeckLength: "طول الزند",
       oudStringLength: "طول الوتر",
+      oudRosesTitle: "الشمسيات الثلاث",
+      oudRosesHint: "مواضعها وأقطارها بالمليمتر، تُقاس المسافات من مفصل الزند وخط الوسط. اترك الخانة فارغة لتُرسم في موضعها الشائع. للبيضوي: القطر هو المحور الأطول بالعرض عبر الوجه.",
+      oudRoseShape: "شكل الشمسية",
+      oudRoseShapeRound: "دائري",
+      oudRoseShapeOval: "بيضوي",
+      oudRoseMainY: "الكبرى: بعد مركزها عن المفصل",
+      oudRoseMainD: "الكبرى: القطر (المحور الأطول بالعرض)",
+      oudRoseMainH: "الكبرى: الارتفاع على طول الوجه (بيضوي، اختياري)",
+      oudRoseSmallY: "الصغيرتان: بعد مركزهما عن المفصل",
+      oudRoseSmallX: "الصغيرتان: بعد كل منهما عن خط الوسط",
+      oudRoseSmallD: "الصغيرتان: القطر (المحور الأطول بالعرض)",
+      oudRoseSmallH: "الصغيرتان: الارتفاع على طول الوجه (بيضوي، اختياري)",
+      oudBridgeMount: "الفرس",
+      oudBridgeMountFixed: "ثابت",
+      oudBridgeMountFloating: "متحرك",
+      oudAuto: "تلقائي",
       oudStandardNeck: "الزند عياري",
       oudStandardNeckUnset: "غير محدد",
       oudStandardNeckYes: "عياري",
@@ -2936,6 +3177,9 @@ const ar: Dict = {
       availabilityHelp: "علامة توفر للتجزئة، وليست مخزوناً.",
       wholesaleEligible: "مؤهَّل للجملة",
       wholesaleEligibleHelp: "علامة فقط — لا واجهة جملة مرتبطة بها حالياً.",
+      returnsExcluded: "استثناء من نافذة تغيير الرأي",
+      returnsExcludedHelp:
+        "للقطع الخاصة أو المصنوعة حسب الطلب — يظل غطاء التالف/عدم المطابقة ظاهراً.",
       storeBadges: "شارات المتجر",
       storeBadgesHelp: "تظهر على بطاقة المنتج وصورة القطعة. يتحكم الأدمن بكل شارة بشكل مستقل.",
       badgeNew: "جديد",
@@ -2994,9 +3238,9 @@ const ar: Dict = {
     notificationsFilterWholesale: "جملة",
     notificationsFilterBrokerage: "وساطة",
     brokerageWizardTitle: "طلب وساطة جديد",
-    brokerageExplainerTitle: "الدفع أولاً ثم المتابعة",
+    brokerageExplainerTitle: "كيف تسير الوساطة",
     brokerageExplainerBody:
-      "تُدخل رقم الموديل والسعر الذي تبلغ به. بعدها تفتح محادثة واتساب مع الإدارة للدفع. بعد تأكيد الإدارة لنجاح الدفع تُفتح بقية مراحل الوساطة (معاينة وشراء وشحن).",
+      "صِف القطعة وأرفق صورها واذكر السعر الذي تبلغ به. تراجع الإدارة الطلب وتعاين القطعة وتشتريها لك، ثم تصلك الفاتورة للدفع في آخر مرحلة، وبعد تأكيد الدفع تُشحن القطعة إليك.",
     brokerageStepWhat: "القطعة",
     brokerageStepWhere: "المكان",
     brokerageStepExpectations: "التوقعات",
@@ -3096,6 +3340,10 @@ const ar: Dict = {
       quote_provided: "تم تقديم عرض السعر",
       trader_accepted: "قبل التاجر العرض",
       trader_declined: "رفض التاجر العرض",
+      trader_confirmed: "أكّد التاجر الطلب نهائياً",
+      invoice_sent: "أُصدرت الفاتورة",
+      payment_confirmed: "تم تأكيد استلام الدفعة",
+      trader_paid_claim: "أفاد التاجر بإرسال الدفعة",
     },
     accountStatus: { active: "نشط", disabled: "معطّل" },
     unknownStatus: "غير معروف",
@@ -3300,8 +3548,7 @@ const ar: Dict = {
     notificationsShowMore: "عرض المزيد",
     notificationsGroupedCount: "{n} تحديثات",
     messagesTitle: "الرسائل",
-    messagesLead:
-      "محادثة واحدة موحّدة مع فريق RARE OUD — سواء كتبت هنا أو عبر واتساب، تبقى كل الرسائل في نفس السياق. إن توقف واتساب لأي سبب، تقدر تستمر بالتواصل من هنا مباشرة.",
+    messagesLead: "محادثة واحدة مع الفريق، على المنصة أو عبر واتساب.",
     messagesEmpty: "لا رسائل بعد",
     messagesEmptyBody: "ابدأ المحادثة مع فريق RARE OUD برسالة من الأسفل.",
     messagesPlaceholder: "اكتب رسالتك…",
@@ -3331,7 +3578,8 @@ const ar: Dict = {
     wsConfirmAcceptTitle: "قبول عرض السعر؟",
     wsConfirmAcceptBody: "القبول يعني نيّة التنفيذ على الأسعار المعروضة.",
     wsConfirmDeclineTitle: "رفض عرض السعر؟",
-    wsConfirmDeclineBody: "رفض العرض يُلغي طلب الجملة. يمكنك إرسال طلب جديد لاحقاً.",
+    wsConfirmDeclineBody:
+      "رفض العرض يُعيد الطلب للمراجعة. يمكن للإدارة إرسال عرض جديد أو إغلاق الطلب.",
     wsConfirmCancelTitle: "إلغاء طلب الجملة؟",
     wsConfirmCancelBody: "سيُلغى الطلب ولن تتمكن من تعديله بعد الإلغاء.",
     actionErrorUnauthorized: "انتهت جلستك. سجّل الدخول من جديد.",
@@ -3509,6 +3757,7 @@ const ar: Dict = {
     errorOffline: "لا يوجد اتصال بالإنترنت",
     backOnline: "عاد الاتصال بالإنترنت",
     toastDismiss: "إغلاق الإشعار",
+    skipLink: "تخطَّ إلى المحتوى",
     themeLight: "فاتح",
     themeDark: "داكن",
     themeGroup: "مظهر الواجهة",
@@ -3538,29 +3787,29 @@ const ar: Dict = {
     whatsapp: "تحدث معنا على واتساب",
     hours: "الرد خلال ساعات العمل — الأحد إلى الخميس.",
     location: "سوريا · شحن دولي حسب الاتفاق.",
-    missingNumber: "رقم واتساب غير مُعدّ بعد في البيئة.",
+    missingNumber: "التواصل عبر واتساب غير متاح لحظياً. حاول بعد قليل.",
   },
   privacy: {
     title: "سياسة الخصوصية",
     updated: "آخر تحديث: أكتوبر 2026",
     body:
-      "[PLACEHOLDER — نص تجريبي] يُستبدل بنص قانوني يعتمده العميل قبل الإطلاق.",
+      "نجمع من بياناتك ما يلزم لإتمام طلبك فقط، ولا نبيعها ولا نشاركها لأغراض إعلانية.",
     tocLabel: "محتويات الصفحة",
     placeholderBanner:
-      "نص تجريبي — PLACEHOLDER. يستبدل بنص الخصوصية القانوني المعتمد من العميل قبل الإطلاق. ليس نصاً قانونياً.",
+      "",
     s1Title: "ما نجمعه",
     s1Body:
-      "[PLACEHOLDER] قسم تجريبي يوضح هيكل الصفحة فقط. يضع العميل هنا نص جمع البيانات المعتمد.",
+      "الاسم ورقم التواصل وبيانات الشحن والقطع التي تطلبها، ولا نطلب أي بيانات بطاقة مصرفية.",
     s2Title: "كيف نستخدمها",
     s2Body:
-      "[PLACEHOLDER] قسم تجريبي. يضع العميل هنا نص استخدام البيانات والتواصل المعتمد.",
+      "لتأكيد طلبك وشحنه والتواصل معك بشأنه عبر واتساب أو الهاتف، ولا شيء غير ذلك.",
     s3Title: "ملفات الارتباط والتواصل",
     s3Body:
-      "[PLACEHOLDER] قسم تجريبي. يضع العميل هنا نص ملفات الارتباط وقنوات التواصل المعتمد.",
+      "نستخدم ملفات الارتباط الضرورية فقط: لغتك، وجلسة الدخول للتجّار والإدارة. لا تتبّع إعلانياً.",
   },
   terms: {
     title: "شروط الاستخدام",
-    fallbackBody: "محتوى الشروط قيد الإعداد.",
+    fallbackBody: "تنطبق هذه الشروط على تصفّح الموقع وإرسال الطلبات. لأي استفسار عنها تواصل معنا عبر واتساب.",
   },
   auth: {
     adminTitle: "دخول الإدارة",
@@ -3678,6 +3927,7 @@ const en: Dict = {
     admin: "Admin",
     story: "Our story",
     traders: "Traders",
+    shipping: "Shipping",
     primaryAria: "Primary navigation",
     mobileAria: "Mobile navigation",
     languageAria: "Switch to Arabic",
@@ -3747,6 +3997,7 @@ const en: Dict = {
     viewProduct: "View product",
     footerTagline: "Oud and rare wood with contemporary cultural taste.",
     footerRights: "All rights reserved.",
+    footerNewTab: "opens in a new tab",
     footerExplore: "Explore",
     search: "Search",
     searchPlaceholder: "Search the catalog…",
@@ -3790,8 +4041,8 @@ const en: Dict = {
   },
   catalog: {
     title: "Catalog",
-    empty: "The collection is being prepared",
-    emptyHint: "New pieces will appear here soon.",
+    empty: "No pieces here right now",
+    emptyHint: "Try another category, or ask us on WhatsApp for a piece you are looking for.",
     search: "Search",
     filters: "Filters",
     allCategories: "All categories",
@@ -3857,12 +4108,18 @@ const en: Dict = {
     breadcrumb: "Breadcrumb",
     addedToast: "{name} added to your request list",
     viewCart: "View list",
-    galleryLabel: "Product images",
-    galleryShowImage: "Show image {n}",
-    galleryEnlarge: "Enlarge image",
-    galleryPrev: "Previous image",
-    galleryNext: "Next image",
-    galleryCounter: "Image {current} of {total}",
+    galleryLabel: "Piece media",
+    galleryShowImage: "Show media {n}",
+    galleryEnlarge: "Enlarge view",
+    galleryPrev: "Previous",
+    galleryNext: "Next",
+    galleryCounter: "{current} of {total}",
+    galleryPhoto: "Photo",
+    galleryVideo: "Video",
+    galleryAudio: "Audio",
+    galleryPlayVideo: "Play video",
+    galleryPauseVideo: "Pause video",
+    galleryListen: "Listen to sample",
     priceWas: "Was",
     priceNow: "Now",
     onSale: "On offer",
@@ -3890,6 +4147,9 @@ const en: Dict = {
       pegs: "Keys",
       fingerboard: "Fingerboard",
       bridge: "String holder",
+      bridgeMount: "Bridge",
+      bridgeMountFixed: "Fixed",
+      bridgeMountFloating: "Floating",
       faceWidth: "Face width",
       faceDepth: "Back depth",
       faceLength: "Face length",
@@ -3922,6 +4182,7 @@ const en: Dict = {
     summaryTotal: "Reference total",
     summaryNote:
       "The total is a reference, not an invoice — nothing is paid on the site. Price and shipping are confirmed with the team.",
+    stockMax: "Available now: {n}",
   },
   request: {
     title: "Request details",
@@ -3941,7 +4202,7 @@ const en: Dict = {
     messagePreview: "Prepared message:",
     listEmpty: "Your request list is empty.",
     privacyConsent:
-      "By preparing this request you agree that your details are used only to contact you on WhatsApp, as described in our {link}.",
+      "By preparing this request you agree we may use your details to reply to your order or inquiry (including via WhatsApp when needed), as described in our {link}. Shipping-status updates on WhatsApp are optional and only enabled if you tick the box above.",
     privacyLink: "privacy policy",
     successTitle: "Your request is ready",
     referenceLabel: "Reference",
@@ -3957,6 +4218,68 @@ const en: Dict = {
     submitting: "Preparing…",
     opening: "Opening…",
   },
+  returns: {
+    title: "Aftercare",
+    daysBadge: "{n}-day peace-of-mind window",
+    noChangeOfMind: "No optional window on this piece — defect cover remains",
+    excludedTitle: "Special care piece — no optional window",
+    defectTitle: "If it arrives damaged or not as described",
+    changeOfMindTitle: "If you change your mind",
+    remedyTitle: "What we offer",
+    termsTitle: "The fine print",
+    misuseTitle: "Misuse & storage",
+    expertTitle: "Expert decision",
+    forceMajeureTitle: "Force majeure",
+    conditionTitle: "Original condition",
+    packagingTitle: "Packaging",
+    accessoriesTitle: "Accessories",
+    shippingTitle: "Return shipping",
+    slaTitle: "Response time",
+    requestCta: "Start a request",
+    formTitle: "Send a care request",
+    orderReference: "Retail order number",
+    name: "Full name",
+    phone: "WhatsApp on the order",
+    email: "Email (if on the order)",
+    claimKind: "Claim type",
+    claimChangeOfMind: "Change of mind",
+    claimDefect: "Damaged on delivery",
+    claimNotAsDescribed: "Not as described",
+    reason: "Reason",
+    detail: "More detail",
+    photos: "Photos (optional — important for damage)",
+    confirmCondition: "I confirm original condition",
+    confirmPackaging: "I confirm safe/original packaging",
+    confirmAccessories: "I confirm all accessories are included",
+    submit: "Send request",
+    submitting: "Sending…",
+    successTitle: "We received your request",
+    successBody: "Continue on WhatsApp so we can confirm a matching replacement.",
+    openWhatsApp: "Open WhatsApp",
+    referenceLabel: "Reference",
+    pageTitle: "Aftercare",
+    pageLead:
+      "Defect and not-as-described cover always; an optional window follows paid price from confirmed delivery.",
+    tiersTitle: "Peace-of-mind window",
+    daysUnit: "{n} days",
+    noReturnsBand: "Defect cover only",
+    learnMore: "Open the seal",
+    assuranceMark: "Care seal",
+    assuranceHint: "Tap the shield to see how we care for the piece after it arrives.",
+    assuranceOpen: "Show details",
+    assuranceClose: "Hide details",
+    aftercareTitle: "Quiet assurance at the door",
+    aftercareLead: "A calm house mark — details appear on request, as in the finest ateliers.",
+    legalRightsNote:
+      "Commercial peace-of-mind windows do not limit your legal consumer rights in your country; where the law grants longer or stronger protection, that law still applies.",
+    errOrder: "Could not verify the order. Check the number and registered phone.",
+    errMismatch: "Could not verify the order. Check the number and registered phone.",
+    errVerify: "Could not verify the order. Check the number and registered phone.",
+    errDelivery: "The peace-of-mind window starts after confirmed delivery.",
+    errWindow: "The peace-of-mind window has ended.",
+    errRate: "Too many attempts — try later.",
+    errGeneric: "Could not submit. Please try again.",
+  },
   admin: {
     login: "Admin sign in",
     dashboard: "Dashboard",
@@ -3971,6 +4294,7 @@ const en: Dict = {
     wholesale: "Wholesale",
     brokerage: "Brokerage",
     shipping: "Shipping",
+    returns: "Returns",
     offers: "Offers",
     promos: "Promos",
     kpiRetail: "New retail requests",
@@ -4010,7 +4334,7 @@ const en: Dict = {
     imagesTitle: "Product images, video & audio",
     imagesEmpty: "No media yet — upload an image, video, or audio below.",
     imagesLimits:
-      "Image: JPEG / PNG / WebP up to 8 MB (longest side ≥ 1600 px) · Video: MP4 / WebM up to 48 MB · Audio: MP3 / OGG up to 16 MB · max 8 files",
+      "5 image slots (front · back · side · detail · full) + video + audio · images auto-compressed to WebP · longest side ≥ 600 px · video ≤ 48 MB · audio ≤ 16 MB",
     imagesAdd: "Upload image, video, or audio",
     imagesFileLabel: "Choose image, video, or audio",
     imagesKindVideo: "Video",
@@ -4028,7 +4352,7 @@ const en: Dict = {
       "Unsupported file type. Use JPEG/PNG/WebP images, MP4/WebM video, or MP3/OGG audio.",
     imagesErrorSize:
       "File exceeds the limit (8 MB for images, 48 MB for video, 16 MB for audio).",
-    imagesErrorDim: "For images: longest side must be at least 1600 px.",
+    imagesErrorDim: "For images: longest side must be at least 600 px.",
     imagesErrorMax: "Maximum of 8 media files reached.",
     imagesErrorGeneric: "Could not upload the file.",
     quickProduct: "Product",
@@ -4109,6 +4433,22 @@ const en: Dict = {
     waDescriptionZero: "Sending is currently disabled.",
     waOpenInbox: "Open inbox",
     activityTitle: "Recent activity",
+    kpiWeek: "{n} this week",
+    kpiWeekNone: "Nothing new this week",
+    kpiVsPrev: "{d} vs last week",
+    kpiOpen: "Open the list",
+    chartHint: "Click a day to see its requests",
+    chartDayEmpty: "No requests this day",
+    chartLegend: "Show or hide a type",
+    actCreatedRetail: "New retail request",
+    actCreatedDeal: "New deal",
+    actCreatedWholesale: "New wholesale request",
+    actCreatedTrader: "New trader joined",
+    actTimes: "× {n}",
+    actBy: "by",
+    exportName: "requests-last-30-days",
+    exportEmpty: "No requests in the last 30 days to export",
+    kpiBrokerage: "Active brokerage",
     userRole: "System admin",
     paletteSearchPlaceholder: "Search a request, customer, or product, or type a command…",
     paletteEmpty: "No results for “{q}”",
@@ -4219,11 +4559,17 @@ const en: Dict = {
     connSheetConnectedBody: "The account is linked and receiving messages. Sending from the inbox is enabled.",
     connSheetOutboundOffBody:
       "The account is linked and receiving messages, but sending from the inbox is disabled in server settings.",
-    connSheetReconnectingBody: "A linked session exists and the connection is being restored automatically. No action needed right now.",
+    connSheetReconnectingBody:
+      "A linked session exists and the connection is being restored. If it keeps failing, disconnect the account and link again.",
     connSheetDisconnectedBody: "No active linked session. Link the business number to start receiving messages.",
     connSheetHeartbeatLabel: "Last connection heartbeat {s} seconds ago",
     connSheetLinkedNumberLabel: "Linked number",
     connSheetDisconnectButton: "Disconnect account",
+    connSheetDisconnectConfirmTitle: "Disconnect WhatsApp?",
+    connSheetDisconnectConfirmBody:
+      "This ends the link and clears the saved server session. No new messages arrive until you link again. Nothing is sent to customers by this action.",
+    connSheetDisconnectDone: "Account disconnected. You can link again when ready.",
+    connSheetDisconnectError: "Could not disconnect. Try again.",
     connSheetStep1: "Open WhatsApp on the business phone",
     connSheetStep2: "Linked devices → Link a device",
     connSheetStep3: "Scan the code that will appear here",
@@ -4461,7 +4807,7 @@ const en: Dict = {
     settingsWhatsApp: "WhatsApp",
     settingsWhatsAppLead: "Connection status, re-link, and outbound pause live in the inbox.",
     settingsBrand: "Brand & contact",
-    settingsBrandLead: "Public contact details come from environment config and the contact page.",
+    settingsBrandLead: "The WhatsApp number and email shown to customers are set by technical support on request.",
     settingsSecurity: "Security",
     settingsSecurityLead: "Password and two-factor for this account.",
     notificationsTitle: "Alerts center",
@@ -4511,6 +4857,7 @@ const en: Dict = {
     traderCreateLead:
       "Admin-provisioned only. A temporary password is generated and shown once after create.",
     traderEmail: "Email",
+    traderEmailAuto: "Made from the name, never repeated. It is the trader's sign-in name.",
     traderPassword: "Temporary password (min 8)",
     traderDisplayName: "Display name",
     traderCompany: "Company (optional)",
@@ -4610,11 +4957,11 @@ const en: Dict = {
     settings2faOff: "Two-factor is off",
     teamTitle: "Team & security",
     teamLead:
-      "Live admin accounts — Owner/Manager/Staff roles are not in the schema yet. Manage 2FA on the security page.",
+      "Admin accounts and their roles: owner, admin, support. Manage 2FA on the security page.",
     teamTabTeam: "Team",
     teamTabAudit: "Audit log",
     teamInviteNote:
-      "Invites and a permission matrix need role fields in the database — not built in this phase. Provision accounts via ops/seed.",
+      "Accounts, roles and the support plan are managed by technical support. Owner and admin have every other admin page.",
     teamAuditFilter: "Filter by action…",
     teamAuditExport: "Export CSV",
     teamAuditCount: "{n} events",
@@ -4801,6 +5148,7 @@ const en: Dict = {
       publishNeedsNameAr: "Publishing requires an Arabic product name.",
       publishNeedsImage:
         "Publishing requires at least one image. Upload an image, then try again.",
+      modelMarkRequired: "Enter a model name or model number (or both).",
       publishRulesHint: "To publish: Arabic name and at least one image.",
       setStatusTo: "Set status: {status}",
       productNameAr: "Name (Arabic)",
@@ -4820,11 +5168,32 @@ const en: Dict = {
       oudWoodPegs: "Keys",
       oudWoodFingerboard: "Fingerboard",
       oudWoodBridge: "String holder",
+      modelNameAr: "Model name (Arabic)",
+      modelNameEn: "Model name (English)",
+      modelNumber: "Model number",
+      modelNumberHelp:
+        "e.g. FR-01 — shown on the oud and on the catalog card. Model name or number (or both) is required.",
       oudFaceWidth: "Face width",
       oudFaceDepth: "Back depth",
       oudFaceLength: "Face length",
       oudNeckLength: "Neck length",
       oudStringLength: "String length",
+      oudRosesTitle: "The three roses",
+      oudRosesHint: "Positions and sizes in mm, measured from the neck joint and the centre line. Leave a field empty to draw it in its usual place. For oval: diameter is the major axis across the face (widthwise).",
+      oudRoseShape: "Rose shape",
+      oudRoseShapeRound: "Round",
+      oudRoseShapeOval: "Oval",
+      oudRoseMainY: "Large: centre from the joint",
+      oudRoseMainD: "Large: diameter (major axis across)",
+      oudRoseMainH: "Large: height along the face (oval, optional)",
+      oudRoseSmallY: "Small pair: centres from the joint",
+      oudRoseSmallX: "Small pair: each from the centre line",
+      oudRoseSmallD: "Small pair: diameter (major axis across)",
+      oudRoseSmallH: "Small pair: height along the face (oval, optional)",
+      oudBridgeMount: "Bridge",
+      oudBridgeMountFixed: "Fixed",
+      oudBridgeMountFloating: "Floating",
+      oudAuto: "auto",
       oudStandardNeck: "Standard neck",
       oudStandardNeckUnset: "Not set",
       oudStandardNeckYes: "Standard",
@@ -4847,6 +5216,9 @@ const en: Dict = {
       availabilityHelp: "Retail flag, not inventory.",
       wholesaleEligible: "Wholesale eligible",
       wholesaleEligibleHelp: "Flag only — no wholesale UI is attached to it yet.",
+      returnsExcluded: "Exclude change-of-mind window",
+      returnsExcludedHelp:
+        "For special / made-to-order pieces — defect / not-as-described cover still shows.",
       storeBadges: "Store badges",
       storeBadgesHelp: "Shown on the product card and plate. Each badge is independent.",
       badgeNew: "New",
@@ -4905,9 +5277,9 @@ const en: Dict = {
     notificationsFilterWholesale: "Wholesale",
     notificationsFilterBrokerage: "Brokerage",
     brokerageWizardTitle: "New brokerage request",
-    brokerageExplainerTitle: "Payment first, then the rest",
+    brokerageExplainerTitle: "How brokerage works",
     brokerageExplainerBody:
-      "Enter the model number and the price you state. Then open WhatsApp with admin to pay. After admin confirms payment, the remaining brokerage stages unlock (inspection, purchase, shipping).",
+      "Describe the piece, attach photos and state the price you were quoted. We review the request, inspect the piece and buy it for you; the invoice comes last for payment, and the piece ships once payment is confirmed.",
     brokerageStepWhat: "The piece",
     brokerageStepWhere: "Location",
     brokerageStepExpectations: "Expectations",
@@ -5008,6 +5380,10 @@ const en: Dict = {
       quote_provided: "Quote provided",
       trader_accepted: "Trader accepted quote",
       trader_declined: "Trader declined quote",
+      trader_confirmed: "Trader confirmed the order",
+      invoice_sent: "Invoice issued",
+      payment_confirmed: "Payment confirmed",
+      trader_paid_claim: "Trader reported payment sent",
     },
     accountStatus: { active: "Active", disabled: "Disabled" },
     unknownStatus: "Unknown",
@@ -5214,8 +5590,7 @@ const en: Dict = {
     notificationsShowMore: "Show more",
     notificationsGroupedCount: "{n} updates",
     messagesTitle: "Messages",
-    messagesLead:
-      "One unified conversation with the RARE OUD team — whether you write here or on WhatsApp, every message stays in the same context. If WhatsApp is ever unavailable, you can keep talking directly from here.",
+    messagesLead: "One conversation with the team, on the platform or WhatsApp.",
     messagesEmpty: "No messages yet",
     messagesEmptyBody: "Start the conversation with the RARE OUD team below.",
     messagesPlaceholder: "Write your message…",
@@ -5250,7 +5625,7 @@ const en: Dict = {
       "Accepting records fulfillment intent on the quoted prices.",
     wsConfirmDeclineTitle: "Decline this quotation?",
     wsConfirmDeclineBody:
-      "Declining cancels the wholesale request. You can submit a new one later.",
+      "Declining returns the request to review. Admin can send another quote or close the request.",
     wsConfirmCancelTitle: "Cancel this wholesale request?",
     wsConfirmCancelBody:
       "The request will be cancelled and cannot be edited afterwards.",
@@ -5432,6 +5807,7 @@ const en: Dict = {
     errorOffline: "You're offline",
     backOnline: "You're back online",
     toastDismiss: "Dismiss notification",
+    skipLink: "Skip to content",
     themeLight: "Light",
     themeDark: "Dark",
     themeGroup: "Appearance",
@@ -5461,29 +5837,29 @@ const en: Dict = {
     whatsapp: "Message us on WhatsApp",
     hours: "We reply during business hours — Sunday to Thursday.",
     location: "Syria · International shipping by arrangement.",
-    missingNumber: "WhatsApp number is not configured in the environment yet.",
+    missingNumber: "WhatsApp contact is unavailable for a moment. Please try again shortly.",
   },
   privacy: {
     title: "Privacy policy",
     updated: "Last updated: October 2026",
     body:
-      "[PLACEHOLDER — draft copy] Replace with client-approved legal text before launch.",
+      "We collect only what we need to complete your request, and we never sell it or share it for advertising.",
     tocLabel: "On this page",
     placeholderBanner:
-      "PLACEHOLDER draft text. Replace with the client’s approved privacy policy before launch. This is not legal copy.",
+      "",
     s1Title: "What we collect",
     s1Body:
-      "[PLACEHOLDER] Sample section for page structure only. Client supplies approved data-collection wording.",
+      "Your name, contact number, shipping details and the pieces you request. We never ask for card details.",
     s2Title: "How we use it",
     s2Body:
-      "[PLACEHOLDER] Sample section. Client supplies approved use-of-data wording.",
+      "To confirm and ship your request and to talk with you about it on WhatsApp or by phone — nothing else.",
     s3Title: "Cookies and contact",
     s3Body:
-      "[PLACEHOLDER] Sample section. Client supplies approved cookies and contact wording.",
+      "Only essential cookies: your language, and the sign-in session for traders and the administration. No advertising trackers.",
   },
   terms: {
     title: "Terms of use",
-    fallbackBody: "Terms content is being prepared.",
+    fallbackBody: "These terms apply to browsing the site and sending requests. For any question about them, message us on WhatsApp.",
   },
   auth: {
     adminTitle: "Admin sign in",

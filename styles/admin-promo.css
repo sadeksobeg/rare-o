@@ -1,0 +1,415 @@
+/* ===================================================================
+   Admin: offers sub-navigation, the promo slide editor and slide list.
+   =================================================================== */
+.rad-subnav {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: var(--rad-surface2);
+}
+.rad-subnav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 9px;
+  color: var(--rad-tx2);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.rad-subnav a[aria-current="page"] {
+  background: var(--rad-surface);
+  color: var(--rad-tx);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+.rad-subnav em {
+  font-style: normal;
+  padding: 0 7px;
+  border-radius: 99px;
+  background: var(--rad-acs);
+  color: var(--rad-ac);
+  font-size: 11px;
+}
+
+/* ---------- slide editor: fields beside a live slide ---------- */
+.rad-pse-wrap {
+  container-type: inline-size;
+}
+.rad-pse {
+  display: grid;
+  gap: 20px;
+}
+.rad-pse__fields {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.rad-pse__sec {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--rad-bd);
+  border-radius: 14px;
+  background: var(--rad-surface);
+  min-width: 0;
+}
+.rad-pse__sec legend {
+  padding: 0 6px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.rad-pse__lab {
+  font-size: 12.5px;
+  color: var(--rad-tx2);
+}
+.rad-pse__row {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+.rad-pse__f {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.rad-pse__f > span {
+  font-size: 12.5px;
+  color: var(--rad-tx2);
+}
+.rad-pse__f input,
+.rad-pse__f textarea {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--rad-bd);
+  border-radius: 10px;
+  background: var(--rad-surface2);
+  color: var(--rad-tx);
+  font: inherit;
+  font-size: 13.5px;
+}
+.rad-pse__f input:focus,
+.rad-pse__f textarea:focus {
+  outline: 2px solid var(--rad-ac);
+  outline-offset: 0;
+  border-color: transparent;
+}
+.rad-pse__f small,
+.rad-pse__pic small {
+  color: var(--rad-tx3);
+  font-size: 11.5px;
+}
+.rad-pse__seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 11px;
+  background: var(--rad-surface2);
+}
+.rad-pse__seg label,
+.rad-pse__seg button {
+  position: relative;
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: var(--rad-tx2);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.rad-pse__seg input,
+.rad-pse__themes input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.rad-pse__seg label[data-on],
+.rad-pse__seg button[aria-pressed="true"] {
+  background: var(--rad-surface);
+  color: var(--rad-tx);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+}
+.rad-pse__seg label[data-on][data-tone="published"] {
+  color: var(--rad-ok);
+}
+.rad-pse__seg label:has(input:focus-visible),
+.rad-pse__themes label:has(input:focus-visible) {
+  outline: 2px solid var(--rad-ac);
+  outline-offset: 1px;
+}
+.rad-pse__seg--sm {
+  padding: 3px;
+}
+.rad-pse__seg--sm button {
+  flex: none;
+  min-height: 30px;
+  padding: 0 10px;
+}
+.rad-pse__themes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 8px;
+}
+.rad-pse__themes label {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  padding: 6px 6px 8px;
+  border: 1px solid var(--rad-bd);
+  border-radius: 12px;
+  font-size: 12px;
+  text-align: center;
+  cursor: pointer;
+}
+.rad-pse__themes label i {
+  display: block;
+  height: 44px;
+  border-radius: 8px;
+}
+.rad-pse__themes label[data-on] {
+  border-color: var(--rad-ac);
+  box-shadow: 0 0 0 1px var(--rad-ac);
+}
+.rad-pse__check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.rad-pse__check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--rad-ac);
+}
+.rad-pse__check small {
+  color: var(--rad-warn);
+}
+.rad-pse__pic {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.rad-pse__pic > img,
+.rad-pse__pic > span {
+  flex: none;
+  width: 120px;
+  height: 76px;
+  border-radius: 10px;
+  object-fit: cover;
+  display: grid;
+  place-items: center;
+  background: var(--rad-surface2);
+  color: var(--rad-tx3);
+}
+.rad-pse__pic > div {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.rad-pse__file {
+  position: relative;
+  cursor: pointer;
+}
+.rad-pse__file input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.rad-pse__link {
+  color: var(--rad-tx3);
+  font-size: 12px;
+  text-decoration: underline;
+}
+.rad-pse__quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rad-pse__quick button {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--rad-bd);
+  border-radius: 99px;
+  font-size: 12px;
+  color: var(--rad-tx2);
+}
+.rad-pse__quick button[data-on] {
+  border-color: var(--rad-ac);
+  color: var(--rad-ac);
+}
+.rad-pse__err {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--rad-errs);
+  color: var(--rad-err);
+  font-size: 13px;
+}
+.rad-pse__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.rad-pse__del {
+  margin-inline-start: auto;
+  color: var(--rad-err);
+}
+.rad-pse__preview {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  min-width: 0;
+}
+.rad-pse__bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rad-pse__bar b {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-inline-end: auto;
+  font-size: 13px;
+}
+.rad-pse__bar b i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--rad-ok);
+}
+.rad-pse__stage {
+  width: 100%;
+  overflow: hidden;
+}
+.rad-pse__stage > div {
+  transform-origin: top left;
+}
+/* wide: the preview stays in view beside the fields; narrow: it comes first */
+@container (min-width: 980px) {
+  .rad-pse {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    align-items: start;
+  }
+  .rad-pse__preview {
+    position: sticky;
+    top: 84px;
+  }
+}
+@container (max-width: 979.98px) {
+  .rad-pse__preview {
+    order: -1;
+  }
+}
+
+/* ---------- slide list ---------- */
+.rad-slides {
+  display: grid;
+  gap: 14px;
+}
+.rad-slide {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid var(--rad-bd);
+  border-radius: 16px;
+  background: var(--rad-surface);
+}
+.rad-slide__thumb {
+  position: relative;
+  overflow: hidden;
+  height: 130px;
+  border-radius: 11px;
+  display: block;
+}
+.rad-slide__thumb .pc {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: 860px;
+  margin: 0;
+  transform: scale(0.3023);
+  transform-origin: top left;
+  pointer-events: none;
+}
+[dir="rtl"] .rad-slide__thumb .pc {
+  transform-origin: top right;
+}
+.rad-slide__body {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+.rad-slide__body b {
+  font-size: 15px;
+}
+.rad-slide__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: var(--rad-tx3);
+  font-size: 12px;
+}
+.rad-slide__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: var(--rad-surface2);
+  color: var(--rad-tx2);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+.rad-slide__pill[data-state="live"] {
+  background: var(--rad-oks);
+  color: var(--rad-ok);
+}
+.rad-slide__pill[data-state="scheduled"] {
+  background: var(--rad-infos);
+  color: var(--rad-info);
+}
+.rad-slide__pill[data-state="ended"],
+.rad-slide__pill[data-state="draft"] {
+  background: var(--rad-surface3);
+  color: var(--rad-tx3);
+}
+.rad-slide__acts {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.rad-slide__acts form {
+  display: contents;
+}
+.rad-slide__icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--rad-bd);
+  color: var(--rad-tx2);
+}
+.rad-slide__icon:disabled {
+  opacity: 0.35;
+}
+@media (max-width: 900px) {
+  .rad-slide {
+    grid-template-columns: 1fr;
+  }
+}
