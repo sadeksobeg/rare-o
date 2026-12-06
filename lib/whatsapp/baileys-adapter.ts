@@ -874,14 +874,19 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
       });
       // chats.phoneNumberShare removed in Baileys 7 event map — LID maps arrive via contacts/history.
 
-      await sock.connect();
-
-      // Pair immediately in the same turn as connect — do not return to the
-      // caller first or QR registration can starve requestPairingCode.
       const pairPhone = this.pendingPairPhone;
       if (pairPhone) {
+        // Unregistered sessions never reach connection=open — awaiting
+        // sock.connect() hangs forever and never reaches requestPairingCode.
         this.pendingPairPhone = null;
-        const code = await sock.requestPairingCode(pairPhone);
+        void sock.connect().catch(() => {
+          /* close handler / pair path surface errors */
+        });
+        await new Promise((resolve) => setTimeout(resolve, 1_500));
+        if (this.stopped || !this.sock) {
+          throw new Error("Connection Closed");
+        }
+        const code = await this.sock.requestPairingCode(pairPhone);
         this.awaitingPairingEntry = true;
         await this.events.onPairingCode?.({
           code,
@@ -892,6 +897,8 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
           "AUTHENTICATION_REQUIRED",
           "Pairing code available for authorized admin authentication"
         );
+      } else {
+        await sock.connect();
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : "Socket open failed";
