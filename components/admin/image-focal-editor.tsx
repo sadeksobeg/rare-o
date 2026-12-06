@@ -130,35 +130,35 @@ export function ImageFocalEditor({
       <div>
         <p className="mb-2 text-xs text-[var(--rad-tx2)]">{labels.preview}</p>
         <div className="grid gap-3 sm:grid-cols-2">
-          {/* Desktop PDP shell — stage width ratio similar to /product desktop */}
+          {/* Desktop: wide stage chrome, 4:5 frame height-first (matches `.ro-sc__frame`) */}
           <figure className="space-y-1.5">
             <figcaption className="flex items-center gap-1.5 text-[11px] text-[var(--rad-tx2)]">
               <Monitor className="size-3.5" strokeWidth={1.5} aria-hidden />
               {labels.desktop}
             </figcaption>
             <div
-              className="overflow-hidden rounded-[1rem] border border-[var(--rad-line)] p-2.5"
+              className="flex h-[220px] items-center justify-center overflow-hidden rounded-[1rem] border border-[var(--rad-line)] px-3 py-2"
               style={stageStyle}
             >
-              <div className="relative mx-auto aspect-[4/5] w-full max-w-[220px] overflow-hidden rounded-[0.85rem]">
+              <div className="relative h-full max-w-full overflow-hidden rounded-[0.85rem] aspect-[4/5]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={path} alt="" className="absolute inset-0 size-full object-cover" style={pos} />
               </div>
             </div>
           </figure>
 
-          {/* Mobile PDP shell — phone width, same 4:5 crop */}
+          {/* Mobile: tall phone stage, same height-first 4:5 frame */}
           <figure className="space-y-1.5">
             <figcaption className="flex items-center gap-1.5 text-[11px] text-[var(--rad-tx2)]">
               <Smartphone className="size-3.5" strokeWidth={1.5} aria-hidden />
               {labels.mobile}
             </figcaption>
-            <div className="mx-auto w-[148px] overflow-hidden rounded-[1.35rem] border border-[var(--rad-line)] bg-[var(--rad-sunken)] p-1.5 shadow-sm">
+            <div className="mx-auto w-[150px] overflow-hidden rounded-[1.35rem] border border-[var(--rad-line)] bg-[var(--rad-sunken)] p-1.5 shadow-sm">
               <div
-                className="overflow-hidden rounded-[1.05rem] px-1.5 pb-3 pt-2"
+                className="flex h-[240px] items-center justify-center overflow-hidden rounded-[1.05rem] px-1.5"
                 style={stageStyle}
               >
-                <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[0.75rem]">
+                <div className="relative h-full max-w-full overflow-hidden rounded-[0.75rem] aspect-[4/5]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={path} alt="" className="absolute inset-0 size-full object-cover" style={pos} />
                 </div>

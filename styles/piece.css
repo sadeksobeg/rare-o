@@ -1705,21 +1705,31 @@ html.ro-pc-lock {
   padding: 4.2rem 1rem 8.6rem;
   cursor: zoom-in;
 }
-/* Matches admin focal editor (aspect 4/5 + object-fit cover) so drag preview = PDP. */
+/*
+ * Same 4:5 crop plane as admin ImageFocalEditor.
+ * Height-first: fill the stage, derive width from aspect-ratio so a wide
+ * stage cannot stretch the frame into a landscape crop (that broke WYSIWYG).
+ */
 .ro-sc__frame {
   position: relative;
   display: block;
   overflow: hidden;
-  inline-size: min(100%, calc((100% - 0.5rem) * 0.92));
-  block-size: auto;
+  box-sizing: border-box;
+  block-size: 100%;
+  inline-size: auto;
   aspect-ratio: 4 / 5;
+  max-inline-size: 100%;
   max-block-size: 100%;
+  margin-inline: auto;
   border-radius: 0.85rem;
 }
 .ro-sc__frame > img,
 .ro-sc__frame > .ro-dof {
+  position: absolute;
+  inset: 0;
   inline-size: 100%;
   block-size: 100%;
+  object-fit: cover;
 }
 .ro-sc__slide img {
   inline-size: 100%;
