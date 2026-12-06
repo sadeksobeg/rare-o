@@ -76,3 +76,8 @@ export function depthEllipseMaskStyle(e: DepthEllipse): CSSProperties {
 export function isDepthFieldPresentation(v: string | null | undefined): boolean {
   return (v ?? "").trim() === "depth_field";
 }
+
+/** Ink + plum brand plate for cut-out / transparent product photos. */
+export function isBrandStagePresentation(v: string | null | undefined): boolean {
+  return (v ?? "").trim() === "brand_stage";
+}

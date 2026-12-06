@@ -445,6 +445,7 @@ export async function upsertProductAction(
     badgeSale: formData.get("badgeSale") === "on",
     weightKg: formData.get("weightKg") ?? "",
     shippingClass: formData.get("shippingClass") || "other",
+    mediaPresentation: formData.get("mediaPresentation") ?? "brand_stage",
   });
 
   if (!parsed.success) {

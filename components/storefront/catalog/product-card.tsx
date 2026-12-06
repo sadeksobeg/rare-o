@@ -77,6 +77,7 @@ export function CatalogProductCard({
     product.compareAtPrice != null ? Number(product.compareAtPrice) : null;
   const categorySlug = product.category?.slug ?? null;
   const depthField = isDepthFieldPresentation(product.mediaPresentation);
+  const brandStage = (product.mediaPresentation ?? "").trim() === "brand_stage";
   const primaryPath = editorialImageForProduct({
     path: primary?.path,
     categorySlug,
@@ -103,7 +104,12 @@ export function CatalogProductCard({
         className
       )}
     >
-      <div className="ro-card-lift ro-catalog-sheen relative overflow-hidden rounded-[var(--ro-r-sm)] border border-ro-line/60 bg-ro-sunken">
+      <div
+        className={cn(
+          "ro-card-lift ro-catalog-sheen relative overflow-hidden rounded-[var(--ro-r-sm)] border border-ro-line/60",
+          brandStage ? "ro-brand-stage" : "bg-ro-sunken"
+        )}
+      >
         <CatalogCardMedia
           primaryPath={primaryPath}
           primaryKind={primary?.kind}
@@ -123,6 +129,7 @@ export function CatalogProductCard({
           plateCaption={dict.catalog.photoCaption}
           dimmed={!available}
           depthField={depthField}
+          brandStage={brandStage}
         />
         <ProductBadges
           product={{

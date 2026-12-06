@@ -23,6 +23,7 @@ export function CatalogCardMedia({
   plateCaption,
   dimmed,
   depthField,
+  brandStage,
 }: {
   primaryPath?: string | null;
   primaryKind?: string;
@@ -40,9 +41,16 @@ export function CatalogCardMedia({
   plateCaption: string;
   dimmed?: boolean;
   depthField?: boolean;
+  /** Cut-out / transparent PNGs sit on the ink+plum brand plate. */
+  brandStage?: boolean;
 }) {
   return (
-    <div className="group/image relative aspect-[4/5] w-full">
+    <div
+      className={cn(
+        "group/image relative aspect-[4/5] w-full",
+        brandStage && "ro-brand-stage"
+      )}
+    >
       {depthField && primaryPath && primaryEllipse ? (
         <DepthFieldMedia
           path={primaryPath}
@@ -59,7 +67,12 @@ export function CatalogCardMedia({
           focalX={primaryFocalX}
           focalY={primaryFocalY}
           plateCaption={plateCaption}
-          className={cn(dimmed && "opacity-80", "h-full w-full")}
+          fit={brandStage ? "contain" : "cover"}
+          className={cn(
+            dimmed && "opacity-80",
+            "h-full w-full",
+            brandStage && "!bg-transparent"
+          )}
         />
       )}
       {secondaryPath ? (

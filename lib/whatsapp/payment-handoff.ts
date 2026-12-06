@@ -64,19 +64,19 @@ export function buildBrokeragePaymentHandoffMessage(input: {
   const total = Math.round(goods * (100 + BROKERAGE_COMMISSION_PERCENT)) / 100;
   if (input.locale === "ar") {
     return [
-      "RARE OUD — دفع طلب وساطة",
+      "RARE OUD — دفع طلب فحص جودة",
       `المرجع: ${input.reference}`,
       `الوصف: ${input.description}`,
       `رقم الموديل: ${input.modelNumber || "—"}`,
       `قيمة البضاعة: ${goods} ${cur}`,
-      `الإجمالي مع عمولة الوساطة ${BROKERAGE_COMMISSION_PERCENT}%: ${total} ${cur}`,
+      `الإجمالي مع عمولة فحص الجودة ${BROKERAGE_COMMISSION_PERCENT}%: ${total} ${cur}`,
       `التاجر: ${input.traderName}`,
       "",
       "أريد مناقشة آلية الدفع الآمن لهذا الطلب قبل المعاينة.",
     ].join("\n");
   }
   return [
-    "RARE OUD — Brokerage payment",
+    "RARE OUD — Quality inspection payment",
     `Reference: ${input.reference}`,
     `Description: ${input.description}`,
     `Model number: ${input.modelNumber || "—"}`,

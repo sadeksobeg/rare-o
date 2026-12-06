@@ -25,7 +25,7 @@ export type PieceView = {
 };
 
 /** How the storefront frames photographs. */
-export type PiecePresentation = "default" | "depth_field";
+export type PiecePresentation = "default" | "depth_field" | "brand_stage";
 
 export type Piece = {
   id: string;
@@ -50,7 +50,9 @@ export type Piece = {
 export function piecePresentationFromProduct(
   mediaPresentation: string | null | undefined
 ): PiecePresentation {
-  return isDepthFieldPresentation(mediaPresentation) ? "depth_field" : "default";
+  if (isDepthFieldPresentation(mediaPresentation)) return "depth_field";
+  if ((mediaPresentation ?? "").trim() === "brand_stage") return "brand_stage";
+  return "default";
 }
 
 /** @deprecated Prefer piecePresentationFromProduct(mediaPresentation). */

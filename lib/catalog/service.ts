@@ -292,6 +292,7 @@ export async function createProduct(input: ProductUpsertInput) {
       badgeSale: input.badgeSale,
       weightKg: input.weightKg,
       shippingClass: input.shippingClass,
+      mediaPresentation: input.mediaPresentation,
     },
   });
 }
@@ -345,6 +346,7 @@ export async function updateProduct(id: string, input: ProductUpsertInput) {
       badgeSale: input.badgeSale,
       weightKg: input.weightKg,
       shippingClass: input.shippingClass,
+      mediaPresentation: input.mediaPresentation,
     },
   });
 }
