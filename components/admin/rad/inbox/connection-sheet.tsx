@@ -464,7 +464,7 @@ export function RadConnectionSheet({
                 </div>
               ) : null}
 
-              {awaitingWorker && !pairingShown ? (
+              {(awaitingWorker || pairingHold) && !pairingShown ? (
                 <div className="rad-bn rad-warn" role="status" style={{ margin: 0 }}>
                   <span className="rad-spin">
                     <LoaderCircle width={18} height={18} strokeWidth={1.5} aria-hidden />

@@ -437,11 +437,31 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
     await this.openSocket();
   }
 
-  async requestAuthentication(): Promise<void> {
+  async requestAuthentication(opts?: { fresh?: boolean }): Promise<void> {
     // Opening with empty/invalid creds causes Baileys to emit QR via connection.update
     // Manual (admin / supervisor) retry resets the automatic backoff budget.
     this.reconnectAttempt = 0;
-    await this.connect();
+    this.clearReconnectTimer();
+    // Fresh QR after logout: dead creds.json makes WA return Connection Failure
+    // in a loop. Reconnect (restore) keeps files; pair/qr wipe first.
+    if (opts?.fresh) {
+      this.closeSocketQuietly();
+      try {
+        wipeAuthState(this.session.authDir);
+      } catch {
+        /* next open will surface errors */
+      }
+    }
+    this.linkingInProgress = Boolean(opts?.fresh);
+    try {
+      await this.connect();
+    } finally {
+      if (opts?.fresh) {
+        setTimeout(() => {
+          if (this.state !== "CONNECTED") this.linkingInProgress = false;
+        }, 2_500);
+      }
+    }
   }
 
   /**
@@ -460,17 +480,22 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
       throw new Error("ALREADY_LINKED");
     }
 
-    // Prefer a live registration socket. Only reopen when none exists —
-    // wiping auth here caused Connection Closed before a code could issue.
     this.clearReconnectTimer();
     this.awaitingPairingEntry = false;
     this.reconnectAttempt = 0;
     this.linkingInProgress = true;
     this.pendingPairPhone = phone;
     try {
+      // Dead / logged-out creds block registration (Connection Failure thrash).
+      // Wipe only after the previous socket is fully closed.
+      this.closeSocketQuietly();
+      try {
+        wipeAuthState(this.session.authDir);
+      } catch {
+        /* next open will surface errors */
+      }
       // Fresh socket so openSocket can call requestPairingCode in the same
       // tick as sock.connect() — any gap lets the QR path win.
-      this.closeSocketQuietly();
       await this.connect();
       if (!this.awaitingPairingEntry) {
         throw new Error("PAIRING_CODE_NOT_ISSUED");
@@ -903,7 +928,10 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
     } catch (err) {
       const message = err instanceof Error ? err.message : "Socket open failed";
       await this.setHealth("ERROR", message.slice(0, 200));
-      this.scheduleReconnect();
+      // Never thrash registration / mid-link failures — that burns WA ban risk.
+      if (!this.linkingInProgress && !this.awaitingPairingEntry && this.lastConnectedAt) {
+        this.scheduleReconnect();
+      }
     } finally {
       this.starting = false;
     }
@@ -986,6 +1014,19 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
           code != null
             ? `Link command failed: Connection Closed (${code})`
             : "Link command failed: Connection Closed"
+        );
+        return;
+      }
+
+      // Never auto-reconnect a session that was never successfully open —
+      // Connection Failure loops after logout are a known ban signal.
+      if (!this.lastConnectedAt) {
+        this.clearReconnectTimer();
+        await this.setHealth(
+          "AUTHENTICATION_REQUIRED",
+          code != null
+            ? `Link failed (${code}) — request a new pairing code`
+            : "Link failed — request a new pairing code"
         );
         return;
       }

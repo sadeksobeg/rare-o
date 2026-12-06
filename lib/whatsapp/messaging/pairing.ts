@@ -33,7 +33,8 @@ export const WHATSAPP_LINK_COMMANDS = [
 export type WhatsAppLinkCommand = (typeof WHATSAPP_LINK_COMMANDS)[number];
 
 /** How long a pairing code / QR is shown before the UI treats it as expired. */
-export const PAIRING_DISPLAY_TTL_MS = 2 * 60_000;
+/** Keep the code/QR on screen long enough for the owner to type it on the phone. */
+export const PAIRING_DISPLAY_TTL_MS = 5 * 60_000;
 
 export function isWhatsAppLinkCommand(v: string): v is WhatsAppLinkCommand {
   return (WHATSAPP_LINK_COMMANDS as readonly string[]).includes(v);
@@ -221,11 +222,12 @@ export async function processLinkCommands(
         break;
       }
       case "qr":
-        // QR arrives via adapter onQr → upsertPairingDisplay
-        await adapter.requestAuthentication();
+        // Fresh registration socket — dead creds cause Connection Failure thrash.
+        await adapter.requestAuthentication?.({ fresh: true });
         break;
       case "reconnect":
-        await adapter.requestAuthentication();
+        // Restore saved session files; do not wipe.
+        await adapter.requestAuthentication?.({ fresh: false });
         break;
       case "logout":
         await adapter.logout();
