@@ -7,6 +7,15 @@ import { applyWatermark, keepOriginal, setWatermark } from "@/lib/catalog/waterm
 import { prisma } from "@/lib/db/prisma";
 import { probeImageDimensions } from "@/lib/catalog/image-dimensions";
 import {
+  normalizeDepthEllipse,
+  type DepthEllipse,
+} from "@/lib/catalog/depth-field";
+import {
+  blurStemFromPublicPath,
+  writeBlurDerivative,
+} from "@/lib/catalog/depth-field-blur";
+import { clampFocal } from "@/lib/catalog/image-focal";
+import {
   isProductMediaSlotId,
   slotMeta,
 } from "@/lib/catalog/media-slots";
@@ -243,6 +252,9 @@ export async function attachProductImage(input: {
         kind,
         sortOrder,
         slot,
+        // New file → reset framing so the previous crop does not mislead.
+        focalX: 50,
+        focalY: 50,
       },
     });
     if (existingInSlot.path.startsWith("/uploads/")) {
@@ -267,6 +279,8 @@ export async function attachProductImage(input: {
         sortOrder,
         kind,
         slot,
+        focalX: 50,
+        focalY: 50,
       },
     });
   }
@@ -352,4 +366,97 @@ export async function updateProductImageAlts(input: {
   } catch {
     return { ok: false, error: "NOT_FOUND" };
   }
+}
+
+export async function updateProductImageFocal(input: {
+  imageId: string;
+  focalX: number;
+  focalY: number;
+}): Promise<{ ok: true } | { ok: false; error: ImageActionError }> {
+  try {
+    await prisma.productImage.update({
+      where: { id: input.imageId },
+      data: {
+        focalX: clampFocal(input.focalX),
+        focalY: clampFocal(input.focalY),
+      },
+    });
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "NOT_FOUND" };
+  }
+}
+
+export async function updateProductImageDepthEllipse(input: {
+  imageId: string;
+  ellipse: Partial<DepthEllipse>;
+}): Promise<{ ok: true } | { ok: false; error: ImageActionError }> {
+  const e = normalizeDepthEllipse(input.ellipse);
+  try {
+    await prisma.productImage.update({
+      where: { id: input.imageId },
+      data: {
+        focalX: e.focalX,
+        focalY: e.focalY,
+        focusRx: e.focusRx,
+        focusRy: e.focusRy,
+        focusRot: e.focusRot,
+        feather: e.feather,
+      },
+    });
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "NOT_FOUND" };
+  }
+}
+
+/** Ensure a low-res blur plate exists for depth_field presentation. */
+export async function ensureProductImageBlurPath(
+  imageId: string
+): Promise<string | null> {
+  const row = await prisma.productImage.findUnique({ where: { id: imageId } });
+  if (!row || row.kind !== "image" || !row.path.startsWith("/uploads/")) return null;
+  if (row.blurPath) return row.blurPath;
+  const abs = path.join(process.cwd(), "public", row.path.replace(/^\//, ""));
+  const blurPath = await writeBlurDerivative({
+    sourceAbs: abs,
+    productId: row.productId,
+    stem: blurStemFromPublicPath(row.path),
+  });
+  await prisma.productImage.update({
+    where: { id: row.id },
+    data: { blurPath },
+  });
+  return blurPath;
+}
+
+/**
+ * Drop image rows that reuse another image path on the same product
+ * (keeps the earliest sortOrder). Also removes orphan upload files for those rows.
+ */
+export async function dedupeProductImagePaths(
+  productId: string
+): Promise<{ removed: number }> {
+  const rows = await prisma.productImage.findMany({
+    where: { productId, kind: "image" },
+    orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+  });
+  const seen = new Set<string>();
+  const dupes: typeof rows = [];
+  for (const row of rows) {
+    if (seen.has(row.path)) dupes.push(row);
+    else seen.add(row.path);
+  }
+  for (const row of dupes) {
+    await prisma.productImage.delete({ where: { id: row.id } });
+    if (row.path.startsWith("/uploads/")) {
+      const abs = path.join(process.cwd(), "public", row.path.replace(/^\//, ""));
+      try {
+        await unlink(abs);
+      } catch {
+        /* gone */
+      }
+    }
+  }
+  return { removed: dupes.length };
 }

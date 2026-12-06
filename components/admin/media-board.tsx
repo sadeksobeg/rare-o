@@ -2,24 +2,43 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Download, ImagePlus, LoaderCircle, Music2, RefreshCw, Stamp, Trash2, Video } from "lucide-react";
+import { Crosshair, Download, ImagePlus, LoaderCircle, Music2, RefreshCw, Stamp, Trash2, Video } from "lucide-react";
 import { toast } from "sonner";
 import {
   attachProductImageAction,
   removeProductImageAction,
   setProductWatermarkAction,
   updateProductImageAltsAction,
+  updateProductImageDepthEllipseAction,
 } from "@/app/actions";
+import { ImageDepthEllipseEditor } from "@/components/admin/image-depth-ellipse-editor";
 import { StudioAudioPlayer, StudioVideoPlayer } from "@/components/admin/media-players";
 import { SuggestEnAltPair, type SuggestEnLabels } from "@/components/admin/suggest-en";
 import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
 import { compressImageForUpload } from "@/lib/catalog/client-compress";
+import { DEFAULT_DEPTH_ELLIPSE, type DepthEllipse } from "@/lib/catalog/depth-field";
+import { objectPositionStyle } from "@/lib/catalog/image-focal";
 import { PRODUCT_MEDIA_SLOTS } from "@/lib/catalog/media-slots";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { isStaleBuild, reloadOnce } from "@/lib/ui/build-watch";
 import { cn } from "@/lib/utils";
 
-type Row = { id: string; path: string; altAr: string; altEn: string; sortOrder: number; kind?: string; slot?: string };
+type Row = {
+  id: string;
+  path: string;
+  altAr: string;
+  altEn: string;
+  sortOrder: number;
+  kind?: string;
+  slot?: string;
+  focalX?: number;
+  focalY?: number;
+  focusRx?: number;
+  focusRy?: number;
+  focusRot?: number;
+  feather?: number;
+  blurPath?: string | null;
+};
 type Slot = (typeof PRODUCT_MEDIA_SLOTS)[number];
 
 const LIMIT = { image: 10, video: 48, audio: 16 } as const;
@@ -65,6 +84,8 @@ export function MediaBoard({
   const [drop, setDrop] = useState<string | null>(null);
   const [remove, setRemove] = useState<Row | null>(null);
   const [edit, setEdit] = useState<Row | null>(null);
+  const [focal, setFocal] = useState<Row | null>(null);
+  const [focalDraft, setFocalDraft] = useState<DepthEllipse>(DEFAULT_DEPTH_ELLIPSE);
   const [pending, start] = useTransition();
   const input = useRef<HTMLInputElement>(null);
   const target = useRef<Slot | null>(null);
@@ -194,7 +215,11 @@ export function MediaBoard({
       >
         {shown && slot.kind === "image" ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={shown} alt={media?.altAr || label} />
+          <img
+            src={shown}
+            alt={media?.altAr || label}
+            style={objectPositionStyle(media?.focalX ?? 50, media?.focalY ?? 50)}
+          />
         ) : media && slot.kind === "video" ? (
           <StudioVideoPlayer src={media.path} />
         ) : media && slot.kind === "audio" ? (
@@ -241,6 +266,24 @@ export function MediaBoard({
                   </button>
                   <button type="button" className="txt" onClick={() => setEdit(media)} aria-label={`${L("النص البديل", "Alt text")}: ${label}`}>
                     ALT
+                  </button>
+                  <button
+                    type="button"
+                    title={L("تحديد الجزء الظاهر", "Set visible crop")}
+                    aria-label={`${L("تحديد الجزء الظاهر", "Set visible crop")}: ${label}`}
+                    onClick={() => {
+                      setFocal(media);
+                      setFocalDraft({
+                        focalX: media.focalX ?? DEFAULT_DEPTH_ELLIPSE.focalX,
+                        focalY: media.focalY ?? DEFAULT_DEPTH_ELLIPSE.focalY,
+                        focusRx: media.focusRx ?? DEFAULT_DEPTH_ELLIPSE.focusRx,
+                        focusRy: media.focusRy ?? DEFAULT_DEPTH_ELLIPSE.focusRy,
+                        focusRot: media.focusRot ?? DEFAULT_DEPTH_ELLIPSE.focusRot,
+                        feather: media.feather ?? DEFAULT_DEPTH_ELLIPSE.feather,
+                      });
+                    }}
+                  >
+                    <Crosshair className="size-4" strokeWidth={1.5} aria-hidden />
                   </button>
                 </>
               ) : null}
@@ -348,6 +391,61 @@ export function MediaBoard({
               {L("حفظ", "Save")}
             </button>
           </form>
+        ) : null}
+      </Dialog>
+      <Dialog
+        open={focal !== null}
+        onClose={() => setFocal(null)}
+        title={L("عمق الميدان — بيضاوي الوضوح", "Depth field — focus ellipse")}
+        size="md"
+      >
+        {focal ? (
+          <div className="space-y-4">
+            <ImageDepthEllipseEditor
+              path={focal.path}
+              blurPath={focal.blurPath}
+              alt={focal.altAr || focal.altEn || ""}
+              value={focalDraft}
+              onChange={setFocalDraft}
+              labels={{
+                help: L(
+                  "البيضاوي يحدد الجزء الحاد؛ الباقي يذوب في نسخة مموّهة من نفس الصورة بلا تعديل للعود.",
+                  "The ellipse keeps the sharp subject; the rest dissolves into a blurred copy of the same photo — instrument pixels stay untouched."
+                ),
+                reset: L("افتراضي", "Defaults"),
+                rx: L("عرض البيضاوي", "Ellipse width"),
+                ry: L("ارتفاع البيضاوي", "Ellipse height"),
+                rot: L("الدوران", "Rotation"),
+                feather: L("نعومة الحافة", "Edge feather"),
+              }}
+            />
+            <button
+              type="button"
+              className="rad-btn rad-pri rad-sm"
+              disabled={pending}
+              onClick={() => {
+                const row = focal;
+                const fd = new FormData();
+                fd.set("imageId", row.id);
+                fd.set("productId", productId);
+                fd.set("focalX", String(focalDraft.focalX));
+                fd.set("focalY", String(focalDraft.focalY));
+                fd.set("focusRx", String(focalDraft.focusRx));
+                fd.set("focusRy", String(focalDraft.focusRy));
+                fd.set("focusRot", String(focalDraft.focusRot));
+                fd.set("feather", String(focalDraft.feather));
+                start(async () => {
+                  const done = await guard(
+                    () => updateProductImageDepthEllipseAction(fd),
+                    L("حُفظ بيضاوي الوضوح", "Focus ellipse saved")
+                  );
+                  if (done) setFocal(null);
+                });
+              }}
+            >
+              {L("حفظ البيضاوي", "Save ellipse")}
+            </button>
+          </div>
         ) : null}
       </Dialog>
     </div>

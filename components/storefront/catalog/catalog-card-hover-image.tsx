@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { RoImage } from "@/components/ui/ro-image";
+import { objectPositionStyle } from "@/lib/catalog/image-focal";
 import { cn } from "@/lib/utils";
 
 /**
@@ -10,10 +11,16 @@ import { cn } from "@/lib/utils";
 export function CatalogCardHoverImage({
   path,
   alt,
+  focalX = 50,
+  focalY = 50,
+  fit = "cover",
   className,
 }: {
   path: string;
   alt: string;
+  focalX?: number;
+  focalY?: number;
+  fit?: "cover" | "contain";
   className?: string;
 }) {
   const [armed, setArmed] = useState(false);
@@ -34,7 +41,11 @@ export function CatalogCardHoverImage({
           fill
           sizes="(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 240px"
           quality={72}
-          className="object-cover opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+          className={cn(
+            "opacity-0 transition-opacity duration-500 group-hover:opacity-100",
+            fit === "contain" ? "object-contain p-3" : "object-cover"
+          )}
+          style={objectPositionStyle(focalX, focalY)}
         />
       ) : null}
     </div>
