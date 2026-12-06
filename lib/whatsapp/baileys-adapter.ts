@@ -331,6 +331,8 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
   private awaitingPairingEntry = false;
   /** True while openSocket/requestPairingCode runs — suppresses reconnect thrash. */
   private linkingInProgress = false;
+  /** Phone digits to pair immediately after sock.connect() (Baileys 7). */
+  private pendingPairPhone: string | null = null;
   /** In-process outbound idempotency (Phase B persists this). */
   private readonly seenClientRequestIds = new Set<string>();
   /** In-process inbound dedupe for the current process lifetime. */
@@ -464,45 +466,25 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
     this.awaitingPairingEntry = false;
     this.reconnectAttempt = 0;
     this.linkingInProgress = true;
+    this.pendingPairPhone = phone;
     try {
-      if (!this.sock) {
-        await this.connect();
+      // Fresh socket so openSocket can call requestPairingCode in the same
+      // tick as sock.connect() — any gap lets the QR path win.
+      this.closeSocketQuietly();
+      await this.connect();
+      if (!this.awaitingPairingEntry) {
+        throw new Error("PAIRING_CODE_NOT_ISSUED");
       }
-
-      const sock = this.sock;
-      if (!sock) {
-        throw new Error("SOCKET_NOT_OPEN");
-      }
-      // openSocket already awaited sock.connect() (Baileys 7). A short settle
-      // beat is enough — further waitForConnectionUpdate races with QR and hangs.
-      await new Promise((resolve) => setTimeout(resolve, 1_200));
-      if (!this.sock) {
-        throw new Error("Connection Closed");
-      }
-
-      const code = await this.sock.requestPairingCode(phone);
-      this.awaitingPairingEntry = true;
-      // Persist code before further health writes so a close race cannot hide it.
-      await this.events.onPairingCode?.({
-        code,
-        phone,
-        createdAt: nowIso(),
-      });
-      await this.setHealth(
-        "AUTHENTICATION_REQUIRED",
-        "Pairing code available for authorized admin authentication"
-      );
     } catch (err) {
       this.awaitingPairingEntry = false;
+      this.pendingPairPhone = null;
       this.clearReconnectTimer();
       throw err;
     } finally {
+      this.pendingPairPhone = null;
       if (this.awaitingPairingEntry) {
-        // Code issued — awaitingPairingEntry alone blocks reconnect.
         this.linkingInProgress = false;
       } else {
-        // Defer clear so an in-flight connection.update(close) still sees the
-        // flag and does not start a reconnect thrash after pair fails.
         setTimeout(() => {
           if (!this.awaitingPairingEntry) {
             this.linkingInProgress = false;
@@ -893,6 +875,24 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
       // chats.phoneNumberShare removed in Baileys 7 event map — LID maps arrive via contacts/history.
 
       await sock.connect();
+
+      // Pair immediately in the same turn as connect — do not return to the
+      // caller first or QR registration can starve requestPairingCode.
+      const pairPhone = this.pendingPairPhone;
+      if (pairPhone) {
+        this.pendingPairPhone = null;
+        const code = await sock.requestPairingCode(pairPhone);
+        this.awaitingPairingEntry = true;
+        await this.events.onPairingCode?.({
+          code,
+          phone: pairPhone,
+          createdAt: nowIso(),
+        });
+        await this.setHealth(
+          "AUTHENTICATION_REQUIRED",
+          "Pairing code available for authorized admin authentication"
+        );
+      }
     } catch (err) {
       const message = err instanceof Error ? err.message : "Socket open failed";
       await this.setHealth("ERROR", message.slice(0, 200));
