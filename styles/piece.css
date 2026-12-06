@@ -1747,7 +1747,29 @@ html.ro-pc-lock {
 /*
  * Brand stage: cut-out / transparent oud photos sit on ink + plum atmosphere.
  * Photograph pixels stay untouched — only the plate behind them changes.
+ * Framing (pan + zoom) uses --stage-x/y/s from stageFrameStyle().
  */
+.ro-stage-fit {
+  --stage-x: 0%;
+  --stage-y: 0%;
+  --stage-s: 1;
+  transform: translate(var(--stage-x), var(--stage-y)) scale(var(--stage-s));
+  transform-origin: center center;
+  will-change: transform;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .group\/image:hover .ro-stage-fit.ro-media-zoom,
+  .group:hover .ro-stage-fit.ro-media-zoom {
+    transform: translate(var(--stage-x), var(--stage-y))
+      scale(calc(var(--stage-s) * 1.03));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ro-stage-fit.ro-media-zoom {
+    transition: none;
+  }
+}
+
 .ro-brand-stage,
 .ro-sc[data-presentation="brand_stage"] .ro-sc__photos,
 .ro-sc[data-presentation="brand_stage"] .ro-sc__frame {

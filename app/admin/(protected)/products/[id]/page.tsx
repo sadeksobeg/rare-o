@@ -150,6 +150,7 @@ export default async function EditProductPage({
                     slot: img.slot,
                     focalX: img.focalX,
                     focalY: img.focalY,
+                    stageScale: img.stageScale,
                     focusRx: img.focusRx,
                     focusRy: img.focusRy,
                     focusRot: img.focusRot,

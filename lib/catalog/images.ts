@@ -14,7 +14,7 @@ import {
   blurStemFromPublicPath,
   writeBlurDerivative,
 } from "@/lib/catalog/depth-field-blur";
-import { clampFocal } from "@/lib/catalog/image-focal";
+import { clampFocal, clampStageScale } from "@/lib/catalog/image-focal";
 import {
   isProductMediaSlotId,
   slotMeta,
@@ -255,6 +255,7 @@ export async function attachProductImage(input: {
         // New file → reset framing so the previous crop does not mislead.
         focalX: 50,
         focalY: 50,
+        stageScale: 100,
       },
     });
     if (existingInSlot.path.startsWith("/uploads/")) {
@@ -281,6 +282,7 @@ export async function attachProductImage(input: {
         slot,
         focalX: 50,
         focalY: 50,
+        stageScale: 100,
       },
     });
   }
@@ -381,6 +383,7 @@ export async function updateProductImageFocal(input: {
   imageId: string;
   focalX: number;
   focalY: number;
+  stageScale?: number;
 }): Promise<{ ok: true } | { ok: false; error: ImageActionError }> {
   try {
     await prisma.productImage.update({
@@ -388,6 +391,9 @@ export async function updateProductImageFocal(input: {
       data: {
         focalX: clampFocal(input.focalX),
         focalY: clampFocal(input.focalY),
+        ...(input.stageScale != null
+          ? { stageScale: clampStageScale(input.stageScale) }
+          : {}),
       },
     });
     return { ok: true };
