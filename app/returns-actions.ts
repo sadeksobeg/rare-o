@@ -22,10 +22,9 @@ import {
   upsertReturnReplyTemplate,
 } from "@/lib/returns/admin-service";
 import {
-  canDecideOrRefundAmount,
-  canEditReturnPolicy,
-  supportRefundLimitUsd,
-} from "@/lib/returns/permissions";
+  auditBeforeAfterMeta,
+  policyAuditSnapshot,
+} from "@/lib/returns/audit-diff";
 import {
   RETURN_BASELINE_VERSION,
   baselineCopy,
@@ -33,6 +32,16 @@ import {
   detectBaselineWarnings,
 } from "@/lib/returns/baseline";
 import type { ReturnPolicyPayload } from "@/lib/returns/control-center";
+import { payloadFingerprint } from "@/lib/returns/control-center";
+import {
+  largeRefundThresholdUsd,
+  notifyOpsReturnEvent,
+} from "@/lib/returns/notify-ops";
+import {
+  canDecideOrRefundAmount,
+  canEditReturnPolicy,
+  supportRefundLimitUsd,
+} from "@/lib/returns/permissions";
 import {
   collectReturnPhotoFiles,
   preflightReturnPhotos,
@@ -196,6 +205,18 @@ export async function updateReturnRequestStatusAction(
   });
   if (!result.ok) return { ok: false, error: result.error };
 
+  await writeAdminAudit({
+    adminId: session.sub,
+    action: "returns.request.status",
+    targetType: "ReturnRequest",
+    targetId: parsed.data.id,
+    meta: auditBeforeAfterMeta({
+      before: result.before,
+      after: result.after,
+      extra: { reference: result.reference },
+    }),
+  });
+
   revalidatePath("/admin/returns");
   revalidatePath(`/admin/returns/${parsed.data.id}`);
   return { ok: true };
@@ -240,7 +261,7 @@ export async function recordReturnRefundFormAction(
   if (!canDecideOrRefundAmount(role, amount, supportRefundLimitUsd())) {
     return;
   }
-  await recordReturnRefund({
+  const result = await recordReturnRefund({
     id,
     amount,
     refundedAt,
@@ -248,6 +269,28 @@ export async function recordReturnRefundFormAction(
     actorAdminId: session.sub,
     actorLabel: session.email || session.sub,
   });
+  if (result.ok) {
+    await writeAdminAudit({
+      adminId: session.sub,
+      action: "returns.request.refund",
+      targetType: "ReturnRequest",
+      targetId: id,
+      meta: auditBeforeAfterMeta({
+        before: result.before,
+        after: result.after,
+        extra: { reference: result.reference },
+      }),
+    });
+    if (amount >= largeRefundThresholdUsd()) {
+      notifyOpsReturnEvent({
+        event: "return_request.refund_recorded",
+        reference: result.reference,
+        claimKind: result.claimKind,
+        status: result.status,
+        amountUsd: amount,
+      });
+    }
+  }
   revalidatePath(`/admin/returns/${id}`);
   revalidatePath("/admin/returns");
 }
@@ -280,6 +323,16 @@ export async function assignReturnRequestAction(
     actorLabel: session.email || session.sub,
   });
   if (!result.ok) return { ok: false, error: result.error };
+  await writeAdminAudit({
+    adminId: session.sub,
+    action: "returns.request.assign",
+    targetType: "ReturnRequest",
+    targetId: id,
+    meta: auditBeforeAfterMeta({
+      before: result.before,
+      after: result.after,
+    }),
+  });
   revalidatePath("/admin/returns");
   revalidatePath(`/admin/returns/${id}`);
   return { ok: true };
@@ -594,7 +647,24 @@ export async function saveReturnPolicyDraftAction(
     action: "returns.policy.draft_saved",
     targetType: "ReturnPolicyConfig",
     targetId: "default",
-    meta: { enabled: payload.enabled },
+    meta: auditBeforeAfterMeta({
+      after: policyAuditSnapshot({
+        enabled: payload.enabled,
+        showOnPdp: payload.showOnPdp,
+        photosEnabled: payload.photosEnabled,
+        maxPhotos: payload.maxPhotos,
+        responseSlaDays: payload.copy.responseSlaDays,
+        inspectSlaDays: payload.inspectSlaDays,
+        refundSlaDays: payload.refundSlaDays,
+        slaWarnPercent: payload.slaWarnPercent,
+        alertBadgeEnabled: payload.alertBadgeEnabled,
+        alertEmailEnabled: payload.alertEmailEnabled,
+        returnShippingPayer: payload.copy.returnShippingPayer,
+        tierCount: payload.tiers.length,
+        fingerprint: payloadFingerprint(payload),
+      }),
+      extra: { stage: "draft" },
+    }),
   });
   revalidatePath("/admin/returns/config");
   return { ok: true };
@@ -618,7 +688,38 @@ export async function publishReturnPolicyDraftAction(): Promise<ReturnsActionRes
     action: "returns.policy.published",
     targetType: "ReturnPolicyConfig",
     targetId: "default",
-    meta: {},
+    meta: auditBeforeAfterMeta({
+      before: policyAuditSnapshot({
+        enabled: result.before.enabled,
+        showOnPdp: result.before.showOnPdp,
+        photosEnabled: result.before.photosEnabled,
+        maxPhotos: result.before.maxPhotos,
+        responseSlaDays: result.before.copy.responseSlaDays,
+        inspectSlaDays: result.before.inspectSlaDays,
+        refundSlaDays: result.before.refundSlaDays,
+        slaWarnPercent: result.before.slaWarnPercent,
+        alertBadgeEnabled: result.before.alertBadgeEnabled,
+        alertEmailEnabled: result.before.alertEmailEnabled,
+        returnShippingPayer: result.before.copy.returnShippingPayer,
+        tierCount: result.before.tiers.length,
+        fingerprint: payloadFingerprint(result.before),
+      }),
+      after: policyAuditSnapshot({
+        enabled: result.after.enabled,
+        showOnPdp: result.after.showOnPdp,
+        photosEnabled: result.after.photosEnabled,
+        maxPhotos: result.after.maxPhotos,
+        responseSlaDays: result.after.copy.responseSlaDays,
+        inspectSlaDays: result.after.inspectSlaDays,
+        refundSlaDays: result.after.refundSlaDays,
+        slaWarnPercent: result.after.slaWarnPercent,
+        alertBadgeEnabled: result.after.alertBadgeEnabled,
+        alertEmailEnabled: result.after.alertEmailEnabled,
+        returnShippingPayer: result.after.copy.returnShippingPayer,
+        tierCount: result.after.tiers.length,
+        fingerprint: payloadFingerprint(result.after),
+      }),
+    }),
   });
   revalidatePath("/admin/returns/config");
   revalidatePath("/catalog");
@@ -645,7 +746,22 @@ export async function restoreReturnPolicyPreviousAction(): Promise<ReturnsAction
     action: "returns.policy.restore_previous",
     targetType: "ReturnPolicyConfig",
     targetId: "default",
-    meta: {},
+    meta: auditBeforeAfterMeta({
+      before: policyAuditSnapshot({
+        enabled: result.before.enabled,
+        responseSlaDays: result.before.copy.responseSlaDays,
+        alertEmailEnabled: result.before.alertEmailEnabled,
+        tierCount: result.before.tiers.length,
+        fingerprint: payloadFingerprint(result.before),
+      }),
+      after: policyAuditSnapshot({
+        enabled: result.after.enabled,
+        responseSlaDays: result.after.copy.responseSlaDays,
+        alertEmailEnabled: result.after.alertEmailEnabled,
+        tierCount: result.after.tiers.length,
+        fingerprint: payloadFingerprint(result.after),
+      }),
+    }),
   });
   revalidatePath("/admin/returns/config");
   revalidatePath("/catalog");
@@ -724,10 +840,10 @@ export async function saveProductReturnExceptionAction(
     action: "returns.product_exception.saved",
     targetType: "Product",
     targetId: parsed.data.productId,
-    meta: {
-      returnsExcluded: parsed.data.returnsExcluded,
-      returnCustomWindowDays: parsed.data.returnCustomWindowDays,
-    },
+    meta: auditBeforeAfterMeta({
+      before: result.before,
+      after: result.after,
+    }),
   });
   revalidatePath("/admin/returns/config");
   revalidatePath(`/admin/products/${parsed.data.productId}`);
