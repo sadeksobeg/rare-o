@@ -15,7 +15,9 @@ import { getRequestDictionary } from "@/lib/i18n/server";
 import { staffCopy } from "@/lib/staff/copy";
 import { getAdminRole } from "@/lib/staff/roles";
 import { PresenceBeacon } from "@/components/admin/staff/presence-beacon";
+import { AdminAnnouncementBannerBar } from "@/components/admin/staff/admin-announcement-banner";
 import { ONLINE_WINDOW_MS } from "@/lib/staff/presence";
+import { getAdminAnnouncementBanner } from "@/lib/staff/plan-cms";
 import { countActiveBrokerage } from "@/lib/brokerage/service";
 import { dealNextActor, statusesAwaitingAdmin } from "@/lib/ui/status";
 import {
@@ -32,9 +34,10 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
   const ad2 = dict.ad2;
   const promoFeatures = isPromoFeaturesEnabled();
   const sc = staffCopy(locale);
-  const [role, channelRead] = await Promise.all([
+  const [role, channelRead, announcement] = await Promise.all([
     getAdminRole(session.sub),
     prisma.staffChannelRead.findUnique({ where: { adminId: session.sub } }),
+    getAdminAnnouncementBanner().catch(() => null),
   ]);
   const isSupport = role === "support";
   const onlineOthers = isSupport
@@ -262,6 +265,11 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
           more: ad2.moreTab,
         }}
         mobileRequestsCount={retailAwaiting}
+        announcementBanner={
+          announcement ? (
+            <AdminAnnouncementBannerBar banner={announcement} locale={locale} />
+          ) : null
+        }
       >
         <OfflineBanner />
         {children}

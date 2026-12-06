@@ -42,6 +42,7 @@ export function RadShellClient({
   paletteProps,
   mobileTabLabels,
   mobileRequestsCount,
+  announcementBanner = null,
   children,
 }: {
   groups: RadNavGroup[];
@@ -77,6 +78,7 @@ export function RadShellClient({
   };
   mobileTabLabels: { dashboard: string; inbox: string; requests: string; deals: string; more: string };
   mobileRequestsCount: number;
+  announcementBanner?: ReactNode;
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -197,6 +199,7 @@ export function RadShellClient({
         role="presentation"
       />
       <div className="rad-main">
+        {announcementBanner}
         <RadTopbar
           breadcrumbRoot={breadcrumbRoot}
           pageTitle={

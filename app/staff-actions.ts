@@ -365,3 +365,105 @@ export async function deleteStaffSubscriptionAction(formData: FormData): Promise
   });
   revalidatePath("/admin/support-plan");
 }
+
+const planCmsSchema = z.object({
+  pageTitleAr: z.string().max(120),
+  pageTitleEn: z.string().max(120),
+  pageLeadAr: z.string().max(800),
+  pageLeadEn: z.string().max(800),
+  heroNoteAr: z.string().max(800),
+  heroNoteEn: z.string().max(800),
+  coversTitleAr: z.string().max(120),
+  coversTitleEn: z.string().max(120),
+  featuresJson: z.string().max(20_000),
+  showMembershipCard: z.boolean(),
+  showMonthStats: z.boolean(),
+});
+
+/** Support edits published copy on the support-plan page. */
+export async function saveSupportPlanContentAction(
+  _prev: ActionResult | null,
+  formData: FormData
+): Promise<ActionResult> {
+  const gate = await supportOrFail();
+  if ("error" in gate) return gate.error!;
+  const parsed = planCmsSchema.safeParse({
+    pageTitleAr: String(formData.get("pageTitleAr") ?? ""),
+    pageTitleEn: String(formData.get("pageTitleEn") ?? ""),
+    pageLeadAr: String(formData.get("pageLeadAr") ?? ""),
+    pageLeadEn: String(formData.get("pageLeadEn") ?? ""),
+    heroNoteAr: String(formData.get("heroNoteAr") ?? ""),
+    heroNoteEn: String(formData.get("heroNoteEn") ?? ""),
+    coversTitleAr: String(formData.get("coversTitleAr") ?? ""),
+    coversTitleEn: String(formData.get("coversTitleEn") ?? ""),
+    featuresJson: String(formData.get("featuresJson") ?? "[]"),
+    showMembershipCard: formData.get("showMembershipCard") === "1",
+    showMonthStats: formData.get("showMonthStats") === "1",
+  });
+  if (!parsed.success) return fail("invalid");
+  try {
+    const arr = JSON.parse(parsed.data.featuresJson);
+    if (!Array.isArray(arr) || arr.length > 24) return fail("invalid");
+  } catch {
+    return fail("invalid");
+  }
+  await prisma.supportPlanContent.upsert({
+    where: { id: "default" },
+    create: { id: "default", ...parsed.data },
+    update: parsed.data,
+  });
+  await writeAdminAudit({
+    adminId: gate.session.sub,
+    action: "staff.plan_content.save",
+    targetType: "system",
+    targetId: "support-plan-content",
+    meta: { features: parsed.data.featuresJson.length },
+  });
+  revalidatePath("/admin/support-plan");
+  return { ok: true };
+}
+
+const bannerSchema = z.object({
+  enabled: z.boolean(),
+  textAr: z.string().max(500),
+  textEn: z.string().max(500),
+  href: z.string().max(300),
+  tone: z.enum(["info", "success", "warn"]),
+  speed: z.enum(["slow", "normal", "fast"]),
+});
+
+/** Support edits the admin-wide announcement marquee. */
+export async function saveAdminAnnouncementBannerAction(
+  _prev: ActionResult | null,
+  formData: FormData
+): Promise<ActionResult> {
+  const gate = await supportOrFail();
+  if ("error" in gate) return gate.error!;
+  const toneRaw = String(formData.get("tone") || "info");
+  const speedRaw = String(formData.get("speed") || "normal");
+  const parsed = bannerSchema.safeParse({
+    enabled: formData.get("enabled") === "1",
+    textAr: String(formData.get("textAr") ?? ""),
+    textEn: String(formData.get("textEn") ?? ""),
+    href: String(formData.get("href") ?? "").trim(),
+    tone: toneRaw === "success" || toneRaw === "warn" ? toneRaw : "info",
+    speed: speedRaw === "slow" || speedRaw === "fast" ? speedRaw : "normal",
+  });
+  if (!parsed.success) return fail("invalid");
+  if (parsed.data.href && !parsed.data.href.startsWith("/")) return fail("invalid");
+  await prisma.adminAnnouncementBanner.upsert({
+    where: { id: "default" },
+    create: { id: "default", ...parsed.data },
+    update: parsed.data,
+  });
+  await writeAdminAudit({
+    adminId: gate.session.sub,
+    action: "staff.admin_banner.save",
+    targetType: "system",
+    targetId: "admin-announcement-banner",
+    meta: { enabled: parsed.data.enabled, tone: parsed.data.tone },
+  });
+  revalidatePath("/admin", "layout");
+  revalidatePath("/admin/support-plan");
+  return { ok: true };
+}

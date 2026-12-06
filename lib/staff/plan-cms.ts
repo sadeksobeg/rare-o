@@ -1,0 +1,191 @@
+import type { Locale } from "@/lib/i18n/config";
+import { prisma } from "@/lib/db/prisma";
+
+export type PlanFeatureCopy = {
+  arTitle: string;
+  enTitle: string;
+  arBody: string;
+  enBody: string;
+};
+
+export type SupportPlanCms = {
+  pageTitleAr: string;
+  pageTitleEn: string;
+  pageLeadAr: string;
+  pageLeadEn: string;
+  heroNoteAr: string;
+  heroNoteEn: string;
+  coversTitleAr: string;
+  coversTitleEn: string;
+  features: PlanFeatureCopy[];
+  showMembershipCard: boolean;
+  showMonthStats: boolean;
+};
+
+export type AdminBannerCms = {
+  enabled: boolean;
+  textAr: string;
+  textEn: string;
+  href: string;
+  tone: "info" | "success" | "warn";
+  speed: "slow" | "normal" | "fast";
+};
+
+const DEFAULT_FEATURES: PlanFeatureCopy[] = [
+  {
+    arTitle: "مراقبة مستمرة",
+    enTitle: "Constant watch",
+    arBody: "الموقع وواتساب وقاعدة البيانات تحت المراقبة، ونتدخل قبل أن يلاحظ عملاؤك.",
+    enBody: "Site, WhatsApp and database watched; we act before your customers notice.",
+  },
+  {
+    arTitle: "نسخ احتياطي يومي",
+    enTitle: "Daily backups",
+    arBody: "بياناتك وصورك تُحفظ كل يوم، ويمكن استعادتها عند الحاجة.",
+    enBody: "Your data and pictures saved every day, restorable when needed.",
+  },
+  {
+    arTitle: "إصلاح الأعطال",
+    enTitle: "Fixing faults",
+    arBody: "أي خطأ يظهر على الموقع يُسجَّل تلقائياً ويُعالج.",
+    enBody: "Any error on the site is logged by itself and fixed.",
+  },
+  {
+    arTitle: "الأمان والتحديثات",
+    enTitle: "Security and updates",
+    arBody: "تحديثات أمان، حماية الدخول، والتحقق بخطوتين.",
+    enBody: "Security updates, sign-in protection and two-step checks.",
+  },
+  {
+    arTitle: "الأداء والسرعة",
+    enTitle: "Speed",
+    arBody: "صفحات أسرع وتجربة أنعم على الجوال والكمبيوتر.",
+    enBody: "Faster pages, smoother on phone and desktop.",
+  },
+  {
+    arTitle: "الظهور في البحث",
+    enTitle: "Search visibility",
+    arBody: "عناوين ووصف وخريطة موقع تساعد زبائنك على إيجادك.",
+    enBody: "Titles, descriptions and a sitemap that help buyers find you.",
+  },
+  {
+    arTitle: "تواصل مباشر",
+    enTitle: "Direct line",
+    arBody: "قناة الفريق مفتوحة لأي ملاحظة أو طلب.",
+    enBody: "The team channel is open for any note or request.",
+  },
+  {
+    arTitle: "متابعة شهرية",
+    enTitle: "Monthly follow-up",
+    arBody: "ما أُنجز كل شهر بالأرقام، في هذه الصفحة.",
+    enBody: "What was done each month, in numbers, on this page.",
+  },
+];
+
+export function defaultSupportPlanCms(): SupportPlanCms {
+  return {
+    pageTitleAr: "خطة الدعم الفني",
+    pageTitleEn: "Support plan",
+    pageLeadAr: "اشتراك الدعم الشهري للمنصة: الحالة، الدفعات، وما أُنجز هذا الشهر.",
+    pageLeadEn: "Monthly platform support: status, payments, and what was done this month.",
+    heroNoteAr: "",
+    heroNoteEn: "",
+    coversTitleAr: "ما تشمله الخطة",
+    coversTitleEn: "What the plan covers",
+    features: DEFAULT_FEATURES,
+    showMembershipCard: true,
+    showMonthStats: true,
+  };
+}
+
+export function defaultAdminBanner(): AdminBannerCms {
+  return {
+    enabled: false,
+    textAr: "",
+    textEn: "",
+    href: "",
+    tone: "info",
+    speed: "normal",
+  };
+}
+
+export function parseFeaturesJson(raw: string): PlanFeatureCopy[] {
+  try {
+    const v = JSON.parse(raw) as unknown;
+    if (!Array.isArray(v)) return [...DEFAULT_FEATURES];
+    const out: PlanFeatureCopy[] = [];
+    for (const row of v) {
+      if (!row || typeof row !== "object") continue;
+      const r = row as Record<string, unknown>;
+      const arTitle = String(r.arTitle ?? "").trim();
+      const enTitle = String(r.enTitle ?? "").trim();
+      const arBody = String(r.arBody ?? "").trim();
+      const enBody = String(r.enBody ?? "").trim();
+      if (!arTitle && !enTitle) continue;
+      out.push({ arTitle, enTitle, arBody, enBody });
+    }
+    return out.length ? out : [...DEFAULT_FEATURES];
+  } catch {
+    return [...DEFAULT_FEATURES];
+  }
+}
+
+function pickTone(v: string): AdminBannerCms["tone"] {
+  if (v === "success" || v === "warn") return v;
+  return "info";
+}
+
+function pickSpeed(v: string): AdminBannerCms["speed"] {
+  if (v === "slow" || v === "fast") return v;
+  return "normal";
+}
+
+/** Load CMS or seed defaults in memory (no write until support saves). */
+export async function getSupportPlanCms(): Promise<SupportPlanCms> {
+  const row = await prisma.supportPlanContent.findUnique({ where: { id: "default" } });
+  if (!row) return defaultSupportPlanCms();
+  const features = parseFeaturesJson(row.featuresJson);
+  const base = defaultSupportPlanCms();
+  return {
+    pageTitleAr: row.pageTitleAr || base.pageTitleAr,
+    pageTitleEn: row.pageTitleEn || base.pageTitleEn,
+    pageLeadAr: row.pageLeadAr || base.pageLeadAr,
+    pageLeadEn: row.pageLeadEn || base.pageLeadEn,
+    heroNoteAr: row.heroNoteAr,
+    heroNoteEn: row.heroNoteEn,
+    coversTitleAr: row.coversTitleAr || base.coversTitleAr,
+    coversTitleEn: row.coversTitleEn || base.coversTitleEn,
+    features,
+    showMembershipCard: row.showMembershipCard,
+    showMonthStats: row.showMonthStats,
+  };
+}
+
+export async function getAdminAnnouncementBanner(): Promise<AdminBannerCms> {
+  const row = await prisma.adminAnnouncementBanner.findUnique({ where: { id: "default" } });
+  if (!row) return defaultAdminBanner();
+  return {
+    enabled: row.enabled,
+    textAr: row.textAr,
+    textEn: row.textEn,
+    href: row.href,
+    tone: pickTone(row.tone),
+    speed: pickSpeed(row.speed),
+  };
+}
+
+export function localizeCmsField(
+  locale: Locale,
+  ar: string,
+  en: string,
+  fallbackAr: string,
+  fallbackEn: string
+) {
+  if (locale === "ar") return ar.trim() || fallbackAr;
+  return en.trim() || fallbackEn;
+}
+
+export function bannerText(locale: Locale, b: AdminBannerCms): string {
+  if (locale === "ar") return b.textAr.trim() || b.textEn.trim();
+  return b.textEn.trim() || b.textAr.trim();
+}
