@@ -10,8 +10,10 @@ import {
   setProductWatermarkAction,
   updateProductImageAltsAction,
   updateProductImageDepthEllipseAction,
+  updateProductImageFocalAction,
 } from "@/app/actions";
 import { ImageDepthEllipseEditor } from "@/components/admin/image-depth-ellipse-editor";
+import { ImageFocalEditor } from "@/components/admin/image-focal-editor";
 import { StudioAudioPlayer, StudioVideoPlayer } from "@/components/admin/media-players";
 import { SuggestEnAltPair, type SuggestEnLabels } from "@/components/admin/suggest-en";
 import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
@@ -396,54 +398,77 @@ export function MediaBoard({
       <Dialog
         open={focal !== null}
         onClose={() => setFocal(null)}
-        title={L("عمق الميدان — بيضاوي الوضوح", "Depth field — focus ellipse")}
+        title={L("الجزء الظاهر في إطار العميل", "What the customer frame shows")}
         size="md"
       >
         {focal ? (
-          <div className="space-y-4">
-            <ImageDepthEllipseEditor
+          <div className="space-y-6">
+            <ImageFocalEditor
               path={focal.path}
-              blurPath={focal.blurPath}
               alt={focal.altAr || focal.altEn || ""}
-              value={focalDraft}
-              onChange={setFocalDraft}
+              focalX={focalDraft.focalX}
+              focalY={focalDraft.focalY}
+              onChange={(x, y) => setFocalDraft((d) => ({ ...d, focalX: x, focalY: y }))}
               labels={{
-                help: L(
-                  "البيضاوي يحدد الجزء الحاد؛ الباقي يذوب في نسخة مموّهة من نفس الصورة بلا تعديل للعود.",
-                  "The ellipse keeps the sharp subject; the rest dissolves into a blurred copy of the same photo — instrument pixels stay untouched."
+                drag: L(
+                  "اسحب الصورة داخل الإطار لمعاينة ما سيظهر للعميل في البطاقة والمعرض.",
+                  "Drag the photo inside the frame to preview the crop customers see on cards and the gallery."
                 ),
-                reset: L("افتراضي", "Defaults"),
-                rx: L("عرض البيضاوي", "Ellipse width"),
-                ry: L("ارتفاع البيضاوي", "Ellipse height"),
-                rot: L("الدوران", "Rotation"),
-                feather: L("نعومة الحافة", "Edge feather"),
+                reset: L("توسيط", "Center"),
+                preview: L("معاينة مصغّرة", "Thumb preview"),
               }}
             />
+            <div className="border-t border-[var(--rad-line)] pt-4">
+              <ImageDepthEllipseEditor
+                path={focal.path}
+                blurPath={focal.blurPath}
+                alt={focal.altAr || focal.altEn || ""}
+                value={focalDraft}
+                onChange={setFocalDraft}
+                labels={{
+                  help: L(
+                    "اختياري — البيضاوي يحدد الجزء الحاد؛ الباقي يذوب في نسخة مموّهة من نفس الصورة.",
+                    "Optional — the ellipse keeps the sharp subject; the rest dissolves into a blurred copy."
+                  ),
+                  reset: L("افتراضي العمق", "Depth defaults"),
+                  rx: L("عرض البيضاوي", "Ellipse width"),
+                  ry: L("ارتفاع البيضاوي", "Ellipse height"),
+                  rot: L("الدوران", "Rotation"),
+                  feather: L("نعومة الحافة", "Edge feather"),
+                }}
+              />
+            </div>
             <button
               type="button"
               className="rad-btn rad-pri rad-sm"
               disabled={pending}
               onClick={() => {
                 const row = focal;
-                const fd = new FormData();
-                fd.set("imageId", row.id);
-                fd.set("productId", productId);
-                fd.set("focalX", String(focalDraft.focalX));
-                fd.set("focalY", String(focalDraft.focalY));
-                fd.set("focusRx", String(focalDraft.focusRx));
-                fd.set("focusRy", String(focalDraft.focusRy));
-                fd.set("focusRot", String(focalDraft.focusRot));
-                fd.set("feather", String(focalDraft.feather));
+                const focalFd = new FormData();
+                focalFd.set("imageId", row.id);
+                focalFd.set("productId", productId);
+                focalFd.set("focalX", String(focalDraft.focalX));
+                focalFd.set("focalY", String(focalDraft.focalY));
+                const depthFd = new FormData();
+                depthFd.set("imageId", row.id);
+                depthFd.set("productId", productId);
+                depthFd.set("focalX", String(focalDraft.focalX));
+                depthFd.set("focalY", String(focalDraft.focalY));
+                depthFd.set("focusRx", String(focalDraft.focusRx));
+                depthFd.set("focusRy", String(focalDraft.focusRy));
+                depthFd.set("focusRot", String(focalDraft.focusRot));
+                depthFd.set("feather", String(focalDraft.feather));
                 start(async () => {
-                  const done = await guard(
-                    () => updateProductImageDepthEllipseAction(fd),
-                    L("حُفظ بيضاوي الوضوح", "Focus ellipse saved")
-                  );
+                  const done = await guard(async () => {
+                    const a = await updateProductImageFocalAction(focalFd);
+                    if (!a.ok) return a;
+                    return updateProductImageDepthEllipseAction(depthFd);
+                  }, L("حُفظ الإطار والعمق", "Frame and depth saved"));
                   if (done) setFocal(null);
                 });
               }}
             >
-              {L("حفظ البيضاوي", "Save ellipse")}
+              {L("حفظ", "Save")}
             </button>
           </div>
         ) : null}
