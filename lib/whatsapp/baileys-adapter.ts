@@ -329,6 +329,8 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   /** True after a pairing code is issued until linked or a new link attempt. */
   private awaitingPairingEntry = false;
+  /** True while openSocket/requestPairingCode runs — suppresses reconnect thrash. */
+  private linkingInProgress = false;
   /** In-process outbound idempotency (Phase B persists this). */
   private readonly seenClientRequestIds = new Set<string>();
   /** In-process inbound dedupe for the current process lifetime. */
@@ -456,45 +458,57 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
       throw new Error("ALREADY_LINKED");
     }
 
-    // Fresh pairing against half-dead auth is a common 405/428 source — wipe
-    // and open a clean registration socket before requesting the code.
+    // Prefer a live registration socket. Only reopen when none exists —
+    // wiping auth here caused Connection Closed before a code could issue.
     this.clearReconnectTimer();
     this.awaitingPairingEntry = false;
     this.reconnectAttempt = 0;
-    this.closeSocketQuietly();
-    wipeAuthState(this.session.authDir);
-    await this.connect();
-
-    const sock = this.sock;
-    if (!sock) {
-      throw new Error("SOCKET_NOT_OPEN");
-    }
-    // Baileys must finish the initial handshake (QR / connecting) before
-    // requestPairingCode — calling too early yields Connection Closed / 428.
+    this.linkingInProgress = true;
     try {
-      await sock.waitForConnectionUpdate(
-        async (u) =>
-          Boolean(u.qr) ||
-          u.connection === "connecting" ||
-          u.connection === "open",
-        25_000
-      );
-    } catch {
-      await new Promise((resolve) => setTimeout(resolve, 3_000));
-    }
+      if (!this.sock) {
+        await this.connect();
+      }
 
-    const code = await sock.requestPairingCode(phone);
-    this.awaitingPairingEntry = true;
-    // Persist code before further health writes so a close race cannot hide it.
-    await this.events.onPairingCode?.({
-      code,
-      phone,
-      createdAt: nowIso(),
-    });
-    await this.setHealth(
-      "AUTHENTICATION_REQUIRED",
-      "Pairing code available for authorized admin authentication"
-    );
+      const sock = this.sock;
+      if (!sock) {
+        throw new Error("SOCKET_NOT_OPEN");
+      }
+      // Baileys must finish the initial handshake (QR / connecting) before
+      // requestPairingCode — calling too early yields Connection Closed / 428.
+      try {
+        await sock.waitForConnectionUpdate(
+          async (u) =>
+            Boolean(u.qr) ||
+            u.connection === "connecting" ||
+            u.connection === "open",
+          25_000
+        );
+      } catch {
+        await new Promise((resolve) => setTimeout(resolve, 3_000));
+      }
+
+      if (!this.sock) {
+        throw new Error("Connection Closed");
+      }
+
+      const code = await this.sock.requestPairingCode(phone);
+      this.awaitingPairingEntry = true;
+      // Persist code before further health writes so a close race cannot hide it.
+      await this.events.onPairingCode?.({
+        code,
+        phone,
+        createdAt: nowIso(),
+      });
+      await this.setHealth(
+        "AUTHENTICATION_REQUIRED",
+        "Pairing code available for authorized admin authentication"
+      );
+    } catch (err) {
+      this.awaitingPairingEntry = false;
+      throw err;
+    } finally {
+      this.linkingInProgress = false;
+    }
   }
 
   async stop(): Promise<void> {
@@ -525,6 +539,7 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
     }
     this.sock = null;
     this.awaitingPairingEntry = false;
+    this.linkingInProgress = false;
     this.clearReconnectTimer();
     try {
       wipeAuthState(this.session.authDir);
@@ -953,6 +968,18 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
         return;
       }
 
+      // Mid-link attempt (before code): do not thrash reconnect — surface ERROR.
+      if (this.linkingInProgress) {
+        this.clearReconnectTimer();
+        await this.setHealth(
+          "ERROR",
+          code != null
+            ? `Link command failed: Connection Closed (${code})`
+            : "Link command failed: Connection Closed"
+        );
+        return;
+      }
+
       await this.setHealth(
         "RECONNECTING",
         code != null
@@ -1304,7 +1331,7 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
   }
 
   private scheduleReconnect(): void {
-    if (this.stopped || this.awaitingPairingEntry) return;
+    if (this.stopped || this.awaitingPairingEntry || this.linkingInProgress) return;
     if (this.reconnectAttempt >= MAX_BAILEYS_RECONNECT_ATTEMPTS) {
       void this.setHealth(
         "ERROR",
