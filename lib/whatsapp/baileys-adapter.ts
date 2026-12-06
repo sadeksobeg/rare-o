@@ -505,9 +505,21 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
       );
     } catch (err) {
       this.awaitingPairingEntry = false;
+      this.clearReconnectTimer();
       throw err;
     } finally {
-      this.linkingInProgress = false;
+      if (this.awaitingPairingEntry) {
+        // Code issued — awaitingPairingEntry alone blocks reconnect.
+        this.linkingInProgress = false;
+      } else {
+        // Defer clear so an in-flight connection.update(close) still sees the
+        // flag and does not start a reconnect thrash after pair fails.
+        setTimeout(() => {
+          if (!this.awaitingPairingEntry) {
+            this.linkingInProgress = false;
+          }
+        }, 2_500);
+      }
     }
   }
 
