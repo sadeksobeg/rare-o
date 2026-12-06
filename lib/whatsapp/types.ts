@@ -218,8 +218,11 @@ export interface WhatsAppAdapter {
   getHealth(): WhatsAppHealth;
   start(): Promise<void>;
   stop(): Promise<void>;
-  /** Begin or continue QR auth; emits onQr when a QR is available */
-  requestAuthentication(): Promise<void>;
+  /**
+   * Begin or continue QR auth; emits onQr when a QR is available.
+   * `fresh: true` wipes dead auth first (admin QR). Reconnect omits it.
+   */
+  requestAuthentication(opts?: { fresh?: boolean }): Promise<void>;
   /** Request a phone pairing code (digits only, country code included, no +) */
   requestPairingCode?(phoneE164: string): Promise<void>;
   /** Controlled logout — clears in-memory socket; session wipe is explicit */
