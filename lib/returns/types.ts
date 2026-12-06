@@ -1,9 +1,13 @@
+/** Additive status set — new codes appended; existing codes kept. */
 export const RETURN_REQUEST_STATUSES = [
   "PENDING",
+  "AWAITING_INFO",
   "UNDER_REVIEW",
   "APPROVED",
-  "REJECTED",
+  "AWAITING_ITEM",
   "REPLACEMENT_PENDING",
+  "REFUNDED",
+  "REJECTED",
   "COMPLETED",
   "CANCELLED",
 ] as const;

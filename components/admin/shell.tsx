@@ -97,7 +97,11 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
         .then((m) => m.listOpsAlertItems())
         .catch(() => []),
       prisma.returnRequest.count({
-        where: { status: { in: ["PENDING", "UNDER_REVIEW"] } },
+        where: {
+          status: {
+            in: ["PENDING", "AWAITING_INFO", "UNDER_REVIEW", "AWAITING_ITEM"],
+          },
+        },
       }),
     ]);
   const dealsAwaiting = dealCandidates.filter((d) => {

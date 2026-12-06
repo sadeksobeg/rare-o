@@ -1357,8 +1357,11 @@ model ReturnRequest {
   refundedByAdminId String?
   refundedByName   String         @default("")
   refundNote       String         @default("")
-  /// PENDING | UNDER_REVIEW | APPROVED | REJECTED | REPLACEMENT_PENDING | COMPLETED | CANCELLED
+  /// PENDING | AWAITING_INFO | UNDER_REVIEW | APPROVED | AWAITING_ITEM | REPLACEMENT_PENDING | REFUNDED | REJECTED | COMPLETED | CANCELLED
   status           String         @default("PENDING")
+  /// Soft assignee for the admin work queue (Phase A).
+  assigneeAdminId  String?
+  assigneeName     String         @default("")
   adminNote        String         @default("")
   locale           String         @default("ar")
   handoffMessageText String?
