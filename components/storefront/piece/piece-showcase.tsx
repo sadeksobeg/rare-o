@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, Expand, Shrink, ZoomIn } from "lucide-react"
 import { OudTeardown } from "@/components/oud3d/oud-teardown";
 import { pieceChapters } from "@/components/storefront/piece/piece-anatomy";
 import { DepthFieldMedia } from "@/components/storefront/depth-field-media";
-import { objectPositionStyle } from "@/lib/catalog/image-focal";
+import { stageFrameStyle } from "@/lib/catalog/image-focal";
 import type { Piece } from "@/lib/catalog/piece";
 import type { PieceCopy } from "@/lib/storefront/piece-copy";
 
@@ -202,7 +202,14 @@ export function PieceShowcase({
                           fetchPriority={i === 0 ? "high" : "auto"}
                           decoding="async"
                           draggable={false}
-                          style={objectPositionStyle(v.ellipse.focalX, v.ellipse.focalY)}
+                          className={piece.presentation === "brand_stage" ? "ro-stage-fit" : undefined}
+                          style={
+                            piece.presentation === "brand_stage"
+                              ? stageFrameStyle(v.ellipse.focalX, v.ellipse.focalY, v.stageScale)
+                              : {
+                                  objectPosition: `${v.ellipse.focalX}% ${v.ellipse.focalY}%`,
+                                }
+                          }
                         />
                       )}
                     </span>
@@ -244,7 +251,14 @@ export function PieceShowcase({
                         alt=""
                         loading="lazy"
                         decoding="async"
-                        style={objectPositionStyle(v.ellipse.focalX, v.ellipse.focalY)}
+                        className={piece.presentation === "brand_stage" ? "ro-stage-fit" : undefined}
+                        style={
+                          piece.presentation === "brand_stage"
+                            ? stageFrameStyle(v.ellipse.focalX, v.ellipse.focalY, v.stageScale)
+                            : {
+                                objectPosition: `${v.ellipse.focalX}% ${v.ellipse.focalY}%`,
+                              }
+                        }
                       />
                     )}
                   </button>

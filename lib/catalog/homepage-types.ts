@@ -7,6 +7,7 @@ export type HomepageProductImage = {
   kind?: string;
   focalX?: number;
   focalY?: number;
+  stageScale?: number;
   focusRx?: number;
   focusRy?: number;
   focusRot?: number;

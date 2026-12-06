@@ -36,6 +36,7 @@ export type CatalogCardProduct = {
     kind?: string;
     focalX?: number;
     focalY?: number;
+    stageScale?: number;
     focusRx?: number;
     focusRy?: number;
     focusRot?: number;
@@ -116,6 +117,7 @@ export function CatalogProductCard({
           primaryAlt={primary ? altFor(primary) : name}
           primaryFocalX={primary?.focalX}
           primaryFocalY={primary?.focalY}
+          primaryStageScale={primary?.stageScale}
           primaryBlurPath={depthField ? primary?.blurPath : null}
           primaryEllipse={depthField ? ellipseFrom(primary) : undefined}
           secondaryPath={
@@ -124,6 +126,7 @@ export function CatalogProductCard({
           secondaryAlt={secondary ? altFor(secondary) : undefined}
           secondaryFocalX={secondary?.focalX}
           secondaryFocalY={secondary?.focalY}
+          secondaryStageScale={secondary?.stageScale}
           secondaryBlurPath={depthField ? secondary?.blurPath : null}
           secondaryEllipse={depthField ? ellipseFrom(secondary) : undefined}
           plateCaption={dict.catalog.photoCaption}

@@ -22,6 +22,8 @@ export type PieceView = {
   note: string | null;
   tone: ImageTone;
   ellipse: DepthEllipse;
+  /** Brand-stage / contain zoom (% of natural fit). */
+  stageScale: number;
 };
 
 /** How the storefront frames photographs. */
@@ -87,6 +89,7 @@ type Row = {
     slot: string;
     focalX?: number;
     focalY?: number;
+    stageScale?: number;
     focusRx?: number;
     focusRy?: number;
     focusRot?: number;
@@ -145,6 +148,7 @@ export async function buildPiece(row: Row, locale: Locale, dict: Dictionary): Pr
         note: fact ? `${fact.label}: ${fact.value}` : null,
         tone: await imageTone(i.path),
         ellipse,
+        stageScale: i.stageScale ?? 100,
       };
     })
   );

@@ -135,6 +135,8 @@ model ProductImage {
   /// Cover / ellipse centre (0–100). Used by cards, thumbs, and depth-field mask.
   focalX    Float   @default(50)
   focalY    Float   @default(50)
+  /// Brand-stage / contain zoom as % of fit (40–200). 100 = natural contain.
+  stageScale Float  @default(100)
   /// Depth-field ellipse radii as % of frame (width / height).
   focusRx   Float   @default(42)
   focusRy   Float   @default(55)

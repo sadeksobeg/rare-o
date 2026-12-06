@@ -1,7 +1,11 @@
 import { AudioThumbTile } from "@/components/storefront/audio-player-stage";
 import { MaterialPlate } from "@/components/storefront/material-plate";
 import { RoImage } from "@/components/ui/ro-image";
-import { objectPositionStyle } from "@/lib/catalog/image-focal";
+import {
+  DEFAULT_STAGE_SCALE,
+  objectPositionStyle,
+  stageFrameStyle,
+} from "@/lib/catalog/image-focal";
 import { cn } from "@/lib/utils";
 
 export type MediaItem = {
@@ -78,6 +82,7 @@ export function ProductThumb({
   kind,
   focalX = 50,
   focalY = 50,
+  stageScale = DEFAULT_STAGE_SCALE,
   fit = "cover",
 }: {
   path?: string | null;
@@ -87,6 +92,7 @@ export function ProductThumb({
   kind?: string;
   focalX?: number;
   focalY?: number;
+  stageScale?: number;
   fit?: "cover" | "contain";
 }) {
   if (!path) {
@@ -141,10 +147,16 @@ export function ProductThumb({
         sizes="(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 240px"
         quality={72}
         className={cn(
-          "ro-media-zoom transition-[transform,opacity] duration-500 ease-out group-hover:scale-[1.03]",
-          fit === "contain" ? "object-contain p-3" : "object-cover"
+          "ro-media-zoom transition-[transform,opacity] duration-500 ease-out",
+          fit === "contain"
+            ? "ro-stage-fit object-contain p-3"
+            : "object-cover group-hover:scale-[1.03]"
         )}
-        style={objectPositionStyle(focalX, focalY)}
+        style={
+          fit === "contain"
+            ? stageFrameStyle(focalX, focalY, stageScale)
+            : objectPositionStyle(focalX, focalY)
+        }
       />
     </div>
   );
