@@ -327,6 +327,8 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
   private stopped = false;
   private reconnectAttempt = 0;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  /** True after a pairing code is issued until linked or a new link attempt. */
+  private awaitingPairingEntry = false;
   /** In-process outbound idempotency (Phase B persists this). */
   private readonly seenClientRequestIds = new Set<string>();
   /** In-process inbound dedupe for the current process lifetime. */
@@ -454,10 +456,15 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
       throw new Error("ALREADY_LINKED");
     }
 
-    if (!this.sock) {
-      this.reconnectAttempt = 0;
-      await this.connect();
-    }
+    // Fresh pairing against half-dead auth is a common 405/428 source — wipe
+    // and open a clean registration socket before requesting the code.
+    this.clearReconnectTimer();
+    this.awaitingPairingEntry = false;
+    this.reconnectAttempt = 0;
+    this.closeSocketQuietly();
+    wipeAuthState(this.session.authDir);
+    await this.connect();
+
     const sock = this.sock;
     if (!sock) {
       throw new Error("SOCKET_NOT_OPEN");
@@ -477,6 +484,7 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
     }
 
     const code = await sock.requestPairingCode(phone);
+    this.awaitingPairingEntry = true;
     // Persist code before further health writes so a close race cannot hide it.
     await this.events.onPairingCode?.({
       code,
@@ -901,6 +909,7 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
 
     if (update.connection === "open") {
       this.reconnectAttempt = 0;
+      this.awaitingPairingEntry = false;
       this.lastConnectedAt = nowIso();
       // A burst of outbound traffic the instant the session reconnects is a
       // known ban signal — arm a brief cooldown before sends resume.
@@ -924,9 +933,21 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
       this.sock = null;
 
       if (loggedOut) {
+        this.awaitingPairingEntry = false;
         await this.setHealth(
           "AUTHENTICATION_REQUIRED",
           "Session logged out - QR authentication required"
+        );
+        return;
+      }
+
+      // Keep the issued pairing code usable — auto-reconnect opens a new
+      // registration socket and invalidates the code on the phone.
+      if (this.awaitingPairingEntry) {
+        this.clearReconnectTimer();
+        await this.setHealth(
+          "AUTHENTICATION_REQUIRED",
+          "Pairing code available for authorized admin authentication"
         );
         return;
       }
@@ -1282,7 +1303,7 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
   }
 
   private scheduleReconnect(): void {
-    if (this.stopped) return;
+    if (this.stopped || this.awaitingPairingEntry) return;
     if (this.reconnectAttempt >= MAX_BAILEYS_RECONNECT_ATTEMPTS) {
       void this.setHealth(
         "ERROR",
