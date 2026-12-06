@@ -4,6 +4,7 @@ import { AvailabilityChip } from "@/components/storefront/catalog/availability-c
 import { PriceBlock } from "@/components/storefront/catalog/price-block";
 import { ProductBadges } from "@/components/storefront/catalog/product-badges";
 import { QuickAddButton } from "@/components/storefront/catalog/quick-add-button";
+import { DEFAULT_DEPTH_ELLIPSE, isDepthFieldPresentation } from "@/lib/catalog/depth-field";
 import { href } from "@/lib/href";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
@@ -26,8 +27,21 @@ export type CatalogCardProduct = {
   badgeNew?: boolean;
   badgeFeatured?: boolean;
   badgeSale?: boolean;
+  mediaPresentation?: string | null;
   category?: { nameAr: string; nameEn: string; slug?: string } | null;
-  images: { path: string; altAr: string; altEn: string; kind?: string }[];
+  images: {
+    path: string;
+    altAr: string;
+    altEn: string;
+    kind?: string;
+    focalX?: number;
+    focalY?: number;
+    focusRx?: number;
+    focusRy?: number;
+    focusRot?: number;
+    feather?: number;
+    blurPath?: string | null;
+  }[];
 };
 
 /**
@@ -62,6 +76,7 @@ export function CatalogProductCard({
   const compareAtPrice =
     product.compareAtPrice != null ? Number(product.compareAtPrice) : null;
   const categorySlug = product.category?.slug ?? null;
+  const depthField = isDepthFieldPresentation(product.mediaPresentation);
   const primaryPath = editorialImageForProduct({
     path: primary?.path,
     categorySlug,
@@ -71,6 +86,14 @@ export function CatalogProductCard({
     path: secondary?.path,
     categorySlug,
     seed: `${product.slug}-alt`,
+  });
+  const ellipseFrom = (img?: CatalogCardProduct["images"][number]) => ({
+    focalX: img?.focalX ?? DEFAULT_DEPTH_ELLIPSE.focalX,
+    focalY: img?.focalY ?? DEFAULT_DEPTH_ELLIPSE.focalY,
+    focusRx: img?.focusRx ?? DEFAULT_DEPTH_ELLIPSE.focusRx,
+    focusRy: img?.focusRy ?? DEFAULT_DEPTH_ELLIPSE.focusRy,
+    focusRot: img?.focusRot ?? DEFAULT_DEPTH_ELLIPSE.focusRot,
+    feather: img?.feather ?? DEFAULT_DEPTH_ELLIPSE.feather,
   });
 
   return (
@@ -85,12 +108,21 @@ export function CatalogProductCard({
           primaryPath={primaryPath}
           primaryKind={primary?.kind}
           primaryAlt={primary ? altFor(primary) : name}
+          primaryFocalX={primary?.focalX}
+          primaryFocalY={primary?.focalY}
+          primaryBlurPath={depthField ? primary?.blurPath : null}
+          primaryEllipse={depthField ? ellipseFrom(primary) : undefined}
           secondaryPath={
             secondaryPath && secondaryPath !== primaryPath ? secondaryPath : null
           }
           secondaryAlt={secondary ? altFor(secondary) : undefined}
+          secondaryFocalX={secondary?.focalX}
+          secondaryFocalY={secondary?.focalY}
+          secondaryBlurPath={depthField ? secondary?.blurPath : null}
+          secondaryEllipse={depthField ? ellipseFrom(secondary) : undefined}
           plateCaption={dict.catalog.photoCaption}
           dimmed={!available}
+          depthField={depthField}
         />
         <ProductBadges
           product={{

@@ -23,6 +23,7 @@ export function RoImage({
   height,
   sizes,
   quality,
+  style,
   ...rest
 }: ImageProps) {
   const [failed, setFailed] = useState(false);
@@ -48,6 +49,7 @@ export function RoImage({
           src={src}
           alt={alt}
           className={cn("absolute inset-0 size-full", className)}
+          style={style}
           loading={priority ? "eager" : "lazy"}
           decoding="async"
           onError={() => setFailed(true)}
@@ -60,6 +62,7 @@ export function RoImage({
         src={src}
         alt={alt}
         className={className}
+        style={style}
         loading={priority ? "eager" : "lazy"}
         decoding="async"
         width={typeof width === "number" ? width : undefined}
@@ -79,6 +82,7 @@ export function RoImage({
       height={height}
       sizes={sizes}
       quality={quality}
+      style={style}
       onError={() => setFailed(true)}
       {...rest}
     />

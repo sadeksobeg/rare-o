@@ -1,37 +1,89 @@
 "use client";
 
+import { DepthFieldMedia } from "@/components/storefront/depth-field-media";
 import { ProductThumb } from "@/components/storefront/product-media";
 import { CatalogCardHoverImage } from "@/components/storefront/catalog/catalog-card-hover-image";
+import type { DepthEllipse } from "@/lib/catalog/depth-field";
 import { cn } from "@/lib/utils";
 
 export function CatalogCardMedia({
   primaryPath,
   primaryKind,
   primaryAlt,
+  primaryFocalX,
+  primaryFocalY,
+  primaryBlurPath,
+  primaryEllipse,
   secondaryPath,
   secondaryAlt,
+  secondaryFocalX,
+  secondaryFocalY,
+  secondaryBlurPath,
+  secondaryEllipse,
   plateCaption,
   dimmed,
+  depthField,
 }: {
   primaryPath?: string | null;
   primaryKind?: string;
   primaryAlt: string;
+  primaryFocalX?: number;
+  primaryFocalY?: number;
+  primaryBlurPath?: string | null;
+  primaryEllipse?: DepthEllipse;
   secondaryPath?: string | null;
   secondaryAlt?: string;
+  secondaryFocalX?: number;
+  secondaryFocalY?: number;
+  secondaryBlurPath?: string | null;
+  secondaryEllipse?: DepthEllipse;
   plateCaption: string;
   dimmed?: boolean;
+  depthField?: boolean;
 }) {
   return (
     <div className="group/image relative aspect-[4/5] w-full">
-      <ProductThumb
-        path={primaryPath}
-        alt={primaryAlt}
-        kind={primaryKind}
-        plateCaption={plateCaption}
-        className={cn(dimmed && "opacity-80", "h-full w-full")}
-      />
+      {depthField && primaryPath && primaryEllipse ? (
+        <DepthFieldMedia
+          path={primaryPath}
+          blurPath={primaryBlurPath}
+          alt={primaryAlt}
+          ellipse={primaryEllipse}
+          className={cn("size-full", dimmed && "opacity-80")}
+        />
+      ) : (
+        <ProductThumb
+          path={primaryPath}
+          alt={primaryAlt}
+          kind={primaryKind}
+          focalX={primaryFocalX}
+          focalY={primaryFocalY}
+          plateCaption={plateCaption}
+          className={cn(dimmed && "opacity-80", "h-full w-full")}
+        />
+      )}
       {secondaryPath ? (
-        <CatalogCardHoverImage path={secondaryPath} alt={secondaryAlt ?? primaryAlt} />
+        depthField && secondaryEllipse ? (
+          <div
+            className="absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+            aria-hidden
+          >
+            <DepthFieldMedia
+              path={secondaryPath}
+              blurPath={secondaryBlurPath}
+              alt={secondaryAlt ?? primaryAlt}
+              ellipse={secondaryEllipse}
+              className="size-full"
+            />
+          </div>
+        ) : (
+          <CatalogCardHoverImage
+            path={secondaryPath}
+            alt={secondaryAlt ?? primaryAlt}
+            focalX={secondaryFocalX}
+            focalY={secondaryFocalY}
+          />
+        )
       ) : null}
     </div>
   );

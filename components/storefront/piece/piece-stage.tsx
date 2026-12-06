@@ -45,7 +45,12 @@ export function PieceStage({
       {piece.audio ? <PieceSound src={piece.audio} copy={copy} /> : null}
       <div data-piece-end>{children}</div>
       {dock ? (
-        <PieceDock image={piece.views[0]?.path ?? null} name={piece.name}>
+        <PieceDock
+          image={piece.views[0]?.path ?? null}
+          focalX={piece.views[0]?.ellipse.focalX}
+          focalY={piece.views[0]?.ellipse.focalY}
+          name={piece.name}
+        >
           {dock}
         </PieceDock>
       ) : null}
