@@ -38,15 +38,87 @@ export async function listReturnRequests(filter?: ReturnListFilter) {
   } else if (filter?.assignee) {
     where.assigneeAdminId = filter.assignee;
   }
+  // Overdue is computed from SLA; only open statuses can be overdue.
+  if (filter?.overdue) {
+    where.status = { in: [...RETURN_OPEN_STATUSES] };
+  }
 
-  return prisma.returnRequest.findMany({
+  const rows = await prisma.returnRequest.findMany({
     where,
     include: {
       product: { select: { id: true, slug: true, nameAr: true, nameEn: true } },
+      retailRequest: { select: { id: true, reference: true } },
     },
     orderBy: { createdAt: "desc" },
     take: 200,
   });
+
+  if (!filter?.overdue) return rows;
+
+  const config = await prisma.returnPolicyConfig.findUnique({
+    where: { id: "default" },
+    select: { responseSlaDays: true, slaWarnPercent: true },
+  });
+  const responseSlaDays =
+    config?.responseSlaDays || DEFAULT_RETURN_COPY.responseSlaDays;
+  const warnRatio = slaWarnRatioFromPercent(config?.slaWarnPercent);
+  const now = new Date();
+  return rows.filter((r) => {
+    const sla = computeReturnSla({
+      createdAt: r.createdAt,
+      responseSlaDays,
+      status: r.status,
+      now,
+      warnRatio,
+    });
+    return sla.state === "overdue";
+  });
+}
+
+/** Nav badge: overdue first, then needs-reply (AWAITING_INFO), else open attention. */
+export async function getReturnsNavBadge(): Promise<{
+  count: number;
+  kind: "overdue" | "needs_reply" | "open";
+}> {
+  const config = await prisma.returnPolicyConfig.findUnique({
+    where: { id: "default" },
+    select: { responseSlaDays: true, slaWarnPercent: true },
+  });
+  const responseSlaDays =
+    config?.responseSlaDays || DEFAULT_RETURN_COPY.responseSlaDays;
+  const warnRatio = slaWarnRatioFromPercent(config?.slaWarnPercent);
+  const openRows = await prisma.returnRequest.findMany({
+    where: { status: { in: [...RETURN_OPEN_STATUSES] } },
+    select: { status: true, createdAt: true },
+    take: 500,
+  });
+  const now = new Date();
+  let overdueCount = 0;
+  let needsReply = 0;
+  let attention = 0;
+  for (const r of openRows) {
+    const sla = computeReturnSla({
+      createdAt: r.createdAt,
+      responseSlaDays,
+      status: r.status,
+      now,
+      warnRatio,
+    });
+    if (sla.state === "overdue") overdueCount += 1;
+    if (r.status === "AWAITING_INFO") needsReply += 1;
+    if (
+      r.status === "PENDING" ||
+      r.status === "AWAITING_INFO" ||
+      r.status === "UNDER_REVIEW" ||
+      r.status === "AWAITING_ITEM" ||
+      r.status === "REPLACEMENT_PENDING"
+    ) {
+      attention += 1;
+    }
+  }
+  if (overdueCount > 0) return { count: overdueCount, kind: "overdue" };
+  if (needsReply > 0) return { count: needsReply, kind: "needs_reply" };
+  return { count: attention, kind: "open" };
 }
 
 export async function countReturnRequestsByStatus(): Promise<

@@ -66,7 +66,7 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
     wholesaleAwaiting,
     activeBrokerage,
     opsAlerts,
-    returnsAwaiting,
+    returnsBadge,
   ] = await Promise.all([
       prisma.whatsAppConversation.count({ where: { unreadCount: { gt: 0 } } }),
       prisma.retailRequest.count({
@@ -96,14 +96,29 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
       import("@/lib/whatsapp/messaging/ops-alerts")
         .then((m) => m.listOpsAlertItems())
         .catch(() => []),
-      prisma.returnRequest.count({
-        where: {
-          status: {
-            in: ["PENDING", "AWAITING_INFO", "UNDER_REVIEW", "AWAITING_ITEM"],
-          },
-        },
-      }),
+      import("@/lib/returns/admin-service")
+        .then((m) => m.getReturnsNavBadge())
+        .catch(() => ({ count: 0, kind: "open" as const })),
     ]);
+  const returnsAwaiting = returnsBadge.count;
+  const returnsBadgeTone =
+    returnsBadge.kind === "overdue"
+      ? ("danger" as const)
+      : returnsBadge.kind === "needs_reply"
+        ? ("warn" as const)
+        : ("default" as const);
+  const returnsBadgeTitle =
+    returnsBadge.kind === "overdue"
+      ? locale === "ar"
+        ? "متأخر عن مهلة الرد"
+        : "Overdue response SLA"
+      : returnsBadge.kind === "needs_reply"
+        ? locale === "ar"
+          ? "بانتظار معلومات من العميل"
+          : "Awaiting customer info"
+        : locale === "ar"
+          ? "طلبات عناية تحتاج إجراء"
+          : "Aftercare needing action";
   const dealsAwaiting = dealCandidates.filter((d) => {
     const last = d.entries[0]?.actorRole;
     const lastRole = last === "admin" || last === "trader" ? last : null;
@@ -154,7 +169,13 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
       items: [
         ...(isSupport ? [{ href: "/admin/support", label: sc.consoleTitle, badge: onlineOthers }] : []),
         { href: "/admin/shipping", label: a.shipping },
-        { href: "/admin/returns", label: a.returns, badge: returnsAwaiting },
+        {
+          href: "/admin/returns",
+          label: a.returns,
+          badge: returnsAwaiting,
+          badgeTone: returnsBadgeTone,
+          badgeTitle: returnsBadgeTitle,
+        },
         { href: "/admin/notifications", label: dict.adminUi.notificationsTitle },
         { href: "/admin/settings", label: dict.adminUi.settingsHubTitle },
       ],

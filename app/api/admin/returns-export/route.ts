@@ -24,6 +24,11 @@ export async function GET(request: Request) {
   const status = url.searchParams.get("status")?.trim() || undefined;
   const claim = url.searchParams.get("claim")?.trim() || undefined;
   const assignee = url.searchParams.get("assignee")?.trim() || undefined;
+  const overdueParam = url.searchParams.get("overdue");
+  const overdue =
+    overdueParam === "1" ||
+    overdueParam === "true" ||
+    overdueParam === "yes";
   const hideCustomerParam = url.searchParams.get("hideCustomer");
   const hideCustomer =
     hideCustomerParam === "1" ||
@@ -33,9 +38,10 @@ export async function GET(request: Request) {
   const { locale } = await getRequestDictionary();
   const ar = locale === "ar";
   const rows = await listReturnRequests({
-    status,
+    status: overdue ? undefined : status,
     claimKind: claim,
     assignee,
+    overdue: overdue || undefined,
   });
 
   const body = buildReturnsCsv(

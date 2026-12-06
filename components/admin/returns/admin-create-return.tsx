@@ -204,7 +204,7 @@ function Linkish({
   return (
     <a
       href={href}
-      className="underline-offset-2 hover:underline text-[color:var(--rad-accent)]"
+      className="underline-offset-2 hover:underline text-[color:var(--rad-ac)]"
     >
       {ar ? "فتح طلب التجزئة" : "Open retail request"}
     </a>

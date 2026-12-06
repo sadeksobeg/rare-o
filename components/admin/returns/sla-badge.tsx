@@ -51,7 +51,7 @@ function toneClass(state: ReturnSlaState): string {
     case "overdue":
       return "border-[color:var(--rad-danger,#f87171)]/50 text-[color:var(--rad-danger,#f87171)] bg-[color:var(--rad-danger,#f87171)]/10";
     case "warn":
-      return "border-[color:var(--returns-champagne,var(--rad-warn,#fbbf24))]/50 text-[color:var(--returns-champagne,var(--rad-warn,#fbbf24))] bg-[color:var(--returns-champagne,#d4af37)]/10";
+      return "border-[color:var(--rad-warn,#fbbf24)]/50 text-[color:var(--rad-warn,#fbbf24)] bg-[color:var(--rad-warn,#fbbf24)]/10";
     default:
       return "border-[color:var(--rad-bd)] text-[color:var(--rad-tx2)]";
   }

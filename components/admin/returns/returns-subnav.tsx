@@ -43,7 +43,7 @@ export function ReturnsSubnav({ locale }: { locale: string }) {
             className={cn(
               "rounded-full border px-3 py-2 text-sm min-h-11 inline-flex items-center",
               active
-                ? "border-[color:var(--rad-accent)] bg-[color:var(--rad-accent)]/15 text-[color:var(--rad-tx)]"
+                ? "border-[color:var(--rad-ac)] bg-[color:var(--rad-ac)]/15 text-[color:var(--rad-tx)]"
                 : "border-[color:var(--rad-bd)] text-[color:var(--rad-tx2)] hover:text-[color:var(--rad-tx)]"
             )}
           >
