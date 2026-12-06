@@ -12,6 +12,7 @@ import {
   ReplyTemplatesPanel,
   TimelineBar,
 } from "@/components/admin/returns/request-detail-panels";
+import { ReturnTrackShareTools } from "@/components/admin/returns/track-share-tools";
 import { SlaBadge } from "@/components/admin/returns/sla-badge";
 import { Pill } from "@/components/ui-kit";
 import { requireAdminSession } from "@/lib/auth/admin-session";
@@ -106,6 +107,11 @@ export default async function AdminReturnRequestDetailPage({
       </header>
 
       <TimelineBar ar={ar} status={row.status} />
+      <ReturnTrackShareTools
+        returnId={row.id}
+        locale={locale}
+        customerPhone={row.customerPhone}
+      />
       <EligibilityStripPanel ar={ar} strip={strip} />
       <PolicySnapshotPanel
         ar={ar}
@@ -117,7 +123,21 @@ export default async function AdminReturnRequestDetailPage({
         <div>
           <dt className="text-[color:var(--rad-tx2)]">{ar ? "طلب التجزئة" : "Retail order"}</dt>
           <dd>
-            <bdi dir="ltr">{row.orderReference || row.retailRequest?.reference || "—"}</bdi>
+            {row.retailRequest?.id ? (
+              <Link
+                href={`/admin/requests/${row.retailRequest.id}`}
+                prefetch={false}
+                className="underline-offset-2 hover:underline"
+              >
+                <bdi dir="ltr">
+                  {row.orderReference || row.retailRequest.reference}
+                </bdi>
+              </Link>
+            ) : (
+              <bdi dir="ltr">
+                {row.orderReference || row.retailRequest?.reference || "—"}
+              </bdi>
+            )}
           </dd>
         </div>
         <div>

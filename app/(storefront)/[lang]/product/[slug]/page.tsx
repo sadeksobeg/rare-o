@@ -270,6 +270,7 @@ export default async function ProductPage({
           <ReturnPolicyPanel
             productId={product.id}
             productName={displayName}
+            productSlug={product.slug}
             windowDays={returnPolicy.windowDays}
             changeOfMindEligible={returnPolicy.changeOfMindEligible}
             productExcluded={returnPolicy.productExcluded}

@@ -75,6 +75,7 @@ function main() {
   );
 
   // Opaque error contract: eligibility/track share ORDER_VERIFY_FAILED naming
+  // (WA-first Phase 1: public eligibility/phone-track fail closed with this code)
   const opaque = "ORDER_VERIFY_FAILED";
   assert.equal(opaque, "ORDER_VERIFY_FAILED");
 

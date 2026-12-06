@@ -472,8 +472,8 @@ export function ReturnsRequestsManager({
                   ? "جرّب تصفية أخرى أو امسح الفلتر."
                   : "Try another filter or clear it.")
               : ar
-                ? "عندما يرسل عميل طلباً من ختم العناية في صفحة المنتج، يظهر هنا للمراجعة."
-                : "When a customer submits from the product care seal, it appears here for review."
+                ? "عندما يصل طلب عبر واتساب وتنشئه من البحث أعلاه، يظهر هنا للمراجعة."
+                : "When a WhatsApp handoff is matched and created above, it appears here for review."
           }
           icon={<RotateCcw className="size-6" strokeWidth={1.5} />}
           action={
@@ -505,8 +505,11 @@ export function ReturnsRequestsManager({
               <li key={row.id}>
                 <article className="rad-card overflow-hidden">
                   <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[color:var(--rad-bd)] p-4">
-                    <div className="flex items-start gap-3 min-w-0">
-                      <label className="mt-1 inline-flex min-h-11 min-w-11 items-center justify-center">
+                    <div className="flex items-start gap-3 min-w-0 flex-1">
+                      <label
+                        className="mt-1 inline-flex min-h-11 min-w-11 items-center justify-center"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <input
                           type="checkbox"
                           className="size-4"
@@ -524,15 +527,15 @@ export function ReturnsRequestsManager({
                           }
                         />
                       </label>
-                      <div className="min-w-0 space-y-1.5">
+                      <Link
+                        href={`/admin/returns/${row.id}`}
+                        prefetch={false}
+                        className="min-w-0 flex-1 space-y-1.5 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--rad-accent)]"
+                      >
                         <div className="flex flex-wrap items-center gap-2">
-                          <Link
-                            href={`/admin/returns/${row.id}`}
-                            className="font-medium text-[color:var(--rad-tx)] underline-offset-2 hover:underline"
-                            prefetch={false}
-                          >
+                          <span className="font-medium text-[color:var(--rad-tx)]">
                             <bdi dir="ltr">{row.reference}</bdi>
-                          </Link>
+                          </span>
                           <Pill tone={returnStatusTone(row.status)}>
                             {returnStatusLabel(row.status, ar)}
                           </Pill>
@@ -571,15 +574,8 @@ export function ReturnsRequestsManager({
                             )}
                           </bdi>
                         </p>
-                      </div>
+                      </Link>
                     </div>
-                    <Link
-                      href={`/admin/returns/${row.id}`}
-                      className="rad-btn rad-ghost rad-sm shrink-0"
-                      prefetch={false}
-                    >
-                      {ar ? "فتح" : "Open"}
-                    </Link>
                   </div>
 
                   <form

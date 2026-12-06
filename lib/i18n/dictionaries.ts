@@ -361,6 +361,18 @@ type Dict = {
     errWindow: string;
     errRate: string;
     errGeneric: string;
+    /** WA-first handoff (no public verify). */
+    waHandoffTitle: string;
+    waHandoffLead: string;
+    waHandoffCta: string;
+    waHandoffOpening: string;
+    waHandoffIntent: string;
+    waHandoffNote: string;
+    waHandoffUnavailable: string;
+    trackPageTitle: string;
+    trackPageLead: string;
+    trackNotFound: string;
+    trackRateLimited: string;
   };
   admin: {
     login: string;
@@ -2244,6 +2256,18 @@ const ar: Dict = {
     errWindow: "انتهت نافذة الاطمئنان.",
     errRate: "محاولات كثيرة — حاول لاحقاً.",
     errGeneric: "تعذّر الإرسال. حاول مجدداً.",
+    waHandoffTitle: "تواصل عبر واتساب",
+    waHandoffLead:
+      "اكتب رقم الطلب إن وُجد ونوع العناية، ثم افتح واتساب برسالة جاهزة. لا نعرض تفاصيل الطلب هنا.",
+    waHandoffCta: "افتح واتساب برسالة جاهزة",
+    waHandoffOpening: "جارٍ تجهيز الرابط…",
+    waHandoffIntent: "نوع الطلب",
+    waHandoffNote: "ملاحظة قصيرة (اختياري)",
+    waHandoffUnavailable: "واتساب غير متاح حالياً. تواصل معنا لاحقاً.",
+    trackPageTitle: "تتبع طلب العناية",
+    trackPageLead: "حالة طلبك وخطوات المسار — رابط خاص بك.",
+    trackNotFound: "الرابط غير صالح أو منتهٍ.",
+    trackRateLimited: "طلبات كثيرة، حاول بعد قليل.",
   },
   admin: {
     login: "تسجيل دخول الإدارة",
@@ -4279,6 +4303,18 @@ const en: Dict = {
     errWindow: "The peace-of-mind window has ended.",
     errRate: "Too many attempts — try later.",
     errGeneric: "Could not submit. Please try again.",
+    waHandoffTitle: "Continue on WhatsApp",
+    waHandoffLead:
+      "Enter your order number if you have it and the care type, then open WhatsApp with a ready message. We never show order details here.",
+    waHandoffCta: "Open WhatsApp with a ready message",
+    waHandoffOpening: "Preparing link…",
+    waHandoffIntent: "Request type",
+    waHandoffNote: "Short note (optional)",
+    waHandoffUnavailable: "WhatsApp is unavailable right now. Please try later.",
+    trackPageTitle: "Track your aftercare request",
+    trackPageLead: "Status and path steps — your private link.",
+    trackNotFound: "This link is invalid or expired.",
+    trackRateLimited: "Too many requests, try again shortly.",
   },
   admin: {
     login: "Admin sign in",
