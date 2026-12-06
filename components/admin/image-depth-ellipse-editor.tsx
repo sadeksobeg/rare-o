@@ -39,7 +39,7 @@ export function ImageDepthEllipseEditor({
 
   useEffect(() => {
     setE(normalizeDepthEllipse(value));
-  }, [value.focalX, value.focalY, value.focusRx, value.focusRy, value.focusRot, value.feather, path]);
+  }, [value, path]);
 
   const commit = (patch: Partial<DepthEllipse>) => {
     const next = normalizeDepthEllipse({ ...e, ...patch });
