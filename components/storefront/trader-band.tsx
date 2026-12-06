@@ -5,7 +5,10 @@ import type { Dictionary } from "@/lib/i18n/dictionaries";
 /** Traders band — plum identity on void. */
 export function TraderBand({ dict }: { dict: Dictionary }) {
   return (
-    <section className="ro-atelier ro-atelier-stage relative overflow-hidden border border-[color-mix(in_srgb,var(--ro-plum-300)_28%,transparent)]">
+    <section
+      data-story="trader"
+      className="ro-atelier ro-atelier-stage relative overflow-hidden border border-[color-mix(in_srgb,var(--ro-plum-300)_28%,transparent)]"
+    >
       <Grain
         className="pointer-events-none absolute inset-0 text-ro-canvas opacity-[0.05]"
         patternId="ro-trader-grain"
@@ -19,7 +22,10 @@ export function TraderBand({ dict }: { dict: Dictionary }) {
         }}
       />
       <div className="relative z-[1] flex flex-col gap-6 p-6 md:flex-row md:items-center md:justify-between md:gap-10 md:p-8 lg:p-10">
-        <div className="max-w-xl space-y-3">
+        <div
+          data-story-trader-copy
+          className="max-w-xl space-y-3 will-change-transform"
+        >
           <p className="ro-type-overline text-[var(--ro-plum-300)]">
             {dict.nav.traders}
           </p>
@@ -30,15 +36,17 @@ export function TraderBand({ dict }: { dict: Dictionary }) {
             {dict.home.traderBandLead}
           </p>
         </div>
-        <ButtonLink
-          href="/trader/login"
-          variant="inverse-primary"
-          size="lg"
-          ripple
-          className="ro-btn-atelier-solid shrink-0 rounded-full"
-        >
-          {dict.home.traderBandCta}
-        </ButtonLink>
+        <div data-story-trader-cta className="will-change-transform">
+          <ButtonLink
+            href="/trader/login"
+            variant="inverse-primary"
+            size="lg"
+            ripple
+            className="ro-btn-atelier-solid shrink-0 rounded-full"
+          >
+            {dict.home.traderBandCta}
+          </ButtonLink>
+        </div>
       </div>
     </section>
   );

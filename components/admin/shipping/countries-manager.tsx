@@ -77,6 +77,11 @@ export function CountriesManager({
 
   return (
     <div className="space-y-4">
+      <p className="text-[13px] leading-relaxed text-[color:var(--rad-tx2)]">
+        {ar
+          ? "عطّل الوجهة إذا توقفت عن الشحن إليها. محافظة سورية تطلب كتابة الحي، والسعر يبقى سعر المحافظة."
+          : "Turn a destination off when you stop shipping there. A Syrian governorate asks for the neighbourhood. The price stays the governorate rate."}
+      </p>
       <div className="flex flex-wrap items-end gap-3">
         <TextField
           name="shipping-country-q"

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { clearAdminSessionCookie } from "@/lib/auth/admin-session";
+import { adminLoginPath } from "@/lib/auth/admin-gate";
 
 /**
  * A session invalidated by a password change on another device lands here
@@ -11,6 +12,6 @@ import { clearAdminSessionCookie } from "@/lib/auth/admin-session";
 export async function GET(request: NextRequest) {
   await clearAdminSessionCookie();
   return NextResponse.redirect(
-    new URL("/admin/login?notice=session_invalidated", request.url)
+    new URL(adminLoginPath({ notice: "session_invalidated" }), request.url)
   );
 }

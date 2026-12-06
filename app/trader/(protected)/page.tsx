@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { Rings } from "@/components/brand/rings";
+import { PromoCarouselSection } from "@/components/promo/promo-carousel-section";
 import { CountUp } from "@/components/motion/count-up";
 import { DrawIn, RosetteMark } from "@/components/motion/draw-in";
 import { PressLink } from "@/components/portal/press-link";
@@ -662,7 +663,7 @@ async function ActivityBlock({
           actionLabel={t.taskDealTitle}
         />
       ) : (
-        <div className="rad-card min-w-0 overflow-x-clip p-2 md:p-3">
+        <div className="rad-card min-w-0 overflow-x-clip p-1.5 sm:p-2.5">
           <Timeline
             compact
             label={t.recentActivity}
@@ -686,14 +687,7 @@ async function ActivityBlock({
                   : ev.kind === "brokerage"
                     ? "deal"
                     : "deal",
-              detail: (
-                <Link
-                  href={ev.href}
-                  className="inline-flex h-8 items-center rounded-[var(--rad-r-sm,10px)] px-2.5 text-xs font-semibold text-[color:var(--rad-ac)] transition-colors hover:bg-[color:var(--rad-surface3)]"
-                >
-                  {t.openRecord}
-                </Link>
-              ),
+              href: ev.href,
             }))}
           />
         </div>
@@ -727,7 +721,7 @@ export default async function TraderHomePage() {
   const { locale, dict } = await getRequestDictionary();
 
   return (
-    <section data-trader-home className="relative">
+    <section data-trader-home className="relative pb-2">
       <Suspense fallback={<HeroSkeleton />}>
         <HomeHero
           traderId={session.sub}
@@ -735,6 +729,11 @@ export default async function TraderHomePage() {
           locale={locale}
           dict={dict}
         />
+      </Suspense>
+
+      {/* the house's occasion slides for traders (nothing when none is running) */}
+      <Suspense fallback={null}>
+        <PromoCarouselSection audience="trader" locale={locale} />
       </Suspense>
 
       <PortalReveal eager>

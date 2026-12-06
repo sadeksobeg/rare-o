@@ -1,0 +1,71 @@
+{
+  "paddingInline1440": 32,
+  "shots": [
+    "r5-requests-dark-1440-ar.png",
+    "r5-deals-dark-1440-ar.png",
+    "r5-wholesale-dark-1440-ar.png",
+    "r5-brokerage-dark-1440-ar.png",
+    "r5-customers-dark-1440-ar.png",
+    "r5-requests-dark-390-ar.png",
+    "r5-deals-dark-390-ar.png",
+    "r5-wholesale-dark-390-ar.png",
+    "r5-brokerage-dark-390-ar.png",
+    "r5-customers-dark-390-ar.png",
+    "r5-requests-light-1440-ar.png",
+    "r5-deals-light-1440-ar.png",
+    "r5-wholesale-light-1440-ar.png",
+    "r5-brokerage-light-1440-ar.png",
+    "r5-customers-light-1440-ar.png",
+    "r5-requests-light-390-ar.png",
+    "r5-deals-light-390-ar.png",
+    "r5-wholesale-light-390-ar.png",
+    "r5-brokerage-light-390-ar.png",
+    "r5-customers-light-390-ar.png"
+  ],
+  "details": [
+    {
+      "slug": "request-detail",
+      "theme": "dark",
+      "file": "r5-request-detail-dark-1440-ar.png",
+      "href": "/admin/requests/cmw41h7wo0002epmk4s0jc38u"
+    },
+    {
+      "slug": "request-detail",
+      "theme": "light",
+      "file": "r5-request-detail-light-1440-ar.png",
+      "href": "/admin/requests/cmw41h7wo0002epmk4s0jc38u"
+    },
+    {
+      "slug": "deal-detail",
+      "missing": true
+    },
+    {
+      "slug": "wholesale-detail",
+      "missing": true
+    },
+    {
+      "slug": "brokerage-detail",
+      "theme": "dark",
+      "file": "r5-brokerage-detail-dark-1440-ar.png",
+      "href": "/admin/brokerage/cmvthjgrs001oeplc0g4h2ebg"
+    },
+    {
+      "slug": "brokerage-detail",
+      "theme": "light",
+      "file": "r5-brokerage-detail-light-1440-ar.png",
+      "href": "/admin/brokerage/cmvthjgrs001oeplc0g4h2ebg"
+    },
+    {
+      "slug": "customer-detail",
+      "theme": "dark",
+      "file": "r5-customer-detail-dark-1440-ar.png",
+      "href": "/admin/customers/cmw41h7wl0000epmk4xvdyvbj"
+    },
+    {
+      "slug": "customer-detail",
+      "theme": "light",
+      "file": "r5-customer-detail-light-1440-ar.png",
+      "href": "/admin/customers/cmw41h7wl0000epmk4xvdyvbj"
+    }
+  ]
+}

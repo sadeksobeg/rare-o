@@ -1,0 +1,107 @@
+[
+  {
+    "name": "r5-requests-dark-1440-ar.png",
+    "metrics": {
+      "bg": "rgba(0, 0, 0, 0)",
+      "wrapBg": "rgb(27, 21, 32)",
+      "surface2": "#1b1520",
+      "tabs": [
+        {
+          "text": "الكل24",
+          "wrap": "nowrap",
+          "h": 28
+        },
+        {
+          "text": "بانتظارك19",
+          "wrap": "nowrap",
+          "h": 28
+        },
+        {
+          "text": "مسودة0",
+          "wrap": "nowrap",
+          "h": 28
+        },
+        {
+          "text": "جاهز للتحويل11",
+          "wrap": "nowrap",
+          "h": 28
+        }
+      ],
+      "phone": "+963 9•• ••• 003",
+      "toggle": "جدولكانبان"
+    }
+  },
+  {
+    "name": "r5-requests-light-1440-ar.png",
+    "metrics": {
+      "bg": "rgba(0, 0, 0, 0)",
+      "wrapBg": "rgb(251, 247, 241)",
+      "surface2": "#fbf7f1",
+      "tabs": [
+        {
+          "text": "الكل24",
+          "wrap": "nowrap",
+          "h": 28
+        },
+        {
+          "text": "بانتظارك19",
+          "wrap": "nowrap",
+          "h": 28
+        },
+        {
+          "text": "مسودة0",
+          "wrap": "nowrap",
+          "h": 28
+        },
+        {
+          "text": "جاهز للتحويل11",
+          "wrap": "nowrap",
+          "h": 28
+        }
+      ],
+      "phone": "+963 9•• ••• 003",
+      "toggle": "جدولكانبان"
+    }
+  },
+  {
+    "name": "r5-requests-dark-390-ar.png",
+    "metrics": {
+      "bg": "rgba(0, 0, 0, 0)",
+      "wrapBg": "rgb(27, 21, 32)",
+      "surface2": "#1b1520",
+      "tabs": [
+        {
+          "text": "الكل24",
+          "wrap": "nowrap",
+          "h": 28
+        },
+        {
+          "text": "بانتظارك19",
+          "wrap": "nowrap",
+          "h": 28
+        },
+        {
+          "text": "مسودة0",
+          "wrap": "nowrap",
+          "h": 28
+        },
+        {
+          "text": "جاهز للتحويل11",
+          "wrap": "nowrap",
+          "h": 28
+        }
+      ],
+      "phone": "+963 9•• ••• 003",
+      "toggle": "جدولكانبان"
+    }
+  },
+  {
+    "name": "r5-requests-light-390-ar.png",
+    "metrics": {
+      "bg": null,
+      "wrapBg": null,
+      "surface2": "",
+      "tabs": []
+    }
+  }
+]

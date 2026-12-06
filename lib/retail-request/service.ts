@@ -1,4 +1,9 @@
+import { refundOwed } from "@/lib/refunds";
+import { releaseStock, reserveStock } from "@/lib/inventory/stock";
+import { randomInt } from "node:crypto";
 import { prisma } from "@/lib/db/prisma";
+import { normalizePhoneDigits } from "@/lib/validation/customer-identity";
+import { newOrderToken } from "@/lib/retail-request/order-page";
 import type { RetailRequestCreateInput } from "@/lib/validation/schemas";
 import {
   buildQuoteSnapshot,
@@ -18,10 +23,23 @@ import type { HandoffPayload } from "@/lib/retail-request/types";
 
 export type { HandoffPayload } from "@/lib/retail-request/types";
 
+/** No 0/O/1/I/L — a reference read aloud or typed from a screenshot stays unambiguous. */
+const REFERENCE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+/**
+ * RO-YYYY-XXXXXX — 6 random characters (≈ 887 M combinations per year,
+ * crypto-random). The DB unique index is the real guarantee; the retry loop
+ * below absorbs the astronomically rare collision. Being unguessable also
+ * makes the reference safe to use as a link key from WhatsApp messages.
+ * (Legacy refs were RO-YYYY-NNNN and stay valid.)
+ */
 function buildReference(now = new Date()): string {
   const y = now.getUTCFullYear();
-  const n = Math.floor(Math.random() * 9000) + 1000;
-  return `RO-${y}-${n}`;
+  let code = "";
+  for (let i = 0; i < 6; i += 1) {
+    code += REFERENCE_ALPHABET[randomInt(REFERENCE_ALPHABET.length)];
+  }
+  return `RO-${y}-${code}`;
 }
 
 function parsePayload(json: string): HandoffPayload {
@@ -64,14 +82,11 @@ export async function createRetailRequestFromCart(
 
   for (const line of input.lines) {
     const product = byId.get(line.productId);
-    if (!product) throw new Error("INVALID_PRODUCT");
-    if (product.status !== "published") throw new Error("PRODUCT_NOT_PUBLISHED");
-    if (product.availability !== "available") {
-      throw new Error("PRODUCT_UNAVAILABLE");
-    }
-    if (product.retailPrice == null || !product.currency) {
-      throw new Error("PRODUCT_PRICE_ON_REQUEST");
-    }
+    // Soft-skip unavailable / draft / missing — client cart validate removes them too.
+    if (!product) continue;
+    if (product.status !== "published") continue;
+    if (product.availability !== "available") continue;
+    if (product.retailPrice == null || !product.currency) continue;
     const unit = Number(product.retailPrice);
     resolvedLines.push({
       productId: product.id,
@@ -82,6 +97,12 @@ export async function createRetailRequestFromCart(
       lineTotal: unit * line.quantity,
       currency: product.currency,
     });
+  }
+
+  if (resolvedLines.length === 0) {
+    throw new Error(
+      input.lines.length === 0 ? "EMPTY_CART" : "CART_ITEMS_UNAVAILABLE"
+    );
   }
 
   const currencies = new Set(resolvedLines.map((l) => l.currency));
@@ -132,13 +153,53 @@ export async function createRetailRequestFromCart(
     ) as Prisma.InputJsonValue;
   }
 
-  const customer = await prisma.customer.create({
-    data: {
-      name: input.customerName,
-      phone: input.customerPhone,
-      notes: input.customerNotes || null,
-    },
-  });
+  // Stock: take the units now (atomic) so the last piece can never be sold twice.
+  const reservedStock = await reserveStock(
+    resolvedLines.map((l) => ({ productId: l.productId, quantity: l.quantity }))
+  );
+
+  // Same person ordering again later → same Customer record (matched on the
+  // phone's last 9 digits), so the history, the WhatsApp chat and the CRM
+  // suggestions all point at ONE customer instead of a new duplicate per order.
+  const phoneDigits = normalizePhoneDigits(input.customerPhone);
+  const tail = phoneDigits.slice(-9);
+  let customer = tail.length >= 8
+    ? (await prisma.customer.findMany({
+        where: { phone: { contains: tail } },
+        orderBy: { createdAt: "asc" },
+        take: 5,
+      })).find((c) => normalizePhoneDigits(c.phone).slice(-9) === tail) ?? null
+    : null;
+  const customerWasCreated = !customer;
+  if (customer) {
+    // Keep the record fresh without losing history: adopt the newer name only when it is fuller.
+    const longer = input.customerName.trim().split(/\s+/).length > customer.name.trim().split(/\s+/).length;
+    if (longer) {
+      customer = await prisma.customer.update({
+        where: { id: customer.id },
+        data: { name: input.customerName },
+      });
+    }
+  } else {
+    customer = await prisma.customer.create({
+      data: {
+        name: input.customerName,
+        phone: input.customerPhone,
+        notes: input.customerNotes || null,
+      },
+    });
+  }
+  const customerId = customer.id;
+
+  // Expected delivery window of the chosen method, frozen on the request (editable by the team).
+  const methodEta = shippingMethodCode
+    ? await prisma.shippingMethod
+        .findUnique({
+          where: { code: shippingMethodCode },
+          select: { etaMinDays: true, etaMaxDays: true },
+        })
+        .catch(() => null)
+    : null;
 
   const status = input.status as RetailRequestStatus;
   const createdAt = new Date();
@@ -192,10 +253,29 @@ export async function createRetailRequestFromCart(
     let handoffPreparedAt: Date | null = null;
 
     if (status === "ready_for_handoff") {
-      const prepared = prepareWhatsAppHandoff(handoffPayload);
+      const prepared = await prepareWhatsAppHandoff(handoffPayload);
       handoffMessageText = prepared.messageText;
       whatsAppDeepLink = prepared.deepLink;
       handoffPreparedAt = createdAt;
+    }
+
+    let returnPolicySnapshot: Prisma.InputJsonValue | undefined;
+    try {
+      const { loadReturnPolicyBundle } = await import("@/lib/returns/ensure");
+      const { buildPurchaseSnapshot } = await import("@/lib/returns/policy");
+      const bundle = await loadReturnPolicyBundle();
+      returnPolicySnapshot = buildPurchaseSnapshot({
+        enabled: bundle.enabled,
+        copy: bundle.copy,
+        tiers: bundle.tiers,
+        lines: resolvedLines.map((l) => ({
+          productId: l.productId,
+          unitPriceUsd: l.unitPriceSnapshot,
+          returnsExcluded: Boolean(byId.get(l.productId)?.returnsExcluded),
+        })),
+      }) as unknown as Prisma.InputJsonValue;
+    } catch {
+      returnPolicySnapshot = undefined;
     }
 
     try {
@@ -209,12 +289,14 @@ export async function createRetailRequestFromCart(
           customerNotes: input.customerNotes || "",
           destinationCountry: input.destinationCountry,
           destinationCode: input.destinationCode ?? null,
+          destinationArea: input.destinationArea?.trim() || null,
           shippingMethodCode,
           shippingMethodLabel,
           shippingCostAmount,
           shippingCostCurrency,
           shippingWeightKg,
           shippingQuoteSnapshot,
+          whatsappShippingOptIn: Boolean(input.whatsappShippingOptIn),
           subtotal,
           currency,
           handoffPayloadJson: JSON.stringify(handoffPayload),
@@ -222,7 +304,11 @@ export async function createRetailRequestFromCart(
           whatsAppDeepLink,
           handoffPreparedAt,
           idempotencyKey: input.idempotencyKey ?? null,
-          customerId: customer.id,
+          publicToken: newOrderToken(),
+          etaMinDays: methodEta?.etaMinDays ?? null,
+          etaMaxDays: methodEta?.etaMaxDays ?? null,
+          customerId,
+          returnPolicySnapshot,
           lines: {
             create: resolvedLines.map((l) => ({
               productId: l.productId,
@@ -267,9 +353,12 @@ export async function createRetailRequestFromCart(
           include: { lines: true },
         });
         if (winner) {
-          await prisma.customer
-            .delete({ where: { id: customer.id } })
-            .catch(() => {});
+          if (customerWasCreated) {
+            await prisma.customer
+              .delete({ where: { id: customerId } })
+              .catch(() => {});
+          }
+          await releaseStock(reservedStock);
           request = winner;
           break;
         }
@@ -278,9 +367,12 @@ export async function createRetailRequestFromCart(
       if (isUniqueViolation && targetsReference && attempt < MAX_REFERENCE_ATTEMPTS) {
         continue; // draw a new reference and retry
       }
-      await prisma.customer
-        .delete({ where: { id: customer.id } })
-        .catch(() => {});
+      await releaseStock(reservedStock);
+      if (customerWasCreated) {
+        await prisma.customer
+          .delete({ where: { id: customerId } })
+          .catch(() => {});
+      }
       throw e;
     }
   }
@@ -289,6 +381,25 @@ export async function createRetailRequestFromCart(
     // Unreachable in practice (the loop always either returns or throws),
     // but keeps this function's return type honest for TypeScript.
     throw new Error("RETAIL_REQUEST_CREATE_FAILED");
+  }
+
+  if (input.shippingInquiry) {
+    await prisma.shippingInquiry.create({
+      data: {
+        destination: input.destinationCountry,
+        countryCode: input.destinationCode ?? null,
+        contactName: input.customerName,
+        contactPhone: input.customerPhone,
+        notes: input.customerNotes || "",
+        audience: "CUSTOMER",
+        status: "NEW",
+        itemsJson: resolvedLines.map((l) => ({
+          productId: l.productId,
+          qty: l.quantity,
+          reference: request.reference,
+        })),
+      },
+    });
   }
 
   return { request, handoffPayload: parsePayload(request.handoffPayloadJson) };
@@ -343,8 +454,8 @@ export async function markRetailHandoffOpened(input: {
           actorAdminId: input.actorAdminId ?? null,
           note:
             from === to
-              ? "Handoff deep link opened again (same request)"
-              : "Handoff deep link opened",
+              ? "فُتح رابط التحويل مجدداً (الطلب نفسه)"
+              : "فُتح رابط التحويل",
         },
       },
     },
@@ -370,6 +481,34 @@ export async function transitionRetailRequestStatus(input: {
   const from = request.status;
   if (!canTransitionRetailRequest(from, input.toStatus)) {
     throw new Error("INVALID_TRANSITION");
+  }
+
+  // The shipment and the money must agree with how the request ends.
+  if (input.toStatus === "completed" || input.toStatus === "cancelled") {
+    const open = await prisma.shipment.findFirst({
+      where: { retailRequestId: request.id, status: { notIn: ["DELIVERED", "RETURNED", "CANCELLED", "FAILED"] } },
+      select: { id: true },
+    });
+    if (open) throw new Error("SHIPMENT_OPEN");
+  }
+  if (input.toStatus === "completed" && request.paymentMode && !request.paymentConfirmedAt) {
+    throw new Error("PAYMENT_NOT_CONFIRMED");
+  }
+  const moved = await prisma.retailRequest.updateMany({
+    where: { id: request.id, status: from },
+    data: { status: input.toStatus, ...(input.toStatus === "cancelled" ? refundOwed(request) : {}) },
+  });
+  if (moved.count !== 1) throw new Error("INVALID_TRANSITION");
+
+  // A cancelled request gives its reserved pieces back to stock.
+  if (input.toStatus === "cancelled") {
+    const lines = await prisma.retailRequestLine.findMany({
+      where: { requestId: request.id, productId: { not: null } },
+      select: { productId: true, quantity: true },
+    });
+    await releaseStock(
+      lines.filter((l): l is { productId: string; quantity: number } => l.productId != null)
+    );
   }
 
   return prisma.retailRequest.update({
@@ -416,7 +555,7 @@ export async function retriggerRetailHandoff(input: {
 
   const payload = parsePayload(request.handoffPayloadJson);
   payload.status = request.status;
-  const prepared = prepareWhatsAppHandoff(payload);
+  const prepared = await prepareWhatsAppHandoff(payload);
   const now = new Date();
 
   return prisma.retailRequest.update({

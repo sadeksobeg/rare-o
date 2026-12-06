@@ -3,6 +3,7 @@ import path from "node:path";
 import type { Page } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
 import { href } from "../lib/href";
+import { adminLoginPath } from "../lib/auth/admin-gate";
 
 /** Load `.env` into `process.env` without overriding existing vars (matches mint-session-cookies). */
 export function loadProjectEnv(): void {
@@ -35,11 +36,11 @@ export function traderCredentials() {
 
 export async function loginAdmin(page: Page): Promise<void> {
   const { email, password } = adminCredentials();
-  await page.goto("/admin/login?lang=en");
+  await page.goto(`${adminLoginPath()}?lang=en`);
   await page.locator('input[name="email"]').fill(email);
   await page.locator('input[name="password"]').fill(password);
   await page.getByRole("button", { name: /sign in|دخول|تسجيل/i }).click();
-  await page.waitForURL((url) => !url.pathname.includes("/admin/login"), {
+  await page.waitForURL((url) => !url.pathname.startsWith("/e/"), {
     timeout: 30_000,
   });
 }

@@ -11,6 +11,7 @@ export function OfferCard({
   summary,
   eyebrow,
   ctaLabel,
+  imagePath,
   tone = "light",
   headingLevel = 2,
   featured = false,
@@ -21,6 +22,7 @@ export function OfferCard({
   summary?: string | null;
   eyebrow?: string;
   ctaLabel: string;
+  imagePath?: string | null;
   tone?: "light" | "dark";
   headingLevel?: 2 | 3;
   featured?: boolean;
@@ -50,6 +52,17 @@ export function OfferCard({
             : "bg-[radial-gradient(ellipse_50%_45%_at_0%_100%,rgba(82,39,124,0.08),transparent_70%)]"
         )}
       />
+      {imagePath ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={imagePath}
+          alt=""
+          className={cn(
+            "pointer-events-none absolute inset-0 size-full object-cover",
+            dark ? "opacity-35" : "opacity-25"
+          )}
+        />
+      ) : null}
       {eyebrow ? (
         <p
           className={cn(

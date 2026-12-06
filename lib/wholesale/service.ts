@@ -1,5 +1,9 @@
+import { refundOwed } from "@/lib/refunds";
+import { randomBytes, randomInt } from "node:crypto";
+import { releaseStock, reserveStock } from "@/lib/inventory/stock";
 import { uiVisibleWholesaleWhere } from "@/lib/admin/ui-hidden";
 import { prisma } from "@/lib/db/prisma";
+import { publishInboxEvent } from "@/lib/whatsapp/messaging/inbox-events";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { notifyTrader } from "@/lib/trader/notifications";
 import {
@@ -8,6 +12,7 @@ import {
 } from "@/lib/shipping/engine";
 import {
   WHOLESALE_QTY_TECHNICAL_MAX,
+  wholesalePhase,
   canTransitionWholesale,
   isOpenWholesaleStatus,
   isWholesaleRequestMode,
@@ -72,7 +77,7 @@ async function prepareWholesaleHandoffForRequest(
       traderNotes: request.traderNotes,
     });
 
-    const prepared = prepareWholesaleHandoff(messageText);
+    const prepared = await prepareWholesaleHandoff(messageText);
     await prisma.wholesaleRequest.update({
       where: { id: request.id },
       data: {
@@ -89,10 +94,14 @@ async function prepareWholesaleHandoffForRequest(
   }
 }
 
+const REFERENCE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+/** WH-YYYY-XXXXXX — 6 unguessable characters (the old 4-digit form collided in practice). */
 function buildReference(now = new Date()): string {
   const y = now.getUTCFullYear();
-  const n = Math.floor(Math.random() * 9000) + 1000;
-  return `WH-${y}-${n}`;
+  let code = "";
+  for (let i = 0; i < 6; i += 1) code += REFERENCE_ALPHABET[randomInt(REFERENCE_ALPHABET.length)];
+  return `WH-${y}-${code}`;
 }
 
 export type WholesaleLineInput = {
@@ -111,6 +120,7 @@ export type CreateWholesaleRequestInput = {
   lines: WholesaleLineInput[];
   destinationCountry?: string | null;
   destinationCode?: string | null;
+  destinationArea?: string | null;
   shippingMethodCode?: string | null;
   shippingMethodLabel?: string | null;
 };
@@ -133,6 +143,7 @@ export async function listWholesaleEligibleProducts() {
       nameEn: true,
       currency: true,
       retailPrice: true,
+      stockQuantity: true,
       category: { select: { nameEn: true, nameAr: true, slug: true } },
       images: {
         orderBy: { sortOrder: "asc" },
@@ -256,7 +267,8 @@ export async function createWholesaleRequest(input: CreateWholesaleRequestInput)
     shippingQuoteSnapshot = buildQuoteSnapshot(quoteResult, null);
   }
 
-  return prisma.wholesaleRequest.create({
+  const createOnce = (reference: string) =>
+    prisma.wholesaleRequest.create({
     data: {
       reference,
       traderId: input.traderId,
@@ -265,6 +277,7 @@ export async function createWholesaleRequest(input: CreateWholesaleRequestInput)
       traderNotes: input.traderNotes?.trim() || "",
       destinationCountry: input.destinationCountry?.trim() || null,
       destinationCode: input.destinationCode?.trim() || null,
+      destinationArea: input.destinationArea?.trim() || null,
       shippingMethodCode,
       shippingMethodLabel,
       shippingCostAmount,
@@ -298,6 +311,38 @@ export async function createWholesaleRequest(input: CreateWholesaleRequestInput)
     },
     include: { lines: true },
   });
+
+  const reservedStock = await reserveStock(resolved.map((l) => ({ productId: l.productId, quantity: l.quantity })));
+  let lastErr: unknown;
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    try {
+      const created = await createOnce(attempt === 0 ? reference : buildReference());
+      void publishInboxEvent("conversation.updated", {
+        kind: "wholesale_submitted",
+        domain: "wholesale",
+        requestId: created.id,
+        title: created.reference,
+      });
+      return created;
+    } catch (e) {
+      if ((e as { code?: string }).code !== "P2002") {
+        await releaseStock(reservedStock);
+        throw e;
+      }
+      lastErr = e;
+    }
+  }
+  await releaseStock(reservedStock);
+  throw lastErr;
+}
+
+/** Cancelled / declined wholesale requests give their pieces back. */
+async function releaseWholesaleStock(requestId: string): Promise<void> {
+  const lines = await prisma.wholesaleRequestLine.findMany({
+    where: { requestId, productId: { not: null } },
+    select: { productId: true, quantity: true },
+  });
+  await releaseStock(lines.filter((l): l is { productId: string; quantity: number } => l.productId != null));
 }
 
 export async function markWholesaleHandoffOpened(input: {
@@ -404,6 +449,16 @@ export async function adminTransitionWholesaleStatus(input: {
     throw new Error("QUOTE_REQUIRED_BEFORE_CONFIRM");
   }
 
+  // Only the trader can accept a quotation — the admin must not confirm over their head.
+  if (input.toStatus === "confirmed" && request.status === "quote_provided") {
+    throw new Error("TRADER_MUST_ACCEPT");
+  }
+  // Completion needs every step behind it: trader confirmation, payment, shipment.
+  if (input.toStatus === "completed") {
+    const phase = wholesalePhase(request);
+    if (phase !== "ready_to_complete") throw new Error(`NOT_READY:${phase}`);
+  }
+
   const now = new Date();
   const data: {
     status: WholesaleStatus;
@@ -416,6 +471,15 @@ export async function adminTransitionWholesaleStatus(input: {
   if (input.toStatus === "completed") data.completedAt = now;
   if (input.toStatus === "cancelled") data.cancelledAt = now;
 
+  if (input.toStatus === "cancelled") {
+    Object.assign(data, refundOwed(request));
+    // Claimed first, so stock is given back once however many times it is pressed.
+    const claimed = await prisma.wholesaleRequest.updateMany({
+      where: { id: request.id, status: request.status },
+      data: { status: "cancelled" },
+    });
+    if (claimed.count !== 1) throw new Error("INVALID_TRANSITION");
+  }
   const updated = await prisma.wholesaleRequest.update({
     where: { id: request.id },
     data: {
@@ -434,6 +498,7 @@ export async function adminTransitionWholesaleStatus(input: {
     include: { lines: true, events: { orderBy: { createdAt: "asc" } } },
   });
 
+  if (input.toStatus === "cancelled") await releaseWholesaleStock(updated.id);
   if (input.toStatus === "confirmed") {
     await prepareWholesaleHandoffForRequest(updated.id, input.locale ?? "ar");
   }
@@ -572,7 +637,8 @@ export async function traderRespondToWholesaleQuote(input: {
     throw new Error("RESPONSE_NOT_ALLOWED");
   }
 
-  const to: WholesaleStatus = input.accept ? "confirmed" : "cancelled";
+  // Decline returns to under_review so admin can close or send another quote.
+  const to: WholesaleStatus = input.accept ? "confirmed" : "under_review";
   const now = new Date();
 
   const updated = await prisma.wholesaleRequest.update({
@@ -581,7 +647,8 @@ export async function traderRespondToWholesaleQuote(input: {
       status: to,
       traderResponseNote: input.note?.trim() || null,
       confirmedAt: input.accept ? now : undefined,
-      cancelledAt: input.accept ? undefined : now,
+      // Decline keeps stock reserved and clears cancelledAt so admin can re-quote or close.
+      cancelledAt: input.accept ? undefined : null,
       events: {
         create: {
           eventType: input.accept ? "trader_accepted" : "trader_declined",
@@ -600,6 +667,12 @@ export async function traderRespondToWholesaleQuote(input: {
     await prepareWholesaleHandoffForRequest(updated.id, input.locale ?? "ar");
   }
 
+  void publishInboxEvent("conversation.updated", {
+    kind: input.accept ? "wholesale_quote_accepted" : "wholesale_quote_declined",
+    domain: "wholesale",
+    requestId: updated.id,
+    title: updated.reference,
+  });
   return updated;
 }
 
@@ -613,7 +686,9 @@ export async function traderCancelWholesaleRequest(input: {
   });
   if (!request) throw new Error("REQUEST_NOT_FOUND");
   if (!isWholesaleStatus(request.status)) throw new Error("INVALID_STATUS");
-  if (request.status !== "submitted" && request.status !== "under_review") {
+  const phase = wholesalePhase(request);
+  // Until money has arrived the trader can step back.
+  if (!["new", "review", "quoted", "awaiting_trader", "payment"].includes(phase)) {
     throw new Error("CANCEL_NOT_ALLOWED");
   }
   if (!isOpenWholesaleStatus(request.status)) {
@@ -621,6 +696,18 @@ export async function traderCancelWholesaleRequest(input: {
   }
 
   const now = new Date();
+  const claimed = await prisma.wholesaleRequest.updateMany({
+    where: { id: request.id, status: request.status, paymentConfirmedAt: null },
+    data: { status: "cancelled", cancelledAt: now },
+  });
+  if (claimed.count !== 1) throw new Error("CANCEL_NOT_ALLOWED");
+  await releaseWholesaleStock(request.id);
+  void publishInboxEvent("conversation.updated", {
+    kind: "wholesale_cancelled",
+    domain: "wholesale",
+    requestId: request.id,
+    title: request.reference,
+  });
   return prisma.wholesaleRequest.update({
     where: { id: request.id },
     data: {
@@ -653,9 +740,14 @@ export async function adminUpdateWholesaleShipping(input: {
   });
   if (!request) throw new Error("REQUEST_NOT_FOUND");
 
+  const phase = wholesalePhase(request);
+  if (phase !== "shipping" && phase !== "ready_to_complete") {
+    throw new Error(`NOT_READY:${phase}`);
+  }
   const carrier = input.carrier.trim();
   const trackingReference = input.trackingReference.trim();
-  if (!carrier || !trackingReference) {
+  // Tracking number is optional (some carriers/hand deliveries have none).
+  if (!carrier) {
     throw new Error("SHIPPING_FIELDS_REQUIRED");
   }
 
@@ -663,7 +755,7 @@ export async function adminUpdateWholesaleShipping(input: {
     where: { id: request.id },
     data: {
       carrier,
-      trackingReference,
+      trackingReference: trackingReference || null,
       shippedAt: input.shippedAt ?? new Date(),
       events: {
         create: {
@@ -672,7 +764,7 @@ export async function adminUpdateWholesaleShipping(input: {
           toStatus: request.status,
           actorRole: "admin",
           actorAdminId: input.actorAdminId,
-          note: `Shipping: ${carrier} / ${trackingReference}`,
+          note: trackingReference ? `الشحن: ${carrier} — رقم التتبع ${trackingReference}` : `الشحن: ${carrier}`,
         },
       },
     },
@@ -688,10 +780,191 @@ export async function adminUpdateWholesaleShipping(input: {
     domain: "wholesale",
     titleAr: `تحديث شحن الجملة · ${updated.reference}`,
     titleEn: `Wholesale shipping update · ${updated.reference}`,
-    bodyAr: `الناقل ${carrier} — رقم التتبع ${trackingReference}`,
-    bodyEn: `Carrier ${carrier} — tracking ${trackingReference}`,
+    bodyAr: trackingReference ? `الناقل ${carrier} — رقم التتبع ${trackingReference}` : `الناقل ${carrier}`,
+    bodyEn: trackingReference ? `Carrier ${carrier} — tracking ${trackingReference}` : `Carrier ${carrier}`,
     href: `/trader/wholesale/${updated.id}`,
   });
 
   return updated;
+}
+
+
+// ---------------------------------------------------------------------------
+// Phased fulfilment after "confirmed"
+// ---------------------------------------------------------------------------
+
+/** The trader's final confirmation of the order, by the channel they choose. */
+export async function traderConfirmWholesale(input: {
+  requestId: string;
+  traderId: string;
+  via: "platform" | "whatsapp";
+}) {
+  const request = await prisma.wholesaleRequest.findFirst({
+    where: { id: input.requestId, traderId: input.traderId },
+  });
+  if (!request) throw new Error("REQUEST_NOT_FOUND");
+  if (request.status !== "confirmed") throw new Error("RESPONSE_NOT_ALLOWED");
+  if (request.traderConfirmedAt) return request; // idempotent
+  const updated = await prisma.wholesaleRequest.update({
+    where: { id: request.id },
+    data: {
+      traderConfirmedAt: new Date(),
+      traderConfirmedVia: input.via,
+      ...(input.via === "whatsapp" && !request.handoffOpenedAt ? { handoffOpenedAt: new Date() } : {}),
+      events: {
+        create: {
+          eventType: "trader_confirmed",
+          fromStatus: request.status,
+          toStatus: request.status,
+          actorRole: "trader",
+          actorTraderId: input.traderId,
+          note: input.via === "whatsapp" ? "via_whatsapp" : "via_platform",
+        },
+      },
+    },
+  });
+  void publishInboxEvent("conversation.updated", {
+    kind: input.via === "whatsapp" ? "wholesale_trader_confirmed_wa" : "wholesale_trader_confirmed",
+    domain: "wholesale",
+    requestId: updated.id,
+    title: updated.reference,
+  });
+  return updated;
+}
+
+/** Issues (once) the unguessable invoice link and records that it was sent. */
+export async function adminIssueWholesaleInvoice(input: { requestId: string; actorAdminId: string }) {
+  const request = await prisma.wholesaleRequest.findUnique({ where: { id: input.requestId } });
+  if (!request) throw new Error("REQUEST_NOT_FOUND");
+  const phase = wholesalePhase(request);
+  if (phase !== "payment" && phase !== "shipping" && phase !== "ready_to_complete") {
+    throw new Error(`NOT_READY:${phase}`);
+  }
+  const { freezeInvoice } = await import("@/lib/invoices/service");
+  await freezeInvoice("wholesale", request.id, input.actorAdminId);
+  const token = request.invoiceToken ?? randomBytes(18).toString("base64url");
+  const updated = await prisma.wholesaleRequest.update({
+    where: { id: request.id },
+    data: {
+      invoiceToken: token,
+      invoiceIssuedAt: request.invoiceIssuedAt ?? new Date(),
+      events: {
+        create: {
+          eventType: "invoice_sent",
+          fromStatus: request.status,
+          toStatus: request.status,
+          actorRole: "admin",
+          actorAdminId: input.actorAdminId,
+        },
+      },
+    },
+    select: { id: true, reference: true, traderId: true, invoiceToken: true },
+  });
+  return updated;
+}
+
+/** Admin confirms the (offline) payment arrived. */
+export async function adminConfirmWholesalePayment(input: { requestId: string; actorAdminId: string }) {
+  const request = await prisma.wholesaleRequest.findUnique({ where: { id: input.requestId } });
+  if (!request) throw new Error("REQUEST_NOT_FOUND");
+  if (wholesalePhase(request) !== "payment") throw new Error(`NOT_READY:${wholesalePhase(request)}`);
+  if (!request.invoiceIssuedAt) throw new Error("INVOICE_REQUIRED");
+  const updated = await prisma.wholesaleRequest.update({
+    where: { id: request.id },
+    data: {
+      paymentConfirmedAt: new Date(),
+      paymentConfirmedByAdminId: input.actorAdminId,
+      events: {
+        create: {
+          eventType: "payment_confirmed",
+          fromStatus: request.status,
+          toStatus: request.status,
+          actorRole: "admin",
+          actorAdminId: input.actorAdminId,
+        },
+      },
+    },
+  });
+  await notifyTrader({
+    traderId: updated.traderId,
+    domain: "wholesale",
+    titleAr: `تم استلام الدفعة · ${updated.reference}`,
+    titleEn: `Payment received · ${updated.reference}`,
+    bodyAr: "أكدت الإدارة استلام الدفعة وسنجهّز الشحن.",
+    bodyEn: "We confirmed your payment and will prepare shipping.",
+    href: `/trader/wholesale/${updated.id}`,
+  });
+  return updated;
+}
+
+/** Trader says they sent the payment (admin still confirms receipt). Idempotent. */
+export async function traderClaimWholesalePayment(input: { requestId: string; traderId: string }) {
+  const request = await prisma.wholesaleRequest.findFirst({
+    where: { id: input.requestId, traderId: input.traderId },
+  });
+  if (!request) throw new Error("REQUEST_NOT_FOUND");
+  if (wholesalePhase(request) !== "payment") throw new Error("RESPONSE_NOT_ALLOWED");
+  const dup = await prisma.wholesaleRequestEvent.findFirst({
+    where: { requestId: request.id, eventType: "trader_paid_claim" },
+    select: { id: true },
+  });
+  if (dup) return request;
+  await prisma.wholesaleRequestEvent.create({
+    data: {
+      requestId: request.id,
+      eventType: "trader_paid_claim",
+      fromStatus: request.status,
+      toStatus: request.status,
+      actorRole: "trader",
+      actorTraderId: input.traderId,
+    },
+  });
+  void publishInboxEvent("conversation.updated", {
+    kind: "wholesale_paid_claim",
+    domain: "wholesale",
+    requestId: request.id,
+    title: request.reference,
+  });
+  return request;
+}
+
+/** The trader says the goods arrived; the admin then completes the request. Idempotent. */
+export async function traderConfirmWholesaleReceipt(input: { requestId: string; traderId: string }) {
+  const request = await prisma.wholesaleRequest.findFirst({
+    where: { id: input.requestId, traderId: input.traderId },
+  });
+  if (!request) throw new Error("REQUEST_NOT_FOUND");
+  if (wholesalePhase(request) !== "ready_to_complete") throw new Error("RESPONSE_NOT_ALLOWED");
+  if (request.receivedAt) return request;
+  const updated = await prisma.wholesaleRequest.update({
+    where: { id: request.id },
+    data: {
+      receivedAt: new Date(),
+      events: {
+        create: {
+          eventType: "trader_received",
+          fromStatus: request.status,
+          toStatus: request.status,
+          actorRole: "trader",
+          actorTraderId: input.traderId,
+        },
+      },
+    },
+  });
+  void publishInboxEvent("conversation.updated", {
+    kind: "wholesale_received",
+    domain: "wholesale",
+    requestId: request.id,
+    title: request.reference,
+  });
+  return updated;
+}
+
+/** Public invoice view model, keyed by the unguessable token. */
+export async function getWholesaleInvoiceByToken(token: string) {
+  if (!/^[A-Za-z0-9_-]{20,40}$/.test(token)) return null;
+  return prisma.wholesaleRequest.findUnique({
+    where: { invoiceToken: token },
+    include: { lines: true, trader: { select: { displayName: true, companyName: true, email: true, phone: true } } },
+  });
 }

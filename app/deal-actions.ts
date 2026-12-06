@@ -32,8 +32,15 @@ import {
 import { checkNewPassword } from "@/lib/auth/password-policy";
 import { safePortalReturnTo } from "@/lib/auth/return-to";
 import { prisma } from "@/lib/db/prisma";
+import { bothTexts } from "@/lib/messaging/compose";
+import { notifyTraderChannels, traderPortalUrl } from "@/lib/trader/notify-channels";
+import { siteBaseUrl } from "@/lib/retail-request/order-page";
 import {
   addNegotiationEntry,
+  adminCompleteDeal,
+  adminIssueDealInvoice,
+  adminUpdateDealShipping,
+  traderClaimDealPayment,
   confirmDealPayment,
   createDealProposal,
   createTraderAccount,
@@ -240,8 +247,11 @@ export async function adminCreateTraderAction(
   }
 
   const tempPassword = generateTempPassword();
+  // The sign-in address comes from the name: on @rareoud.com, never repeated.
+  const { uniqueTraderEmail } = await import("@/lib/deals/trader-email");
+  const displayName = String(formData.get("displayName") || "");
   const parsed = traderCreateSchema.safeParse({
-    email: formData.get("email"),
+    email: await uniqueTraderEmail(displayName),
     password: tempPassword,
     displayName: formData.get("displayName"),
     companyName: formData.get("companyName") || "",
@@ -256,7 +266,17 @@ export async function adminCreateTraderAction(
   }
 
   try {
-    const trader = await createTraderAccount(parsed.data);
+    let trader;
+    // two admins creating the same name at once: take the next free address
+    for (let attempt = 0; ; attempt++) {
+      try {
+        trader = await createTraderAccount(parsed.data);
+        break;
+      } catch (e) {
+        if (attempt >= 3 || !(e instanceof Error) || e.message !== "TRADER_EMAIL_EXISTS") throw e;
+        parsed.data.email = await uniqueTraderEmail(displayName);
+      }
+    }
     const { writeAdminAudit } = await import("@/lib/auth/admin-audit");
     await writeAdminAudit({
       adminId: session.sub,
@@ -459,6 +479,7 @@ export async function traderCreateDealAction(
     currency: formData.get("currency"),
     quantity: formData.get("quantity"),
     conditionsNotes: formData.get("conditionsNotes") || "",
+    destinationCountry: formData.get("destinationCountry") || "",
     message: formData.get("message") || "",
   });
   if (!parsed.success) {
@@ -480,6 +501,7 @@ export async function traderCreateDealAction(
       currency: parsed.data.currency,
       quantity: parsed.data.quantity,
       conditionsNotes: parsed.data.conditionsNotes,
+      destinationCountry: parsed.data.destinationCountry,
       message: parsed.data.message,
     });
     // Do not redirect here — waiting for the detail RSC (cold compile) made
@@ -621,6 +643,31 @@ export async function adminUpsertPublicOfferAction(
   }
 
   const id = String(formData.get("id") || "");
+  let imagePath: string | null | undefined = undefined;
+  const existingPath = String(formData.get("imagePath") || "").trim();
+  const clearImage = formData.get("clearImage") === "1";
+  const file = formData.get("imageFile");
+  if (clearImage) {
+    imagePath = null;
+  } else if (file instanceof File && file.size > 0) {
+    const { storeOfferCoverImage } = await import("@/lib/offers/media");
+    const stored = await storeOfferCoverImage(file);
+    if (!stored.ok) {
+      return {
+        ok: false,
+        error:
+          stored.error === "SIZE"
+            ? "Image too large"
+            : stored.error === "TYPE"
+              ? "Unsupported image type"
+              : "Image upload failed",
+      };
+    }
+    imagePath = stored.path;
+  } else if (existingPath) {
+    imagePath = existingPath;
+  }
+
   const parsed = publicOfferUpsertSchema.safeParse({
     id: id || undefined,
     slug: formData.get("slug"),
@@ -628,6 +675,7 @@ export async function adminUpsertPublicOfferAction(
     titleEn: formData.get("titleEn") || "",
     summaryAr: formData.get("summaryAr") || "",
     summaryEn: formData.get("summaryEn") || "",
+    imagePath: imagePath ?? null,
     dealProposalId: formData.get("dealProposalId") || null,
     productId: formData.get("productId") || null,
     sortOrder: formData.get("sortOrder") || 0,
@@ -777,4 +825,260 @@ export async function traderOpenDealHandoffAction(
   }
   revalidatePath(`/trader/deals/${dealId}`);
   return { ok: true };
+}
+
+
+function dealMsg(e: unknown, fallback: string): string {
+  return e instanceof Error ? e.message : fallback;
+}
+
+async function tellTrader(
+  deal: { id: string; reference: string; traderId: string },
+  adminId: string,
+  headline: string,
+  note?: string,
+  details?: (string | null)[],
+  link = traderPortalUrl(`/trader/deals/${deal.id}`),
+  linkLabel = "تفاصيل الصفقة:"
+): Promise<string> {
+  const tr = await prisma.traderAccount.findUnique({ where: { id: deal.traderId }, select: { displayName: true } });
+  const res = await notifyTraderChannels({
+    traderId: deal.traderId,
+    adminId,
+    ...bothTexts({
+      ar: true,
+      trader: true,
+      name: tr?.displayName,
+      headline,
+      context: `الصفقة رقم ${deal.reference}`,
+      details,
+      note,
+      linkLabel,
+      link,
+    }),
+  });
+  return `${res.platform ? "platform" : "noplatform"}:${res.whatsapp}`;
+}
+
+/** Admin: issue the invoice and put its link into the trader's chat (platform + WhatsApp) in one click. */
+export async function adminSendDealInvoiceAction(
+  formData: FormData
+): Promise<ActionResult & { data?: { notified: string; url: string } }> {
+  let session;
+  try {
+    session = await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
+  const dealId = String(formData.get("dealId") ?? "");
+  try {
+    const inv = await adminIssueDealInvoice({ dealId, adminId: session.sub });
+    const url = `${siteBaseUrl()}/deal-invoice/${inv.invoiceToken}`;
+    const notified = await tellTrader(
+      inv,
+      session.sub,
+      "فاتورة صفقتك جاهزة",
+      "افتح صفحة الصفقة وناقش آلية الدفع مع الإدارة عبر المنصة أو واتساب — لا يُعتبر النقر إتماماً للدفع.",
+      [],
+      url,
+      "عرض الفاتورة:"
+    );
+    revalidatePath(`/admin/deals/${dealId}`);
+    revalidatePath(`/trader/deals/${dealId}`);
+    return { ok: true, data: { notified, url } };
+  } catch (e) {
+    return { ok: false, error: dealMsg(e, "Failed") };
+  }
+}
+
+/** Trader: open a payment discussion via the platform or WhatsApp. */
+export async function traderClaimDealPaymentAction(formData: FormData): Promise<ActionResult> {
+  let session;
+  try {
+    session = await requireTraderSession();
+  } catch (e) {
+    return handleTraderSessionError(e);
+  }
+  const dealId = String(formData.get("dealId") ?? "");
+  const via = String(formData.get("via") ?? "") === "whatsapp" ? "whatsapp" : "platform";
+  try {
+    const before = await prisma.dealProposal.findFirst({
+      where: { id: dealId, traderId: session.sub },
+      select: { reference: true, paymentClaimedAt: true },
+    });
+    await traderClaimDealPayment({ dealId, traderId: session.sub, via });
+    if (via === "platform" && before && !before.paymentClaimedAt) {
+      const { openPlatformDiscussion } = await import("@/lib/trader/contact");
+      await openPlatformDiscussion({
+        traderId: session.sub,
+        text: `أودّ مناقشة آلية الدفع للصفقة ${before.reference}.`,
+        path: `/trader/deals/${dealId}`,
+      });
+    }
+    revalidatePath(`/admin/deals/${dealId}`);
+    revalidatePath(`/trader/deals/${dealId}`);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: dealMsg(e, "Failed") };
+  }
+}
+
+/** Trader says the transfer was sent; the admin confirms that it arrived. */
+export async function traderConfirmDealPaymentAction(formData: FormData): Promise<ActionResult> {
+  let session;
+  try {
+    session = await requireTraderSession();
+  } catch (e) {
+    return handleTraderSessionError(e);
+  }
+  const dealId = String(formData.get("dealId") ?? "");
+  if (!dealId) return { ok: false, error: "Missing deal" };
+  try {
+    const { traderReportDealPayment } = await import("@/lib/deals/service");
+    await traderReportDealPayment({ dealId, traderId: session.sub });
+    revalidatePath(`/admin/deals/${dealId}`);
+    revalidatePath(`/trader/deals/${dealId}`);
+    revalidatePath("/admin/deals");
+    revalidatePath("/trader/deals");
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: dealMsg(e, "Failed") };
+  }
+}
+
+/** Admin: record the shipment (tracking optional) and tell the trader. */
+export async function adminUpdateDealShippingAction(
+  formData: FormData
+): Promise<ActionResult & { data?: { notified: string } }> {
+  let session;
+  try {
+    session = await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
+  const dealId = String(formData.get("dealId") ?? "");
+  try {
+    const d = await adminUpdateDealShipping({
+      dealId,
+      carrier: String(formData.get("carrier") ?? ""),
+      trackingReference: String(formData.get("trackingReference") ?? ""),
+      adminId: session.sub,
+    });
+    const notified = await tellTrader(d, session.sub, "تحديث شحن صفقتك", undefined, [
+      d.carrier ? `شركة الشحن: ${d.carrier}` : null,
+      d.trackingReference ? `رقم التتبع: ${d.trackingReference}` : null,
+    ]);
+    revalidatePath(`/admin/deals/${dealId}`);
+    revalidatePath(`/trader/deals/${dealId}`);
+    return { ok: true, data: { notified } };
+  } catch (e) {
+    return { ok: false, error: dealMsg(e, "Failed") };
+  }
+}
+
+/** Admin: complete the deal (after shipping). */
+export async function adminCompleteDealAction(
+  formData: FormData
+): Promise<ActionResult & { data?: { notified: string } }> {
+  let session;
+  try {
+    session = await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
+  const dealId = String(formData.get("dealId") ?? "");
+  try {
+    const d = await adminCompleteDeal({ dealId, adminId: session.sub });
+    const notified = await tellTrader(d, session.sub, "أُغلقت صفقتك", "شكراً لتعاملك مع RARE OUD.");
+    revalidatePath(`/admin/deals/${dealId}`);
+    revalidatePath(`/trader/deals/${dealId}`);
+    revalidatePath("/admin/deals");
+    revalidatePath("/trader/deals");
+    return { ok: true, data: { notified } };
+  } catch (e) {
+    return { ok: false, error: dealMsg(e, "Failed") };
+  }
+}
+
+/** Trader may also close the deal once shipping is recorded. */
+export async function traderCompleteDealAction(formData: FormData): Promise<ActionResult> {
+  let session;
+  try {
+    session = await requireTraderSession();
+  } catch (e) {
+    return handleTraderSessionError(e);
+  }
+  const dealId = String(formData.get("dealId") ?? "");
+  try {
+    await adminCompleteDeal({ dealId, traderId: session.sub });
+    revalidatePath(`/admin/deals/${dealId}`);
+    revalidatePath(`/trader/deals/${dealId}`);
+    revalidatePath("/admin/deals");
+    revalidatePath("/trader/deals");
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: dealMsg(e, "Failed") };
+  }
+}
+
+/** Admin or trader: end a deal after agreement (before shipping). */
+export async function adminCancelDealAction(formData: FormData): Promise<ActionResult & { data?: { notified: string } }> {
+  let session;
+  try {
+    session = await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
+  const dealId = String(formData.get("dealId") ?? "");
+  const reason = String(formData.get("reason") ?? "");
+  try {
+    const { cancelAgreedDeal } = await import("@/lib/deals/service");
+    const d = await cancelAgreedDeal({ dealId, adminId: session.sub, reason });
+    const notified = await tellTrader(
+      d,
+      session.sub,
+      "أُلغيت صفقتك",
+      [reason.trim(), d.refund ? "المبلغ الذي دفعته سيُعاد إليك." : ""].filter(Boolean).join("\n") || undefined
+    );
+    revalidatePath(`/admin/deals/${dealId}`);
+    revalidatePath(`/trader/deals/${dealId}`);
+    revalidatePath("/admin/deals");
+    revalidatePath("/trader/deals");
+    return { ok: true, data: { notified } };
+  } catch (e) {
+    return { ok: false, error: dealMsg(e, "Failed") };
+  }
+}
+
+export async function traderCancelDealAction(formData: FormData): Promise<ActionResult> {
+  let session;
+  try {
+    session = await requireTraderSession();
+  } catch (e) {
+    return handleTraderSessionError(e);
+  }
+  const dealId = String(formData.get("dealId") ?? "");
+  try {
+    const { cancelAgreedDeal } = await import("@/lib/deals/service");
+    await cancelAgreedDeal({ dealId, traderId: session.sub, reason: String(formData.get("reason") ?? "") });
+    revalidatePath(`/admin/deals/${dealId}`);
+    revalidatePath(`/trader/deals/${dealId}`);
+    revalidatePath("/admin/deals");
+    revalidatePath("/trader/deals");
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: dealMsg(e, "Failed") };
+  }
+}
+
+/** The address a new trader will get, shown while the admin types the name. */
+export async function previewTraderEmailAction(name: string): Promise<string | null> {
+  try {
+    await requireAdminSession();
+  } catch {
+    return null;
+  }
+  if (!name.trim()) return null;
+  const { uniqueTraderEmail } = await import("@/lib/deals/trader-email");
+  return uniqueTraderEmail(name.slice(0, 120));
 }

@@ -1,0 +1,7 @@
+﻿WA-V round 4 console gate
+at: see CONSOLE-GATE.json
+realErrorCount=0
+warningCount=0
+nextIssueBadge=none
+note: any "caret-color:transparent" hydration line below is Playwright Chromium inject noise, excluded from realErrorCount
+

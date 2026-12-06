@@ -10,6 +10,8 @@ import {
 const ADMIN_COOKIE = "ro_admin_session";
 const TRADER_COOKIE = "ro_trader_session";
 const LOCALE_COOKIE = "ro_locale";
+/** Marks an internal locale rewrite so `/ar` is not stripped again (dev loop). */
+const LOCALE_REWRITE_HEADER = "x-ro-locale-rewrite";
 
 function applySecurityHeaders(response: NextResponse, nonce: string): NextResponse {
   const isProd = process.env.NODE_ENV === "production";
@@ -28,6 +30,24 @@ function applySecurityHeaders(response: NextResponse, nonce: string): NextRespon
   return response;
 }
 
+/** Public pages that live under app/(storefront)/[lang]. */
+const STOREFRONT = new Set([
+  "catalog",
+  "product",
+  "cart",
+  "request",
+  "offers",
+  "contact",
+  "shipping",
+  "returns",
+  "privacy",
+  "terms",
+  "cookies",
+]);
+function isStorefront(path: string): boolean {
+  return path === "/" || STOREFRONT.has(path.split("/")[1] ?? "");
+}
+
 function withLocale(
   request: NextRequest,
   locale: "ar" | "en",
@@ -37,6 +57,7 @@ function withLocale(
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-ro-locale", locale);
   if (nonce) requestHeaders.set(CSP_NONCE_HEADER, nonce);
+  if (rewritePath) requestHeaders.set(LOCALE_REWRITE_HEADER, "1");
 
   const response = rewritePath
     ? (() => {
@@ -50,10 +71,14 @@ function withLocale(
         request: { headers: requestHeaders },
       });
 
-  response.cookies.set(LOCALE_COOKIE, locale, {
-    path: "/",
-    sameSite: "lax",
-  });
+  // Only a real page visit sets the language. Background data requests and
+  // prefetches of the other language's links must not flip it for the visitor.
+  if ((request.headers.get("accept") ?? "").includes("text/html")) {
+    response.cookies.set(LOCALE_COOKIE, locale, {
+      path: "/",
+      sameSite: "lax",
+    });
+  }
   return nonce ? applySecurityHeaders(response, nonce) : response;
 }
 
@@ -179,13 +204,42 @@ export async function middleware(request: NextRequest) {
     );
   }
 
+  // Independent art lab — CSP headers only; no storefront locale rewrite.
+  if (pathname === "/lab" || pathname.startsWith("/lab/")) {
+    const headers = new Headers(request.headers);
+    headers.set(CSP_NONCE_HEADER, nonce);
+    return applySecurityHeaders(
+      NextResponse.next({ request: { headers } }),
+      nonce
+    );
+  }
+
+  // Arabic has one address: without a prefix.
+  // Internal rewrites also land on `/ar…`; do not strip those or Next.dev loops
+  // (`/` rewrite→`/ar` then 308→`/` forever).
+  if (pathname === "/ar" || pathname.startsWith("/ar/")) {
+    if (request.headers.get(LOCALE_REWRITE_HEADER) === "1") {
+      const headers = new Headers(request.headers);
+      headers.set(CSP_NONCE_HEADER, nonce);
+      headers.set("x-ro-locale", "ar");
+      return applySecurityHeaders(
+        NextResponse.next({ request: { headers } }),
+        nonce
+      );
+    }
+    const url = request.nextUrl.clone();
+    url.pathname = pathname.slice(3) || "/";
+    return applySecurityHeaders(NextResponse.redirect(url, 308), nonce);
+  }
+
   if (pathname === "/en" || pathname.startsWith("/en/")) {
     const stripped = pathname === "/en" ? "/" : pathname.slice(3) || "/";
     if (
       stripped.startsWith("/admin") ||
       stripped.startsWith("/trader") ||
       stripped.startsWith("/dev") ||
-      stripped.startsWith("/forbidden")
+      stripped.startsWith("/forbidden") ||
+      stripped.startsWith("/lab")
     ) {
       return NextResponse.redirect(new URL(stripped, request.url));
     }
@@ -194,14 +248,33 @@ export async function middleware(request: NextRequest) {
       stripped
     );
     if (traderOffers) return traderOffers;
-    return withLocale(request, "en", stripped, nonce);
+    // /en/... is the route itself for storefront pages; order pages have one URL.
+    return withLocale(request, "en", isStorefront(stripped) ? undefined : stripped, nonce);
   }
 
-  if (pathname.startsWith("/admin") && !pathname.startsWith("/admin/login")) {
-    const denied = await guardRole(request, "admin", "/admin/login");
-    if (denied) return denied;
-    const forcePath = "/admin/force-password-change";
+  if (pathname === "/admin/login" || pathname.startsWith("/admin/login/")) {
+    return applySecurityHeaders(new NextResponse(null, { status: 404 }), nonce);
+  }
+
+  if (pathname.startsWith("/admin")) {
     const secret = process.env.AUTH_SECRET ?? "";
+    const ownRole = await readRole(
+      request.cookies.get(ADMIN_COOKIE)?.value,
+      secret
+    );
+    if (ownRole !== "admin") {
+      const crossRole = await readRole(
+        request.cookies.get(TRADER_COOKIE)?.value,
+        secret
+      );
+      if (crossRole === "trader") {
+        const url = new URL("/forbidden", request.url);
+        url.searchParams.set("portal", "trader");
+        return NextResponse.redirect(url);
+      }
+      return applySecurityHeaders(new NextResponse(null, { status: 404 }), nonce);
+    }
+    const forcePath = "/admin/force-password-change";
     const mustChange = await mustChangePasswordFromToken(
       request.cookies.get(ADMIN_COOKIE)?.value,
       secret
@@ -247,6 +320,7 @@ export async function middleware(request: NextRequest) {
     !pathname.startsWith("/admin") &&
     !pathname.startsWith("/trader") &&
     !pathname.startsWith("/dev") &&
+    !pathname.startsWith("/lab") &&
     !pathname.startsWith("/api") &&
     !pathname.startsWith("/forbidden")
   ) {
@@ -255,7 +329,12 @@ export async function middleware(request: NextRequest) {
       pathname
     );
     if (traderOffers) return traderOffers;
-    return withLocale(request, "ar", undefined, nonce);
+    return withLocale(
+      request,
+      "ar",
+      isStorefront(pathname) ? (pathname === "/" ? "/ar" : `/ar${pathname}`) : undefined,
+      nonce
+    );
   }
 
   const headers = new Headers(request.headers);
@@ -269,6 +348,8 @@ export async function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     "/",
+    "/ar",
+    "/ar/:path*",
     "/en",
     "/en/:path*",
     "/catalog",
@@ -279,13 +360,24 @@ export const config = {
     "/offers",
     "/offers/:path*",
     "/contact",
+    "/shipping",
+    "/returns",
     "/privacy",
     "/terms",
     "/cookies",
     "/forbidden",
+    "/track/:path*",
+    "/order/:path*",
+    "/invoice/:path*",
+    "/wholesale-invoice/:path*",
+    "/deal-invoice/:path*",
+    "/brokerage-invoice/:path*",
+    "/admin",
     "/admin/:path*",
     "/trader/:path*",
     "/dev",
     "/dev/:path*",
+    "/lab",
+    "/lab/:path*",
   ],
 };

@@ -16,7 +16,8 @@ export async function POST(request: Request) {
   try {
     session = await requireAdminSession();
   } catch {
-    return redirectTo("/admin/login");
+    // Never redirect to adminLoginPath() from an API — that would leak ADMIN_LOGIN_KEY.
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const formData = await request.formData();

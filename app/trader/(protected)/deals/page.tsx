@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Handshake, Plus } from "lucide-react";
-import { PressRipple } from "@/components/motion/press-ripple";
 import { DealsFilterTabs } from "@/components/trader/deals-filter-tabs";
 import { DealsTable } from "@/components/trader/deals-table";
 import { TraderPageHeader } from "@/components/trader/page-header";
@@ -106,7 +105,7 @@ export default async function TraderDealsPage({
         action={
           <Link
             href="/trader/deals/new"
-            className="rad-btn rad-pri rad-sm hidden min-[901px]:inline-flex"
+            className="rad-btn rad-pri rad-sm inline-flex rad-above-tab"
           >
             <Plus className="size-4" aria-hidden />
             {t.newDeal}
@@ -156,22 +155,6 @@ export default async function TraderDealsPage({
         />
       )}
 
-      {/* Mobile: inline CTA below list (avoids FAB covering last status). Desktop: header CTA. */}
-      <div className="max-[900px]:block min-[901px]:hidden">
-        <PressRipple className="block rounded-[12px]">
-          <Link
-            href="/trader/deals/new"
-            className="rad-btn rad-pri flex w-full min-h-12 items-center justify-center gap-2"
-          >
-            <Plus className="size-4" aria-hidden />
-            {t.newDeal}
-          </Link>
-        </PressRipple>
-      </div>
-      <div
-        aria-hidden
-        className="pointer-events-none h-[calc(88px+env(safe-area-inset-bottom,0px))] min-[901px]:hidden"
-      />
     </section>
   );
 }

@@ -1,0 +1,238 @@
+[
+  {
+    "theme": "dark",
+    "fullPage": {
+      "pct": 5.408,
+      "pass": false,
+      "threshold": 2
+    },
+    "regions": [
+      {
+        "name": "sidebar",
+        "pct": 1.768,
+        "pass": true,
+        "implRect": {
+          "name": "sidebar",
+          "x": 1172,
+          "y": 0,
+          "width": 268,
+          "height": 900
+        },
+        "baseRect": {
+          "name": "sidebar",
+          "x": 1172,
+          "y": 0,
+          "width": 268,
+          "height": 900
+        }
+      },
+      {
+        "name": "topbar",
+        "pct": 2.43,
+        "pass": true,
+        "implRect": {
+          "name": "topbar",
+          "x": 0,
+          "y": 0,
+          "width": 1172,
+          "height": 60
+        },
+        "baseRect": {
+          "name": "topbar",
+          "x": 0,
+          "y": 0,
+          "width": 1172,
+          "height": 60
+        }
+      },
+      {
+        "name": "page-head",
+        "pct": 2.91,
+        "pass": true,
+        "implRect": {
+          "name": "page-head",
+          "x": 32,
+          "y": 88,
+          "width": 1108,
+          "height": 63
+        },
+        "baseRect": {
+          "name": "page-head",
+          "x": 32,
+          "y": 88,
+          "width": 1108,
+          "height": 63
+        }
+      },
+      {
+        "name": "list-card",
+        "pct": 7.795,
+        "pass": false,
+        "implRect": {
+          "name": "list-card",
+          "x": 32,
+          "y": 175,
+          "width": 1108,
+          "height": 718
+        },
+        "baseRect": {
+          "name": "list-card",
+          "x": 32,
+          "y": 175,
+          "width": 1108,
+          "height": 731
+        }
+      }
+    ],
+    "geometry": [
+      {
+        "name": "topbar-height",
+        "actual": 60,
+        "expected": 60,
+        "delta": 0,
+        "pass": true
+      },
+      {
+        "name": "sidebar-width",
+        "actual": 268,
+        "expected": 268,
+        "delta": 0,
+        "pass": true
+      },
+      {
+        "name": "page-padding-inline",
+        "actual": 32,
+        "expected": 32,
+        "delta": 0,
+        "pass": true
+      },
+      {
+        "name": "table-row-height",
+        "actual": 62,
+        "expected": 62,
+        "delta": 0,
+        "pass": true
+      }
+    ],
+    "baseline": "docs\\ui\\pilot-r6\\matching\\baseline-requests-dark-1440.png",
+    "impl": "docs\\ui\\pilot-r6\\matching\\impl-requests-dark-1440.png"
+  },
+  {
+    "theme": "light",
+    "fullPage": {
+      "pct": 6.075,
+      "pass": false,
+      "threshold": 2
+    },
+    "regions": [
+      {
+        "name": "sidebar",
+        "pct": 1.944,
+        "pass": true,
+        "implRect": {
+          "name": "sidebar",
+          "x": 1172,
+          "y": 0,
+          "width": 268,
+          "height": 900
+        },
+        "baseRect": {
+          "name": "sidebar",
+          "x": 1172,
+          "y": 0,
+          "width": 268,
+          "height": 900
+        }
+      },
+      {
+        "name": "topbar",
+        "pct": 2.317,
+        "pass": true,
+        "implRect": {
+          "name": "topbar",
+          "x": 0,
+          "y": 0,
+          "width": 1172,
+          "height": 60
+        },
+        "baseRect": {
+          "name": "topbar",
+          "x": 0,
+          "y": 0,
+          "width": 1172,
+          "height": 60
+        }
+      },
+      {
+        "name": "page-head",
+        "pct": 2.586,
+        "pass": true,
+        "implRect": {
+          "name": "page-head",
+          "x": 32,
+          "y": 88,
+          "width": 1108,
+          "height": 63
+        },
+        "baseRect": {
+          "name": "page-head",
+          "x": 32,
+          "y": 88,
+          "width": 1108,
+          "height": 63
+        }
+      },
+      {
+        "name": "list-card",
+        "pct": 8.454,
+        "pass": false,
+        "implRect": {
+          "name": "list-card",
+          "x": 32,
+          "y": 175,
+          "width": 1108,
+          "height": 718
+        },
+        "baseRect": {
+          "name": "list-card",
+          "x": 32,
+          "y": 175,
+          "width": 1108,
+          "height": 731
+        }
+      }
+    ],
+    "geometry": [
+      {
+        "name": "topbar-height",
+        "actual": 60,
+        "expected": 60,
+        "delta": 0,
+        "pass": true
+      },
+      {
+        "name": "sidebar-width",
+        "actual": 268,
+        "expected": 268,
+        "delta": 0,
+        "pass": true
+      },
+      {
+        "name": "page-padding-inline",
+        "actual": 32,
+        "expected": 32,
+        "delta": 0,
+        "pass": true
+      },
+      {
+        "name": "table-row-height",
+        "actual": 62,
+        "expected": 62,
+        "delta": 0,
+        "pass": true
+      }
+    ],
+    "baseline": "docs\\ui\\pilot-r6\\matching\\baseline-requests-light-1440.png",
+    "impl": "docs\\ui\\pilot-r6\\matching\\impl-requests-light-1440.png"
+  }
+]

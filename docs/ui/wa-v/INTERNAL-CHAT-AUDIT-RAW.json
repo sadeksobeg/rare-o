@@ -1,0 +1,95 @@
+{
+  "at": "2026-11-11T13:24:31.936Z",
+  "findings": [
+    {
+      "id": "inventory.channels",
+      "severity": "P2",
+      "status": "WORKS",
+      "evidence": "[{\"_count\":{\"_all\":1},\"channel\":\"platform\"},{\"_count\":{\"_all\":240},\"channel\":\"whatsapp\"}]"
+    },
+    {
+      "id": "schema.traderId_not_unique",
+      "severity": "P2",
+      "status": "PARTIAL",
+      "evidence": "multiLinkedTraders=0 (column allows many conversations per trader)"
+    },
+    {
+      "id": "realtime.admin_sse_platform",
+      "severity": "P1",
+      "status": "BROKEN",
+      "evidence": "trader-channel sends never call publishInboxEvent — admin SSE will not refresh on portal traffic"
+    },
+    {
+      "id": "realtime.trader",
+      "severity": "P1",
+      "status": "MISSING",
+      "evidence": "no EventSource/polling on /trader/messages; SSR + revalidatePath on own send only"
+    },
+    {
+      "id": "ui.fallback_notice",
+      "severity": "P1",
+      "status": "MISSING",
+      "evidence": "platformFallbackNotice in dictionaries but unused in components"
+    },
+    {
+      "id": "media.trader_route",
+      "severity": "P1",
+      "status": "BROKEN",
+      "evidence": "/api/media/whatsapp is admin-session only; trader bubbles with mediaUrl will 404"
+    },
+    {
+      "id": "composer.trader_attachments",
+      "severity": "P2",
+      "status": "MISSING",
+      "evidence": "text-only composer by design"
+    },
+    {
+      "id": "composer.admin_media_when_outbound_off",
+      "severity": "P1",
+      "status": "BROKEN",
+      "evidence": "media action returns OUTBOUND_DISABLED; text has platform fallback"
+    },
+    {
+      "id": "security.trader_send_rate_limit",
+      "severity": "P1",
+      "status": "MISSING",
+      "evidence": "no rate limit on traderSendMessageAction"
+    },
+    {
+      "id": "e2e.db_roundtrip",
+      "severity": "P2",
+      "status": "WORKS",
+      "evidence": "{\"s1\":{\"ok\":true,\"messageId\":\"cmwc5hw4j0006ep1kvqv5i7yb\"},\"adminReply\":{\"ok\":true,\"messageId\":\"cmwc5hw53000aep1kqtm6bizj\",\"conversationId\":\"cmwc5hw4e0004ep1ksl7uugfz\"},\"unreadBefore\":1,\"unreadAfter\":0,\"n\":2,\"channels\":[\"platform\"],\"waChatId\":\"966503471823@s.whatsapp.net\"}"
+    },
+    {
+      "id": "security.note_not_in_trader_dto",
+      "severity": "P2",
+      "status": "WORKS",
+      "evidence": "secretNoteLeakedInGetTraderConversation=false"
+    },
+    {
+      "id": "security.phone_fields_in_trader_dto",
+      "severity": "P2",
+      "status": "WORKS",
+      "evidence": "participantE164_in_dto=false (DTO is messages-only by design)"
+    },
+    {
+      "id": "security.cross_tenant_read",
+      "severity": "P2",
+      "status": "WORKS",
+      "evidence": "B_saw_A=false"
+    },
+    {
+      "id": "security.same_phone_merges_thread",
+      "severity": "P1",
+      "status": "WORKS",
+      "evidence": "{\"stealSend\":{\"ok\":true,\"messageId\":\"cmwc5hw5n000cep1kp2c7yo1m\"},\"a\":\"cmwc5hw4e0004ep1ksl7uugfz\"}"
+    },
+    {
+      "id": "e2e.mixed_channel_labels",
+      "severity": "P2",
+      "status": "WORKS",
+      "evidence": "channelsInOrder=[\"platform\",\"platform\",\"platform\",\"whatsapp\"]"
+    }
+  ]
+}

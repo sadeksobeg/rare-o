@@ -4,6 +4,7 @@ export type HomepageProductImage = {
   path: string;
   altAr: string;
   altEn: string;
+  kind?: string;
 };
 
 export type HomepageProduct = {
@@ -19,6 +20,7 @@ export type HomepageProduct = {
   compareAtPrice: string | null;
   currency: string;
   availability: string;
+  stockQuantity?: number | null;
   updatedAt: string;
   category: {
     id: string;

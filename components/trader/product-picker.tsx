@@ -7,7 +7,9 @@ import { fmt, type TraderDict } from "@/lib/ui/trader-labels";
 import { WHOLESALE_QTY_TECHNICAL_MAX } from "@/lib/wholesale/constants";
 import type { Locale } from "@/lib/i18n/config";
 import { cn } from "@/lib/utils";
+import { stockShortMessage } from "@/lib/inventory/stock-copy";
 import { ImageOff, X } from "lucide-react";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 
 export type PickerProduct = {
@@ -19,6 +21,8 @@ export type PickerProduct = {
   categoryNameEn?: string | null;
   categoryNameAr?: string | null;
   imagePath?: string | null;
+  /** Units in stock; null/undefined = not tracked */
+  stock?: number | null;
 };
 
 const SINGLE_PREVIEW = 6;
@@ -93,6 +97,14 @@ export function ProductPicker({
       for (const pid of Object.keys(qtyById)) {
         if (pid !== id && (qtyById[pid] ?? 0) > 0) onQtyChange(pid, 0);
       }
+    }
+    const stock = products.find((x) => x.id === id)?.stock;
+    if (stock != null && next > stock) {
+      const name = products.find((x) => x.id === id);
+      const label = name ? (locale === "ar" ? name.nameAr || name.nameEn : name.nameEn || name.nameAr) : "";
+      setQtyErrors((prev) => ({ ...prev, [id]: stockShortMessage(label, stock, locale === "ar") }));
+      onQtyChange(id, Math.max(0, stock));
+      return;
     }
     if (next > WHOLESALE_QTY_TECHNICAL_MAX) {
       setQtyErrors((prev) => ({
@@ -213,7 +225,7 @@ export function ProductPicker({
       ) : null}
 
       {compactList ? (
-        <ul className="max-h-[min(320px,46vh)] space-y-1 overflow-y-auto overscroll-contain rounded-[10px] border border-[color:var(--rad-bd)] bg-[color:var(--rad-surface)] p-1.5">
+        <ul className={variant === "single" ? "max-h-[min(320px,46vh)] space-y-1 overflow-y-auto overscroll-contain rounded-[10px] border border-[color:var(--rad-bd)] bg-[color:var(--rad-surface)] p-1.5" : "grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3"}>
           {visible.map((p) => {
             const name =
               locale === "ar" ? p.nameAr || p.nameEn : p.nameEn || p.nameAr;
@@ -258,12 +270,31 @@ export function ProductPicker({
               <li
                 key={p.id}
                 className={cn(
-                  "flex min-w-0 items-center gap-3 rounded-[8px] px-2 py-2",
-                  on && "bg-[color:var(--rad-acs)]"
+                  "flex min-w-0 flex-col gap-3 overflow-hidden rounded-[18px] border border-[color:var(--rad-bd)] bg-[color:var(--rad-surface)] pb-3",
+                  on && "border-[color:var(--rad-ac)] shadow-[0_0_0_1px_var(--rad-ac)]"
                 )}
               >
-                <Thumb path={p.imagePath} compact />
-                <span className="min-w-0 flex-1">
+                <Link
+                  href={`/trader/wholesale/product/${p.slug}`}
+                  data-keep-draft=""
+                  className="group relative block aspect-[4/5] overflow-hidden bg-[#0d0910]"
+                  aria-label={`${locale === "ar" ? "عرض القطعة" : "View piece"}: ${name}`}
+                >
+                  {p.imagePath ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={p.imagePath}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 motion-reduce:transition-none"
+                    />
+                  ) : null}
+                  <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-3 pb-2.5 pt-8 text-xs font-semibold text-white">
+                    {locale === "ar" ? "عرض القطعة" : "View piece"}
+                  </span>
+                </Link>
+                <span className="min-w-0 flex-1 px-3">
                   <span className="block truncate text-sm font-semibold text-[color:var(--rad-tx)]">
                     {name}
                   </span>
@@ -278,17 +309,31 @@ export function ProductPicker({
                       </span>
                     ) : null;
                   })()}
+                  {p.stock != null ? (
+                    <span
+                      className="mt-0.5 inline-block rounded-full px-2 py-px text-[11px] font-bold"
+                      style={{
+                        background: p.stock <= 0 ? "rgba(220,80,80,.18)" : "rgba(46,157,106,.16)",
+                        color: p.stock <= 0 ? "#e06060" : "#2e9d6a",
+                      }}
+                    >
+                      {p.stock <= 0
+                        ? locale === "ar" ? "نفد" : "Out of stock"
+                        : locale === "ar" ? `المتوفر: ${p.stock}` : `Available: ${p.stock}`}
+                    </span>
+                  ) : null}
                 </span>
                 {qty < 1 ? (
                   <button
                     type="button"
                     onClick={() => setQty(p.id, 1)}
-                    className="rad-btn rad-gh rad-sm shrink-0"
+                    disabled={p.stock != null && p.stock <= 0}
+                    className="rad-btn rad-gh rad-sm mx-3 min-h-11 shrink-0"
                   >
                     {t.wsAddPiece}
                   </button>
                 ) : (
-                  <div className="shrink-0 space-y-1">
+                  <div className="shrink-0 space-y-1 px-3">
                     <QtyStepper
                       value={qty}
                       onChange={(n) => setQty(p.id, n)}
@@ -297,7 +342,7 @@ export function ProductPicker({
                       label={fmt(t.wsQtyFor, { name })}
                       increaseLabel={t.wsQtyIncrease}
                       decreaseLabel={t.wsQtyDecrease}
-                      className="justify-end"
+                      className="justify-center"
                     />
                     {qtyErrors[p.id] ? (
                       <p

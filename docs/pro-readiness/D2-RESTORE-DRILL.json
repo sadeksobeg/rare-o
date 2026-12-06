@@ -1,12 +1,12 @@
 {
   "ok": true,
-  "at": "2026-11-09T06:32:59.479Z",
+  "at": "2026-11-21T20:50:16.524Z",
   "tools": "docker",
-  "backupDir": "backups\\restore-drill-pg-1794205979478",
+  "backupDir": "backups\\restore-drill-pg-1795294216524",
   "dump": {
     "file": "db.dump",
-    "bytes": 164926,
-    "sha256": "83e9e6fa6564ebbbcdb6db549fc6ffa585393894d84edac4c3ee8ef55dc2fa8b"
+    "bytes": 308211,
+    "sha256": "adc19f9609b2b013eb9f90b4fbd8ec718ce6aabf690c53e39d090f27b603c76c"
   },
   "uploads": {
     "source": "public/uploads",
@@ -21,8 +21,8 @@
   "tables": [
     {
       "table": "AdminAuditLog",
-      "source": 149,
-      "restored": 149,
+      "source": 473,
+      "restored": 473,
       "ok": true
     },
     {
@@ -33,14 +33,20 @@
     },
     {
       "table": "BrokerageEvent",
-      "source": 26,
-      "restored": 26,
+      "source": 31,
+      "restored": 31,
       "ok": true
     },
     {
       "table": "BrokerageInspection",
-      "source": 3,
-      "restored": 3,
+      "source": 4,
+      "restored": 4,
+      "ok": true
+    },
+    {
+      "table": "BrokeragePhotoRequest",
+      "source": 1,
+      "restored": 1,
       "ok": true
     },
     {
@@ -51,8 +57,8 @@
     },
     {
       "table": "BrokerageRequest",
-      "source": 3,
-      "restored": 3,
+      "source": 4,
+      "restored": 4,
       "ok": true
     },
     {
@@ -63,26 +69,26 @@
     },
     {
       "table": "Customer",
-      "source": 81,
-      "restored": 81,
+      "source": 92,
+      "restored": 92,
       "ok": true
     },
     {
       "table": "DealProposal",
-      "source": 119,
-      "restored": 119,
+      "source": 150,
+      "restored": 150,
       "ok": true
     },
     {
       "table": "NegotiationEntry",
-      "source": 289,
-      "restored": 289,
+      "source": 356,
+      "restored": 356,
       "ok": true
     },
     {
       "table": "Product",
-      "source": 74,
-      "restored": 74,
+      "source": 81,
+      "restored": 81,
       "ok": true
     },
     {
@@ -99,38 +105,98 @@
     },
     {
       "table": "PublicCuratedOffer",
-      "source": 67,
-      "restored": 67,
+      "source": 81,
+      "restored": 81,
       "ok": true
     },
     {
       "table": "RetailHandoffEvent",
-      "source": 252,
-      "restored": 252,
+      "source": 304,
+      "restored": 304,
       "ok": true
     },
     {
       "table": "RetailRequest",
-      "source": 79,
-      "restored": 79,
+      "source": 96,
+      "restored": 96,
       "ok": true
     },
     {
       "table": "RetailRequestLine",
-      "source": 79,
-      "restored": 79,
+      "source": 96,
+      "restored": 96,
+      "ok": true
+    },
+    {
+      "table": "Shipment",
+      "source": 0,
+      "restored": 0,
+      "ok": true
+    },
+    {
+      "table": "ShipmentEvent",
+      "source": 0,
+      "restored": 0,
+      "ok": true
+    },
+    {
+      "table": "ShippingConfig",
+      "source": 1,
+      "restored": 1,
+      "ok": true
+    },
+    {
+      "table": "ShippingCountry",
+      "source": 259,
+      "restored": 259,
+      "ok": true
+    },
+    {
+      "table": "ShippingInquiry",
+      "source": 5,
+      "restored": 5,
+      "ok": true
+    },
+    {
+      "table": "ShippingMethod",
+      "source": 39,
+      "restored": 39,
+      "ok": true
+    },
+    {
+      "table": "ShippingRate",
+      "source": 95,
+      "restored": 95,
+      "ok": true
+    },
+    {
+      "table": "ShippingRateHistory",
+      "source": 0,
+      "restored": 0,
       "ok": true
     },
     {
       "table": "TraderAccount",
-      "source": 3,
-      "restored": 3,
+      "source": 12,
+      "restored": 12,
       "ok": true
     },
     {
       "table": "TraderNotification",
-      "source": 324,
-      "restored": 324,
+      "source": 484,
+      "restored": 484,
+      "ok": true
+    },
+    {
+      "table": "TraderSavedAddress",
+      "source": 0,
+      "restored": 0,
+      "ok": true
+    },
+    {
+      "table": "WhatsAppComposerDraft",
+      "source": 0,
+      "restored": 0,
       "ok": true
     },
     {
@@ -141,8 +207,20 @@
     },
     {
       "table": "WhatsAppConversation",
-      "source": 12,
-      "restored": 12,
+      "source": 21,
+      "restored": 21,
+      "ok": true
+    },
+    {
+      "table": "WhatsAppConversationNote",
+      "source": 0,
+      "restored": 0,
+      "ok": true
+    },
+    {
+      "table": "WhatsAppInboxEvent",
+      "source": 1352,
+      "restored": 1352,
       "ok": true
     },
     {
@@ -153,38 +231,50 @@
     },
     {
       "table": "WhatsAppMessage",
-      "source": 236,
-      "restored": 236,
+      "source": 353,
+      "restored": 353,
       "ok": true
     },
     {
       "table": "WhatsAppOutboundSafetyState",
+      "source": 1,
+      "restored": 1,
+      "ok": true
+    },
+    {
+      "table": "WhatsAppPhoneRevealAudit",
       "source": 0,
       "restored": 0,
       "ok": true
     },
     {
+      "table": "WhatsAppQuickReplyTemplate",
+      "source": 9,
+      "restored": 9,
+      "ok": true
+    },
+    {
       "table": "WholesaleRequest",
-      "source": 53,
-      "restored": 53,
+      "source": 61,
+      "restored": 61,
       "ok": true
     },
     {
       "table": "WholesaleRequestEvent",
-      "source": 207,
-      "restored": 207,
+      "source": 240,
+      "restored": 240,
       "ok": true
     },
     {
       "table": "WholesaleRequestLine",
-      "source": 53,
-      "restored": 53,
+      "source": 61,
+      "restored": 61,
       "ok": true
     },
     {
       "table": "_prisma_migrations",
-      "source": 15,
-      "restored": 15,
+      "source": 35,
+      "restored": 35,
       "ok": true
     }
   ]

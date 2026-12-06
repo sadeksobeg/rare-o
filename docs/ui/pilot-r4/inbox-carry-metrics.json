@@ -1,0 +1,150 @@
+[
+  {
+    "name": "r4-inbox-list-dark-1440-ar.png",
+    "metrics": {
+      "pad": {
+        "t": "0px",
+        "r": "0px",
+        "b": "0px",
+        "l": "0px"
+      },
+      "logoSrc": "/brand/logo-cream.png",
+      "logoBox": {
+        "w": 32,
+        "h": 32
+      },
+      "hint": "اختر محادثة من القائمة لعرض الرسائل. استخدم J و K للتنقل بين المحادثات.",
+      "emptyPrev": [
+        "لا رسائل نصية",
+        "لا رسائل نصية",
+        "لا رسائل نصية",
+        "لا رسائل نصية",
+        "لا رسائل نصية"
+      ],
+      "dashRows": 0,
+      "issueToast": false,
+      "issueBtnText": null,
+      "ibxH": 840,
+      "pageH": 840
+    }
+  },
+  {
+    "name": "r4-inbox-thread-dark-1440-ar.png",
+    "threadMetrics": {
+      "emptyTitle": "لا رسائل في هذه المحادثة بعد",
+      "bizClass": "rad-rec rad-rec-static",
+      "bdiKeys": []
+    }
+  },
+  {
+    "name": "r4-inbox-list-light-1440-ar.png",
+    "metrics": {
+      "pad": {
+        "t": "0px",
+        "r": "0px",
+        "b": "0px",
+        "l": "0px"
+      },
+      "logoSrc": "/brand/logo-cream.png",
+      "logoBox": {
+        "w": 32,
+        "h": 32
+      },
+      "hint": "اختر محادثة من القائمة لعرض الرسائل. استخدم J و K للتنقل بين المحادثات.",
+      "emptyPrev": [
+        "لا رسائل نصية",
+        "لا رسائل نصية",
+        "لا رسائل نصية",
+        "لا رسائل نصية",
+        "لا رسائل نصية"
+      ],
+      "dashRows": 0,
+      "issueToast": false,
+      "issueBtnText": null,
+      "ibxH": 840,
+      "pageH": 840
+    }
+  },
+  {
+    "name": "r4-inbox-thread-light-1440-ar.png",
+    "threadMetrics": {
+      "emptyTitle": "لا رسائل في هذه المحادثة بعد",
+      "bizClass": "rad-rec rad-rec-static",
+      "bdiKeys": []
+    }
+  },
+  {
+    "name": "r4-inbox-list-dark-390-ar.png",
+    "metrics": {
+      "pad": {
+        "t": "0px",
+        "r": "0px",
+        "b": "0px",
+        "l": "0px"
+      },
+      "logoSrc": "/brand/logo-cream.png",
+      "logoBox": {
+        "w": 32,
+        "h": 32
+      },
+      "hint": "اختر محادثة من القائمة لعرض الرسائل. استخدم J و K للتنقل بين المحادثات.",
+      "emptyPrev": [
+        "لا رسائل نصية",
+        "لا رسائل نصية",
+        "لا رسائل نصية",
+        "لا رسائل نصية",
+        "لا رسائل نصية"
+      ],
+      "dashRows": 0,
+      "issueToast": false,
+      "issueBtnText": null,
+      "ibxH": 784,
+      "pageH": 784
+    }
+  },
+  {
+    "name": "r4-inbox-thread-dark-390-ar.png",
+    "threadMetrics": {
+      "emptyTitle": "لا رسائل في هذه المحادثة بعد",
+      "bizClass": "rad-rec rad-rec-static",
+      "bdiKeys": []
+    }
+  },
+  {
+    "name": "r4-inbox-list-light-390-ar.png",
+    "metrics": {
+      "pad": {
+        "t": "0px",
+        "r": "0px",
+        "b": "0px",
+        "l": "0px"
+      },
+      "logoSrc": "/brand/logo-cream.png",
+      "logoBox": {
+        "w": 32,
+        "h": 32
+      },
+      "hint": "اختر محادثة من القائمة لعرض الرسائل. استخدم J و K للتنقل بين المحادثات.",
+      "emptyPrev": [
+        "لا رسائل نصية",
+        "لا رسائل نصية",
+        "لا رسائل نصية",
+        "لا رسائل نصية",
+        "لا رسائل نصية"
+      ],
+      "dashRows": 0,
+      "issueToast": false,
+      "issueBtnText": null,
+      "ibxH": 784,
+      "pageH": 784
+    }
+  },
+  {
+    "name": "r4-inbox-thread-light-390-ar.png",
+    "threadMetrics": {
+      "emptyTitle": "لا رسائل في هذه المحادثة بعد",
+      "bizClass": "rad-rec rad-rec-static",
+      "bdiKeys": []
+    }
+  }
+]

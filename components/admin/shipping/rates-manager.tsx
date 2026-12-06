@@ -161,6 +161,11 @@ export function RatesManager({
 
   return (
     <div className="space-y-4">
+      <p className="text-[13px] leading-relaxed text-[color:var(--rad-tx2)]">
+        {ar
+          ? "يظهر السعر للعميل أو التاجر فقط إذا كان نشطاً ومعتمداً، والجمهور يطابقه. نسخ السعر يحفظه غير معتمد حتى تضغط اعتماد."
+          : "A customer or trader sees a rate only when it is active, verified, and the audience matches. A copied rate stays unverified until you verify it."}
+      </p>
       <div className="flex flex-wrap items-end gap-3">
         <TextField name="shipping-rate-q" label={ar ? "بحث" : "Search"} value={q} onChange={(e) => setQ(e.target.value)} dense />
         <Field label={ar ? "معتمد" : "Verified"}>
@@ -233,13 +238,13 @@ export function RatesManager({
                 </td>
                 <td className="px-3 py-2">
                   <bdi dir="ltr">{r.countryCode}</bdi>
-                  <span className="ms-2 text-[color:var(--rad-tx-2)]">
+                  <span className="ms-2 text-[color:var(--rad-tx2)]">
                     {ar ? r.countryNameAr : r.countryNameEn || r.countryNameAr}
                   </span>
                 </td>
                 <td className="px-3 py-2">
                   {ar ? r.methodLabelAr : r.methodLabelEn || r.methodLabelAr}
-                  <div className="text-xs text-[color:var(--rad-tx-2)]">
+                  <div className="text-xs text-[color:var(--rad-tx2)]">
                     <bdi dir="ltr">{r.methodCode}</bdi>
                   </div>
                 </td>
@@ -371,7 +376,7 @@ export function RatesManager({
               });
             }}
           >
-            <p className="text-sm text-[color:var(--rad-tx-2)]">
+            <p className="text-sm text-[color:var(--rad-tx2)]">
               {ar ? "انسخ السعر غير معتمد إلى رموز دول مفصولة بفاصلة." : "Copies as unverified to comma-separated country codes."}
             </p>
             <TextField name="countryCodes" label={ar ? "رموز الدول" : "Country codes"} dense dir="ltr" required />

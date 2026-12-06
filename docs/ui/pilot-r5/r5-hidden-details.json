@@ -1,0 +1,50 @@
+[
+  {
+    "slug": "deal-detail-payment",
+    "href": "/admin/deals/cmw3nw3hi000cepe4yo8x92oc",
+    "theme": "dark",
+    "file": "r5-deal-detail-payment-dark-1440-ar.png",
+    "http": 200,
+    "title": "الصفقاتDP-2026-4799بانتظار الدفعالتاجر: Reg Trader A · بانتظارك · آخر تحديث قبل "
+  },
+  {
+    "slug": "deal-detail-payment",
+    "href": "/admin/deals/cmw3nw3hi000cepe4yo8x92oc",
+    "theme": "light",
+    "file": "r5-deal-detail-payment-light-1440-ar.png",
+    "http": 200,
+    "title": "الصفقاتDP-2026-4799بانتظار الدفعالتاجر: Reg Trader A · بانتظارك · آخر تحديث قبل "
+  },
+  {
+    "slug": "deal-detail",
+    "href": "/admin/deals/cmw94eyi4000uepqcni2sy635",
+    "theme": "dark",
+    "file": "r5-deal-detail-dark-1440-ar.png",
+    "http": 200,
+    "title": "الصفقاتDP-2026-2903مقترحةالتاجر: Reg Trader A · بانتظارك · آخر تحديث قبل ساعتين1"
+  },
+  {
+    "slug": "deal-detail",
+    "href": "/admin/deals/cmw94eyi4000uepqcni2sy635",
+    "theme": "light",
+    "file": "r5-deal-detail-light-1440-ar.png",
+    "http": 200,
+    "title": "الصفقاتDP-2026-2903مقترحةالتاجر: Reg Trader A · بانتظارك · آخر تحديث قبل ساعتين1"
+  },
+  {
+    "slug": "wholesale-detail",
+    "href": "/admin/wholesale/cmw94eyir0013epqcptkxj59z",
+    "theme": "dark",
+    "file": "r5-wholesale-detail-dark-1440-ar.png",
+    "http": 200,
+    "title": "الجملةWH-2026-4831مؤكدReg Trader A · طلب عرض سعر · آخر تحديث قبل ساعتينمُقدَّمقي"
+  },
+  {
+    "slug": "wholesale-detail",
+    "href": "/admin/wholesale/cmw94eyir0013epqcptkxj59z",
+    "theme": "light",
+    "file": "r5-wholesale-detail-light-1440-ar.png",
+    "http": 200,
+    "title": "الجملةWH-2026-4831مؤكدReg Trader A · طلب عرض سعر · آخر تحديث قبل ساعتينمُقدَّمقي"
+  }
+]

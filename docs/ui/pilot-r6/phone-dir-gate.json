@@ -1,0 +1,40 @@
+{
+  "pass": true,
+  "samples": [
+    {
+      "text": "+963 9•• ••• 003",
+      "direction": "ltr",
+      "unicodeBidi": "isolate",
+      "startsPlus": true,
+      "ok": true
+    },
+    {
+      "text": "+963 9•• ••• 654",
+      "direction": "ltr",
+      "unicodeBidi": "isolate",
+      "startsPlus": true,
+      "ok": true
+    },
+    {
+      "text": "+963 9•• ••• 003",
+      "direction": "ltr",
+      "unicodeBidi": "isolate",
+      "startsPlus": true,
+      "ok": true
+    },
+    {
+      "text": "+963 9•• ••• 003",
+      "direction": "ltr",
+      "unicodeBidi": "isolate",
+      "startsPlus": true,
+      "ok": true
+    },
+    {
+      "text": "+963 9•• ••• 003",
+      "direction": "ltr",
+      "unicodeBidi": "isolate",
+      "startsPlus": true,
+      "ok": true
+    }
+  ]
+}

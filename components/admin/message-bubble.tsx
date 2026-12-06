@@ -1,5 +1,6 @@
 "use client";
 
+import { LinkifiedText } from "@/components/ui/linkified-text";
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -193,9 +194,9 @@ function MediaBody({
   }
 
   return (
-    <p className="whitespace-pre-wrap break-words">
-      <bdi>{message.body}</bdi>
-    </p>
+    <div className="whitespace-pre-wrap break-words">
+      <LinkifiedText text={message.body} />
+    </div>
   );
 }
 

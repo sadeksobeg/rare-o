@@ -36,7 +36,7 @@ export function RateHistoryPanel({
         </p>
       ) : null}
       {!entries.length ? (
-        <p className="text-sm text-[color:var(--rad-tx-2)]">
+        <p className="text-sm text-[color:var(--rad-tx2)]">
           {ar ? "لا سجل بعد." : "No history yet."}
         </p>
       ) : (
@@ -48,7 +48,7 @@ export function RateHistoryPanel({
             >
               <div>
                 <div className="font-medium">{e.action}</div>
-                <div className="text-xs text-[color:var(--rad-tx-2)]">
+                <div className="text-xs text-[color:var(--rad-tx2)]">
                   {e.actor} · <bdi dir="ltr">{new Date(e.at).toLocaleString()}</bdi>
                 </div>
               </div>

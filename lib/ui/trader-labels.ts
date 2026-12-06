@@ -1,3 +1,4 @@
+import { stockShortMessage } from "@/lib/inventory/stock-copy";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/lib/i18n/config";
 import { formatDate, formatNumber } from "@/lib/i18n/format";
@@ -15,6 +16,14 @@ export function wholesaleStatusLabel(t: TraderDict, status: string): string {
 /** Map action error codes / English fallbacks to dictionary copy. */
 export function traderActionMessage(t: TraderDict, error: string): string {
   const key = error.trim();
+  const stock = /^INSUFFICIENT_STOCK:([\s\S]*):(\d+)$/.exec(key);
+  if (stock) {
+    const ar = /\p{Script=Arabic}/u.test(t.actionErrorGeneric);
+    return stockShortMessage(stock[1]!, Number(stock[2]), ar);
+  }
+  if (key === "OWN_OFFER_CANNOT_ACCEPT") return "لا يمكنك قبول عرضك بنفسك — بانتظار رد الطرف الآخر";
+  if (key === "COUNTER_EMPTY") return "اكتب سعراً أو كمية أو شروطاً جديدة للعرض المقابل";
+  if (key === "INVOICE_REQUIRED") return "أرسل الفاتورة أولاً";
   if (key === "Unauthorized") return t.actionErrorUnauthorized;
   if (
     key === "Not allowed" ||
@@ -83,6 +92,8 @@ export function humanizeWholesaleNote(
 ): string | null {
   if (!note) return null;
   const trimmed = note.trim();
+  if (trimmed === "via_whatsapp") return "عبر واتساب";
+  if (trimmed === "via_platform") return "عبر المنصة";
   const onlyMode = /^Mode:\s*([a-z_]+)\s*$/i.exec(trimmed);
   if (onlyMode) {
     const key = onlyMode[1];

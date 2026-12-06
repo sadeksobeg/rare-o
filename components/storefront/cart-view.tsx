@@ -1,7 +1,9 @@
 "use client";
 
+import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useCart } from "@/components/storefront/cart-provider";
+import { CartStockSync } from "@/components/storefront/cart-stock-sync";
 import { ProductThumb } from "@/components/storefront/product-media";
 import { QtyStepper } from "@/components/storefront/qty-stepper";
 import { ButtonLink } from "@/components/ui/button";
@@ -29,6 +31,7 @@ export type CartViewLabels = {
   summaryNote: string;
   priceOnRequest: string;
   photoCaption: string;
+  stockMax: string;
 };
 
 export function CartView({
@@ -42,6 +45,10 @@ export function CartView({
   handoff?: React.ReactNode;
 }) {
   const { items, hydrated, removeItem, setQuantity } = useCart();
+  const [stockNotice, setStockNotice] = useState<string | null>(null);
+  const onNotice = useCallback((message: string | null) => {
+    setStockNotice(message);
+  }, []);
 
   if (!hydrated) {
     return (
@@ -77,6 +84,51 @@ export function CartView({
       : null;
   const piecesText = labels.itemsCount.replace("{n}", fmt(pieces));
 
+  return (
+    <>
+      <CartStockSync locale={locale} onNotice={onNotice} />
+      <CartViewBody
+        locale={locale}
+        labels={labels}
+        handoff={handoff}
+        items={items}
+        stockNotice={stockNotice}
+        removeItem={removeItem}
+        setQuantity={setQuantity}
+        piecesText={piecesText}
+        fmt={fmt}
+        total={total}
+        singleCurrency={singleCurrency}
+      />
+    </>
+  );
+}
+
+function CartViewBody({
+  locale,
+  labels,
+  handoff,
+  items,
+  stockNotice,
+  removeItem,
+  setQuantity,
+  piecesText,
+  fmt,
+  total,
+  singleCurrency,
+}: {
+  locale: Locale;
+  labels: CartViewLabels;
+  handoff?: React.ReactNode;
+  items: ReturnType<typeof useCart>["items"];
+  stockNotice: string | null;
+  removeItem: (id: string) => void;
+  setQuantity: (id: string, q: number) => void;
+  piecesText: string;
+  fmt: (n: number) => string;
+  total: number | null;
+  singleCurrency: string | null;
+}) {
   const summary = (
     <>
       <h2 className="text-sm font-semibold text-ro-ink">
@@ -125,6 +177,14 @@ export function CartView({
         <p className="text-sm text-ro-muted" aria-live="polite">
           {piecesText}
         </p>
+        {stockNotice ? (
+          <p
+            role="status"
+            className="rounded-[var(--ro-r-sm)] border border-[color-mix(in_srgb,var(--ro-warn,#b8741a)_45%,transparent)] bg-[color-mix(in_srgb,var(--ro-warn,#b8741a)_10%,transparent)] px-3 py-2 text-sm text-ro-ink"
+          >
+            {stockNotice}
+          </p>
+        ) : null}
       </header>
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-12">
@@ -135,6 +195,10 @@ export function CartView({
           {items.map((item) => {
             const lineTotal = item.price * item.quantity;
             const hasPrice = Number.isFinite(item.price) && item.price > 0;
+            const max =
+              item.maxQuantity == null || item.maxQuantity === undefined
+                ? 99
+                : Math.max(1, item.maxQuantity);
             return (
               <li key={item.productId} className="flex gap-4 py-5 md:gap-6">
                 <Link
@@ -188,13 +252,24 @@ export function CartView({
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <QtyStepper
-                      value={item.quantity}
-                      onChange={(q) => setQuantity(item.productId, q)}
-                      label={labels.qtyLabel.replace("{name}", item.name)}
-                      increaseLabel={labels.increase}
-                      decreaseLabel={labels.decrease}
-                    />
+                    <div className="space-y-1">
+                      <QtyStepper
+                        value={item.quantity}
+                        max={max}
+                        onChange={(q) => setQuantity(item.productId, q)}
+                        label={labels.qtyLabel.replace("{name}", item.name)}
+                        increaseLabel={labels.increase}
+                        decreaseLabel={labels.decrease}
+                      />
+                      {item.maxQuantity != null ? (
+                        <p className="text-xs text-ro-muted">
+                          {labels.stockMax.replace(
+                            "{n}",
+                            fmt(item.maxQuantity)
+                          )}
+                        </p>
+                      ) : null}
+                    </div>
                     <button
                       type="button"
                       className="min-h-11 px-1 text-sm text-ro-muted underline-offset-4 hover:text-ro-ink hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ro-focus)]"
@@ -226,7 +301,7 @@ export function CartView({
       </div>
 
       {/* Mobile / tablet sticky summary bar */}
-      <div className="sticky bottom-0 z-30 -mx-4 border-t border-ro-border bg-ro-cream/95 px-4 py-3 backdrop-blur-md lg:hidden">
+      <div className="sticky bottom-0 z-30 -mx-3 border-t border-ro-border bg-ro-cream/95 px-3 sm:-mx-4 sm:px-4 py-3 backdrop-blur-md lg:hidden">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
           <div className="min-w-0">
             <p className="text-xs text-ro-muted">{piecesText}</p>

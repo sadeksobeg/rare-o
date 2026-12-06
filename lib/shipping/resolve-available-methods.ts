@@ -43,10 +43,13 @@ function modeLabelEn(mode: ShippingMode): string {
  */
 export function resolveAvailableMethods(
   destinationCode: string,
-  weightKg: number
+  weightKg: number,
+  /** Piece count — domestic flat carriers (bus…) multiply by this. */
+  pieces = 1
 ): ShippingMethodOption[] {
   const code = destinationCode.trim().toLowerCase();
   if (!code || weightKg <= 0) return [];
+  const qty = Math.max(1, Math.floor(pieces || 1));
 
   if (SYRIA_GOVERNORATE_CODES.has(code)) {
     const gov = SYRIA_GOVERNORATES.find((g) => g.code === code)!;
@@ -54,7 +57,7 @@ export function resolveAvailableMethods(
       code: `domestic:${code}:${carrier.carrierId}`,
       labelAr: `${carrier.nameAr} — ${carrier.deliveryKindAr} (${gov.nameAr})`,
       labelEn: `${carrier.nameEn} — ${carrier.deliveryKindEn} (${gov.nameEn})`,
-      amount: carrier.amountUsd,
+      amount: carrier.amountUsd * qty,
       currency: "USD" as const,
       alternate: null,
     }));

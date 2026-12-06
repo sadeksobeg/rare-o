@@ -1,3 +1,4 @@
+import { applyPhoneVisibility, viewerSeesFullPhones } from "@/lib/whatsapp/messaging/phone-visibility";
 import { notFound } from "next/navigation";
 import { RadContextPanel } from "@/components/admin/rad/inbox/context-panel";
 import { RadThread } from "@/components/admin/rad/inbox/thread";
@@ -20,14 +21,16 @@ export default async function AdminWhatsAppConversationPage({
 }) {
   const { id } = await params;
   const { locale, dict } = await getRequestDictionary();
-  const [conversation, health, context, audits, suggestions] = await Promise.all([
+  const [raw, health, context, audits, suggestions, full] = await Promise.all([
     getInboxConversation(id),
     getInboxHealthView(),
     getBusinessContextForConversation(id),
     listRecentLinkAudits(id, 5),
     suggestCrmPartiesForConversation(id),
+    viewerSeesFullPhones(),
   ]);
-  if (!conversation) notFound();
+  if (!raw) notFound();
+  const conversation = applyPhoneVisibility(raw, full);
 
   if (conversation.unreadCount > 0) {
     await markConversationRead(conversation.id);

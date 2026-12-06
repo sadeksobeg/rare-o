@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/lib/i18n/config";
 import { localizedName } from "@/lib/utils";
+import { meaningful } from "@/lib/catalog/meaningful";
 import { href } from "@/lib/href";
 import { MaterialField } from "@/components/storefront/material-field";
 import { AddToCartButton } from "@/components/storefront/add-to-cart-button";
@@ -43,8 +44,8 @@ export function QuickViewPanel({
   );
   const description = localizedName(
     locale,
-    product.descriptionAr,
-    product.descriptionEn
+    meaningful(product.descriptionAr),
+    meaningful(product.descriptionEn)
   );
   const specs = localizedName(locale, product.specsTextAr, product.specsTextEn);
   const available = product.availability !== "unavailable";
@@ -119,6 +120,7 @@ export function QuickViewPanel({
               price={Number(product.retailPrice)}
               currency={product.currency}
               imagePath={product.images[0]?.path ?? null}
+              maxQuantity={product.stockQuantity ?? null}
               label={dict.home.requestPiece}
             />
           ) : (
