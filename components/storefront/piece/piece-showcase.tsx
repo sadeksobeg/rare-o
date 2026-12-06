@@ -176,29 +176,32 @@ export function PieceShowcase({
                   aria-label={`${i + 1} / ${views.length}: ${v.label}`}
                 >
                   <button type="button" onClick={() => onZoom(i)} aria-label={`${copy.open}: ${v.label}`}>
-                    {piece.presentation === "depth_field" ? (
-                      <DepthFieldMedia
-                        path={v.path}
-                        blurPath={v.blurPath}
-                        alt={v.alt}
-                        ellipse={v.ellipse}
-                        priority={i === 0}
-                        className="ro-sc__dof"
-                      />
-                    ) : (
-                      // eslint-disable-next-line @next/next/no-img-element -- uploads are served as they are
-                      <img
-                        src={v.path}
-                        alt={v.alt}
-                        width={v.tone.width}
-                        height={v.tone.height}
-                        loading={i === 0 ? "eager" : "lazy"}
-                        fetchPriority={i === 0 ? "high" : "auto"}
-                        decoding="async"
-                        draggable={false}
-                        style={objectPositionStyle(v.ellipse.focalX, v.ellipse.focalY)}
-                      />
-                    )}
+                    {/* Same 4:5 crop plane as admin ImageFocalEditor — object-position must match. */}
+                    <span className="ro-sc__frame">
+                      {piece.presentation === "depth_field" ? (
+                        <DepthFieldMedia
+                          path={v.path}
+                          blurPath={v.blurPath}
+                          alt={v.alt}
+                          ellipse={v.ellipse}
+                          priority={i === 0}
+                          className="ro-sc__dof"
+                        />
+                      ) : (
+                        // eslint-disable-next-line @next/next/no-img-element -- uploads are served as they are
+                        <img
+                          src={v.path}
+                          alt={v.alt}
+                          width={v.tone.width}
+                          height={v.tone.height}
+                          loading={i === 0 ? "eager" : "lazy"}
+                          fetchPriority={i === 0 ? "high" : "auto"}
+                          decoding="async"
+                          draggable={false}
+                          style={objectPositionStyle(v.ellipse.focalX, v.ellipse.focalY)}
+                        />
+                      )}
+                    </span>
                   </button>
                 </figure>
               ))}
