@@ -690,3 +690,24 @@ export type WholesaleRequestCreateInput = z.infer<
   typeof wholesaleRequestCreateSchema
 >;
 export type ReturnRequestCreateInput = z.infer<typeof returnRequestCreateSchema>;
+
+/** Phase C — opaque order eligibility preview (order ref + phone). */
+export const returnEligibilityCheckSchema = z.object({
+  orderReference: z.string().trim().min(4).max(40),
+  customerPhone: z.string().trim().min(6).max(32),
+  locale: z.enum(["ar", "en"]).default("ar"),
+});
+
+/** Phase C — track an existing return by RR reference + phone. */
+export const returnTrackVerifySchema = z.object({
+  returnReference: z.string().trim().min(4).max(40),
+  customerPhone: z.string().trim().min(6).max(32),
+  locale: z.enum(["ar", "en"]).default("ar"),
+});
+
+/** Phase C — customer reply on track page. */
+export const returnCustomerMessageSchema = z.object({
+  returnReference: z.string().trim().min(4).max(40),
+  customerPhone: z.string().trim().min(6).max(32),
+  body: z.string().trim().min(2).max(2000),
+});

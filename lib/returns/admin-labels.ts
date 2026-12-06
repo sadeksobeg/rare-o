@@ -108,6 +108,7 @@ export function returnEventKindLabel(kind: string, ar: boolean): string {
     REFUND: { ar: "تسجيل استرداد", en: "Refund recorded" },
     TEMPLATE: { ar: "رد بقالب", en: "Template reply" },
     ASSIGN: { ar: "تعيين مسؤول", en: "Assignee set" },
+    CUSTOMER: { ar: "رسالة عميل", en: "Customer message" },
   };
   const row = map[kind];
   if (!row) return kind;
