@@ -411,11 +411,14 @@ export function MediaBoard({
               onChange={(x, y) => setFocalDraft((d) => ({ ...d, focalX: x, focalY: y }))}
               labels={{
                 drag: L(
-                  "اسحب الصورة داخل الإطار لمعاينة ما سيظهر للعميل في البطاقة والمعرض.",
-                  "Drag the photo inside the frame to preview the crop customers see on cards and the gallery."
+                  "اسحب الصورة داخل إطار 4:5 — نفس إطار صفحة المنتج على الموقع. المعاينات أدناه تطابق الكمبيوتر والجوال والكتالوج.",
+                  "Drag inside the 4:5 frame — the same crop plane as the product page. Previews below match desktop, mobile, and catalog."
                 ),
                 reset: L("توسيط", "Center"),
-                preview: L("معاينة مصغّرة", "Thumb preview"),
+                preview: L("كما سيظهر على الموقع", "Exactly as on the site"),
+                desktop: L("كمبيوتر — صفحة المنتج", "Desktop — product page"),
+                mobile: L("جوال — صفحة المنتج", "Mobile — product page"),
+                catalog: L("بطاقة الكتالوج", "Catalog card"),
               }}
             />
             <div className="border-t border-[var(--rad-line)] pt-4">

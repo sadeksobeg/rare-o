@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { Crosshair, RotateCcw } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { Crosshair, Monitor, RotateCcw, Smartphone } from "lucide-react";
 import { clampFocal, objectPositionStyle } from "@/lib/catalog/image-focal";
 
 /**
- * Drag the photo inside a fixed frame to choose which part shows under
- * object-fit: cover (catalog cards, thumbs, framed gallery before open).
+ * Drag the photo inside the same 4:5 crop plane the storefront PDP uses
+ * (`.ro-sc__frame`), with live desktop + mobile shells matching the site.
  */
 export function ImageFocalEditor({
   path,
@@ -21,7 +21,14 @@ export function ImageFocalEditor({
   focalX: number;
   focalY: number;
   onChange: (x: number, y: number) => void;
-  labels: { drag: string; reset: string; preview: string };
+  labels: {
+    drag: string;
+    reset: string;
+    preview: string;
+    desktop: string;
+    mobile: string;
+    catalog: string;
+  };
 }) {
   const frame = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; fx: number; fy: number } | null>(null);
@@ -71,61 +78,103 @@ export function ImageFocalEditor({
   };
 
   const pos = objectPositionStyle(x, y);
+  const stageStyle = {
+    background:
+      "radial-gradient(ellipse 70% 60% at 50% 45%, color-mix(in srgb, #6b3a7a 55%, transparent), transparent 78%), #0d0a11",
+  } as CSSProperties;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <p className="text-sm text-[var(--rad-tx2)]">{labels.drag}</p>
+
+      {/* Drag surface = same 4:5 plane as storefront `.ro-sc__frame` */}
       <div
-        ref={frame}
-        className="relative mx-auto aspect-[4/5] w-full max-w-[280px] cursor-grab touch-none overflow-hidden rounded-[12px] border border-[var(--rad-line)] bg-[var(--rad-sunken)] active:cursor-grabbing"
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-        role="application"
-        aria-label={labels.drag}
+        className="mx-auto w-full max-w-[320px] overflow-hidden rounded-[1.1rem] border border-[var(--rad-line)] p-3 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.04)]"
+        style={stageStyle}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={path}
-          alt={alt}
-          draggable={false}
-          className="pointer-events-none absolute inset-0 size-full object-cover select-none"
-          style={pos}
-        />
-        <span
-          className="pointer-events-none absolute inset-0 grid place-items-center"
-          aria-hidden
+        <div
+          ref={frame}
+          className="relative aspect-[4/5] w-full cursor-grab touch-none overflow-hidden rounded-[0.85rem] active:cursor-grabbing"
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+          role="application"
+          aria-label={labels.drag}
         >
-          <Crosshair className="size-7 text-white/80 drop-shadow-[0_1px_6px_#000]" strokeWidth={1.5} />
-        </span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={path}
+            alt={alt}
+            draggable={false}
+            className="pointer-events-none absolute inset-0 size-full object-cover select-none"
+            style={pos}
+          />
+          <span className="pointer-events-none absolute inset-0 grid place-items-center" aria-hidden>
+            <Crosshair className="size-7 text-white/80 drop-shadow-[0_1px_6px_#000]" strokeWidth={1.5} />
+          </span>
+        </div>
       </div>
+
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs tabular-nums text-[var(--rad-tx2)]">
           <bdi dir="ltr">
             {x.toFixed(0)}% · {y.toFixed(0)}%
           </bdi>
         </p>
-        <button
-          type="button"
-          className="rad-btn rad-gh rad-sm"
-          onClick={() => commit(50, 50)}
-        >
+        <button type="button" className="rad-btn rad-gh rad-sm" onClick={() => commit(50, 50)}>
           <RotateCcw className="size-3.5" strokeWidth={1.5} aria-hidden /> {labels.reset}
         </button>
       </div>
+
       <div>
-        <p className="mb-1.5 text-xs text-[var(--rad-tx2)]">{labels.preview}</p>
-        <div className="flex gap-2">
-          <span className="relative size-14 overflow-hidden rounded-lg border border-[var(--rad-line)]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={path} alt="" className="size-full object-cover" style={pos} />
-          </span>
-          <span className="relative h-14 w-10 overflow-hidden rounded-lg border border-[var(--rad-line)]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={path} alt="" className="size-full object-cover" style={pos} />
-          </span>
+        <p className="mb-2 text-xs text-[var(--rad-tx2)]">{labels.preview}</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {/* Desktop PDP shell — stage width ratio similar to /product desktop */}
+          <figure className="space-y-1.5">
+            <figcaption className="flex items-center gap-1.5 text-[11px] text-[var(--rad-tx2)]">
+              <Monitor className="size-3.5" strokeWidth={1.5} aria-hidden />
+              {labels.desktop}
+            </figcaption>
+            <div
+              className="overflow-hidden rounded-[1rem] border border-[var(--rad-line)] p-2.5"
+              style={stageStyle}
+            >
+              <div className="relative mx-auto aspect-[4/5] w-full max-w-[220px] overflow-hidden rounded-[0.85rem]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={path} alt="" className="absolute inset-0 size-full object-cover" style={pos} />
+              </div>
+            </div>
+          </figure>
+
+          {/* Mobile PDP shell — phone width, same 4:5 crop */}
+          <figure className="space-y-1.5">
+            <figcaption className="flex items-center gap-1.5 text-[11px] text-[var(--rad-tx2)]">
+              <Smartphone className="size-3.5" strokeWidth={1.5} aria-hidden />
+              {labels.mobile}
+            </figcaption>
+            <div className="mx-auto w-[148px] overflow-hidden rounded-[1.35rem] border border-[var(--rad-line)] bg-[var(--rad-sunken)] p-1.5 shadow-sm">
+              <div
+                className="overflow-hidden rounded-[1.05rem] px-1.5 pb-3 pt-2"
+                style={stageStyle}
+              >
+                <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[0.75rem]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={path} alt="" className="absolute inset-0 size-full object-cover" style={pos} />
+                </div>
+              </div>
+            </div>
+          </figure>
         </div>
+
+        {/* Catalog card — same 4:5 cover used on /catalog cards */}
+        <figure className="mt-3 space-y-1.5">
+          <figcaption className="text-[11px] text-[var(--rad-tx2)]">{labels.catalog}</figcaption>
+          <div className="relative aspect-[4/5] w-[112px] overflow-hidden rounded-[var(--ro-r-xs,10px)] border border-[var(--rad-line)] bg-[var(--rad-sunken)]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={path} alt="" className="absolute inset-0 size-full object-cover" style={pos} />
+          </div>
+        </figure>
       </div>
     </div>
   );
