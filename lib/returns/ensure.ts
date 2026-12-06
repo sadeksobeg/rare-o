@@ -1,5 +1,13 @@
 import { prisma } from "@/lib/db/prisma";
+import {
+  DEFAULT_OPS_SETTINGS,
+  parsePolicyPayload,
+  payloadFromLive,
+  type ReturnPolicyOpsSettings,
+  type ReturnPolicyPayload,
+} from "@/lib/returns/control-center";
 import { DEFAULT_RETURN_COPY, DEFAULT_RETURN_TIERS } from "@/lib/returns/policy";
+import { RETURN_REPLY_TEMPLATES } from "@/lib/returns/templates";
 import type { ReturnPolicyCopy, ReturnTierView } from "@/lib/returns/types";
 
 function tierView(row: {
@@ -24,7 +32,7 @@ function tierView(row: {
   };
 }
 
-function copyFromConfig(config: Record<string, unknown>): ReturnPolicyCopy {
+export function copyFromConfig(config: Record<string, unknown>): ReturnPolicyCopy {
   const payer = String(config.returnShippingPayer || "customer");
   return {
     ...DEFAULT_RETURN_COPY,
@@ -64,11 +72,40 @@ function copyFromConfig(config: Record<string, unknown>): ReturnPolicyCopy {
   };
 }
 
+function opsFromConfig(config: Record<string, unknown>): ReturnPolicyOpsSettings {
+  return {
+    showOnPdp:
+      typeof config.showOnPdp === "boolean"
+        ? config.showOnPdp
+        : DEFAULT_OPS_SETTINGS.showOnPdp,
+    photosEnabled:
+      typeof config.photosEnabled === "boolean"
+        ? config.photosEnabled
+        : DEFAULT_OPS_SETTINGS.photosEnabled,
+    maxPhotos: Number(config.maxPhotos) || DEFAULT_OPS_SETTINGS.maxPhotos,
+    inspectSlaDays:
+      Number(config.inspectSlaDays) || DEFAULT_OPS_SETTINGS.inspectSlaDays,
+    refundSlaDays:
+      Number(config.refundSlaDays) || DEFAULT_OPS_SETTINGS.refundSlaDays,
+    slaWarnPercent:
+      Number(config.slaWarnPercent) || DEFAULT_OPS_SETTINGS.slaWarnPercent,
+    alertBadgeEnabled:
+      typeof config.alertBadgeEnabled === "boolean"
+        ? config.alertBadgeEnabled
+        : DEFAULT_OPS_SETTINGS.alertBadgeEnabled,
+    alertEmailEnabled:
+      typeof config.alertEmailEnabled === "boolean"
+        ? config.alertEmailEnabled
+        : DEFAULT_OPS_SETTINGS.alertEmailEnabled,
+  };
+}
+
 /** Safe empty bundle — PDP must hide panel, never crash. */
 export function emptyReturnPolicyBundle(): {
   enabled: boolean;
   copy: ReturnPolicyCopy;
   tiers: ReturnTierView[];
+  ops: ReturnPolicyOpsSettings;
 } {
   return {
     enabled: false,
@@ -77,17 +114,29 @@ export function emptyReturnPolicyBundle(): {
       ...t,
       id: `rpt_fallback_${i + 1}`,
     })),
+    ops: { ...DEFAULT_OPS_SETTINGS },
   };
 }
 
+export type ReturnPolicyAdminBundle = {
+  /** Published (buyer-visible) */
+  live: ReturnPolicyPayload;
+  draft: ReturnPolicyPayload | null;
+  previous: ReturnPolicyPayload | null;
+  draftUpdatedAt: string | null;
+  publishedAt: string | null;
+  hasUnpublishedDraft: boolean;
+};
+
 /**
- * Ensure singleton + default tiers exist; return config + tiers.
+ * Ensure singleton + default tiers exist; return published config + tiers.
  * On any DB/schema error → disabled empty bundle (hide panel).
  */
 export async function loadReturnPolicyBundle(): Promise<{
   enabled: boolean;
   copy: ReturnPolicyCopy;
   tiers: ReturnTierView[];
+  ops: ReturnPolicyOpsSettings;
 }> {
   try {
     let config = await prisma.returnPolicyConfig.findUnique({
@@ -124,12 +173,117 @@ export async function loadReturnPolicyBundle(): Promise<{
       });
     }
 
+    const cfg = config as unknown as Record<string, unknown>;
     return {
       enabled: config.enabled,
-      copy: copyFromConfig(config as unknown as Record<string, unknown>),
+      copy: copyFromConfig(cfg),
       tiers: tiers.map(tierView),
+      ops: opsFromConfig(cfg),
     };
   } catch {
     return emptyReturnPolicyBundle();
   }
+}
+
+/** Admin Control Center: live + draft + previous (never used by storefront). */
+export async function loadReturnPolicyAdminBundle(): Promise<ReturnPolicyAdminBundle> {
+  const published = await loadReturnPolicyBundle();
+  const live = payloadFromLive({
+    enabled: published.enabled,
+    ops: published.ops,
+    copy: published.copy,
+    tiers: published.tiers,
+  });
+
+  try {
+    const config = await prisma.returnPolicyConfig.findUnique({
+      where: { id: "default" },
+    });
+    const draft = parsePolicyPayload(config?.draftPayload ?? null);
+    const previous = parsePolicyPayload(config?.previousPayload ?? null);
+    const { draftDiffersFromLive } = await import("@/lib/returns/control-center");
+    return {
+      live,
+      draft,
+      previous,
+      draftUpdatedAt: config?.draftUpdatedAt?.toISOString() ?? null,
+      publishedAt: config?.publishedAt?.toISOString() ?? null,
+      hasUnpublishedDraft: draftDiffersFromLive(draft, live),
+    };
+  } catch {
+    return {
+      live,
+      draft: null,
+      previous: null,
+      draftUpdatedAt: null,
+      publishedAt: null,
+      hasUnpublishedDraft: false,
+    };
+  }
+}
+
+/** Idempotent seed of built-in reply templates into DB. */
+export async function ensureReturnReplyTemplates(): Promise<void> {
+  try {
+    for (const [i, t] of RETURN_REPLY_TEMPLATES.entries()) {
+      const key = t.key || t.id;
+      await prisma.returnReplyTemplate.upsert({
+        where: { key },
+        create: {
+          id: key,
+          key,
+          labelAr: t.labelAr,
+          labelEn: t.labelEn,
+          bodyAr: t.bodyAr,
+          bodyEn: t.bodyEn,
+          sortOrder: t.sortOrder ?? (i + 1) * 10,
+          active: t.active !== false,
+          system: true,
+        },
+        update: {
+          // Keep owner edits — only ensure row exists.
+        },
+      });
+    }
+  } catch {
+    // Schema may not be migrated yet — callers fall back to code defaults.
+  }
+}
+
+export async function listReturnReplyTemplates(opts?: {
+  activeOnly?: boolean;
+}): Promise<
+  {
+    id: string;
+    key: string;
+    labelAr: string;
+    labelEn: string;
+    bodyAr: string;
+    bodyEn: string;
+    sortOrder: number;
+    active: boolean;
+    system: boolean;
+  }[]
+> {
+  try {
+    await ensureReturnReplyTemplates();
+    const rows = await prisma.returnReplyTemplate.findMany({
+      where: opts?.activeOnly ? { active: true } : undefined,
+      orderBy: { sortOrder: "asc" },
+    });
+    if (rows.length) return rows;
+  } catch {
+    /* fall through */
+  }
+  return RETURN_REPLY_TEMPLATES.map((t, i) => ({
+    id: t.id,
+    key: t.key || t.id,
+    labelAr: t.labelAr,
+    labelEn: t.labelEn,
+    bodyAr: t.bodyAr,
+    bodyEn: t.bodyEn,
+    sortOrder: t.sortOrder ?? (i + 1) * 10,
+    active: t.active !== false,
+    system: true,
+  }));
 }

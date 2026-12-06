@@ -439,6 +439,7 @@ export async function upsertProductAction(
     lowStockThreshold: formData.get("lowStockThreshold") || 3,
     wholesaleEligible: formData.get("wholesaleEligible") === "on",
     returnsExcluded: formData.get("returnsExcluded") === "on",
+    returnCustomWindowDays: formData.get("returnCustomWindowDays") ?? "",
     badgeNew: formData.get("badgeNew") === "on",
     badgeFeatured: formData.get("badgeFeatured") === "on",
     badgeSale: formData.get("badgeSale") === "on",

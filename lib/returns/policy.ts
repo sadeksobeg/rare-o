@@ -115,6 +115,8 @@ export function resolveReturnPolicy(input: {
   priceUsd: number | null | undefined;
   enabled?: boolean;
   productExcluded?: boolean;
+  /** Product-level override; null/undefined = use tier. Ignored when excluded. */
+  customWindowDays?: number | null;
   copy?: Partial<ReturnPolicyCopy> | null;
   tiers: ReturnTierView[];
 }): ResolvedReturnPolicy {
@@ -130,6 +132,10 @@ export function resolveReturnPolicy(input: {
   const enabled = input.enabled === true;
   const productExcluded = Boolean(input.productExcluded);
   const price = input.priceUsd == null ? null : num(input.priceUsd);
+  const custom =
+    input.customWindowDays == null || !Number.isFinite(input.customWindowDays)
+      ? null
+      : Math.max(0, Math.floor(Number(input.customWindowDays)));
 
   if (!enabled) {
     return {
@@ -153,6 +159,21 @@ export function resolveReturnPolicy(input: {
       defectCovered: true,
       changeOfMindEligible: false,
       windowDays: 0,
+      tier: null,
+      copy,
+      tierDirection: RETURN_TIER_DIRECTION,
+    };
+  }
+
+  if (custom != null) {
+    const changeOfMindEligible = custom > 0;
+    return {
+      showPanel: true,
+      enabled: true,
+      productExcluded: false,
+      defectCovered: true,
+      changeOfMindEligible,
+      windowDays: changeOfMindEligible ? custom : 0,
       tier: null,
       copy,
       tierDirection: RETURN_TIER_DIRECTION,
@@ -198,6 +219,7 @@ export function buildPurchaseSnapshot(input: {
     productId: string | null;
     unitPriceUsd: number;
     returnsExcluded?: boolean;
+    customWindowDays?: number | null;
   }[];
 }): ReturnPolicyPurchaseSnapshot {
   return {
@@ -221,6 +243,7 @@ export function buildPurchaseSnapshot(input: {
         priceUsd: l.unitPriceUsd,
         enabled: input.enabled && !excluded,
         productExcluded: excluded,
+        customWindowDays: l.customWindowDays,
         copy: input.copy,
         tiers: input.tiers,
       });

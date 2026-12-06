@@ -1,8 +1,20 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { RETURN_OPEN_STATUSES } from "@/lib/returns/admin-labels";
+import {
+  parsePolicyPayload,
+  planPublish,
+  planRestorePrevious,
+  payloadFromLive,
+  type ReturnPolicyPayload,
+} from "@/lib/returns/control-center";
+import { copyFromConfig, loadReturnPolicyBundle } from "@/lib/returns/ensure";
 import { DEFAULT_RETURN_COPY, windowBoundsFromDelivery } from "@/lib/returns/policy";
-import { computeReturnSla, isTerminalReturnStatus } from "@/lib/returns/sla";
+import {
+  computeReturnSla,
+  isTerminalReturnStatus,
+  slaWarnRatioFromPercent,
+} from "@/lib/returns/sla";
 import { findReturnReplyTemplate } from "@/lib/returns/templates";
 import {
   RETURN_REQUEST_STATUSES,
@@ -62,10 +74,11 @@ export type ReturnsOverviewKpis = {
 export async function getReturnsOverviewKpis(): Promise<ReturnsOverviewKpis> {
   const config = await prisma.returnPolicyConfig.findUnique({
     where: { id: "default" },
-    select: { responseSlaDays: true },
+    select: { responseSlaDays: true, slaWarnPercent: true },
   });
   const responseSlaDays =
     config?.responseSlaDays || DEFAULT_RETURN_COPY.responseSlaDays;
+  const warnRatio = slaWarnRatioFromPercent(config?.slaWarnPercent);
 
   const openRows = await prisma.returnRequest.findMany({
     where: { status: { in: [...RETURN_OPEN_STATUSES] } },
@@ -80,6 +93,7 @@ export async function getReturnsOverviewKpis(): Promise<ReturnsOverviewKpis> {
       responseSlaDays,
       status: r.status,
       now,
+      warnRatio,
     });
     if (sla.state === "overdue") overdueCount += 1;
   }
@@ -445,7 +459,27 @@ export async function postReturnTemplateReply(input: {
   actorAdminId?: string;
   actorLabel?: string;
 }): Promise<{ ok: true; body: string } | { ok: false; error: "NOT_FOUND" | "INVALID" }> {
-  const tpl = findReturnReplyTemplate(input.templateId);
+  let tpl = findReturnReplyTemplate(input.templateId);
+  try {
+    const dbTpl = await prisma.returnReplyTemplate.findFirst({
+      where: {
+        OR: [{ id: input.templateId }, { key: input.templateId }],
+        active: true,
+      },
+    });
+    if (dbTpl) {
+      tpl = {
+        id: dbTpl.id,
+        key: dbTpl.key,
+        labelAr: dbTpl.labelAr,
+        labelEn: dbTpl.labelEn,
+        bodyAr: dbTpl.bodyAr,
+        bodyEn: dbTpl.bodyEn,
+      };
+    }
+  } catch {
+    /* pre-migration fallback */
+  }
   if (!tpl) return { ok: false, error: "INVALID" };
   const row = await prisma.returnRequest.findUnique({
     where: { id: input.id },
@@ -536,8 +570,10 @@ export function sortBySlaDue<
 export async function updateReturnPolicyConfig(input: {
   enabled: boolean;
   copy: ReturnPolicyCopy;
+  ops?: Partial<ReturnPolicyPayload>;
 }): Promise<void> {
   const { returnShippingPayer, responseSlaDays, ...texts } = input.copy;
+  const ops = input.ops ?? {};
   await prisma.returnPolicyConfig.upsert({
     where: { id: "default" },
     create: {
@@ -546,12 +582,32 @@ export async function updateReturnPolicyConfig(input: {
       returnShippingPayer,
       responseSlaDays,
       ...texts,
+      showOnPdp: ops.showOnPdp ?? true,
+      photosEnabled: ops.photosEnabled ?? true,
+      maxPhotos: ops.maxPhotos ?? 4,
+      inspectSlaDays: ops.inspectSlaDays ?? 3,
+      refundSlaDays: ops.refundSlaDays ?? 14,
+      slaWarnPercent: ops.slaWarnPercent ?? 80,
+      alertBadgeEnabled: ops.alertBadgeEnabled ?? true,
+      alertEmailEnabled: ops.alertEmailEnabled ?? false,
     },
     update: {
       enabled: input.enabled,
       returnShippingPayer,
       responseSlaDays,
       ...texts,
+      ...(ops.showOnPdp != null ? { showOnPdp: ops.showOnPdp } : {}),
+      ...(ops.photosEnabled != null ? { photosEnabled: ops.photosEnabled } : {}),
+      ...(ops.maxPhotos != null ? { maxPhotos: ops.maxPhotos } : {}),
+      ...(ops.inspectSlaDays != null ? { inspectSlaDays: ops.inspectSlaDays } : {}),
+      ...(ops.refundSlaDays != null ? { refundSlaDays: ops.refundSlaDays } : {}),
+      ...(ops.slaWarnPercent != null ? { slaWarnPercent: ops.slaWarnPercent } : {}),
+      ...(ops.alertBadgeEnabled != null
+        ? { alertBadgeEnabled: ops.alertBadgeEnabled }
+        : {}),
+      ...(ops.alertEmailEnabled != null
+        ? { alertEmailEnabled: ops.alertEmailEnabled }
+        : {}),
     },
   });
 }
@@ -589,6 +645,224 @@ export async function replaceReturnPolicyTiers(
   });
 }
 
+async function applyPayloadToLive(payload: ReturnPolicyPayload): Promise<void> {
+  await updateReturnPolicyConfig({
+    enabled: payload.enabled,
+    copy: payload.copy,
+    ops: payload,
+  });
+  await replaceReturnPolicyTiers(payload.tiers);
+  await prisma.returnPolicyConfig.update({
+    where: { id: "default" },
+    data: {
+      publishedAt: new Date(),
+      draftPayload: payload as unknown as Prisma.InputJsonValue,
+      draftUpdatedAt: new Date(),
+    },
+  });
+}
+
+/** Save draft only — storefront unchanged. */
+export async function saveReturnPolicyDraft(
+  payload: ReturnPolicyPayload
+): Promise<void> {
+  await prisma.returnPolicyConfig.upsert({
+    where: { id: "default" },
+    create: {
+      id: "default",
+      enabled: false,
+      ...DEFAULT_RETURN_COPY,
+      draftPayload: payload as unknown as Prisma.InputJsonValue,
+      draftUpdatedAt: new Date(),
+    },
+    update: {
+      draftPayload: payload as unknown as Prisma.InputJsonValue,
+      draftUpdatedAt: new Date(),
+    },
+  });
+}
+
+/** Publish draft → live; current live becomes previous. */
+export async function publishReturnPolicyDraft(): Promise<
+  { ok: true } | { ok: false; error: "NO_DRAFT" }
+> {
+  const bundle = await loadReturnPolicyBundle();
+  const live = payloadFromLive({
+    enabled: bundle.enabled,
+    ops: bundle.ops,
+    copy: bundle.copy,
+    tiers: bundle.tiers,
+  });
+  const config = await prisma.returnPolicyConfig.findUnique({
+    where: { id: "default" },
+  });
+  const draft = parsePolicyPayload(config?.draftPayload ?? null);
+  const plan = planPublish({ live, draft });
+  if ("error" in plan) return { ok: false, error: plan.error };
+
+  await prisma.returnPolicyConfig.update({
+    where: { id: "default" },
+    data: {
+      previousPayload: plan.nextPrevious as unknown as Prisma.InputJsonValue,
+    },
+  });
+  await applyPayloadToLive(plan.nextLive);
+  return { ok: true };
+}
+
+/** Restore previous published snapshot into live; park current as draft. */
+export async function restoreReturnPolicyPrevious(): Promise<
+  { ok: true } | { ok: false; error: "NO_PREVIOUS" }
+> {
+  const bundle = await loadReturnPolicyBundle();
+  const live = payloadFromLive({
+    enabled: bundle.enabled,
+    ops: bundle.ops,
+    copy: bundle.copy,
+    tiers: bundle.tiers,
+  });
+  const config = await prisma.returnPolicyConfig.findUnique({
+    where: { id: "default" },
+  });
+  const previous = parsePolicyPayload(config?.previousPayload ?? null);
+  const plan = planRestorePrevious({ live, previous });
+  if ("error" in plan) return { ok: false, error: plan.error };
+
+  await prisma.returnPolicyConfig.update({
+    where: { id: "default" },
+    data: {
+      draftPayload: plan.nextDraft as unknown as Prisma.InputJsonValue,
+      draftUpdatedAt: new Date(),
+      previousPayload: plan.nextPrevious as unknown as Prisma.InputJsonValue,
+    },
+  });
+  await applyPayloadToLive(plan.nextLive);
+  return { ok: true };
+}
+
+export async function upsertReturnReplyTemplate(input: {
+  id?: string;
+  key?: string;
+  labelAr: string;
+  labelEn: string;
+  bodyAr: string;
+  bodyEn: string;
+  sortOrder?: number;
+  active?: boolean;
+}): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+  const labelAr = input.labelAr.trim();
+  const labelEn = input.labelEn.trim();
+  const bodyAr = input.bodyAr.trim();
+  const bodyEn = input.bodyEn.trim();
+  if (!labelAr || !bodyAr) return { ok: false, error: "INVALID" };
+
+  if (input.id) {
+    const existing = await prisma.returnReplyTemplate.findUnique({
+      where: { id: input.id },
+    });
+    if (!existing) return { ok: false, error: "NOT_FOUND" };
+    await prisma.returnReplyTemplate.update({
+      where: { id: input.id },
+      data: {
+        labelAr,
+        labelEn,
+        bodyAr,
+        bodyEn,
+        ...(input.sortOrder != null ? { sortOrder: input.sortOrder } : {}),
+        ...(input.active != null ? { active: input.active } : {}),
+      },
+    });
+    return { ok: true, id: input.id };
+  }
+
+  const key =
+    (input.key || "").trim() ||
+    `custom_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+  const created = await prisma.returnReplyTemplate.create({
+    data: {
+      key,
+      labelAr,
+      labelEn,
+      bodyAr,
+      bodyEn,
+      sortOrder: input.sortOrder ?? 100,
+      active: input.active !== false,
+      system: false,
+    },
+  });
+  return { ok: true, id: created.id };
+}
+
+export async function updateProductReturnException(input: {
+  productId: string;
+  returnsExcluded: boolean;
+  returnCustomWindowDays: number | null;
+}): Promise<{ ok: true } | { ok: false; error: "NOT_FOUND" | "INVALID" }> {
+  if (
+    input.returnCustomWindowDays != null &&
+    (!Number.isFinite(input.returnCustomWindowDays) ||
+      input.returnCustomWindowDays < 0 ||
+      input.returnCustomWindowDays > 365)
+  ) {
+    return { ok: false, error: "INVALID" };
+  }
+  try {
+    await prisma.product.update({
+      where: { id: input.productId },
+      data: {
+        returnsExcluded: input.returnsExcluded,
+        returnCustomWindowDays: input.returnsExcluded
+          ? null
+          : input.returnCustomWindowDays,
+      },
+    });
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "NOT_FOUND" };
+  }
+}
+
+export async function listProductsForReturnExceptions(take = 80) {
+  return prisma.product.findMany({
+    where: { status: { in: ["published", "draft"] } },
+    select: {
+      id: true,
+      slug: true,
+      nameAr: true,
+      nameEn: true,
+      retailPrice: true,
+      currency: true,
+      status: true,
+      returnsExcluded: true,
+      returnCustomWindowDays: true,
+    },
+    orderBy: [{ returnsExcluded: "desc" }, { updatedAt: "desc" }],
+    take,
+  });
+}
+
 export function emptyReturnCopy(): ReturnPolicyCopy {
   return { ...DEFAULT_RETURN_COPY };
+}
+
+/** @internal test helper — rebuild live payload from a raw config row shape */
+export function livePayloadFromConfigRow(
+  config: Record<string, unknown>,
+  tiers: Parameters<typeof payloadFromLive>[0]["tiers"]
+): ReturnPolicyPayload {
+  return payloadFromLive({
+    enabled: Boolean(config.enabled),
+    ops: {
+      showOnPdp: Boolean(config.showOnPdp ?? true),
+      photosEnabled: Boolean(config.photosEnabled ?? true),
+      maxPhotos: Number(config.maxPhotos) || 4,
+      inspectSlaDays: Number(config.inspectSlaDays) || 3,
+      refundSlaDays: Number(config.refundSlaDays) || 14,
+      slaWarnPercent: Number(config.slaWarnPercent) || 80,
+      alertBadgeEnabled: Boolean(config.alertBadgeEnabled ?? true),
+      alertEmailEnabled: Boolean(config.alertEmailEnabled ?? false),
+    },
+    copy: copyFromConfig(config),
+    tiers,
+  });
 }

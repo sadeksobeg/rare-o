@@ -72,6 +72,16 @@ function main() {
   assert.equal(excl.defectCovered, true);
   assert.equal(excl.changeOfMindEligible, false);
 
+  // Product custom window overrides price tier
+  const custom = resolveReturnPolicy({
+    priceUsd: 50,
+    enabled: true,
+    customWindowDays: 10,
+    tiers,
+  });
+  assert.equal(custom.changeOfMindEligible, true);
+  assert.equal(custom.windowDays, 10);
+
   const start = new Date("2026-01-01T12:00:00.000Z");
   const bounds = windowBoundsFromDelivery(start, 14);
   assert.equal(bounds.startsAt.toISOString(), "2026-01-01T12:00:00.000Z");

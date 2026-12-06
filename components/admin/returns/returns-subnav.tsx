@@ -8,10 +8,10 @@ export function ReturnsSubnav({ locale }: { locale: string }) {
   const pathname = usePathname();
   const ar = locale === "ar";
   const items = [
-    { href: "/admin/returns", label: ar ? "لوحة الطلبات" : "Request board" },
+    { href: "/admin/returns", label: ar ? "نظرة عامة" : "Overview" },
     {
       href: "/admin/returns/config",
-      label: ar ? "ختم العناية والطبقات" : "Care seal & tiers",
+      label: ar ? "مركز التحكم" : "Control Center",
     },
   ];
   return (
