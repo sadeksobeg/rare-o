@@ -48,8 +48,6 @@ import {
   removeProductImage,
   reorderProductImage,
   updateProductImageAlts,
-  updateProductImageFocal,
-  updateProductImageDepthEllipse,
   type ImageActionError,
 } from "@/lib/catalog/images";
 import {
@@ -723,58 +721,6 @@ export async function updateProductImageAltsAction(
     altEn: String(formData.get("altEn") || ""),
   });
   revalidatePath(`/admin/products/${productId}`);
-}
-
-export async function updateProductImageFocalAction(
-  formData: FormData
-): Promise<ActionResult> {
-  try {
-    await requireAdminSession();
-  } catch (e) {
-    return handleAdminSessionError(e);
-  }
-  const imageId = String(formData.get("imageId") || "");
-  const productId = String(formData.get("productId") || "");
-  const focalX = Number(formData.get("focalX"));
-  const focalY = Number(formData.get("focalY"));
-  if (!imageId || !productId || !Number.isFinite(focalX) || !Number.isFinite(focalY)) {
-    return { ok: false, error: "GENERIC" };
-  }
-  const result = await updateProductImageFocal({ imageId, focalX, focalY });
-  if (!result.ok) return { ok: false, error: imageErrorMessage(result.error) };
-  revalidatePath(`/admin/products/${productId}`);
-  revalidatePath("/admin/products");
-  revalidateProductStorefront();
-  return { ok: true };
-}
-
-export async function updateProductImageDepthEllipseAction(
-  formData: FormData
-): Promise<ActionResult> {
-  try {
-    await requireAdminSession();
-  } catch (e) {
-    return handleAdminSessionError(e);
-  }
-  const imageId = String(formData.get("imageId") || "");
-  const productId = String(formData.get("productId") || "");
-  if (!imageId || !productId) return { ok: false, error: "GENERIC" };
-  const result = await updateProductImageDepthEllipse({
-    imageId,
-    ellipse: {
-      focalX: Number(formData.get("focalX")),
-      focalY: Number(formData.get("focalY")),
-      focusRx: Number(formData.get("focusRx")),
-      focusRy: Number(formData.get("focusRy")),
-      focusRot: Number(formData.get("focusRot")),
-      feather: Number(formData.get("feather")),
-    },
-  });
-  if (!result.ok) return { ok: false, error: imageErrorMessage(result.error) };
-  revalidatePath(`/admin/products/${productId}`);
-  revalidatePath("/admin/products");
-  revalidateProductStorefront();
-  return { ok: true };
 }
 
 export async function updateCategoryFormAction(
