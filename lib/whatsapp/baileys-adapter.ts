@@ -32,6 +32,7 @@ import {
   wipeAuthState,
   type WhatsAppSessionStoreConfig,
 } from "@/lib/whatsapp/session-store";
+import { decideLinkCloseAction } from "@/lib/whatsapp/link-close-policy";
 import { noteConnectionEstablished } from "@/lib/whatsapp/outbound-safety";
 import {
   isOutboundEnabled,
@@ -50,6 +51,8 @@ const MAX_TEXT_LENGTH = 4096;
 const baileysLogger = pino({ level: "silent" });
 const RECONNECT_BASE_MS = 2_000;
 const RECONNECT_MAX_MS = 60_000;
+/** WhatsApp asks for one socket restart after a successful QR/code scan (515). */
+const LINK_RESTART_DELAY_MS = 1_500;
 
 type Boomish = {
   output?: { statusCode?: number };
@@ -333,6 +336,11 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
   private linkingInProgress = false;
   /** Phone digits to pair immediately after sock.connect() (Baileys 7). */
   private pendingPairPhone: string | null = null;
+  /**
+   * One-shot budget for DisconnectReason.restartRequired (515) after a scan.
+   * Armed at the start of pair / fresh QR; consumed on the first 515 restart.
+   */
+  private linkRestartBudget = 0;
   /** In-process outbound idempotency (Phase B persists this). */
   private readonly seenClientRequestIds = new Set<string>();
   /** In-process inbound dedupe for the current process lifetime. */
@@ -451,6 +459,7 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
       } catch {
         /* next open will surface errors */
       }
+      this.linkRestartBudget = 1;
     }
     this.linkingInProgress = Boolean(opts?.fresh);
     try {
@@ -484,6 +493,7 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
     this.awaitingPairingEntry = false;
     this.reconnectAttempt = 0;
     this.linkingInProgress = true;
+    this.linkRestartBudget = 1;
     this.pendingPairPhone = phone;
     try {
       // Dead / logged-out creds block registration (Connection Failure thrash).
@@ -982,22 +992,51 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
 
     if (update.connection === "close") {
       const code = statusCodeFromError(update.lastDisconnect?.error);
-      const loggedOut = code === DisconnectReason.loggedOut;
-
       this.sock = null;
 
-      if (loggedOut) {
+      const action = decideLinkCloseAction({
+        code,
+        restartRequired: DisconnectReason.restartRequired,
+        loggedOut: DisconnectReason.loggedOut,
+        hasCreds: hasAuthStateFiles(this.session.authDir),
+        restartBudgetRemaining: this.linkRestartBudget,
+        awaitingPairingEntry: this.awaitingPairingEntry,
+        linkingInProgress: this.linkingInProgress,
+        hadSuccessfulOpen: Boolean(this.lastConnectedAt),
+      });
+
+      if (action === "restart-once") {
+        // WA closes with 515 after a successful scan; one reconnect with
+        // saved creds completes the link. Do not wipe auth.
+        this.linkRestartBudget = 0;
         this.awaitingPairingEntry = false;
+        this.linkingInProgress = false;
+        this.clearReconnectTimer();
+        await this.setHealth(
+          "RECONNECTING",
+          "WhatsApp restart required after link — reconnecting once"
+        );
+        this.reconnectTimer = setTimeout(() => {
+          void this.openSocket();
+        }, LINK_RESTART_DELAY_MS);
+        return;
+      }
+
+      if (action === "auth-required") {
+        this.awaitingPairingEntry = false;
+        this.clearReconnectTimer();
         await this.setHealth(
           "AUTHENTICATION_REQUIRED",
-          "Session logged out - QR authentication required"
+          code === DisconnectReason.loggedOut
+            ? "Session logged out - QR authentication required"
+            : code != null
+              ? `Link failed (${code}) — request a new pairing code`
+              : "Link failed — request a new pairing code"
         );
         return;
       }
 
-      // Keep the issued pairing code usable — auto-reconnect opens a new
-      // registration socket and invalidates the code on the phone.
-      if (this.awaitingPairingEntry) {
+      if (action === "hold-pairing-code") {
         this.clearReconnectTimer();
         await this.setHealth(
           "AUTHENTICATION_REQUIRED",
@@ -1006,27 +1045,13 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
         return;
       }
 
-      // Mid-link attempt (before code): do not thrash reconnect — surface ERROR.
-      if (this.linkingInProgress) {
+      if (action === "fail-link") {
         this.clearReconnectTimer();
         await this.setHealth(
           "ERROR",
           code != null
             ? `Link command failed: Connection Closed (${code})`
             : "Link command failed: Connection Closed"
-        );
-        return;
-      }
-
-      // Never auto-reconnect a session that was never successfully open —
-      // Connection Failure loops after logout are a known ban signal.
-      if (!this.lastConnectedAt) {
-        this.clearReconnectTimer();
-        await this.setHealth(
-          "AUTHENTICATION_REQUIRED",
-          code != null
-            ? `Link failed (${code}) — request a new pairing code`
-            : "Link failed — request a new pairing code"
         );
         return;
       }
