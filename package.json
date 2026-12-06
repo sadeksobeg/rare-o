@@ -55,6 +55,7 @@
     "test:returns-policy": "node node_modules/tsx/dist/cli.mjs scripts/returns-policy-checks.ts",
     "test:returns-baseline": "node node_modules/tsx/dist/cli.mjs scripts/returns-baseline-checks.ts",
     "test:returns-phase-a": "node node_modules/tsx/dist/cli.mjs scripts/returns-phase-a-checks.ts",
+    "test:returns-phase-b": "node node_modules/tsx/dist/cli.mjs scripts/returns-phase-b-checks.ts",
     "test:whatsapp-media-store": "node node_modules/tsx/dist/cli.mjs scripts/whatsapp-media-store-checks.ts",
     "test:whatsapp-jid": "node node_modules/tsx/dist/cli.mjs scripts/whatsapp-jid-checks.ts",
     "test:whatsapp-phase-a": "node node_modules/tsx/dist/cli.mjs scripts/whatsapp-phase-a-checks.ts",

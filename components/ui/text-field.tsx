@@ -11,7 +11,8 @@ import { cn } from "@/lib/utils";
 
 type FieldShared = {
   label: string;
-  name: string;
+  /** Optional for controlled fields that are not submitted via native FormData. */
+  name?: string;
   required?: boolean;
   helper?: string;
   error?: string;

@@ -27,6 +27,8 @@ export function computeReturnSla(input: {
   responseSlaDays: number;
   status?: string;
   now?: Date;
+  /** Warn when progress ≥ this ratio (default 0.8 = 80%). */
+  warnRatio?: number;
 }): ReturnSlaInfo {
   const createdAt =
     typeof input.createdAt === "string"
@@ -38,6 +40,13 @@ export function computeReturnSla(input: {
   const elapsedMs = Math.max(0, now.getTime() - createdAt.getTime());
   const remainingMs = dueAt.getTime() - now.getTime();
   const progress = elapsedMs / slaMs;
+  const warnRatio =
+    typeof input.warnRatio === "number" &&
+    Number.isFinite(input.warnRatio) &&
+    input.warnRatio > 0 &&
+    input.warnRatio < 1
+      ? input.warnRatio
+      : 0.8;
 
   if (isTerminalReturnStatus(input.status)) {
     return { state: "closed", progress, dueAt, remainingMs, elapsedMs, slaMs };
@@ -45,10 +54,16 @@ export function computeReturnSla(input: {
   if (remainingMs < 0) {
     return { state: "overdue", progress, dueAt, remainingMs, elapsedMs, slaMs };
   }
-  if (progress >= 0.8) {
+  if (progress >= warnRatio) {
     return { state: "warn", progress, dueAt, remainingMs, elapsedMs, slaMs };
   }
   return { state: "ok", progress, dueAt, remainingMs, elapsedMs, slaMs };
+}
+
+export function slaWarnRatioFromPercent(percent: number | null | undefined): number {
+  const n = Number(percent);
+  if (!Number.isFinite(n)) return 0.8;
+  return Math.min(0.99, Math.max(0.01, n / 100));
 }
 
 export function isTerminalReturnStatus(status?: string): boolean {

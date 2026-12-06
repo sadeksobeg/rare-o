@@ -1,40 +1,172 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import {
+  publishReturnPolicyDraftAction,
   restoreReturnPolicyBaselineAction,
-  saveReturnPolicyConfigAction,
-  saveReturnPolicyTiersAction,
+  restoreReturnPolicyPreviousAction,
+  saveProductReturnExceptionAction,
+  saveReturnPolicyDraftAction,
+  saveReturnReplyTemplateAction,
 } from "@/app/returns-actions";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
 import { Field } from "@/components/ui-kit/field";
 import { detectBaselineWarnings } from "@/lib/returns/baseline";
+import type { ReturnPolicyPayload } from "@/lib/returns/control-center";
 import type { ReturnPolicyCopy, ReturnTierView } from "@/lib/returns/types";
 import { formErrorClass } from "@/lib/ui/form-classes";
+import { cn } from "@/lib/utils";
+
+type TabId = "general" | "tiers" | "texts" | "products" | "sla" | "templates";
+
+type ProductExceptionRow = {
+  id: string;
+  slug: string;
+  nameAr: string;
+  nameEn: string;
+  retailPrice: number | null;
+  status: string;
+  returnsExcluded: boolean;
+  returnCustomWindowDays: number | null;
+};
+
+type TemplateRow = {
+  id: string;
+  key: string;
+  labelAr: string;
+  labelEn: string;
+  bodyAr: string;
+  bodyEn: string;
+  sortOrder: number;
+  active: boolean;
+  system: boolean;
+};
+
+const COPY_FIELDS = [
+  ["introAr", "مقدمة عربية", "Intro AR"],
+  ["introEn", "مقدمة إنجليزية", "Intro EN"],
+  ["defectCoverAr", "التالف عربي", "Defect AR"],
+  ["defectCoverEn", "التالف إنجليزي", "Defect EN"],
+  ["changeOfMindAr", "تغيير الرأي عربي", "Change of mind AR"],
+  ["changeOfMindEn", "تغيير الرأي إنجليزي", "Change of mind EN"],
+  ["remedyAr", "العلاج عربي", "Remedy AR"],
+  ["remedyEn", "العلاج إنجليزي", "Remedy EN"],
+  ["conditionAr", "الحالة عربي", "Condition AR"],
+  ["conditionEn", "الحالة إنجليزي", "Condition EN"],
+  ["packagingAr", "التغليف عربي", "Packaging AR"],
+  ["packagingEn", "التغليف إنجليزي", "Packaging EN"],
+  ["accessoriesAr", "الملحقات عربي", "Accessories AR"],
+  ["accessoriesEn", "الملحقات إنجليزي", "Accessories EN"],
+  ["returnShippingAr", "شحن الإرجاع عربي", "Return shipping AR"],
+  ["returnShippingEn", "شحن الإرجاع إنجليزي", "Return shipping EN"],
+  ["responseSlaAr", "مهلة الرد عربي", "Response SLA AR"],
+  ["responseSlaEn", "مهلة الرد إنجليزي", "Response SLA EN"],
+  ["misuseAr", "سوء الاستخدام عربي", "Misuse AR"],
+  ["misuseEn", "سوء الاستخدام إنجليزي", "Misuse EN"],
+  ["expertAr", "الخبراء عربي", "Experts AR"],
+  ["expertEn", "الخبراء إنجليزي", "Experts EN"],
+  ["forceMajeureAr", "القوة القاهرة عربي", "Force majeure AR"],
+  ["forceMajeureEn", "القوة القاهرة إنجليزي", "Force majeure EN"],
+  ["noteAr", "ملاحظة عربية", "Note AR"],
+  ["noteEn", "ملاحظة إنجليزية", "Note EN"],
+] as const;
 
 export function ReturnPolicyConfigForm({
   locale,
-  enabled,
-  copy,
-  tiers,
+  canEdit,
+  initial,
+  hasPrevious,
+  hasUnpublishedDraft,
+  draftUpdatedAt,
+  publishedAt,
+  products,
+  templates,
 }: {
   locale: string;
-  enabled: boolean;
-  copy: ReturnPolicyCopy;
-  tiers: ReturnTierView[];
+  canEdit: boolean;
+  initial: ReturnPolicyPayload;
+  hasPrevious: boolean;
+  hasUnpublishedDraft: boolean;
+  draftUpdatedAt: string | null;
+  publishedAt: string | null;
+  products: ProductExceptionRow[];
+  templates: TemplateRow[];
 }) {
   const ar = locale === "ar";
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [ok, setOk] = useState(false);
-  const [tierRows, setTierRows] = useState(tiers);
+  const [ok, setOk] = useState<string | null>(null);
+  const [tab, setTab] = useState<TabId>("general");
   const [warnReason, setWarnReason] = useState("");
+  const [payload, setPayload] = useState<ReturnPolicyPayload>(initial);
+  const [previewLang, setPreviewLang] = useState<"ar" | "en">("ar");
+
+  const tabs = useMemo(
+    () =>
+      [
+        { id: "general" as const, label: ar ? "عام" : "General" },
+        { id: "tiers" as const, label: ar ? "الطبقات" : "Tiers" },
+        { id: "texts" as const, label: ar ? "النصوص" : "Copy" },
+        { id: "products" as const, label: ar ? "المنتجات" : "Products" },
+        { id: "sla" as const, label: ar ? "المهل والتنبيهات" : "SLAs & alerts" },
+        { id: "templates" as const, label: ar ? "قوالب الرد" : "Templates" },
+      ] as const,
+    [ar]
+  );
+
+  function patchCopy<K extends keyof ReturnPolicyCopy>(key: K, value: ReturnPolicyCopy[K]) {
+    setPayload((p) => ({ ...p, copy: { ...p.copy, [key]: value } }));
+  }
+
+  function run(action: () => Promise<{ ok: boolean; error?: string }>, successMsg: string) {
+    setError(null);
+    setOk(null);
+    start(async () => {
+      const res = await action();
+      if (!res.ok) setError(res.error || "ERROR");
+      else {
+        setOk(successMsg);
+        router.refresh();
+      }
+    });
+  }
+
+  function saveDraft() {
+    if (!canEdit) {
+      setError("FORBIDDEN");
+      return;
+    }
+    const warnings = detectBaselineWarnings({
+      tiers: payload.tiers,
+      copy: payload.copy,
+      enabled: payload.enabled,
+    });
+    if (warnings.length && warnReason.trim().length < 3) {
+      setError(
+        ar
+          ? "تحذير دون الخط الأساسي — اكتب سبباً (٣ أحرف+) ثم احفظ المسودة."
+          : "Below-baseline warning — enter a reason (3+ chars) then save draft."
+      );
+      return;
+    }
+    run(
+      () => saveReturnPolicyDraftAction(JSON.stringify(payload), warnReason.trim()),
+      ar ? "حُفظت المسودة (غير منشورة للمتجر)." : "Draft saved (not live on storefront)."
+    );
+  }
 
   return (
-    <div className="space-y-10">
+    <div
+      className="space-y-6"
+      style={{
+        ["--returns-purple" as string]: "var(--color-ro-purple, #c9a6e6)",
+        ["--returns-champagne" as string]: "#d4af37",
+        ["--returns-ivory" as string]: "var(--color-ro-ivory, #fffcf8)",
+      }}
+    >
       {error ? (
         <p role="alert" className={formErrorClass}>
           {error}
@@ -42,324 +174,729 @@ export function ReturnPolicyConfigForm({
       ) : null}
       {ok ? (
         <p className="text-sm text-[color:var(--rad-ok,#86efac)]" role="status">
-          {ar ? "حُفظت السياسة." : "Policy saved."}
+          {ok}
         </p>
       ) : null}
 
-      <aside
-        className="rounded-lg border border-[color:var(--rad-bd)] bg-[color:var(--rad-panel,transparent)] p-4 text-sm leading-relaxed text-[color:var(--rad-tx2)]"
-        role="note"
-      >
-        {ar
-          ? "تنبيه قانوني: مدد «تغيير الرأي» التجارية في الطبقات أدناه لا تمنع حقوق المستهلك القانونية في بلد المشتري. إن شحنتم لأوروبا أو بريطانيا فالقانون غالباً يفرض 14 يوماً من الاستلام مهما كان السعر — راجعوا النص مع مستشار قانوني قبل تفعيل enabled."
-          : "Legal note: commercial change-of-mind tiers below do not override the buyer’s statutory consumer rights. If you ship to the EU or UK, the law usually requires 14 days from delivery regardless of price — have counsel review copy before flipping enabled."}
-      </aside>
-
-      <form
-        className="space-y-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const fd = new FormData(e.currentTarget);
-          const draftCopy = {
-            returnShippingAr: String(fd.get("returnShippingAr") || ""),
-            returnShippingEn: String(fd.get("returnShippingEn") || ""),
-            defectCoverAr: String(fd.get("defectCoverAr") || ""),
-            defectCoverEn: String(fd.get("defectCoverEn") || ""),
-          };
-          const warnings = detectBaselineWarnings({
-            tiers: [],
-            copy: draftCopy as ReturnPolicyCopy,
-            enabled: true,
-          });
-          if (warnings.length) {
-            const msg = ar
-              ? "تحذير: القيمة أدنى من الخط الأساسي v1.0 (مدة/رد الشحن الأصلي/غطاء التلف). أكّد بكتابة سبب في الحقل أدناه — التحذير لا يمنع الحفظ."
-              : "Warning: value is below baseline v1.0 (window / original shipping refund / defect cover). Confirm with a written reason below — this does not block save.";
-            if (!warnReason.trim() || warnReason.trim().length < 3) {
-              setError(msg);
-              return;
-            }
-            if (!window.confirm(msg)) return;
-            fd.set("baselineWarnReason", warnReason.trim());
-          }
-          setError(null);
-          setOk(false);
-          start(async () => {
-            const res = await saveReturnPolicyConfigAction(fd);
-            if (!res.ok) setError(res.error);
-            else {
-              setOk(true);
-              router.refresh();
-            }
-          });
-        }}
-      >
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[color:var(--returns-purple)]/30 bg-[color:var(--returns-ivory)]/5 p-4">
+        <div className="space-y-1 text-sm text-[color:var(--rad-tx2)]">
+          <p className="font-medium text-[color:var(--rad-tx)]">
+            {ar ? "مركز تحكم الإرجاع" : "Returns Control Center"}
+          </p>
+          <p>
+            {hasUnpublishedDraft
+              ? ar
+                ? "مسودة غير منشورة — المتجر ما زال على النسخة الحية."
+                : "Unpublished draft — storefront still on live."
+              : ar
+                ? "المسودة مطابقة للمنشور (أو لا مسودة)."
+                : "Draft matches live (or no draft)."}
+          </p>
+          <p className="text-xs">
+            {publishedAt
+              ? `${ar ? "آخر نشر" : "Last published"}: ${publishedAt}`
+              : ar
+                ? "لم يُنشَر بعد عبر مركز التحكم"
+                : "Not yet published via Control Center"}
+            {draftUpdatedAt
+              ? ` · ${ar ? "مسودة" : "Draft"}: ${draftUpdatedAt}`
+              : ""}
+          </p>
+        </div>
         <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="secondary" disabled={pending || !canEdit} onClick={saveDraft}>
+            {ar ? "حفظ مسودة" : "Save draft"}
+          </Button>
+          <Button
+            type="button"
+            disabled={pending || !canEdit}
+            onClick={() =>
+              run(
+                () => publishReturnPolicyDraftAction(),
+                ar ? "نُشرت المسودة للمتجر." : "Draft published to storefront."
+              )
+            }
+          >
+            {ar ? "نشر" : "Publish"}
+          </Button>
           <Button
             type="button"
             variant="secondary"
-            disabled={pending}
+            disabled={pending || !canEdit || !hasPrevious}
             onClick={() => {
               if (
                 !window.confirm(
                   ar
-                    ? "استعادة الافتراضي v1.0؟ سيُستبدل النص والطبقات الحية بالخط الأساسي."
-                    : "Restore baseline v1.0? Live copy and tiers will be replaced."
+                    ? "استعادة النسخة السابقة المنشورة؟ تُحفظ النسخة الحالية كمسودة."
+                    : "Restore previous published version? Current live becomes draft."
                 )
               ) {
                 return;
               }
-              setError(null);
-              setOk(false);
-              start(async () => {
-                const res = await restoreReturnPolicyBaselineAction();
-                if (!res.ok) setError(res.error);
-                else {
-                  setOk(true);
-                  router.refresh();
-                }
-              });
+              run(
+                () => restoreReturnPolicyPreviousAction(),
+                ar ? "استُعيدت النسخة السابقة." : "Previous version restored."
+              );
             }}
           >
-            {ar ? "استعادة الافتراضي v1.0" : "Restore baseline v1.0"}
+            {ar ? "استعادة السابقة" : "Restore previous"}
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={pending || !canEdit}
+            onClick={() => {
+              if (
+                !window.confirm(
+                  ar
+                    ? "استعادة الافتراضي v1.0؟ سيُنشَر الخط الأساسي بعد حفظه كمسودة."
+                    : "Restore baseline v1.0? It will be drafted then published."
+                )
+              ) {
+                return;
+              }
+              run(
+                () => restoreReturnPolicyBaselineAction(),
+                ar ? "أُعيد الخط الأساسي v1.0." : "Baseline v1.0 restored."
+              );
+            }}
+          >
+            {ar ? "خط أساسي v1.0" : "Baseline v1.0"}
           </Button>
         </div>
-        <TextField
-          name="baselineWarnReason"
-          label={ar ? "سبب تجاوز الخط الأساسي (إن وُجد تحذير)" : "Reason when below baseline (if warned)"}
-          dense
-          value={warnReason}
-          onChange={(e) => setWarnReason(e.target.value)}
-        />
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" name="enabled" value="1" defaultChecked={enabled} />
-          {ar ? "تفعيل سياسة الإرجاع في المتجر" : "Enable return policy on the storefront"}
-        </label>
+      </div>
 
-        {(
-          [
-            ["introAr", "مقدمة عربية", copy.introAr],
-            ["introEn", "Intro EN", copy.introEn],
-            ["defectCoverAr", "التالف عربي", copy.defectCoverAr],
-            ["defectCoverEn", "Defect EN", copy.defectCoverEn],
-            ["changeOfMindAr", "تغيير الرأي عربي", copy.changeOfMindAr],
-            ["changeOfMindEn", "Change of mind EN", copy.changeOfMindEn],
-            ["remedyAr", "العلاج عربي", copy.remedyAr],
-            ["remedyEn", "Remedy EN", copy.remedyEn],
-            ["conditionAr", "الحالة عربي", copy.conditionAr],
-            ["conditionEn", "Condition EN", copy.conditionEn],
-            ["packagingAr", "التغليف عربي", copy.packagingAr],
-            ["packagingEn", "Packaging EN", copy.packagingEn],
-            ["accessoriesAr", "الملحقات عربي", copy.accessoriesAr],
-            ["accessoriesEn", "Accessories EN", copy.accessoriesEn],
-            ["returnShippingAr", "شحن الإرجاع عربي", copy.returnShippingAr],
-            ["returnShippingEn", "Return shipping EN", copy.returnShippingEn],
-            ["responseSlaAr", "مهلة الرد عربي", copy.responseSlaAr],
-            ["responseSlaEn", "Response SLA EN", copy.responseSlaEn],
-            ["misuseAr", "سوء الاستخدام عربي", copy.misuseAr],
-            ["misuseEn", "Misuse EN", copy.misuseEn],
-            ["expertAr", "الخبراء عربي", copy.expertAr],
-            ["expertEn", "Experts EN", copy.expertEn],
-            ["forceMajeureAr", "القوة القاهرة عربي", copy.forceMajeureAr],
-            ["forceMajeureEn", "Force majeure EN", copy.forceMajeureEn],
-            ["noteAr", "ملاحظة عربية", copy.noteAr],
-            ["noteEn", "Note EN", copy.noteEn],
-          ] as const
-        ).map(([name, label, value]) => (
-          <Field key={name} label={label}>
-            <textarea
-              name={name}
-              defaultValue={value}
-              rows={3}
-              className="w-full rounded-md border border-[color:var(--rad-bd)] bg-transparent px-3 py-2 text-sm"
-            />
-          </Field>
-        ))}
-
-        <Field label={ar ? "من يتحمل شحن الإرجاع" : "Return shipping payer"}>
-          <select
-            name="returnShippingPayer"
-            defaultValue={copy.returnShippingPayer}
-            className="rad-slc w-full"
-          >
-            <option value="customer">{ar ? "المشتري" : "Customer"}</option>
-            <option value="merchant">{ar ? "المتجر" : "Merchant"}</option>
-            <option value="shared">{ar ? "مشترك" : "Shared"}</option>
-          </select>
-        </Field>
-        <TextField
-          name="responseSlaDays"
-          label={ar ? "مهلة الرد (أيام عمل)" : "Response SLA (business days)"}
-          type="number"
-          dense
-          defaultValue={String(copy.responseSlaDays)}
-        />
-
-        <Button type="submit" disabled={pending}>
-          {ar ? "حفظ النصوص" : "Save copy"}
-        </Button>
-      </form>
-
-      <section className="space-y-3">
-        <h2 className="text-lg font-medium">{ar ? "طبقات تغيير الرأي (USD مدفوع)" : "Change-of-mind tiers (paid USD)"}</h2>
-        <p className="text-sm text-[color:var(--rad-tx2)]">
+      {!canEdit ? (
+        <p className="rounded-lg border border-[color:var(--rad-warn,#fbbf24)]/40 bg-[color:var(--rad-warn,#fbbf24)]/10 px-3 py-2 text-sm">
           {ar
-            ? "الاتجاه الحالي: المدة تطول مع ارتفاع السعر. windowDays = 0 يعني لا تغيير رأي (غطاء التالف يبقى). هذه المدد تجارية ولا تُلغي حقوق المستهلك القانونية في بلد الشحن."
-            : "Current direction: longer window at higher price. windowDays = 0 = no change-of-mind (defect cover remains). These windows are commercial and do not cancel statutory consumer rights in the ship-to country."}
+            ? "عرض فقط — الدعم الفني لا يعدّل السياسة أو القوالب أو الاستثناءات."
+            : "View only — support cannot edit policy, templates, or exceptions."}
         </p>
-        <div className="space-y-3">
-          {tierRows.map((tier, idx) => (
+      ) : null}
+
+      <TextField
+        name="baselineWarnReason"
+        label={ar ? "سبب تجاوز الخط الأساسي (إن وُجد تحذير)" : "Reason when below baseline (if warned)"}
+        dense
+        value={warnReason}
+        onChange={(e) => setWarnReason(e.target.value)}
+        disabled={!canEdit}
+      />
+
+      <div className="flex flex-wrap gap-2 border-b border-[color:var(--rad-bd)] pb-2" role="tablist">
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            className={cn(
+              "min-h-11 rounded-full border px-3 py-2 text-sm",
+              tab === t.id
+                ? "border-[color:var(--returns-champagne)] bg-[color:var(--returns-champagne)]/15 text-[color:var(--rad-tx)]"
+                : "border-[color:var(--rad-bd)] text-[color:var(--rad-tx2)]"
+            )}
+            onClick={() => setTab(t.id)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "general" ? (
+        <section className="space-y-4" role="tabpanel">
+          <aside className="rounded-lg border border-[color:var(--rad-bd)] p-4 text-sm text-[color:var(--rad-tx2)]" role="note">
+            {ar
+              ? "كل تعديل يُحفظ كمسودة أولاً. المتجر يرى القيم بعد «نشر» فقط."
+              : "Every edit is draft-first. The storefront sees values only after Publish."}
+          </aside>
+          <label className="flex min-h-11 items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={payload.enabled}
+              disabled={!canEdit}
+              onChange={(e) => setPayload((p) => ({ ...p, enabled: e.target.checked }))}
+            />
+            {ar ? "تفعيل سياسة الإرجاع في المتجر" : "Enable return policy on the storefront"}
+          </label>
+          <label className="flex min-h-11 items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={payload.showOnPdp}
+              disabled={!canEdit}
+              onChange={(e) => setPayload((p) => ({ ...p, showOnPdp: e.target.checked }))}
+            />
+            {ar ? "إظهار اللوحة في صفحة المنتج" : "Show panel on product page"}
+          </label>
+          <label className="flex min-h-11 items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={payload.photosEnabled}
+              disabled={!canEdit}
+              onChange={(e) => setPayload((p) => ({ ...p, photosEnabled: e.target.checked }))}
+            />
+            {ar ? "السماح برفع الصور" : "Allow photo uploads"}
+          </label>
+          <TextField
+            label={ar ? "الحد الأقصى للصور" : "Max photos"}
+            type="number"
+            dense
+            disabled={!canEdit}
+            value={String(payload.maxPhotos)}
+            onChange={(e) =>
+              setPayload((p) => ({ ...p, maxPhotos: Number(e.target.value) || 0 }))
+            }
+          />
+          <Field label={ar ? "من يتحمل شحن الإرجاع" : "Return shipping payer"}>
+            <select
+              className="rad-slc w-full"
+              disabled={!canEdit}
+              value={payload.copy.returnShippingPayer}
+              onChange={(e) =>
+                patchCopy(
+                  "returnShippingPayer",
+                  e.target.value as ReturnPolicyCopy["returnShippingPayer"]
+                )
+              }
+            >
+              <option value="customer">{ar ? "المشتري" : "Customer"}</option>
+              <option value="merchant">{ar ? "المتجر" : "Merchant"}</option>
+              <option value="shared">{ar ? "مشترك" : "Shared"}</option>
+            </select>
+          </Field>
+        </section>
+      ) : null}
+
+      {tab === "tiers" ? (
+        <section className="space-y-3" role="tabpanel">
+          <p className="text-sm text-[color:var(--rad-tx2)]">
+            {ar
+              ? "windowDays = 0 يعني لا تغيير رأي (غطاء التالف يبقى)."
+              : "windowDays = 0 means no change-of-mind (defect cover remains)."}
+          </p>
+          {payload.tiers.map((tier, idx) => (
             <div
               key={tier.id || idx}
               className="grid gap-2 rounded-lg border border-[color:var(--rad-bd)] p-3 sm:grid-cols-3"
             >
               <TextField
-                name={`minUsd-${idx}`}
                 label="minUsd"
                 type="number"
                 dense
+                disabled={!canEdit}
                 value={String(tier.minUsd)}
                 onChange={(e) => {
                   const v = Number(e.target.value);
-                  setTierRows((rows) => rows.map((r, i) => (i === idx ? { ...r, minUsd: v } : r)));
+                  setPayload((p) => ({
+                    ...p,
+                    tiers: p.tiers.map((r, i) => (i === idx ? { ...r, minUsd: v } : r)),
+                  }));
                 }}
               />
               <TextField
-                name={`maxUsd-${idx}`}
                 label="maxUsd"
                 type="number"
                 dense
+                disabled={!canEdit}
                 value={tier.maxUsd == null ? "" : String(tier.maxUsd)}
                 onChange={(e) => {
                   const raw = e.target.value.trim();
                   const v = raw === "" ? null : Number(raw);
-                  setTierRows((rows) => rows.map((r, i) => (i === idx ? { ...r, maxUsd: v } : r)));
+                  setPayload((p) => ({
+                    ...p,
+                    tiers: p.tiers.map((r, i) => (i === idx ? { ...r, maxUsd: v } : r)),
+                  }));
                 }}
               />
               <TextField
-                name={`windowDays-${idx}`}
                 label="windowDays"
                 type="number"
                 dense
+                disabled={!canEdit}
                 value={String(tier.windowDays)}
                 onChange={(e) => {
                   const v = Number(e.target.value);
-                  setTierRows((rows) =>
-                    rows.map((r, i) => (i === idx ? { ...r, windowDays: v } : r))
-                  );
+                  setPayload((p) => ({
+                    ...p,
+                    tiers: p.tiers.map((r, i) => (i === idx ? { ...r, windowDays: v } : r)),
+                  }));
                 }}
               />
               <TextField
-                name={`labelAr-${idx}`}
                 label={ar ? "تسمية عربية" : "Label AR"}
                 dense
+                disabled={!canEdit}
                 value={tier.labelAr}
                 onChange={(e) => {
                   const v = e.target.value;
-                  setTierRows((rows) => rows.map((r, i) => (i === idx ? { ...r, labelAr: v } : r)));
+                  setPayload((p) => ({
+                    ...p,
+                    tiers: p.tiers.map((r, i) => (i === idx ? { ...r, labelAr: v } : r)),
+                  }));
                 }}
               />
               <TextField
-                name={`labelEn-${idx}`}
                 label={ar ? "تسمية إنجليزية" : "Label EN"}
                 dense
+                disabled={!canEdit}
                 value={tier.labelEn}
                 onChange={(e) => {
                   const v = e.target.value;
-                  setTierRows((rows) => rows.map((r, i) => (i === idx ? { ...r, labelEn: v } : r)));
+                  setPayload((p) => ({
+                    ...p,
+                    tiers: p.tiers.map((r, i) => (i === idx ? { ...r, labelEn: v } : r)),
+                  }));
                 }}
               />
-              <label className="flex items-center gap-2 text-sm self-end pb-2">
+              <label className="flex items-center gap-2 self-end pb-2 text-sm">
                 <input
                   type="checkbox"
                   checked={tier.active}
+                  disabled={!canEdit}
                   onChange={(e) => {
                     const v = e.target.checked;
-                    setTierRows((rows) =>
-                      rows.map((r, i) => (i === idx ? { ...r, active: v } : r))
-                    );
+                    setPayload((p) => ({
+                      ...p,
+                      tiers: p.tiers.map((r, i) => (i === idx ? { ...r, active: v } : r)),
+                    }));
                   }}
                 />
                 {ar ? "نشطة" : "Active"}
               </label>
             </div>
           ))}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() =>
-              setTierRows((rows) => [
-                ...rows,
-                {
-                  id: "",
-                  minUsd: 0,
-                  maxUsd: null,
-                  windowDays: 0,
-                  sortOrder: (rows.length + 1) * 10,
-                  active: true,
-                  labelAr: "",
-                  labelEn: "",
-                },
-              ])
-            }
-          >
-            {ar ? "إضافة طبقة" : "Add tier"}
-          </Button>
-          <Button
-            type="button"
-            disabled={pending}
-            onClick={() => {
-              const payload = tierRows.map((t, i) => ({
-                ...(t.id ? { id: t.id } : {}),
-                minUsd: t.minUsd,
-                maxUsd: t.maxUsd,
-                windowDays: t.windowDays,
-                sortOrder: t.sortOrder || (i + 1) * 10,
-                active: t.active,
-                labelAr: t.labelAr,
-                labelEn: t.labelEn,
-              }));
-              const warnings = detectBaselineWarnings({
-                tiers: payload,
-                copy: {
-                  returnShippingAr: "أصلية",
-                  returnShippingEn: "original",
-                  defectCoverAr: "تالف 7",
-                  defectCoverEn: "damaged 7",
-                } as ReturnPolicyCopy,
-                enabled: true,
-              });
-              if (warnings.some((w) => w.startsWith("COM_WINDOW_BELOW_14"))) {
-                const msg = ar
-                  ? "تحذير: مدة تغيير الرأي أقل من 14 يوماً للطبقات ≥100$. اكتب سبباً في الحقل أعلاه ثم أكّد. التحذير لا يمنع."
-                  : "Warning: change-of-mind window below 14 days for ≥$100 tiers. Enter a reason above then confirm. Does not block.";
-                if (!warnReason.trim() || warnReason.trim().length < 3) {
-                  setError(msg);
-                  return;
-                }
-                if (!window.confirm(msg)) return;
+          {canEdit ? (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() =>
+                setPayload((p) => ({
+                  ...p,
+                  tiers: [
+                    ...p.tiers,
+                    {
+                      minUsd: 0,
+                      maxUsd: null,
+                      windowDays: 0,
+                      sortOrder: (p.tiers.length + 1) * 10,
+                      active: true,
+                      labelAr: "",
+                      labelEn: "",
+                    },
+                  ],
+                }))
               }
+            >
+              {ar ? "إضافة طبقة" : "Add tier"}
+            </Button>
+          ) : null}
+        </section>
+      ) : null}
+
+      {tab === "texts" ? (
+        <section className="grid gap-6 lg:grid-cols-2" role="tabpanel">
+          <div className="space-y-3">
+            {COPY_FIELDS.map(([name, labelAr, labelEn]) => (
+              <Field key={name} label={ar ? labelAr : labelEn}>
+                <textarea
+                  rows={3}
+                  disabled={!canEdit}
+                  value={payload.copy[name]}
+                  onChange={(e) => patchCopy(name, e.target.value)}
+                  className="w-full rounded-md border border-[color:var(--rad-bd)] bg-transparent px-3 py-2 text-sm"
+                />
+              </Field>
+            ))}
+          </div>
+          <aside className="space-y-3 rounded-xl border border-[color:var(--returns-purple)]/25 p-4">
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                className={cn(
+                  "min-h-11 rounded-full border px-3 text-sm",
+                  previewLang === "ar"
+                    ? "border-[color:var(--returns-champagne)]"
+                    : "border-[color:var(--rad-bd)]"
+                )}
+                onClick={() => setPreviewLang("ar")}
+              >
+                العربية
+              </button>
+              <button
+                type="button"
+                className={cn(
+                  "min-h-11 rounded-full border px-3 text-sm",
+                  previewLang === "en"
+                    ? "border-[color:var(--returns-champagne)]"
+                    : "border-[color:var(--rad-bd)]"
+                )}
+                onClick={() => setPreviewLang("en")}
+              >
+                English
+              </button>
+            </div>
+            <p className="text-xs text-[color:var(--rad-tx2)]">
+              {ar ? "معاينة حية (مسودة — ليست منشورة بعد)." : "Live preview (draft — not published yet)."}
+            </p>
+            <div className="space-y-2 text-sm leading-relaxed" dir={previewLang === "ar" ? "rtl" : "ltr"}>
+              <p>{previewLang === "ar" ? payload.copy.introAr : payload.copy.introEn}</p>
+              <p>{previewLang === "ar" ? payload.copy.defectCoverAr : payload.copy.defectCoverEn}</p>
+              <p>{previewLang === "ar" ? payload.copy.changeOfMindAr : payload.copy.changeOfMindEn}</p>
+              <p className="text-[color:var(--rad-tx2)]">
+                {previewLang === "ar" ? payload.copy.noteAr : payload.copy.noteEn}
+              </p>
+            </div>
+          </aside>
+        </section>
+      ) : null}
+
+      {tab === "sla" ? (
+        <section className="grid gap-3 sm:grid-cols-2" role="tabpanel">
+          <TextField
+            label={ar ? "مهلة الرد (أيام عمل)" : "Response SLA (business days)"}
+            type="number"
+            dense
+            disabled={!canEdit}
+            value={String(payload.copy.responseSlaDays)}
+            onChange={(e) => patchCopy("responseSlaDays", Number(e.target.value) || 1)}
+          />
+          <TextField
+            label={ar ? "مهلة الفحص (أيام عمل)" : "Inspect SLA (business days)"}
+            type="number"
+            dense
+            disabled={!canEdit}
+            value={String(payload.inspectSlaDays)}
+            onChange={(e) =>
+              setPayload((p) => ({ ...p, inspectSlaDays: Number(e.target.value) || 1 }))
+            }
+          />
+          <TextField
+            label={ar ? "مهلة الاسترداد (أيام)" : "Refund SLA (days)"}
+            type="number"
+            dense
+            disabled={!canEdit}
+            value={String(payload.refundSlaDays)}
+            onChange={(e) =>
+              setPayload((p) => ({ ...p, refundSlaDays: Number(e.target.value) || 1 }))
+            }
+          />
+          <TextField
+            label={ar ? "تنبيه عند % من المهلة" : "Warn at % of SLA"}
+            type="number"
+            dense
+            disabled={!canEdit}
+            value={String(payload.slaWarnPercent)}
+            onChange={(e) =>
+              setPayload((p) => ({ ...p, slaWarnPercent: Number(e.target.value) || 80 }))
+            }
+          />
+          <label className="flex min-h-11 items-center gap-2 text-sm sm:col-span-2">
+            <input
+              type="checkbox"
+              checked={payload.alertBadgeEnabled}
+              disabled={!canEdit}
+              onChange={(e) =>
+                setPayload((p) => ({ ...p, alertBadgeEnabled: e.target.checked }))
+              }
+            />
+            {ar ? "شارة عدّاد في الإدارة لطلب جديد" : "Admin badge counter for new requests"}
+          </label>
+          <label className="flex min-h-11 items-center gap-2 text-sm sm:col-span-2">
+            <input
+              type="checkbox"
+              checked={payload.alertEmailEnabled}
+              disabled={!canEdit}
+              onChange={(e) =>
+                setPayload((p) => ({ ...p, alertEmailEnabled: e.target.checked }))
+              }
+            />
+            {ar
+              ? "بريد للدعم (علم فقط — الإرسال الحقيقي لاحقاً)"
+              : "Email to support (flag only — real send later)"}
+          </label>
+          <p className="text-xs text-[color:var(--rad-tx2)] sm:col-span-2">
+            {ar
+              ? "واتساب الخارجي ما زال معطّلاً حسب قرار المالك."
+              : "External WhatsApp remains disabled per owner decision."}
+          </p>
+        </section>
+      ) : null}
+
+      {tab === "products" ? (
+        <ProductsExceptionsPanel
+          ar={ar}
+          canEdit={canEdit}
+          products={products}
+          pending={pending}
+          onSaved={() => router.refresh()}
+          setError={setError}
+          setOk={setOk}
+          start={start}
+        />
+      ) : null}
+
+      {tab === "templates" ? (
+        <TemplatesPanel
+          ar={ar}
+          canEdit={canEdit}
+          templates={templates}
+          pending={pending}
+          onSaved={() => router.refresh()}
+          setError={setError}
+          setOk={setOk}
+          start={start}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function ProductsExceptionsPanel({
+  ar,
+  canEdit,
+  products,
+  pending,
+  onSaved,
+  setError,
+  setOk,
+  start,
+}: {
+  ar: boolean;
+  canEdit: boolean;
+  products: ProductExceptionRow[];
+  pending: boolean;
+  onSaved: () => void;
+  setError: (v: string | null) => void;
+  setOk: (v: string | null) => void;
+  start: (cb: () => Promise<void>) => void;
+}) {
+  const [q, setQ] = useState("");
+  const filtered = products.filter((p) => {
+    const hay = `${p.nameAr} ${p.nameEn} ${p.slug}`.toLowerCase();
+    return hay.includes(q.trim().toLowerCase());
+  });
+
+  return (
+    <section className="space-y-4" role="tabpanel">
+      <TextField
+        label={ar ? "بحث عن منتج" : "Search products"}
+        dense
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+      />
+      <div className="space-y-3">
+        {filtered.slice(0, 40).map((p) => (
+          <form
+            key={p.id}
+            className="grid gap-2 rounded-lg border border-[color:var(--rad-bd)] p-3 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!canEdit) return;
+              const fd = new FormData(e.currentTarget);
               setError(null);
-              setOk(false);
+              setOk(null);
               start(async () => {
-                const res = await saveReturnPolicyTiersAction(
-                  JSON.stringify(payload),
-                  warnReason.trim()
-                );
+                const res = await saveProductReturnExceptionAction(fd);
                 if (!res.ok) setError(res.error);
                 else {
-                  setOk(true);
-                  router.refresh();
+                  setOk(ar ? "حُفظ استثناء المنتج." : "Product exception saved.");
+                  onSaved();
                 }
               });
             }}
           >
-            {ar ? "حفظ الطبقات" : "Save tiers"}
-          </Button>
-        </div>
-      </section>
-    </div>
+            <input type="hidden" name="productId" value={p.id} />
+            <div>
+              <p className="font-medium text-[color:var(--rad-tx)]">
+                {ar ? p.nameAr || p.nameEn : p.nameEn || p.nameAr}
+              </p>
+              <p className="text-xs text-[color:var(--rad-tx2)]">
+                <bdi dir="ltr">{p.slug}</bdi>
+                {p.retailPrice != null ? ` · $${Number(p.retailPrice)}` : ""}
+                {` · ${p.status}`}
+              </p>
+            </div>
+            <label className="flex min-h-11 items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                name="returnsExcluded"
+                value="1"
+                defaultChecked={p.returnsExcluded}
+                disabled={!canEdit}
+              />
+              {ar ? "مستثنى" : "Excluded"}
+            </label>
+            <TextField
+              name="returnCustomWindowDays"
+              label={ar ? "مدة مخصصة (أيام)" : "Custom days"}
+              type="number"
+              dense
+              disabled={!canEdit}
+              defaultValue={
+                p.returnCustomWindowDays == null ? "" : String(p.returnCustomWindowDays)
+              }
+              helper={ar ? "فارغ = الطبقات" : "Empty = tiers"}
+            />
+            <Button type="submit" disabled={pending || !canEdit}>
+              {ar ? "حفظ" : "Save"}
+            </Button>
+          </form>
+        ))}
+      </div>
+    </section>
   );
 }
+
+function TemplatesPanel({
+  ar,
+  canEdit,
+  templates,
+  pending,
+  onSaved,
+  setError,
+  setOk,
+  start,
+}: {
+  ar: boolean;
+  canEdit: boolean;
+  templates: TemplateRow[];
+  pending: boolean;
+  onSaved: () => void;
+  setError: (v: string | null) => void;
+  setOk: (v: string | null) => void;
+  start: (cb: () => Promise<void>) => void;
+}) {
+  return (
+    <section className="space-y-6" role="tabpanel">
+      {templates.map((t) => (
+        <form
+          key={t.id}
+          className="space-y-3 rounded-lg border border-[color:var(--rad-bd)] p-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!canEdit) return;
+            const fd = new FormData(e.currentTarget);
+            setError(null);
+            setOk(null);
+            start(async () => {
+              const res = await saveReturnReplyTemplateAction(fd);
+              if (!res.ok) setError(res.error);
+              else {
+                setOk(ar ? "حُفظ القالب." : "Template saved.");
+                onSaved();
+              }
+            });
+          }}
+        >
+          <input type="hidden" name="id" value={t.id} />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-medium">
+              {ar ? t.labelAr : t.labelEn || t.labelAr}
+              {t.system ? (
+                <span className="ms-2 text-xs text-[color:var(--rad-tx2)]">
+                  {ar ? "(نظامي)" : "(system)"}
+                </span>
+              ) : null}
+            </p>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                name="active"
+                value="1"
+                defaultChecked={t.active}
+                disabled={!canEdit}
+              />
+              {ar ? "نشط" : "Active"}
+            </label>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <TextField
+              name="labelAr"
+              label={ar ? "عنوان عربي" : "Label AR"}
+              dense
+              disabled={!canEdit}
+              defaultValue={t.labelAr}
+            />
+            <TextField
+              name="labelEn"
+              label={ar ? "عنوان إنجليزي" : "Label EN"}
+              dense
+              disabled={!canEdit}
+              defaultValue={t.labelEn}
+            />
+          </div>
+          <Field label={ar ? "النص عربي" : "Body AR"}>
+            <textarea
+              name="bodyAr"
+              rows={3}
+              disabled={!canEdit}
+              defaultValue={t.bodyAr}
+              className="w-full rounded-md border border-[color:var(--rad-bd)] bg-transparent px-3 py-2 text-sm"
+            />
+          </Field>
+          <Field label={ar ? "النص إنجليزي" : "Body EN"}>
+            <textarea
+              name="bodyEn"
+              rows={3}
+              disabled={!canEdit}
+              defaultValue={t.bodyEn}
+              className="w-full rounded-md border border-[color:var(--rad-bd)] bg-transparent px-3 py-2 text-sm"
+            />
+          </Field>
+          <Button type="submit" disabled={pending || !canEdit}>
+            {ar ? "حفظ القالب" : "Save template"}
+          </Button>
+        </form>
+      ))}
+
+      {canEdit ? (
+        <form
+          className="space-y-3 rounded-lg border border-dashed border-[color:var(--returns-champagne)]/40 p-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const fd = new FormData(e.currentTarget);
+            setError(null);
+            setOk(null);
+            start(async () => {
+              const res = await saveReturnReplyTemplateAction(fd);
+              if (!res.ok) setError(res.error);
+              else {
+                setOk(ar ? "أُضيف قالب جديد." : "New template added.");
+                e.currentTarget.reset();
+                onSaved();
+              }
+            });
+          }}
+        >
+          <p className="font-medium">{ar ? "إضافة قالب" : "Add template"}</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <TextField name="labelAr" label={ar ? "عنوان عربي" : "Label AR"} dense required />
+            <TextField name="labelEn" label={ar ? "عنوان إنجليزي" : "Label EN"} dense />
+          </div>
+          <Field label={ar ? "النص عربي" : "Body AR"}>
+            <textarea
+              name="bodyAr"
+              rows={3}
+              required
+              className="w-full rounded-md border border-[color:var(--rad-bd)] bg-transparent px-3 py-2 text-sm"
+            />
+          </Field>
+          <Field label={ar ? "النص إنجليزي" : "Body EN"}>
+            <textarea
+              name="bodyEn"
+              rows={3}
+              className="w-full rounded-md border border-[color:var(--rad-bd)] bg-transparent px-3 py-2 text-sm"
+            />
+          </Field>
+          <input type="hidden" name="active" value="1" />
+          <Button type="submit" disabled={pending}>
+            {ar ? "إضافة" : "Add"}
+          </Button>
+        </form>
+      ) : null}
+    </section>
+  );
+}
+
+/** Keep type import used for tiers shape compatibility. */
+export type { ReturnTierView };

@@ -105,6 +105,7 @@ export async function createReturnRequest(
       retailPrice: true,
       currency: true,
       returnsExcluded: true,
+      returnCustomWindowDays: true,
     },
   });
   if (!product) return { ok: false, error: "PRODUCT_NOT_FOUND" };
@@ -164,6 +165,7 @@ export async function createReturnRequest(
     priceUsd: paidUsd,
     enabled: true,
     productExcluded: product.returnsExcluded,
+    customWindowDays: product.returnCustomWindowDays,
     copy: snapshot?.copy ?? bundle.copy,
     tiers: tiersForResolve,
   });

@@ -76,6 +76,10 @@ export const productUpsertSchema = z.object({
   lowStockThreshold: z.coerce.number().int().min(0).max(100000).default(3),
   wholesaleEligible: z.coerce.boolean().default(false),
   returnsExcluded: z.coerce.boolean().default(false),
+  returnCustomWindowDays: z
+    .union([z.literal(""), z.null(), z.coerce.number().int().min(0).max(365)])
+    .optional()
+    .transform((v) => (v === "" || v === undefined ? null : v)),
   badgeNew: z.coerce.boolean().default(false),
   badgeFeatured: z.coerce.boolean().default(false),
   badgeSale: z.coerce.boolean().default(false),
@@ -583,6 +587,14 @@ export const returnRequestStatusSchema = z.object({
 
 export const returnPolicyConfigSchema = z.object({
   enabled: z.boolean(),
+  showOnPdp: z.boolean().optional().default(true),
+  photosEnabled: z.boolean().optional().default(true),
+  maxPhotos: z.coerce.number().int().min(0).max(12).optional().default(4),
+  inspectSlaDays: z.coerce.number().int().min(1).max(30).optional().default(3),
+  refundSlaDays: z.coerce.number().int().min(1).max(60).optional().default(14),
+  slaWarnPercent: z.coerce.number().int().min(1).max(99).optional().default(80),
+  alertBadgeEnabled: z.boolean().optional().default(true),
+  alertEmailEnabled: z.boolean().optional().default(false),
   introAr: z.string().max(2000),
   introEn: z.string().max(2000),
   defectCoverAr: z.string().max(2000),
@@ -625,6 +637,50 @@ export const returnPolicyTierSchema = z.array(
     labelEn: z.string().max(120).default(""),
   })
 ).min(1).max(20);
+
+export const returnPolicyDraftPayloadSchema = z.object({
+  enabled: z.boolean(),
+  showOnPdp: z.boolean(),
+  photosEnabled: z.boolean(),
+  maxPhotos: z.number().int().min(0).max(12),
+  inspectSlaDays: z.number().int().min(1).max(30),
+  refundSlaDays: z.number().int().min(1).max(60),
+  slaWarnPercent: z.number().int().min(1).max(99),
+  alertBadgeEnabled: z.boolean(),
+  alertEmailEnabled: z.boolean(),
+  copy: returnPolicyConfigSchema.omit({
+    enabled: true,
+    showOnPdp: true,
+    photosEnabled: true,
+    maxPhotos: true,
+    inspectSlaDays: true,
+    refundSlaDays: true,
+    slaWarnPercent: true,
+    alertBadgeEnabled: true,
+    alertEmailEnabled: true,
+  }),
+  tiers: returnPolicyTierSchema,
+});
+
+export const returnReplyTemplateSchema = z.object({
+  id: z.string().max(64).optional(),
+  key: z.string().max(64).optional(),
+  labelAr: z.string().min(1).max(200),
+  labelEn: z.string().max(200).default(""),
+  bodyAr: z.string().min(1).max(4000),
+  bodyEn: z.string().max(4000).default(""),
+  sortOrder: z.coerce.number().int().min(0).max(10_000).optional(),
+  active: z.boolean().optional(),
+});
+
+export const productReturnExceptionSchema = z.object({
+  productId: z.string().min(1),
+  returnsExcluded: z.boolean(),
+  returnCustomWindowDays: z
+    .union([z.null(), z.number().int().min(0).max(365)])
+    .optional()
+    .default(null),
+});
 
 export type ProductUpsertInput = z.infer<typeof productUpsertSchema>;
 export type RetailRequestCreateInput = z.infer<typeof retailRequestCreateSchema>;

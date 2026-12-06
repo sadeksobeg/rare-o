@@ -62,6 +62,7 @@ type ProductValues = {
   lowStockThreshold?: string;
   wholesaleEligible?: boolean;
   returnsExcluded?: boolean;
+  returnCustomWindowDays?: number | null;
   badgeNew?: boolean;
   badgeFeatured?: boolean;
   badgeSale?: boolean;
@@ -545,6 +546,22 @@ export function ProductForm({
           </span>
         </span>
       </label>
+      <TextField
+        name="returnCustomWindowDays"
+        label={ar ? "مدة إرجاع مخصصة (أيام)" : "Custom return window (days)"}
+        type="number"
+        dense
+        defaultValue={
+          product?.returnCustomWindowDays == null
+            ? ""
+            : String(product.returnCustomWindowDays)
+        }
+        helper={
+          ar
+            ? "فارغ = طبقات السعر. يُتجاهل عند الاستثناء من تغيير الرأي."
+            : "Empty = price tiers. Ignored when change-of-mind is excluded."
+        }
+      />
       </section>
 
       <section id="sec-shipping" className="rad-pform-sec scroll-mt-28 space-y-4">

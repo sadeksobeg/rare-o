@@ -2,6 +2,7 @@ import { cn } from "@/lib/utils";
 import {
   computeReturnSla,
   formatSlaRemaining,
+  slaWarnRatioFromPercent,
   type ReturnSlaState,
 } from "@/lib/returns/sla";
 
@@ -11,14 +12,22 @@ export function SlaBadge({
   status,
   ar,
   className,
+  slaWarnPercent = 80,
 }: {
   createdAt: string | Date;
   responseSlaDays: number;
   status: string;
   ar: boolean;
   className?: string;
+  slaWarnPercent?: number;
 }) {
-  const info = computeReturnSla({ createdAt, responseSlaDays, status });
+  const warnRatio = slaWarnRatioFromPercent(slaWarnPercent);
+  const info = computeReturnSla({
+    createdAt,
+    responseSlaDays,
+    status,
+    warnRatio,
+  });
   if (info.state === "closed") return null;
   return (
     <span
@@ -31,7 +40,7 @@ export function SlaBadge({
     >
       {formatSlaRemaining(info, ar)}
       {info.state === "warn" ? (
-        <span className="ms-1 opacity-80">· 80%</span>
+        <span className="ms-1 opacity-80">· {slaWarnPercent}%</span>
       ) : null}
     </span>
   );
@@ -42,7 +51,7 @@ function toneClass(state: ReturnSlaState): string {
     case "overdue":
       return "border-[color:var(--rad-danger,#f87171)]/50 text-[color:var(--rad-danger,#f87171)] bg-[color:var(--rad-danger,#f87171)]/10";
     case "warn":
-      return "border-[color:var(--returns-champagne,var(--rad-warn,#fbbf24))]/50 text-[color:var(--returns-champagne,var(--rad-warn,#fbbf24))] bg-[color:var(--returns-champagne)]/10";
+      return "border-[color:var(--returns-champagne,var(--rad-warn,#fbbf24))]/50 text-[color:var(--returns-champagne,var(--rad-warn,#fbbf24))] bg-[color:var(--returns-champagne,#d4af37)]/10";
     default:
       return "border-[color:var(--rad-bd)] text-[color:var(--rad-tx2)]";
   }

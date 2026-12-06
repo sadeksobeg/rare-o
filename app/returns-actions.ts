@@ -11,10 +11,15 @@ import {
   bulkUpdateReturnRequests,
   overrideReturnDelivery,
   postReturnTemplateReply,
+  publishReturnPolicyDraft,
   recordReturnRefund,
   replaceReturnPolicyTiers,
+  restoreReturnPolicyPrevious,
+  saveReturnPolicyDraft,
+  updateProductReturnException,
   updateReturnPolicyConfig,
   updateReturnRequestStatus,
+  upsertReturnReplyTemplate,
 } from "@/lib/returns/admin-service";
 import {
   canDecideOrRefundAmount,
@@ -27,6 +32,7 @@ import {
   baselineTiers,
   detectBaselineWarnings,
 } from "@/lib/returns/baseline";
+import type { ReturnPolicyPayload } from "@/lib/returns/control-center";
 import {
   collectReturnPhotoFiles,
   preflightReturnPhotos,
@@ -36,8 +42,11 @@ import { createReturnRequest } from "@/lib/returns/request-service";
 import { prisma } from "@/lib/db/prisma";
 import { getAdminRole } from "@/lib/staff/roles";
 import {
+  productReturnExceptionSchema,
   returnPolicyConfigSchema,
+  returnPolicyDraftPayloadSchema,
   returnPolicyTierSchema,
+  returnReplyTemplateSchema,
   returnRequestCreateSchema,
   returnRequestStatusSchema,
 } from "@/lib/validation/schemas";
@@ -458,13 +467,30 @@ export async function restoreReturnPolicyBaselineAction(): Promise<ReturnsAction
   }
   const role = await getAdminRole(session.sub);
   if (!canEditReturnPolicy(role)) return { ok: false, error: "FORBIDDEN" };
-  await updateReturnPolicyConfig({ enabled: true, copy: baselineCopy() });
-  await replaceReturnPolicyTiers(
-    baselineTiers().map((t, i) => ({
-      id: i === 0 ? "rpt_under_100" : "rpt_100_plus",
-      ...t,
-    }))
-  );
+  const copy = baselineCopy();
+  const tiers = baselineTiers().map((t, i) => ({
+    id: i === 0 ? "rpt_under_100" : "rpt_100_plus",
+    ...t,
+  }));
+  const payload: ReturnPolicyPayload = {
+    enabled: true,
+    showOnPdp: true,
+    photosEnabled: true,
+    maxPhotos: 4,
+    inspectSlaDays: 3,
+    refundSlaDays: 14,
+    slaWarnPercent: 80,
+    alertBadgeEnabled: true,
+    alertEmailEnabled: false,
+    copy,
+    tiers,
+  };
+  await saveReturnPolicyDraft(payload);
+  const published = await publishReturnPolicyDraft();
+  if (!published.ok) {
+    await updateReturnPolicyConfig({ enabled: true, copy, ops: payload });
+    await replaceReturnPolicyTiers(tiers);
+  }
   await writeAdminAudit({
     adminId: session.sub,
     action: "returns.policy.restore_baseline",
@@ -476,5 +502,193 @@ export async function restoreReturnPolicyBaselineAction(): Promise<ReturnsAction
   revalidatePath("/catalog");
   revalidatePath("/returns");
   revalidatePath("/");
+  return { ok: true };
+}
+
+/** Phase B — save Control Center draft (buyer-invisible). */
+export async function saveReturnPolicyDraftAction(
+  rawJson: string,
+  warnReason = ""
+): Promise<ReturnsActionResult> {
+  let session;
+  try {
+    session = await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
+  const role = await getAdminRole(session.sub);
+  if (!canEditReturnPolicy(role)) return { ok: false, error: "FORBIDDEN" };
+
+  let data: unknown;
+  try {
+    data = JSON.parse(rawJson);
+  } catch {
+    return { ok: false, error: "INVALID" };
+  }
+  const parsed = returnPolicyDraftPayloadSchema.safeParse(data);
+  if (!parsed.success) return { ok: false, error: "INVALID" };
+
+  const payload = parsed.data as ReturnPolicyPayload;
+  const warnings = detectBaselineWarnings({
+    tiers: payload.tiers,
+    copy: payload.copy,
+    enabled: payload.enabled,
+  });
+  if (warnings.length && warnReason.trim().length < 3) {
+    return { ok: false, error: "BASELINE_WARN_REASON_REQUIRED" };
+  }
+
+  await saveReturnPolicyDraft(payload);
+  if (warnings.length) {
+    await writeAdminAudit({
+      adminId: session.sub,
+      action: "returns.policy.baseline_warn_ack",
+      targetType: "ReturnPolicyConfig",
+      targetId: "default",
+      meta: { warnings, reason: warnReason.trim(), version: RETURN_BASELINE_VERSION, stage: "draft" },
+    });
+  }
+  await writeAdminAudit({
+    adminId: session.sub,
+    action: "returns.policy.draft_saved",
+    targetType: "ReturnPolicyConfig",
+    targetId: "default",
+    meta: { enabled: payload.enabled },
+  });
+  revalidatePath("/admin/returns/config");
+  return { ok: true };
+}
+
+/** Phase B — publish draft to storefront; previous live kept for restore. */
+export async function publishReturnPolicyDraftAction(): Promise<ReturnsActionResult> {
+  let session;
+  try {
+    session = await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
+  const role = await getAdminRole(session.sub);
+  if (!canEditReturnPolicy(role)) return { ok: false, error: "FORBIDDEN" };
+
+  const result = await publishReturnPolicyDraft();
+  if (!result.ok) return { ok: false, error: result.error };
+  await writeAdminAudit({
+    adminId: session.sub,
+    action: "returns.policy.published",
+    targetType: "ReturnPolicyConfig",
+    targetId: "default",
+    meta: {},
+  });
+  revalidatePath("/admin/returns/config");
+  revalidatePath("/catalog");
+  revalidatePath("/returns");
+  revalidatePath("/");
+  return { ok: true };
+}
+
+/** Phase B — restore previous published snapshot into live. */
+export async function restoreReturnPolicyPreviousAction(): Promise<ReturnsActionResult> {
+  let session;
+  try {
+    session = await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
+  const role = await getAdminRole(session.sub);
+  if (!canEditReturnPolicy(role)) return { ok: false, error: "FORBIDDEN" };
+
+  const result = await restoreReturnPolicyPrevious();
+  if (!result.ok) return { ok: false, error: result.error };
+  await writeAdminAudit({
+    adminId: session.sub,
+    action: "returns.policy.restore_previous",
+    targetType: "ReturnPolicyConfig",
+    targetId: "default",
+    meta: {},
+  });
+  revalidatePath("/admin/returns/config");
+  revalidatePath("/catalog");
+  revalidatePath("/returns");
+  revalidatePath("/");
+  return { ok: true };
+}
+
+export async function saveReturnReplyTemplateAction(
+  formData: FormData
+): Promise<ReturnsActionResult> {
+  let session;
+  try {
+    session = await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
+  const role = await getAdminRole(session.sub);
+  if (!canEditReturnPolicy(role)) return { ok: false, error: "FORBIDDEN" };
+
+  const parsed = returnReplyTemplateSchema.safeParse({
+    id: formData.get("id") || undefined,
+    key: formData.get("key") || undefined,
+    labelAr: formData.get("labelAr") || "",
+    labelEn: formData.get("labelEn") || "",
+    bodyAr: formData.get("bodyAr") || "",
+    bodyEn: formData.get("bodyEn") || "",
+    sortOrder: formData.get("sortOrder") || undefined,
+    active:
+      formData.get("active") === "1" ||
+      formData.get("active") === "true" ||
+      formData.get("active") === "on",
+  });
+  if (!parsed.success) return { ok: false, error: "INVALID" };
+
+  const result = await upsertReturnReplyTemplate(parsed.data);
+  if (!result.ok) return { ok: false, error: result.error };
+  await writeAdminAudit({
+    adminId: session.sub,
+    action: "returns.template.saved",
+    targetType: "ReturnReplyTemplate",
+    targetId: result.id,
+    meta: {},
+  });
+  revalidatePath("/admin/returns/config");
+  return { ok: true };
+}
+
+export async function saveProductReturnExceptionAction(
+  formData: FormData
+): Promise<ReturnsActionResult> {
+  let session;
+  try {
+    session = await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
+  const role = await getAdminRole(session.sub);
+  if (!canEditReturnPolicy(role)) return { ok: false, error: "FORBIDDEN" };
+
+  const rawDays = String(formData.get("returnCustomWindowDays") ?? "").trim();
+  const parsed = productReturnExceptionSchema.safeParse({
+    productId: formData.get("productId"),
+    returnsExcluded:
+      formData.get("returnsExcluded") === "1" ||
+      formData.get("returnsExcluded") === "true" ||
+      formData.get("returnsExcluded") === "on",
+    returnCustomWindowDays: rawDays === "" ? null : Number(rawDays),
+  });
+  if (!parsed.success) return { ok: false, error: "INVALID" };
+
+  const result = await updateProductReturnException(parsed.data);
+  if (!result.ok) return { ok: false, error: result.error };
+  await writeAdminAudit({
+    adminId: session.sub,
+    action: "returns.product_exception.saved",
+    targetType: "Product",
+    targetId: parsed.data.productId,
+    meta: {
+      returnsExcluded: parsed.data.returnsExcluded,
+      returnCustomWindowDays: parsed.data.returnCustomWindowDays,
+    },
+  });
+  revalidatePath("/admin/returns/config");
+  revalidatePath(`/admin/products/${parsed.data.productId}`);
   return { ok: true };
 }

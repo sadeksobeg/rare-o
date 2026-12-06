@@ -208,6 +208,7 @@ export default async function EditProductPage({
                   lowStockThreshold: String(product.lowStockThreshold),
                   wholesaleEligible: product.wholesaleEligible,
                   returnsExcluded: product.returnsExcluded,
+                  returnCustomWindowDays: product.returnCustomWindowDays,
                   badgeNew: product.badgeNew,
                   badgeFeatured: product.badgeFeatured,
                   badgeSale: product.badgeSale,

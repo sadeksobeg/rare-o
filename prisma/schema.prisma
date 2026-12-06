@@ -71,6 +71,8 @@ model Product {
   mediaPresentation String                 @default("")
   /// When true: no consumer change-of-mind window (special / made-to-order). Defect cover still shown.
   returnsExcluded   Boolean                @default(false)
+  /// Optional override for change-of-mind days (null = use price tiers). Ignored when returnsExcluded.
+  returnCustomWindowDays Int?
   images            ProductImage[]
   requestLines      RetailRequestLine[]
   dealProposals     DealProposal[]
@@ -1264,10 +1266,28 @@ model InvoiceDocument {
 }
 
 /// Global return-policy copy (singleton id = "default").
+/// Live columns = published (storefront). draftPayload / previousPayload = Phase B Control Center.
 model ReturnPolicyConfig {
   id                 String   @id @default("default")
   /// Off until owner reviews copy — storefront hides panel when false.
   enabled            Boolean  @default(false)
+  /// Show care-seal / policy panel on PDP when enabled.
+  showOnPdp          Boolean  @default(true)
+  photosEnabled      Boolean  @default(true)
+  maxPhotos          Int      @default(4)
+  inspectSlaDays     Int      @default(3)
+  refundSlaDays      Int      @default(14)
+  /// Progress threshold (1–99) that triggers the SLA warn badge. Default 80.
+  slaWarnPercent     Int      @default(80)
+  alertBadgeEnabled  Boolean  @default(true)
+  /// Soft flag only — real email delivery is Phase D.
+  alertEmailEnabled  Boolean  @default(false)
+  /// Full draft snapshot (copy + tiers + switches). Buyer never sees this until publish.
+  draftPayload       Json?
+  /// Last published snapshot before the current live publish (restore target).
+  previousPayload    Json?
+  draftUpdatedAt     DateTime?
+  publishedAt        DateTime?
   introAr            String   @default("مدة «تغيير الرأي» تعتمد على قيمة القطعة بالدولار. التالف أو غير المطابق للوصف يُقبل دائماً ضمن شروط الفحص.")
   introEn            String   @default("The change-of-mind window depends on the piece’s USD price. Damage or items not as described are always considered under inspection terms.")
   defectCoverAr      String   @default("القطعة التالفة عند الاستلام أو غير المطابقة للوصف تُقبل دائماً بعد الفحص — بغض النظر عن السعر.")
@@ -1312,6 +1332,25 @@ model ReturnPolicyTier {
   labelEn     String   @default("")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  @@index([active, sortOrder])
+}
+
+/// Editable reply templates (Phase B). Seeded from built-in defaults; support uses, owner/admin edit.
+model ReturnReplyTemplate {
+  id        String   @id @default(cuid())
+  /// Stable key for seeded templates (e.g. shipping_instructions). Unique when set.
+  key       String   @unique
+  labelAr   String   @default("")
+  labelEn   String   @default("")
+  bodyAr    String   @default("")
+  bodyEn    String   @default("")
+  sortOrder Int      @default(0)
+  active    Boolean  @default(true)
+  /// Seeded system template — key locked; body/labels editable.
+  system    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([active, sortOrder])
 }
