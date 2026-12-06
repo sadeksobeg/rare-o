@@ -1,5 +1,8 @@
 # Returns off-site backup note
 
+> Arabic owner options (no purchase): [`RETURNS-OFFSITE-BACKUP-OPTIONS-AR.md`](./RETURNS-OFFSITE-BACKUP-OPTIONS-AR.md)  
+> Encrypt helper: `scripts/offsite-backup-encrypt.sh`
+
 ## On-server (do not delete)
 
 - `/var/lib/rareoud/backups/rareoud-pre-returns-20261205T085125Z.dump`
