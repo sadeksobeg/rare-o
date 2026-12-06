@@ -524,6 +524,7 @@ export class BaileysWhatsAppAdapter implements WhatsAppAdapter {
       }
     }
     this.sock = null;
+    this.awaitingPairingEntry = false;
     this.clearReconnectTimer();
     try {
       wipeAuthState(this.session.authDir);
