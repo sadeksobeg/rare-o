@@ -38,17 +38,29 @@ import {
   preflightReturnPhotos,
   saveReturnPhotos,
 } from "@/lib/returns/media";
+import {
+  checkOrderReturnEligibility,
+  loadCustomerReturnTrack,
+  postCustomerReturnMessage,
+  type CustomerMessageView,
+  type CustomerTrackView,
+  type EligibilityResult,
+} from "@/lib/returns/customer-service";
+import { RETURN_BASELINE } from "@/lib/returns/baseline";
 import { createReturnRequest } from "@/lib/returns/request-service";
 import { prisma } from "@/lib/db/prisma";
 import { getAdminRole } from "@/lib/staff/roles";
 import {
   productReturnExceptionSchema,
+  returnCustomerMessageSchema,
+  returnEligibilityCheckSchema,
   returnPolicyConfigSchema,
   returnPolicyDraftPayloadSchema,
   returnPolicyTierSchema,
   returnReplyTemplateSchema,
   returnRequestCreateSchema,
   returnRequestStatusSchema,
+  returnTrackVerifySchema,
 } from "@/lib/validation/schemas";
 
 export type ReturnsActionResult =
@@ -59,6 +71,35 @@ export type ReturnsActionResult =
       messageText?: string;
     }
   | { ok: false; error: string };
+
+export type ReturnEligibilityActionResult =
+  | Extract<EligibilityResult, { ok: true }>
+  | { ok: false; error: string };
+
+export type ReturnTrackActionResult =
+  | { ok: true; view: CustomerTrackView }
+  | { ok: false; error: string };
+
+export type ReturnCustomerMessageActionResult =
+  | { ok: true; message: CustomerMessageView }
+  | { ok: false; error: string };
+
+function clientKeyFromHeaders(h: Headers): string {
+  return (
+    h.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    h.get("x-real-ip")?.trim() ||
+    "local"
+  );
+}
+
+function returnVerifyRateLimit(clientKey: string, phone: string) {
+  return consumeRateLimit({
+    scope: "return-verify",
+    identity: `${clientKey}|${phone.replace(/\D/g, "").slice(-12)}`,
+    max: RETURN_BASELINE.verifyMaxAttempts,
+    windowMs: RETURN_BASELINE.verifyWindowMinutes * 60 * 1000,
+  });
+}
 
 function handleAdminSessionError(e: unknown): ReturnsActionResult {
   const msg = e instanceof Error ? e.message : "";
@@ -691,4 +732,67 @@ export async function saveProductReturnExceptionAction(
   revalidatePath("/admin/returns/config");
   revalidatePath(`/admin/products/${parsed.data.productId}`);
   return { ok: true };
+}
+
+/** Phase C — eligibility checker (opaque order + phone). */
+export async function checkReturnEligibilityAction(
+  formData: FormData
+): Promise<ReturnEligibilityActionResult> {
+  const h = await headers();
+  const phone = String(formData.get("customerPhone") || "");
+  const rl = returnVerifyRateLimit(clientKeyFromHeaders(h), phone);
+  if (!rl.allowed) return { ok: false, error: "RATE_LIMIT" };
+
+  const parsed = returnEligibilityCheckSchema.safeParse({
+    orderReference: formData.get("orderReference"),
+    customerPhone: formData.get("customerPhone"),
+    locale: formData.get("locale") || "ar",
+  });
+  if (!parsed.success) return { ok: false, error: "INVALID" };
+
+  const result = await checkOrderReturnEligibility(parsed.data);
+  if (!result.ok) return { ok: false, error: result.error };
+  return result;
+}
+
+/** Phase C — track return by RR reference + phone. */
+export async function trackReturnRequestAction(
+  formData: FormData
+): Promise<ReturnTrackActionResult> {
+  const h = await headers();
+  const phone = String(formData.get("customerPhone") || "");
+  const rl = returnVerifyRateLimit(clientKeyFromHeaders(h), phone);
+  if (!rl.allowed) return { ok: false, error: "RATE_LIMIT" };
+
+  const parsed = returnTrackVerifySchema.safeParse({
+    returnReference: formData.get("returnReference"),
+    customerPhone: formData.get("customerPhone"),
+    locale: formData.get("locale") || "ar",
+  });
+  if (!parsed.success) return { ok: false, error: "INVALID" };
+
+  const result = await loadCustomerReturnTrack(parsed.data);
+  if (!result.ok) return { ok: false, error: result.error };
+  return result;
+}
+
+/** Phase C — customer message on track page. */
+export async function postCustomerReturnMessageAction(
+  formData: FormData
+): Promise<ReturnCustomerMessageActionResult> {
+  const h = await headers();
+  const phone = String(formData.get("customerPhone") || "");
+  const rl = returnVerifyRateLimit(clientKeyFromHeaders(h), phone);
+  if (!rl.allowed) return { ok: false, error: "RATE_LIMIT" };
+
+  const parsed = returnCustomerMessageSchema.safeParse({
+    returnReference: formData.get("returnReference"),
+    customerPhone: formData.get("customerPhone"),
+    body: formData.get("body"),
+  });
+  if (!parsed.success) return { ok: false, error: "INVALID" };
+
+  const result = await postCustomerReturnMessage(parsed.data);
+  if (!result.ok) return { ok: false, error: result.error };
+  return result;
 }
