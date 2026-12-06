@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 
 import { requireAdminSession } from "@/lib/auth/admin-session";
 import { consumeRateLimit } from "@/lib/auth/public-rate-limit";
+import { writeAdminAudit } from "@/lib/auth/admin-audit";
 import {
   overrideReturnDelivery,
   recordReturnRefund,
@@ -12,6 +13,12 @@ import {
   updateReturnPolicyConfig,
   updateReturnRequestStatus,
 } from "@/lib/returns/admin-service";
+import {
+  RETURN_BASELINE_VERSION,
+  baselineCopy,
+  baselineTiers,
+  detectBaselineWarnings,
+} from "@/lib/returns/baseline";
 import {
   collectReturnPhotoFiles,
   preflightReturnPhotos,
@@ -185,8 +192,9 @@ export async function recordReturnRefundFormAction(
 export async function saveReturnPolicyConfigAction(
   formData: FormData
 ): Promise<ReturnsActionResult> {
+  let session;
   try {
-    await requireAdminSession();
+    session = await requireAdminSession();
   } catch (e) {
     return handleAdminSessionError(e);
   }
@@ -224,7 +232,32 @@ export async function saveReturnPolicyConfigAction(
   if (!parsed.success) return { ok: false, error: "INVALID" };
 
   const { enabled, ...copy } = parsed.data;
+  const warnReason = String(formData.get("baselineWarnReason") || "").trim();
+  const warnings = detectBaselineWarnings({
+    tiers: [],
+    copy,
+    enabled,
+  });
+  if (warnings.length && warnReason.length < 3) {
+    return { ok: false, error: "BASELINE_WARN_REASON_REQUIRED" };
+  }
   await updateReturnPolicyConfig({ enabled, copy });
+  if (warnings.length) {
+    await writeAdminAudit({
+      adminId: session.sub,
+      action: "returns.policy.baseline_warn_ack",
+      targetType: "ReturnPolicyConfig",
+      targetId: "default",
+      meta: { warnings, reason: warnReason, version: RETURN_BASELINE_VERSION },
+    });
+  }
+  await writeAdminAudit({
+    adminId: session.sub,
+    action: "returns.policy.config_saved",
+    targetType: "ReturnPolicyConfig",
+    targetId: "default",
+    meta: { enabled },
+  });
   revalidatePath("/admin/returns/config");
   revalidatePath("/catalog");
   revalidatePath("/");
@@ -232,10 +265,12 @@ export async function saveReturnPolicyConfigAction(
 }
 
 export async function saveReturnPolicyTiersAction(
-  rawJson: string
+  rawJson: string,
+  warnReason = ""
 ): Promise<ReturnsActionResult> {
+  let session;
   try {
-    await requireAdminSession();
+    session = await requireAdminSession();
   } catch (e) {
     return handleAdminSessionError(e);
   }
@@ -248,9 +283,67 @@ export async function saveReturnPolicyTiersAction(
   const parsed = returnPolicyTierSchema.safeParse(data);
   if (!parsed.success) return { ok: false, error: "INVALID" };
 
+  const warnings = detectBaselineWarnings({
+    tiers: parsed.data,
+    copy: {
+      returnShippingAr: "أصلية",
+      returnShippingEn: "original",
+      defectCoverAr: "تالف 7",
+      defectCoverEn: "damaged 7",
+    },
+    enabled: true,
+  });
+  if (warnings.some((w) => w.startsWith("COM_WINDOW_BELOW_14")) && warnReason.trim().length < 3) {
+    return { ok: false, error: "BASELINE_WARN_REASON_REQUIRED" };
+  }
   await replaceReturnPolicyTiers(parsed.data);
+  if (warnings.some((w) => w.startsWith("COM_WINDOW_BELOW_14"))) {
+    await writeAdminAudit({
+      adminId: session.sub,
+      action: "returns.policy.baseline_warn_ack",
+      targetType: "ReturnPolicyTier",
+      targetId: "all",
+      meta: { warnings, reason: warnReason.trim(), version: RETURN_BASELINE_VERSION },
+    });
+  }
+  await writeAdminAudit({
+    adminId: session.sub,
+    action: "returns.policy.tiers_saved",
+    targetType: "ReturnPolicyTier",
+    targetId: "all",
+    meta: { count: parsed.data.length },
+  });
   revalidatePath("/admin/returns/config");
   revalidatePath("/catalog");
+  revalidatePath("/");
+  return { ok: true };
+}
+
+/** Owner-only restore of seed baseline v1.0 into live config + tiers. */
+export async function restoreReturnPolicyBaselineAction(): Promise<ReturnsActionResult> {
+  let session;
+  try {
+    session = await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
+  await updateReturnPolicyConfig({ enabled: true, copy: baselineCopy() });
+  await replaceReturnPolicyTiers(
+    baselineTiers().map((t, i) => ({
+      id: i === 0 ? "rpt_under_100" : "rpt_100_plus",
+      ...t,
+    }))
+  );
+  await writeAdminAudit({
+    adminId: session.sub,
+    action: "returns.policy.restore_baseline",
+    targetType: "ReturnPolicyConfig",
+    targetId: "default",
+    meta: { version: RETURN_BASELINE_VERSION },
+  });
+  revalidatePath("/admin/returns/config");
+  revalidatePath("/catalog");
+  revalidatePath("/returns");
   revalidatePath("/");
   return { ok: true };
 }

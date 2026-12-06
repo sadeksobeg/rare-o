@@ -3,12 +3,14 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import {
+  restoreReturnPolicyBaselineAction,
   saveReturnPolicyConfigAction,
   saveReturnPolicyTiersAction,
 } from "@/app/returns-actions";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
 import { Field } from "@/components/ui-kit/field";
+import { detectBaselineWarnings } from "@/lib/returns/baseline";
 import type { ReturnPolicyCopy, ReturnTierView } from "@/lib/returns/types";
 import { formErrorClass } from "@/lib/ui/form-classes";
 
@@ -29,6 +31,7 @@ export function ReturnPolicyConfigForm({
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
   const [tierRows, setTierRows] = useState(tiers);
+  const [warnReason, setWarnReason] = useState("");
 
   return (
     <div className="space-y-10">
@@ -57,6 +60,28 @@ export function ReturnPolicyConfigForm({
         onSubmit={(e) => {
           e.preventDefault();
           const fd = new FormData(e.currentTarget);
+          const draftCopy = {
+            returnShippingAr: String(fd.get("returnShippingAr") || ""),
+            returnShippingEn: String(fd.get("returnShippingEn") || ""),
+            defectCoverAr: String(fd.get("defectCoverAr") || ""),
+            defectCoverEn: String(fd.get("defectCoverEn") || ""),
+          };
+          const warnings = detectBaselineWarnings({
+            tiers: [],
+            copy: draftCopy as ReturnPolicyCopy,
+            enabled: true,
+          });
+          if (warnings.length) {
+            const msg = ar
+              ? "تحذير: القيمة أدنى من الخط الأساسي v1.0 (مدة/رد الشحن الأصلي/غطاء التلف). أكّد بكتابة سبب في الحقل أدناه — التحذير لا يمنع الحفظ."
+              : "Warning: value is below baseline v1.0 (window / original shipping refund / defect cover). Confirm with a written reason below — this does not block save.";
+            if (!warnReason.trim() || warnReason.trim().length < 3) {
+              setError(msg);
+              return;
+            }
+            if (!window.confirm(msg)) return;
+            fd.set("baselineWarnReason", warnReason.trim());
+          }
           setError(null);
           setOk(false);
           start(async () => {
@@ -69,6 +94,43 @@ export function ReturnPolicyConfigForm({
           });
         }}
       >
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={pending}
+            onClick={() => {
+              if (
+                !window.confirm(
+                  ar
+                    ? "استعادة الافتراضي v1.0؟ سيُستبدل النص والطبقات الحية بالخط الأساسي."
+                    : "Restore baseline v1.0? Live copy and tiers will be replaced."
+                )
+              ) {
+                return;
+              }
+              setError(null);
+              setOk(false);
+              start(async () => {
+                const res = await restoreReturnPolicyBaselineAction();
+                if (!res.ok) setError(res.error);
+                else {
+                  setOk(true);
+                  router.refresh();
+                }
+              });
+            }}
+          >
+            {ar ? "استعادة الافتراضي v1.0" : "Restore baseline v1.0"}
+          </Button>
+        </div>
+        <TextField
+          name="baselineWarnReason"
+          label={ar ? "سبب تجاوز الخط الأساسي (إن وُجد تحذير)" : "Reason when below baseline (if warned)"}
+          dense
+          value={warnReason}
+          onChange={(e) => setWarnReason(e.target.value)}
+        />
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" name="enabled" value="1" defaultChecked={enabled} />
           {ar ? "تفعيل سياسة الإرجاع في المتجر" : "Enable return policy on the storefront"}
@@ -249,20 +311,43 @@ export function ReturnPolicyConfigForm({
             type="button"
             disabled={pending}
             onClick={() => {
+              const payload = tierRows.map((t, i) => ({
+                ...(t.id ? { id: t.id } : {}),
+                minUsd: t.minUsd,
+                maxUsd: t.maxUsd,
+                windowDays: t.windowDays,
+                sortOrder: t.sortOrder || (i + 1) * 10,
+                active: t.active,
+                labelAr: t.labelAr,
+                labelEn: t.labelEn,
+              }));
+              const warnings = detectBaselineWarnings({
+                tiers: payload,
+                copy: {
+                  returnShippingAr: "أصلية",
+                  returnShippingEn: "original",
+                  defectCoverAr: "تالف 7",
+                  defectCoverEn: "damaged 7",
+                } as ReturnPolicyCopy,
+                enabled: true,
+              });
+              if (warnings.some((w) => w.startsWith("COM_WINDOW_BELOW_14"))) {
+                const msg = ar
+                  ? "تحذير: مدة تغيير الرأي أقل من 14 يوماً للطبقات ≥100$. اكتب سبباً في الحقل أعلاه ثم أكّد. التحذير لا يمنع."
+                  : "Warning: change-of-mind window below 14 days for ≥$100 tiers. Enter a reason above then confirm. Does not block.";
+                if (!warnReason.trim() || warnReason.trim().length < 3) {
+                  setError(msg);
+                  return;
+                }
+                if (!window.confirm(msg)) return;
+              }
               setError(null);
               setOk(false);
               start(async () => {
-                const payload = tierRows.map((t, i) => ({
-                  ...(t.id ? { id: t.id } : {}),
-                  minUsd: t.minUsd,
-                  maxUsd: t.maxUsd,
-                  windowDays: t.windowDays,
-                  sortOrder: t.sortOrder || (i + 1) * 10,
-                  active: t.active,
-                  labelAr: t.labelAr,
-                  labelEn: t.labelEn,
-                }));
-                const res = await saveReturnPolicyTiersAction(JSON.stringify(payload));
+                const res = await saveReturnPolicyTiersAction(
+                  JSON.stringify(payload),
+                  warnReason.trim()
+                );
                 if (!res.ok) setError(res.error);
                 else {
                   setOk(true);
