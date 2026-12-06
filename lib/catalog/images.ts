@@ -285,6 +285,15 @@ export async function attachProductImage(input: {
     });
   }
 
+  // Cut-outs / studio stills sit on the house 4:5 brand plate — not the
+  // uploaded file's native aspect. Flip presentation on every image attach.
+  if (isImage) {
+    await prisma.product.update({
+      where: { id: input.productId },
+      data: { mediaPresentation: "brand_stage" },
+    });
+  }
+
   return { ok: true, path: publicPath };
 }
 

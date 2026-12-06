@@ -107,7 +107,7 @@ export function ImageFocalEditor({
             src={path}
             alt={alt}
             draggable={false}
-            className="pointer-events-none absolute inset-0 size-full object-cover select-none"
+            className="pointer-events-none absolute inset-0 size-full object-contain p-2 select-none"
             style={pos}
           />
           <span className="pointer-events-none absolute inset-0 grid place-items-center" aria-hidden>
@@ -142,7 +142,7 @@ export function ImageFocalEditor({
             >
               <div className="relative h-full max-w-full overflow-hidden rounded-[0.85rem] aspect-[4/5]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={path} alt="" className="absolute inset-0 size-full object-cover" style={pos} />
+                <img src={path} alt="" className="absolute inset-0 size-full object-contain p-1.5" style={pos} />
               </div>
             </div>
           </figure>
@@ -160,19 +160,22 @@ export function ImageFocalEditor({
               >
                 <div className="relative h-full max-w-full overflow-hidden rounded-[0.75rem] aspect-[4/5]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={path} alt="" className="absolute inset-0 size-full object-cover" style={pos} />
+                  <img src={path} alt="" className="absolute inset-0 size-full object-contain p-1.5" style={pos} />
                 </div>
               </div>
             </div>
           </figure>
         </div>
 
-        {/* Catalog card — same 4:5 cover used on /catalog cards */}
+        {/* Catalog card — same 4:5 brand plate used on /catalog cards */}
         <figure className="mt-3 space-y-1.5">
           <figcaption className="text-[11px] text-[var(--rad-tx2)]">{labels.catalog}</figcaption>
-          <div className="relative aspect-[4/5] w-[112px] overflow-hidden rounded-[var(--ro-r-xs,10px)] border border-[var(--rad-line)] bg-[var(--rad-sunken)]">
+          <div
+            className="relative aspect-[4/5] w-[112px] overflow-hidden rounded-[var(--ro-r-xs,10px)] border border-[var(--rad-line)]"
+            style={stageStyle}
+          >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={path} alt="" className="absolute inset-0 size-full object-cover" style={pos} />
+            <img src={path} alt="" className="absolute inset-0 size-full object-contain p-1.5" style={pos} />
           </div>
         </figure>
       </div>
