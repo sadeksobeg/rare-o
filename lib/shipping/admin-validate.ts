@@ -15,7 +15,8 @@ export const RATE_CURRENCIES = ["USD", "EUR", "AED", "SAR", "JOD", "TRY"] as con
 export const METHOD_MODES = ["LAND", "AIR", "SEA", "OTHER"] as const;
 export const METHOD_SPEEDS = ["SLOW", "NORMAL", "FAST"] as const;
 export const METHOD_SECURITY = ["NORMAL", "HIGH"] as const;
-export const SHIPPING_CLASSES = ["instrument", "accessory", "oil", "wood", "other"] as const;
+/** Canonical product shipping classes (فئة الشحن). Legacy oil/instrument/wood normalize to these. */
+export const SHIPPING_CLASSES = ["oud", "accessory", "other"] as const;
 
 export type RateInput = {
   countryCode: string;

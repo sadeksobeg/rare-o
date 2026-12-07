@@ -7,6 +7,7 @@ import {
 import { z } from "zod";
 import {
   PRODUCT_AVAILABILITIES,
+  PRODUCT_SHIPPING_CLASSES,
   PRODUCT_STATUSES,
 } from "@/lib/catalog/constants";
 import { parseOudSpecs } from "@/lib/catalog/oud-specs";
@@ -87,9 +88,7 @@ export const productUpsertSchema = z.object({
     .union([z.literal(""), z.coerce.number().positive().max(500)])
     .optional()
     .transform((v) => (v === "" || v === undefined ? null : v)),
-  shippingClass: z
-    .enum(["oud", "oil", "accessory", "instrument", "other"])
-    .default("other"),
+  shippingClass: z.enum(PRODUCT_SHIPPING_CLASSES).default("other"),
   /** "" default cover | brand_stage cut-out plate | depth_field blur ellipse */
   mediaPresentation: z
     .enum(["", "brand_stage", "depth_field"])

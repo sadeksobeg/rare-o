@@ -14,8 +14,6 @@ import {
   Card,
   CardHeader,
   EmptyState,
-  Field,
-  Input,
   Modal,
   Pill,
 } from "@/components/ui-kit";
@@ -24,6 +22,7 @@ import { TextField } from "@/components/ui/text-field";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { useUnsavedGuard } from "@/lib/ui/use-unsaved-guard";
+import { categorySlugCandidate } from "@/lib/catalog/slug";
 
 export type CategoryRow = {
   id: string;
@@ -376,7 +375,14 @@ function CategoryForm({
     initial
   );
   const [dirty, setDirty] = useState(false);
+  const [nameAr, setNameAr] = useState(row?.nameAr ?? "");
+  const [nameEn, setNameEn] = useState(row?.nameEn ?? "");
   useUnsavedGuard(dirty);
+
+  const previewSlug =
+    mode === "edit"
+      ? row?.slug ?? ""
+      : categorySlugCandidate(nameEn, nameAr);
 
   useEffect(() => {
     if (state?.ok) onDone();
@@ -389,28 +395,26 @@ function CategoryForm({
       onChange={() => setDirty(true)}
     >
       {row ? <input type="hidden" name="id" value={row.id} /> : null}
-      {mode === "create" ? (
-        <Field label={u.categorySlug}>
-          <Input
-            name="slug"
-            dir="ltr"
-            required
-            pattern="[a-z0-9]+(-[a-z0-9]+)*"
-          />
-        </Field>
-      ) : (
+      <div className="space-y-1.5">
+        <p className="text-xs text-[color:var(--rad-muted)]">{u.categorySlug}</p>
         <p
-          className="text-xs text-[color:var(--ro-text-muted)]"
+          className="rounded-[10px] border border-[color:var(--rad-bd)] bg-[color:var(--rad-surface2)] px-3 py-2.5 font-mono text-sm"
           dir="ltr"
         >
-          {u.categorySlug}: {row?.slug}
+          {previewSlug || "—"}
         </p>
-      )}
+        <p className="text-[11px] text-[color:var(--rad-muted)]">
+          {mode === "edit"
+            ? dict.adminUi.form.slugLockedHint
+            : dict.adminUi.form.slugAutoHint}
+        </p>
+      </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <TextField
           name="nameAr"
           label={u.categoryNameAr}
-          defaultValue={row?.nameAr}
+          value={nameAr}
+          onChange={(e) => setNameAr(e.target.value)}
           dir="rtl"
           required
           dense
@@ -418,7 +422,8 @@ function CategoryForm({
         <TextField
           name="nameEn"
           label={u.categoryNameEn}
-          defaultValue={row?.nameEn}
+          value={nameEn}
+          onChange={(e) => setNameEn(e.target.value)}
           dir="ltr"
           required
           dense
@@ -443,7 +448,11 @@ function CategoryForm({
         <button type="button" className="rad-btn rad-gh" onClick={onDone}>
           {dict.common.cancel}
         </button>
-        <button type="submit" className="rad-btn rad-pri" disabled={pending}>
+        <button
+          type="submit"
+          className="rad-btn rad-pri"
+          disabled={pending || (mode === "create" && !previewSlug)}
+        >
           {pending ? "…" : u.categorySave}
         </button>
       </div>

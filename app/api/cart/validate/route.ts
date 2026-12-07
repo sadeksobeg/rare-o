@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { normalizeShippingClass } from "@/lib/catalog/constants";
 import { prisma } from "@/lib/db/prisma";
 
 type Body = {
@@ -92,8 +93,7 @@ export async function POST(req: Request) {
     available.push(id);
     limits[id] = p.stockQuantity == null ? null : p.stockQuantity;
     if (
-      p.shippingClass === "oud" ||
-      p.shippingClass === "instrument" ||
+      normalizeShippingClass(p.shippingClass) === "oud" ||
       (p.category?.slug ?? "").includes("oud")
     ) {
       hasOud = true;

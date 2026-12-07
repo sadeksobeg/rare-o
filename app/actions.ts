@@ -33,8 +33,11 @@ import {
   updateCategoryLabels,
   updateProduct,
 } from "@/lib/catalog/service";
-import { productSlugCandidate } from "@/lib/catalog/slug";
-import { ensureUniqueProductSlug } from "@/lib/catalog/slug-unique";
+import { categorySlugCandidate, productSlugCandidate } from "@/lib/catalog/slug";
+import {
+  ensureUniqueCategorySlug,
+  ensureUniqueProductSlug,
+} from "@/lib/catalog/slug-unique";
 import {
   createPromoBand,
   deletePromoBand,
@@ -868,10 +871,15 @@ export async function createCategoryAction(
   } catch (e) {
     return handleAdminSessionError(e);
   }
+  const nameAr = String(formData.get("nameAr") ?? "");
+  const nameEn = String(formData.get("nameEn") ?? "");
+  const slug = await ensureUniqueCategorySlug(
+    categorySlugCandidate(nameEn, nameAr)
+  );
   const parsed = categoryCreateSchema.safeParse({
-    slug: formData.get("slug"),
-    nameAr: formData.get("nameAr"),
-    nameEn: formData.get("nameEn"),
+    slug,
+    nameAr,
+    nameEn,
     sortOrder: formData.get("sortOrder") || "0",
   });
   if (!parsed.success) return { ok: false, error: "CATEGORY_INVALID" };

@@ -18,6 +18,7 @@ import {
   SuggestEnTextPair,
   useSuggestEnglish,
 } from "@/components/admin/suggest-en";
+import { normalizeShippingClass } from "@/lib/catalog/constants";
 import {
   EMPTY_OUD_SPECS_FORM,
   type OudSpecsFormValues,
@@ -337,17 +338,30 @@ export function ProductForm({
         />
       </div>
       <Field label={f.category}>
-        <Select
-          name="categoryId"
-          required
-          defaultValue={product?.categoryId ?? categories[0]?.id}
-        >
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {categoryName(c)}
-            </option>
-          ))}
-        </Select>
+        {categories.length === 0 ? (
+          <div className="space-y-2">
+            <p className="text-sm text-[color:var(--rad-muted)]">
+              {ar
+                ? "لا توجد فئات بعد. أضف فئة أولاً ثم عد لإضافة المنتج."
+                : "No categories yet. Add a category first, then create the product."}
+            </p>
+            <Link href="/admin/categories" className="rad-btn rad-gh rad-sm inline-flex">
+              {ar ? "إدارة الفئات" : "Manage categories"}
+            </Link>
+          </div>
+        ) : (
+          <Select
+            name="categoryId"
+            required
+            defaultValue={product?.categoryId ?? categories[0]?.id}
+          >
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {categoryName(c)}
+              </option>
+            ))}
+          </Select>
+        )}
       </Field>
       </section>
 
@@ -611,20 +625,18 @@ export function ProductForm({
           label={ar ? "فئة الشحن" : "Shipping class"}
           hint={
             ar
-              ? "تُستخدم لتقييد طرق الشحن (مثلاً سوائل بالطيران)."
-              : "Used to restrict methods (e.g. liquids by air)."
+              ? "عود · إكسسوار · أخرى — تُستخدم لتقييد طرق الشحن."
+              : "Oud · Accessory · Other — used to restrict shipping methods."
           }
         >
           <Select
             name="shippingClass"
-            defaultValue={product?.shippingClass ?? "other"}
+            defaultValue={normalizeShippingClass(product?.shippingClass)}
           >
             {(
               [
                 ["oud", ar ? "عود" : "Oud"],
-                ["oil", ar ? "زيت / دهن" : "Oil"],
                 ["accessory", ar ? "إكسسوار" : "Accessory"],
-                ["instrument", ar ? "آلة" : "Instrument"],
                 ["other", ar ? "أخرى" : "Other"],
               ] as const
             ).map(([value, label]) => (
@@ -647,7 +659,11 @@ export function ProductForm({
       ) : null}
       </section>
       <div className="rad-psave rad-above-tab sticky z-[15] -mx-1 mt-6 flex flex-wrap items-center gap-3 border-t border-[color:var(--rad-bd)] bg-[color:var(--rad-c0)] px-1 py-3">
-        <Button type="submit" loading={pending} disabled={publishBlocked}>
+        <Button
+          type="submit"
+          loading={pending}
+          disabled={publishBlocked || (!isEdit && categories.length === 0)}
+        >
           {pending ? f.saving : f.saveProduct}
         </Button>
         {product?.slug && product.status === "published" ? (

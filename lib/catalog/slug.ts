@@ -79,3 +79,12 @@ export function productSlugCandidate(nameEn: string, nameAr: string): string {
   if (fromAr) return fromAr;
   return "product";
 }
+
+/** Same rules as products; fallback token is `category`. */
+export function categorySlugCandidate(nameEn: string, nameAr: string): string {
+  const fromEn = slugifyLatin(nameEn);
+  if (fromEn) return fromEn;
+  const fromAr = slugifyLatin(transliterateArabic(nameAr));
+  if (fromAr) return fromAr;
+  return "category";
+}
