@@ -7,6 +7,8 @@
   --dossier-paper: var(--sand-100);
   --dossier-paper-ink: var(--ink-900);
   --dossier-accent: color-mix(in oklab, var(--plum-500) 35%, var(--sand-300));
+  /* Amiri for Arabic display — Latin serifs break letter joining (e.g. للسيد). */
+  --ro-font-display: var(--font-amiri, "Amiri"), ui-serif, serif;
   position: relative;
   isolation: isolate;
   background: var(--dossier-bg);
@@ -52,8 +54,9 @@
   backdrop-filter: blur(14px);
 }
 
-.ro-dossier__chrome-spacer {
-  min-inline-size: 1px;
+.ro-dossier__chrome--solo {
+  grid-template-columns: 1fr;
+  justify-items: center;
 }
 
 .ro-dossier__logo {
@@ -111,18 +114,29 @@
 /* —— Hero —— */
 .ro-dossier__hero {
   display: grid;
-  gap: clamp(1.75rem, 5vw, 4rem);
+  gap: clamp(1.5rem, 5vw, 4rem);
   align-items: center;
-  padding: clamp(2.25rem, 7vw, 5rem) clamp(1rem, 5vw, 3rem);
+  padding: clamp(1.75rem, 7vw, 5rem) clamp(1rem, 5vw, 3rem);
   min-block-size: min(92svh, 54rem);
   background:
     radial-gradient(ellipse 55% 45% at 85% 20%, color-mix(in oklab, var(--plum-800) 28%, transparent), transparent 70%),
+    radial-gradient(ellipse 40% 35% at 12% 80%, color-mix(in oklab, var(--sand-400) 8%, transparent), transparent 65%),
     linear-gradient(115deg, var(--ink-950) 0 52%, var(--ink-900) 52% 100%);
 }
 
 @media (min-width: 960px) {
   .ro-dossier__hero {
     grid-template-columns: 1.1fr 0.9fr;
+  }
+}
+
+@media (max-width: 959px) {
+  .ro-dossier__hero {
+    min-block-size: auto;
+    padding-block: clamp(1.5rem, 5vw, 2.75rem);
+    background:
+      radial-gradient(ellipse 70% 40% at 50% 0%, color-mix(in oklab, var(--plum-800) 22%, transparent), transparent 70%),
+      var(--ink-950);
   }
 }
 
@@ -160,16 +174,32 @@
   margin: 0;
   font-family: var(--ro-font-display, ui-serif), Georgia, serif;
   font-weight: 600;
-  font-size: clamp(2.35rem, 6.4vw, 4.35rem);
-  line-height: 1.22;
-  text-wrap: balance;
+  font-size: clamp(1.85rem, 7.2vw, 4.35rem);
+  line-height: 1.32;
   color: var(--sand-50, var(--sand-100));
+  letter-spacing: 0;
+  text-wrap: balance;
 }
 
-:lang(ar) .ro-dossier__title,
-[lang="ar"] .ro-dossier__title {
-  letter-spacing: 0;
-  line-height: 1.42;
+.ro-dossier__title-line {
+  display: block;
+  white-space: nowrap;
+}
+
+.ro-dossier__title-line--name {
+  color: color-mix(in oklab, var(--sand-200) 75%, var(--plum-300));
+}
+
+@media (max-width: 520px) {
+  .ro-dossier__title-line {
+    white-space: normal;
+  }
+  .ro-dossier__title-line--name {
+    /* keep للسيد… joined; wrap only between words */
+    white-space: normal;
+    overflow-wrap: normal;
+    word-break: keep-all;
+  }
 }
 
 .ro-dossier__lead {
@@ -246,11 +276,20 @@
   inline-size: min(100%, 26rem);
 }
 
+@media (max-width: 959px) {
+  .ro-dossier__hero-visual {
+    order: -1;
+    inline-size: min(100%, 18.5rem);
+  }
+}
+
 .ro-dossier__arch-ring {
   position: relative;
   padding: 0.7rem;
   border: 1px solid color-mix(in oklab, var(--sand-300) 45%, transparent);
   border-radius: 999px 999px 1.6rem 1.6rem;
+  background: color-mix(in oklab, var(--ink-900) 55%, transparent);
+  box-shadow: 0 28px 60px -28px rgb(0 0 0 / 0.65);
 }
 
 .ro-dossier__arch {
@@ -304,19 +343,7 @@
   background: linear-gradient(160deg, var(--ink-800), var(--ink-900));
 }
 
-.ro-dossier__arch-seal {
-  position: absolute;
-  inset-inline-start: -1.25rem;
-  inset-block-end: -1rem;
-  z-index: 3;
-  inline-size: min(38%, 8.5rem);
-}
-
-.ro-dossier__seal--overlay {
-  inline-size: 100%;
-  color: var(--sand-200);
-  filter: drop-shadow(0 10px 22px rgb(0 0 0 / 0.45));
-}
+/* overlay modifiers live after .ro-dossier__seal base rules below */
 
 @keyframes ro-dossier-shine {
   0%,
@@ -400,6 +427,40 @@
   font-family: ui-monospace, monospace;
   color: var(--sand-200);
   letter-spacing: 0.04em;
+}
+
+.ro-dossier__seal--overlay {
+  inline-size: 100%;
+  opacity: 1;
+  transform: none;
+  color: color-mix(in oklab, var(--ink-850, var(--ink-900)) 88%, var(--plum-800));
+  filter:
+    drop-shadow(0 1px 0 rgb(255 255 255 / 0.35))
+    drop-shadow(0 8px 18px rgb(0 0 0 / 0.14));
+}
+
+.ro-dossier__seal--overlay .ro-dossier__seal-ring {
+  animation: none;
+}
+
+.ro-dossier__seal--overlay .ro-dossier__seal-mark {
+  filter: contrast(1.05) brightness(0.92);
+  opacity: 0.95;
+  translate: -50% -56%;
+  inline-size: 34%;
+}
+
+.ro-dossier__seal--overlay .ro-dossier__seal-ref {
+  color: inherit;
+  letter-spacing: 0;
+  font-size: 0.58rem;
+  inset-block-end: 16%;
+  font-weight: 600;
+}
+
+.ro-dossier__seal--overlay[data-stamped="1"] {
+  opacity: 1;
+  transform: none;
 }
 
 /* Sections */
@@ -583,12 +644,25 @@
   box-shadow: 0 28px 70px -30px rgb(0 0 0 / 0.55);
 }
 
+.ro-dossier__anatomy-frame.ro-sc {
+  position: relative;
+  min-block-size: clamp(28rem, 72svh, 52rem);
+}
+
 .ro-dossier__anatomy-panel.ro-sc__anatomy {
   position: relative;
   display: flex;
   flex-direction: column;
-  min-block-size: clamp(28rem, 72svh, 46rem);
-  block-size: min(78svh, 50rem);
+  min-block-size: clamp(28rem, 72svh, 52rem);
+  block-size: min(82svh, 54rem);
+}
+
+@media (max-width: 720px) {
+  .ro-dossier__anatomy-frame.ro-sc,
+  .ro-dossier__anatomy-panel.ro-sc__anatomy {
+    min-block-size: clamp(24rem, 68svh, 36rem);
+    block-size: auto;
+  }
 }
 
 .ro-dossier__anatomy-skel {
@@ -645,10 +719,15 @@
 .ro-dossier__price {
   margin: 0.35rem 0 0;
   font-family: var(--ro-font-display, ui-serif), serif;
-  font-size: clamp(2.4rem, 6vw, 4.2rem);
+  font-size: clamp(2.15rem, 6vw, 4.2rem);
   font-weight: 600;
   line-height: 1.05;
   color: var(--ink-900);
+  letter-spacing: 0;
+}
+
+.ro-dossier__price bdi {
+  font-variant-numeric: lining-nums;
 }
 
 .ro-dossier__link {
@@ -729,14 +808,14 @@
   margin: 0;
   padding: 0;
   display: grid;
-  gap: clamp(1.25rem, 4vw, 3.5rem);
-  grid-template-columns: 1.15fr 0.85fr;
-  align-items: end;
+  gap: clamp(1rem, 3vw, 2rem);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  align-items: stretch;
 }
 
-@media (max-width: 800px) {
+@media (min-width: 900px) {
   .ro-dossier__gal {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
   }
 }
 
@@ -891,10 +970,16 @@
 .ro-dossier__cert {
   position: relative;
   display: grid;
-  gap: clamp(1.5rem, 4vw, 3rem);
-  padding: clamp(1.75rem, 4vw, 3.5rem);
+  gap: clamp(1.35rem, 4vw, 2.5rem);
+  padding: clamp(1.35rem, 4vw, 3.25rem);
   border-radius: 0.6rem;
-  background: var(--dossier-paper);
+  background:
+    linear-gradient(
+      165deg,
+      color-mix(in oklab, var(--sand-50) 92%, white) 0%,
+      var(--dossier-paper) 42%,
+      color-mix(in oklab, var(--sand-200) 35%, var(--dossier-paper)) 100%
+    );
   color: var(--dossier-paper-ink);
   box-shadow:
     inset 0 0 0 0.55rem var(--dossier-paper),
@@ -902,28 +987,71 @@
     0 40px 80px -30px rgb(0 0 0 / 0.55);
 }
 
-@media (min-width: 860px) {
+@media (max-width: 640px) {
   .ro-dossier__cert {
-    grid-template-columns: 0.85fr 1.15fr;
+    padding: 1.25rem 1rem 1.5rem;
+    border-radius: 0.5rem;
+    box-shadow:
+      inset 0 0 0 0.35rem var(--dossier-paper),
+      inset 0 0 0 0.42rem color-mix(in oklab, var(--sand-400) 65%, var(--plum-500)),
+      0 24px 48px -24px rgb(0 0 0 / 0.5);
+  }
+  .ro-dossier__cert-stamp {
+    inline-size: 5rem;
+  }
+  .ro-dossier__btn {
+    min-block-size: 48px;
+    inline-size: 100%;
+  }
+  .ro-dossier__input {
+    inline-size: 100%;
   }
 }
 
+.ro-dossier__cert-head {
+  display: grid;
+  gap: clamp(0.85rem, 2.5vw, 1.35rem);
+  justify-items: start;
+}
+
 .ro-dossier__cert-stamp {
-  position: absolute;
-  inset-block-start: 1.25rem;
-  inset-inline-start: 1.25rem;
-  inline-size: 6.5rem;
-  opacity: 0.92;
-  pointer-events: none;
+  inline-size: clamp(5.5rem, 12vw, 6.75rem);
+  margin-block-end: 0.35rem;
+  transform: rotate(-6deg);
+  opacity: 0.95;
+  transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1), opacity 450ms ease;
+}
+
+.ro-dossier__cert-stamp[data-stamped="1"] {
+  transform: rotate(-4deg);
+  opacity: 1;
+}
+
+.ro-dossier__cert-titles {
+  min-inline-size: 0;
+  max-inline-size: 36rem;
+}
+
+.ro-dossier__cert-grid {
+  display: grid;
+  gap: clamp(1.25rem, 3vw, 2.25rem);
+}
+
+@media (min-width: 860px) {
+  .ro-dossier__cert-grid {
+    grid-template-columns: 0.85fr 1.15fr;
+  }
 }
 
 .ro-dossier__cert-price {
   padding-inline-start: 0;
 }
 
-@media (min-width: 860px) {
-  .ro-dossier__cert-price {
-    padding-block-start: 4rem;
+@media (prefers-reduced-motion: reduce) {
+  .ro-dossier__cert-stamp {
+    transition: none;
+    opacity: 1;
+    transform: rotate(-6deg);
   }
 }
 

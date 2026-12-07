@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Workshop seal — brand mark + order ring. Designed to stamp in on first view.
+ * Workshop seal — ink stamp with brand mark. Used above the agreement title.
  */
 export function DossierSeal({
   label,
@@ -12,10 +12,10 @@ export function DossierSeal({
   label: string;
   orderRef: string;
   stamped?: boolean;
-  /** Smaller stamp for hero arch overlay */
+  /** Compact stamp for certificate header */
   overlay?: boolean;
 }) {
-  const ring = `${label} · ${orderRef} · RARE OUD · `;
+  const ring = `${label} · ${orderRef} · `;
   return (
     <div
       className={`ro-dossier__seal${overlay ? " ro-dossier__seal--overlay" : ""}`}
@@ -27,35 +27,33 @@ export function DossierSeal({
         <circle
           cx="70"
           cy="70"
-          r="66"
+          r="67"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.4"
-          className="ro-dossier__seal-ring"
+          strokeWidth="2.2"
         />
         <circle
           cx="70"
           cy="70"
-          r="52"
+          r="58"
           fill="none"
           stroke="currentColor"
-          strokeWidth="0.9"
-          opacity="0.55"
+          strokeWidth="0.85"
+          opacity="0.7"
         />
         <defs>
           <path
             id="ro-seal-ring"
-            d="M70,70 m-58,0 a58,58 0 1,1 116,0 a58,58 0 1,1 -116,0"
+            d="M70,70 m-54,0 a54,54 0 1,1 108,0 a54,54 0 1,1 -108,0"
           />
         </defs>
         <text
           className="ro-dossier__seal-text"
-          fontSize="8.5"
+          fontSize="9"
           fill="currentColor"
-          letterSpacing="1.2"
         >
           <textPath href="#ro-seal-ring" startOffset="0%">
-            {ring.repeat(2)}
+            {ring.repeat(3)}
           </textPath>
         </text>
       </svg>
@@ -64,11 +62,11 @@ export function DossierSeal({
         className="ro-dossier__seal-mark"
         src="/brand/logo-mark.svg"
         alt=""
-        width={48}
-        height={48}
+        width={52}
+        height={52}
       />
       <span className="ro-dossier__seal-ref" dir="ltr">
-        {orderRef.slice(0, 14)}
+        {orderRef}
       </span>
     </div>
   );

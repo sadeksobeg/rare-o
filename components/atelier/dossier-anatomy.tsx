@@ -52,7 +52,7 @@ export function DossierAnatomy({
   }
 
   return (
-    <div className="ro-dossier__anatomy-frame">
+    <div className="ro-dossier__anatomy-frame ro-sc">
       <div
         className="ro-sc__panel ro-sc__anatomy ro-dossier__anatomy-panel"
         role="region"
