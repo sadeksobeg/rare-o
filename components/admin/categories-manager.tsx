@@ -23,6 +23,10 @@ import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { useUnsavedGuard } from "@/lib/ui/use-unsaved-guard";
 import { categorySlugCandidate } from "@/lib/catalog/slug";
+import {
+  SuggestEnButton,
+  useSuggestEnglish,
+} from "@/components/admin/suggest-en";
 
 export type CategoryRow = {
   id: string;
@@ -377,6 +381,18 @@ function CategoryForm({
   const [dirty, setDirty] = useState(false);
   const [nameAr, setNameAr] = useState(row?.nameAr ?? "");
   const [nameEn, setNameEn] = useState(row?.nameEn ?? "");
+  const [enTouched, setEnTouched] = useState(Boolean(row?.nameEn?.trim()));
+  const translateLabels = {
+    translateSuggest: dict.adminUi.form.translateSuggest,
+    translatePending: dict.adminUi.form.translatePending,
+    translateFailed: dict.adminUi.form.translateFailed,
+  };
+  const {
+    suggesting,
+    error: translateError,
+    runSuggest,
+    scheduleSuggest,
+  } = useSuggestEnglish(translateLabels);
   useUnsavedGuard(dirty);
 
   const previewSlug =
@@ -414,20 +430,60 @@ function CategoryForm({
           name="nameAr"
           label={u.categoryNameAr}
           value={nameAr}
-          onChange={(e) => setNameAr(e.target.value)}
+          onChange={(e) => {
+            const v = e.target.value;
+            setNameAr(v);
+            if (mode === "create") {
+              scheduleSuggest(
+                "category-name",
+                v,
+                (t) => setNameEn(t),
+                enTouched,
+                900
+              );
+            }
+          }}
           dir="rtl"
           required
           dense
         />
-        <TextField
-          name="nameEn"
-          label={u.categoryNameEn}
-          value={nameEn}
-          onChange={(e) => setNameEn(e.target.value)}
-          dir="ltr"
-          required
-          dense
-        />
+        <div className="space-y-1.5">
+          <TextField
+            name="nameEn"
+            label={u.categoryNameEn}
+            value={nameEn}
+            onChange={(e) => {
+              setEnTouched(true);
+              setNameEn(e.target.value);
+            }}
+            dir="ltr"
+            required
+            dense
+          />
+          {mode === "create" ? (
+            <SuggestEnButton
+              labels={translateLabels}
+              suggesting={suggesting}
+              disabled={!nameAr.trim()}
+              onClick={() => {
+                setEnTouched(false);
+                runSuggest(
+                  nameAr,
+                  (t) => {
+                    setNameEn(t);
+                    setEnTouched(false);
+                  },
+                  false
+                );
+              }}
+            />
+          ) : null}
+          {translateError ? (
+            <p role="alert" className="text-xs text-[color:var(--danger)]">
+              {translateError}
+            </p>
+          ) : null}
+        </div>
       </div>
       <TextField
         name="sortOrder"
