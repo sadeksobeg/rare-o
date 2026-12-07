@@ -1154,17 +1154,20 @@
 }
 
 .ro-dossier__dialog-stage {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.65rem;
-  max-inline-size: min(96vw, 44rem);
+  inline-size: min(96vw, 48rem);
+  max-inline-size: 100%;
 }
 
 .ro-dossier__dialog-niche {
   position: relative;
-  flex: 1;
+  inline-size: 100%;
+  min-inline-size: 0;
   aspect-ratio: 4 / 5;
-  max-block-size: 82svh;
+  max-block-size: min(82svh, 90vw);
   border-radius: 999px 999px 1.1rem 1.1rem;
   overflow: hidden;
   background: var(--ink-900);
@@ -1178,7 +1181,18 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
-  padding: 5%;
+  padding: 4%;
+  display: block;
+}
+
+@media (max-width: 640px) {
+  .ro-dossier__dialog-stage {
+    grid-template-columns: minmax(0, 1fr);
+    inline-size: min(94vw, 28rem);
+  }
+  .ro-dossier__dialog-niche {
+    max-block-size: 72svh;
+  }
 }
 
 .ro-dossier__dialog-nav {
