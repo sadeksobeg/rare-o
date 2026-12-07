@@ -63,6 +63,10 @@ export default async function AdminSecuritySettingsPage() {
         disabledLabel={u.settings2faOffShort}
         enrollLabel={a.totpEnrollButton}
         resetLabel={a.totpResetButton}
+        disableLabel={a.totpDisableButton}
+        disableDoneLabel={a.totpDisableDone}
+        cancelEnrollLabel={a.totpCancelEnroll}
+        enrollHint={a.totpEnrollHint}
         sectionTitle={a.securityTab}
       />
     </AdminSettingsShell>

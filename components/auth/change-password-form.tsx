@@ -38,6 +38,7 @@ export type ChangePasswordLabels = {
   strengthStrong: string;
   strengthVeryStrong: string;
   ruleLength: string;
+  ruleLetterDigit: string;
   ruleNotTemp: string;
   ruleNotEmail: string;
   errorCurrentWrong: string;
@@ -159,6 +160,15 @@ export function ChangePasswordForm({
           </li>
           <li
             className={
+              /[A-Za-z]/.test(password) && /[0-9]/.test(password)
+                ? "text-[#1F5130]"
+                : ""
+            }
+          >
+            {labels.ruleLetterDigit}
+          </li>
+          <li
+            className={
               password.length > 0 && password !== current ? "text-[#1F5130]" : ""
             }
           >
@@ -183,7 +193,12 @@ export function ChangePasswordForm({
       <Button
         type="submit"
         loading={pending}
-        disabled={mismatch || password.length < 10}
+        disabled={
+          mismatch ||
+          password.length < 10 ||
+          !/[A-Za-z]/.test(password) ||
+          !/[0-9]/.test(password)
+        }
         className={submitClassName ?? "w-full"}
       >
         {labels.submit}

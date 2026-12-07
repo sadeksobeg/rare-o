@@ -41,12 +41,18 @@ function base32Decode(input: string): Buffer {
   return Buffer.from(out);
 }
 
-export function generateTotpSecret(account = "admin"): {
+export function generateTotpSecret(
+  account = "admin",
+  opts?: { role?: string }
+): {
   secret: string;
   otpauthUrl: string;
 } {
   const secret = base32Encode(randomBytes(20));
-  const label = encodeURIComponent(`RARE OUD:${account}`);
+  // Distinct authenticator labels per AdminUser (+ role) so support ≠ owner/admin.
+  const role = (opts?.role || "").trim();
+  const accountLabel = role ? `${role}:${account}` : account;
+  const label = encodeURIComponent(`RARE OUD:${accountLabel}`);
   const issuer = encodeURIComponent("RARE OUD");
   const otpauthUrl = `otpauth://totp/${label}?secret=${secret}&issuer=${issuer}&digits=${DIGITS}&period=${PERIOD}&algorithm=SHA1`;
   return { secret, otpauthUrl };

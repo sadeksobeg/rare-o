@@ -9,26 +9,43 @@ import {
   classifyMicError,
   micErrorMessage,
 } from "@/lib/whatsapp/messaging/mic-errors";
+import {
+  isNearSilentLevel,
+  measureAudioBuffer,
+  pickVoiceRecorderMime,
+  VOICE_PEAK_MIN,
+} from "@/lib/whatsapp/messaging/voice-level";
 
 function pickMime(): string | null {
   if (typeof MediaRecorder === "undefined") return null;
-  const candidates = [
-    "audio/ogg;codecs=opus",
-    "audio/webm;codecs=opus",
-    "audio/webm",
-    "audio/ogg",
-    "audio/mp4",
-  ];
-  for (const c of candidates) {
-    if (MediaRecorder.isTypeSupported(c)) return c;
-  }
-  return "";
+  return pickVoiceRecorderMime((c) => MediaRecorder.isTypeSupported(c));
 }
 
 function formatSec(sec: number): string {
   const m = Math.floor(sec / 60);
   const s = sec % 60;
   return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+async function measureBlobLevel(
+  blob: Blob
+): Promise<{ peak: number; rms: number } | null> {
+  if (typeof window === "undefined" || blob.size < 64) return null;
+  const AC =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext })
+      .webkitAudioContext;
+  if (!AC) return null;
+  const ctx = new AC();
+  try {
+    const raw = await blob.arrayBuffer();
+    const audio = await ctx.decodeAudioData(raw.slice(0));
+    return measureAudioBuffer(audio);
+  } catch {
+    return null;
+  } finally {
+    await ctx.close().catch(() => undefined);
+  }
 }
 
 export function VoiceRecorder({
@@ -51,6 +68,7 @@ export function VoiceRecorder({
   const [mime, setMime] = useState<string>("");
   const [inlineError, setInlineError] = useState<string | null>(null);
   const [level, setLevel] = useState(0);
+  const [checking, setChecking] = useState(false);
   const mediaRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const streamRef = useRef<MediaStream | null>(null);
@@ -59,6 +77,7 @@ export function VoiceRecorder({
   const cancelledRef = useRef(false);
   const analRef = useRef<{ ctx: AudioContext; raf: number } | null>(null);
   const sendAfterStop = useRef(false);
+  const peakLevelRef = useRef(0);
 
   useEffect(() => {
     setMime(pickMime() ?? "");
@@ -71,8 +90,8 @@ export function VoiceRecorder({
   }, []);
 
   useEffect(() => {
-    onActiveChange?.(recording || Boolean(previewBlob));
-  }, [recording, previewBlob, onActiveChange]);
+    onActiveChange?.(recording || Boolean(previewBlob) || checking);
+  }, [recording, previewBlob, checking, onActiveChange]);
 
   function stopMeter() {
     if (analRef.current) {
@@ -97,26 +116,69 @@ export function VoiceRecorder({
     setInlineError(null);
   }
 
+  function rejectSilent(msg: string) {
+    setInlineError(msg);
+    toast.error(msg);
+    chunksRef.current = [];
+    clearPreview();
+  }
+
+  async function assertAudible(
+    blob: Blob,
+    livePeak: number
+  ): Promise<boolean> {
+    const decoded = await measureBlobLevel(blob);
+    if (decoded) {
+      if (isNearSilentLevel(decoded.peak, decoded.rms)) {
+        rejectSilent(ib.voiceSilent);
+        return false;
+      }
+      return true;
+    }
+    // decode failed (some Ogg paths) — fall back to live meter peak
+    if (livePeak < VOICE_PEAK_MIN) {
+      rejectSilent(ib.voiceSilent);
+      return false;
+    }
+    return true;
+  }
+
   function startMeter(stream: MediaStream) {
     try {
-      const ctx = new AudioContext();
+      const AC =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext })
+          .webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      void ctx.resume().catch(() => undefined);
       const src = ctx.createMediaStreamSource(stream);
       const anal = ctx.createAnalyser();
-      anal.fftSize = 256;
+      anal.fftSize = 2048;
+      anal.smoothingTimeConstant = 0.3;
       src.connect(anal);
-      const data = new Uint8Array(anal.frequencyBinCount);
+      const data = new Uint8Array(anal.fftSize);
       const tick = () => {
-        anal.getByteFrequencyData(data);
-        let sum = 0;
-        for (let i = 0; i < data.length; i++) sum += data[i]!;
-        setLevel(Math.min(1, sum / (data.length * 180)));
+        anal.getByteTimeDomainData(data);
+        let sumSq = 0;
+        let peak = 0;
+        for (let i = 0; i < data.length; i++) {
+          const v = (data[i]! - 128) / 128;
+          const abs = v < 0 ? -v : v;
+          if (abs > peak) peak = abs;
+          sumSq += v * v;
+        }
+        const rms = Math.sqrt(sumSq / data.length);
+        peakLevelRef.current = Math.max(peakLevelRef.current, peak, rms);
+        // Honest meter — no fake floor that hides silence.
+        setLevel(Math.min(1, Math.max(peak * 2.2, rms * 4)));
         if (analRef.current) {
           analRef.current.raf = requestAnimationFrame(tick);
         }
       };
       analRef.current = { ctx, raf: requestAnimationFrame(tick) };
     } catch {
-      /* meter optional */
+      /* meter optional — silence gate still uses blob decode / peak ref */
     }
   }
 
@@ -133,9 +195,10 @@ export function VoiceRecorder({
   }
 
   async function start() {
-    if (disabled || recording) return;
+    if (disabled || recording || checking) return;
     clearPreview();
     setInlineError(null);
+    peakLevelRef.current = 0;
     if (!supported || typeof MediaRecorder === "undefined") {
       const msg = micErrorMessage("unsupported", ib);
       setInlineError(msg);
@@ -143,7 +206,25 @@ export function VoiceRecorder({
       return;
     }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+          channelCount: 1,
+        },
+      });
+      const tracks = stream.getAudioTracks();
+      if (
+        !tracks.length ||
+        tracks.every((t) => t.muted || t.readyState !== "live")
+      ) {
+        stream.getTracks().forEach((t) => t.stop());
+        const msg = ib.voiceSilent;
+        setInlineError(msg);
+        toast.error(msg);
+        return;
+      }
       streamRef.current = stream;
       startMeter(stream);
       const options = mime ? { mimeType: mime } : undefined;
@@ -153,6 +234,7 @@ export function VoiceRecorder({
         if (e.data.size > 0) chunksRef.current.push(e.data);
       };
       rec.onstop = () => {
+        const livePeak = peakLevelRef.current;
         stopTracks();
         if (tickRef.current) {
           window.clearInterval(tickRef.current);
@@ -161,7 +243,7 @@ export function VoiceRecorder({
         setRecording(false);
         const durationSec = Math.max(
           1,
-          Math.floor((Date.now() - startedAt.current) / 1000)
+          Math.round((Date.now() - startedAt.current) / 1000)
         );
         if (cancelledRef.current) {
           cancelledRef.current = false;
@@ -171,16 +253,31 @@ export function VoiceRecorder({
         }
         const type = rec.mimeType || mime || "audio/webm";
         const blob = new Blob(chunksRef.current, { type });
-        if (sendAfterStop.current) {
-          sendAfterStop.current = false;
-          emitFile(blob, durationSec);
-          clearPreview();
-          return;
-        }
-        const url = URL.createObjectURL(blob);
-        setPreviewBlob(blob);
-        setPreviewUrl(url);
-        setElapsed(durationSec);
+        const wantSend = sendAfterStop.current;
+        sendAfterStop.current = false;
+
+        void (async () => {
+          setChecking(true);
+          try {
+            if (blob.size < 200) {
+              rejectSilent(ib.voiceSilent);
+              return;
+            }
+            const ok = await assertAudible(blob, livePeak);
+            if (!ok) return;
+            if (wantSend) {
+              emitFile(blob, durationSec);
+              clearPreview();
+              return;
+            }
+            const url = URL.createObjectURL(blob);
+            setPreviewBlob(blob);
+            setPreviewUrl(url);
+            setElapsed(durationSec);
+          } finally {
+            setChecking(false);
+          }
+        })();
       };
       mediaRef.current = rec;
       cancelledRef.current = false;
@@ -190,7 +287,7 @@ export function VoiceRecorder({
       tickRef.current = window.setInterval(() => {
         setElapsed(Math.floor((Date.now() - startedAt.current) / 1000));
       }, 250);
-      rec.start(200);
+      rec.start(250);
       setRecording(true);
     } catch (err) {
       const msg = micErrorMessage(classifyMicError(err), ib);
@@ -216,9 +313,22 @@ export function VoiceRecorder({
   }
 
   function sendNow() {
+    if (checking) return;
     if (previewBlob) {
-      emitFile(previewBlob, Math.max(1, elapsed));
-      clearPreview();
+      const blob = previewBlob;
+      const dur = Math.max(1, elapsed);
+      const livePeak = peakLevelRef.current;
+      void (async () => {
+        setChecking(true);
+        try {
+          const ok = await assertAudible(blob, livePeak);
+          if (!ok) return;
+          emitFile(blob, dur);
+          clearPreview();
+        } finally {
+          setChecking(false);
+        }
+      })();
       return;
     }
     if (recording && mediaRef.current) {
@@ -241,14 +351,17 @@ export function VoiceRecorder({
         className="rad-voice rad-voice-bar rad-voice-preview"
         data-voice-recorder="preview"
       >
-        <audio src={previewUrl} controls />
-        <span className="rad-voice-timer">{formatSec(elapsed)}</span>
+        <audio src={previewUrl} controls preload="metadata" />
+        <span className="rad-voice-timer" title={ib.voiceDurationHint}>
+          {formatSec(elapsed)}
+        </span>
         <span className="sp" />
         <button
           type="button"
           className="rad-btn rad-gh"
           aria-label={ib.voiceCancel}
           onClick={cancel}
+          disabled={checking}
         >
           <Trash2 width={16} height={16} strokeWidth={1.5} aria-hidden />
           <span className="rad-voice-btn-label">{cancelLabel}</span>
@@ -258,6 +371,7 @@ export function VoiceRecorder({
           className="rad-btn rad-pri rad-voice-send"
           aria-label={ib.voiceSend}
           onClick={sendNow}
+          disabled={checking}
         >
           <Send width={16} height={16} strokeWidth={1.5} aria-hidden />
           <span className="rad-voice-btn-label">{sendLabel}</span>
@@ -266,39 +380,47 @@ export function VoiceRecorder({
     );
   }
 
-  if (recording) {
+  if (recording || checking) {
     return (
       <div
-        className="rad-voice rad-voice-bar rad-on"
-        data-voice-recorder="recording"
+        className={cn("rad-voice rad-voice-bar", recording && "rad-on")}
+        data-voice-recorder={checking ? "checking" : "recording"}
       >
         <span className="rad-voice-dot" aria-hidden />
         <span className="rad-voice-timer">{formatSec(elapsed)}</span>
         <span
           className="rad-voice-level"
           aria-hidden
-          style={{ ["--rad-voice-level" as string]: String(Math.max(level, 0.08)) }}
+          style={{
+            ["--rad-voice-level" as string]: String(level),
+          }}
         />
-        <span className="rad-voice-label">{ib.voiceRecording}</span>
+        <span className="rad-voice-label">
+          {checking ? ib.voiceChecking : ib.voiceRecording}
+        </span>
         <span className="sp" />
-        <button
-          type="button"
-          className="rad-btn rad-gh"
-          aria-label={ib.voiceCancel}
-          onClick={cancel}
-        >
-          <Trash2 width={16} height={16} strokeWidth={1.5} aria-hidden />
-          <span className="rad-voice-btn-label">{cancelLabel}</span>
-        </button>
-        <button
-          type="button"
-          className="rad-btn rad-pri rad-voice-send"
-          aria-label={ib.voiceSend}
-          onClick={sendNow}
-        >
-          <Send width={16} height={16} strokeWidth={1.5} aria-hidden />
-          <span className="rad-voice-btn-label">{sendLabel}</span>
-        </button>
+        {!checking ? (
+          <>
+            <button
+              type="button"
+              className="rad-btn rad-gh"
+              aria-label={ib.voiceCancel}
+              onClick={cancel}
+            >
+              <Trash2 width={16} height={16} strokeWidth={1.5} aria-hidden />
+              <span className="rad-voice-btn-label">{cancelLabel}</span>
+            </button>
+            <button
+              type="button"
+              className="rad-btn rad-pri rad-voice-send"
+              aria-label={ib.voiceSend}
+              onClick={sendNow}
+            >
+              <Send width={16} height={16} strokeWidth={1.5} aria-hidden />
+              <span className="rad-voice-btn-label">{sendLabel}</span>
+            </button>
+          </>
+        ) : null}
       </div>
     );
   }

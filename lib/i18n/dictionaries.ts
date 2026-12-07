@@ -772,6 +772,11 @@ type Dict = {
     voiceMicTest: string;
     voiceMicTestOk: string;
     voiceRecording: string;
+    /** Near-silent recording blocked before upload. */
+    voiceSilent: string;
+    voiceChecking: string;
+    /** Explains the timer next to preview (browser duration can be 0:00 on some codecs). */
+    voiceDurationHint: string;
     qrSearchPlaceholder: string;
     qrManage: string;
     qrAdd: string;
@@ -1836,6 +1841,10 @@ type Dict = {
     totpEnrollRequired: string;
     totpEnrollButton: string;
     totpResetButton: string;
+    totpDisableButton: string;
+    totpDisableDone: string;
+    totpCancelEnroll: string;
+    totpEnrollHint: string;
     showPassword: string;
     hidePassword: string;
     sessionInvalidatedNotice: string;
@@ -1877,6 +1886,7 @@ type Dict = {
     strengthStrong: string;
     strengthVeryStrong: string;
     ruleLength: string;
+    ruleLetterDigit: string;
     ruleNotTemp: string;
     ruleNotEmail: string;
     errorCurrentWrong: string;
@@ -2692,6 +2702,10 @@ const ar: Dict = {
     voiceMicTest: "اختبار الميكروفون",
     voiceMicTestOk: "الميكروفون يعمل",
     voiceRecording: "جارٍ التسجيل…",
+    voiceSilent:
+      "لم يُلتقط صوت واضح من الميكروفون. تأكد من اختيار الميكروفون الصحيح وصلاحية الموقع، ثم سجّل من جديد قبل الإرسال.",
+    voiceChecking: "جارٍ التحقق من التسجيل…",
+    voiceDurationHint: "مدة التسجيل من ساعة الإيقاف (قد يعرض المشغّل 0:00 لبعض الصيغ)",
     qrSearchPlaceholder: "ابحث في الردود الجاهزة…",
     qrManage: "إدارة الردود",
     qrAdd: "إضافة رد",
@@ -3890,6 +3904,11 @@ const ar: Dict = {
     totpEnrollRequired: "فعّل التحقق بخطوتين من إعدادات الأمان قبل الدخول.",
     totpEnrollButton: "ابدأ تفعيل التحقق بخطوتين",
     totpResetButton: "إعادة ضبط التحقق بخطوتين",
+    totpDisableButton: "إلغاء التحقق بخطوتين",
+    totpDisableDone: "تم إلغاء التحقق بخطوتين لهذا الحساب. يمكنك تفعيله مجدداً في أي وقت.",
+    totpCancelEnroll: "إلغاء",
+    totpEnrollHint:
+      "كل حساب إدارة/دعم له سر تحقق خاص به. امسح الرمز في Google Authenticator ثم أدخل الرمز من 6 أرقام للتأكيد. احذف أي إدخال قديم لنفس البريد أولاً.",
     showPassword: "إظهار",
     hidePassword: "إخفاء",
     sessionInvalidatedNotice:
@@ -3936,10 +3955,12 @@ const ar: Dict = {
     strengthStrong: "قوية",
     strengthVeryStrong: "قوية جداً",
     ruleLength: "10 أحرف على الأقل",
+    ruleLetterDigit: "حرف ورقم على الأقل",
     ruleNotTemp: "مختلفة عن كلمة المرور المؤقتة",
     ruleNotEmail: "مختلفة عن بريدك الإلكتروني",
     errorCurrentWrong: "كلمة المرور الحالية غير صحيحة.",
-    errorWeak: "كلمة المرور يجب أن تكون 10 أحرف على الأقل.",
+    errorWeak:
+      "كلمة المرور ضعيفة: يلزم 10 أحرف على الأقل مع حرف ورقم.",
     errorSameAsTemp: "لا يمكن استخدام كلمة المرور المؤقتة نفسها.",
     errorSameAsEmail: "لا يمكن أن تكون كلمة المرور بريدك الإلكتروني.",
     success: "تم تعيين كلمة المرور. سجّلنا خروجك من الأجهزة الأخرى.",
@@ -4752,6 +4773,11 @@ const en: Dict = {
     voiceMicTest: "Test microphone",
     voiceMicTestOk: "Microphone works",
     voiceRecording: "Recording…",
+    voiceSilent:
+      "No clear microphone audio was captured. Check the correct mic and site permission, then record again before sending.",
+    voiceChecking: "Checking recording…",
+    voiceDurationHint:
+      "Recording length from the stop timer (the player may show 0:00 for some codecs)",
     qrSearchPlaceholder: "Search quick replies…",
     qrManage: "Manage replies",
     qrAdd: "Add reply",
@@ -5965,6 +5991,12 @@ const en: Dict = {
     totpEnrollRequired: "Turn on two-factor authentication in security settings before signing in.",
     totpEnrollButton: "Start 2FA enrollment",
     totpResetButton: "Reset two-factor authentication",
+    totpDisableButton: "Turn off two-factor authentication",
+    totpDisableDone:
+      "Two-factor authentication is off for this account. You can enroll again anytime.",
+    totpCancelEnroll: "Cancel",
+    totpEnrollHint:
+      "Each admin/support account has its own authenticator secret. Scan with Google Authenticator, then enter the 6-digit code. Remove any old RARE OUD entry for this email first.",
     showPassword: "Show",
     hidePassword: "Hide",
     sessionInvalidatedNotice:
@@ -6011,10 +6043,12 @@ const en: Dict = {
     strengthStrong: "Strong",
     strengthVeryStrong: "Very strong",
     ruleLength: "At least 10 characters",
+    ruleLetterDigit: "At least one letter and one digit",
     ruleNotTemp: "Different from the temporary password",
     ruleNotEmail: "Different from your email",
     errorCurrentWrong: "The current password is incorrect.",
-    errorWeak: "Password must be at least 10 characters.",
+    errorWeak:
+      "Password is too weak: use at least 10 characters with a letter and a digit.",
     errorSameAsTemp: "You can't reuse the temporary password.",
     errorSameAsEmail: "Your password can't be your email address.",
     success: "Password set. We signed you out of other devices.",

@@ -7,6 +7,14 @@ export type PasswordPolicyError =
   | "SAME_AS_EMAIL"
   | "CURRENT_WRONG";
 
+/** Strong enough for handed/temp passwords: length + letter + digit. */
+export function isStrongPassword(password: string): boolean {
+  if (password.length < 10) return false;
+  if (!/[A-Za-z]/.test(password)) return false;
+  if (!/[0-9]/.test(password)) return false;
+  return true;
+}
+
 export function checkNewPassword(
   newPassword: string,
   confirmPassword: string,
@@ -14,7 +22,7 @@ export function checkNewPassword(
   email: string
 ): PasswordPolicyError | null {
   if (newPassword !== confirmPassword) return "MISMATCH";
-  if (newPassword.length < 10) return "WEAK";
+  if (!isStrongPassword(newPassword)) return "WEAK";
   if (newPassword === currentPassword) return "SAME_AS_CURRENT";
   if (newPassword.toLowerCase() === email.trim().toLowerCase()) {
     return "SAME_AS_EMAIL";
