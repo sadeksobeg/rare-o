@@ -411,20 +411,6 @@ function CategoryForm({
       onChange={() => setDirty(true)}
     >
       {row ? <input type="hidden" name="id" value={row.id} /> : null}
-      <div className="space-y-1.5">
-        <p className="text-xs text-[color:var(--rad-muted)]">{u.categorySlug}</p>
-        <p
-          className="rounded-[10px] border border-[color:var(--rad-bd)] bg-[color:var(--rad-surface2)] px-3 py-2.5 font-mono text-sm"
-          dir="ltr"
-        >
-          {previewSlug || "—"}
-        </p>
-        <p className="text-[11px] text-[color:var(--rad-muted)]">
-          {mode === "edit"
-            ? dict.adminUi.form.slugLockedHint
-            : dict.adminUi.form.slugAutoHint}
-        </p>
-      </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <TextField
           name="nameAr"
@@ -484,6 +470,21 @@ function CategoryForm({
             </p>
           ) : null}
         </div>
+      </div>
+      <div className="space-y-1.5">
+        <p className="text-xs text-[color:var(--rad-muted)]">{u.categorySlug}</p>
+        <p
+          className="rounded-[10px] border border-[color:var(--rad-bd)] bg-[color:var(--rad-surface2)] px-3 py-2.5 font-mono text-sm"
+          dir="ltr"
+          aria-live="polite"
+        >
+          {previewSlug || "—"}
+        </p>
+        <p className="text-[11px] text-[color:var(--rad-muted)]">
+          {mode === "edit"
+            ? dict.adminUi.form.slugLockedHint
+            : dict.adminUi.form.slugAutoHint}
+        </p>
       </div>
       <TextField
         name="sortOrder"

@@ -873,6 +873,7 @@ export async function createCategoryAction(
   }
   const nameAr = String(formData.get("nameAr") ?? "");
   const nameEn = String(formData.get("nameEn") ?? "");
+  // Arabic-first slug (matches admin create UX).
   const slug = await ensureUniqueCategorySlug(
     categorySlugCandidate(nameEn, nameAr)
   );
