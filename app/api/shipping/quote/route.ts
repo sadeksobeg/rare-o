@@ -103,6 +103,8 @@ export async function POST(req: Request) {
         alternate: m.price.alt
           ? { amount: m.price.alt.amount, currency: m.price.alt.currency }
           : null,
+        etaMinDays: m.etaMinDays,
+        etaMaxDays: m.etaMaxDays,
         rateId: m.rateId,
       })),
     });

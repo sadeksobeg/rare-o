@@ -515,6 +515,26 @@ export async function shippingSaveDestinationAction(plan: import("@/lib/shipping
   });
 }
 
+/** Soft-remove a method assignment from one destination (rates off; catalog kept). */
+export async function shippingRemoveDestinationMethodAction(input: {
+  countryCode: string;
+  methodId: string;
+}) {
+  return withAdmin(async (actor, adminId) => {
+    const { removeDestinationMethod } = await import("@/lib/shipping/destination-board");
+    const res = await removeDestinationMethod(input.countryCode, input.methodId, actor);
+    if (res.ok) {
+      await audit(adminId, "shipping.destination.method.remove", "ShippingCountry", input.countryCode, {
+        methodId: input.methodId,
+        deactivated: res.deactivated,
+        actor,
+      });
+      revalidateShipping();
+    }
+    return res;
+  });
+}
+
 /** The board's "new shipping method": made active, ready to switch on for a destination. */
 export async function shippingCreateBoardMethodAction(input: { labelAr: string; labelEn: string; mode: string; etaMinDays: number | null; etaMaxDays: number | null }) {
   return withAdmin(async (_actor, adminId) => {

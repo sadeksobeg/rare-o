@@ -6,9 +6,9 @@ import {
   type PlatformCurrencyCode,
 } from "@/lib/catalog/currency";
 import {
-  controlClass,
   controlLabelClass,
   controlLabelTextClass,
+  selectControlClass,
 } from "@/lib/ui/form-classes";
 import { cn } from "@/lib/utils";
 
@@ -54,7 +54,7 @@ export function CurrencySelect({
         name={name}
         required={required}
         dir="ltr"
-        className={controlClass}
+        className={selectControlClass}
         {...(controlled
           ? {
               value: coercePlatformCurrency(value),

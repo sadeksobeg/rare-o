@@ -4,8 +4,13 @@ import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, ChevronDown, Clock, Package, Plane, Plus, Search, Ship, Trash2, Truck, Weight, X } from "lucide-react";
-import { shippingCreateBoardMethodAction, shippingSaveDestinationAction } from "@/app/shipping-admin-actions";
+import {
+  shippingCreateBoardMethodAction,
+  shippingRemoveDestinationMethodAction,
+  shippingSaveDestinationAction,
+} from "@/app/shipping-admin-actions";
 import type { Band, BoardCountry, BoardMethod, DestinationPlan } from "@/lib/shipping/destination-board";
+import { badgeLabel, computeMethodBadges, type QuoteMethodUi } from "@/lib/shipping/quote-ui";
 
 const CURRENCIES: [string, string, string][] = [
   ["USD", "دولار", "Dollar"],
@@ -166,10 +171,13 @@ function Editor({ country, methods, ar, name }: { country: BoardCountry; methods
   const firstCur = country.currency && country.currency !== "MIX" ? country.currency : "USD";
   const [currency, setCurrency] = useState(firstCur);
   const [active, setActive] = useState(country.active);
+  /** Any rate row for the method (incl. soft-disabled) — reused when re-adding. */
   const rateOf = (id: string) => country.rates.find((r) => r.methodId === id);
+  /** Active assignment only — soft-deleted rates stay out of the destination list. */
+  const activeRateOf = (id: string) => country.rates.find((r) => r.methodId === id && r.active);
   const [extra, setExtra] = useState<BoardMethod[]>([]);
   const all = [...methods, ...extra.filter((x) => !methods.some((m) => m.id === x.id))];
-  const usable = all.filter((m) => m.active || rateOf(m.id));
+  const usable = all.filter((m) => m.active || activeRateOf(m.id) || rateOf(m.id));
   const initRow = (m: BoardMethod, on = false): Row => {
     const r = rateOf(m.id);
     const basis = r?.basis === "PER_KG" ? "PER_KG" : r?.basis === "TIERED_PER_PARCEL" ? "TIERED_PER_PARCEL" : "PER_PARCEL";
@@ -187,7 +195,7 @@ function Editor({ country, methods, ar, name }: { country: BoardCountry; methods
       approve: false,
     };
   };
-  const [rows, setRows] = useState<Row[]>(() => usable.map((m) => initRow(m)));
+  const [rows, setRows] = useState<Row[]>(() => usable.filter((m) => activeRateOf(m.id)).map((m) => initRow(m)));
   const [open, setOpen] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
   const [making, setMaking] = useState(false);
@@ -227,6 +235,63 @@ function Editor({ country, methods, ar, name }: { country: BoardCountry; methods
     return L(`${r.bands.length} شرائح وزن`, `${r.bands.length} weight bands`);
   };
 
+  const removeMethod = (methodId: string) => {
+    const m = all.find((x) => x.id === methodId);
+    const label = m ? mName(m) : methodId;
+    const hasRate = Boolean(rateOf(methodId));
+    const msg = hasRate
+      ? L(
+          `إزالة «${label}» من هذه الوجهة؟ تُعطَّل أسعارها هنا فقط — كتالوج الطرق العام يبقى.`,
+          `Remove “${label}” from this destination? Its rates here are deactivated only — the global method catalog stays.`
+        )
+      : L(`إزالة «${label}» من هذه الوجهة؟`, `Remove “${label}” from this destination?`);
+    if (!window.confirm(msg)) return;
+    start(async () => {
+      if (hasRate) {
+        const res = await shippingRemoveDestinationMethodAction({ countryCode: country.code, methodId });
+        if (!res || !("ok" in res) || !res.ok) {
+          setNote({ ok: false, text: L("تعذّر إزالة الطريقة من الوجهة.", "Could not remove the method from this destination.") });
+          return;
+        }
+      }
+      setRows((rs) => rs.filter((r) => r.methodId !== methodId));
+      if (open === methodId) setOpen(null);
+      setNote({
+        ok: true,
+        text: L("أُزيلت الطريقة من هذه الوجهة.", "Method removed from this destination."),
+      });
+      router.refresh();
+    });
+  };
+
+  /** Customer-pays preview badges at 1 kg (system-computed; no invented ETAs). */
+  const payBadges = (() => {
+    const quoteRows: QuoteMethodUi[] = [];
+    for (const r of onRows) {
+      if (imported(r.methodId) || !valid(r)) continue;
+      const m = all.find((x) => x.id === r.methodId);
+      if (!m) continue;
+      const amount = priceFor(r, 1);
+      if (amount == null) continue;
+      quoteRows.push({
+        code: m.id,
+        labelAr: m.labelAr,
+        labelEn: m.labelEn,
+        mode: m.mode ?? null,
+        speed: null,
+        security: null,
+        consolidation: false,
+        note: null,
+        amount,
+        currency,
+        alternate: null,
+        etaMinDays: m.etaMinDays,
+        etaMaxDays: m.etaMaxDays,
+      });
+    }
+    return computeMethodBadges(quoteRows);
+  })();
+
   const save = () =>
     start(async () => {
       const res = await shippingSaveDestinationAction({ countryCode: country.code, active, currency, methods: rows });
@@ -258,20 +323,22 @@ function Editor({ country, methods, ar, name }: { country: BoardCountry; methods
             <span aria-hidden> · </span>
             <label className="sb-cursel">
               <span>{L("العملة", "Currency")}</span>
-              <select
-                value={currency}
-                onChange={(e) => {
-                  setCurrency(e.target.value);
-                  touch();
-                }}
-              >
-                {CURRENCIES.map(([c, a, e]) => (
-                  <option key={c} value={c}>
-                    {c} — {ar ? a : e}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown width={14} height={14} strokeWidth={1.75} aria-hidden />
+              <span className="sb-cursel__ctrl">
+                <select
+                  value={currency}
+                  onChange={(e) => {
+                    setCurrency(e.target.value);
+                    touch();
+                  }}
+                >
+                  {CURRENCIES.map(([c, a, e]) => (
+                    <option key={c} value={c}>
+                      {c} — {ar ? a : e}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown width={14} height={14} strokeWidth={1.75} aria-hidden />
+              </span>
             </label>
           </p>
         </div>
@@ -304,11 +371,11 @@ function Editor({ country, methods, ar, name }: { country: BoardCountry; methods
         {rows.map((r) => {
           const m = all.find((x) => x.id === r.methodId);
           if (!m) return null;
-          const rate = rateOf(m.id);
+          const rate = activeRateOf(m.id) ?? (r.on ? rateOf(m.id) : undefined);
           const Icon = MODE_ICON[(m.mode as keyof typeof MODE_ICON) ?? "OTHER"] ?? Package;
           const isOpen = open === m.id;
-          // a method this destination never used is offered under "add a method"
-          if (!r.on && !rate && !isOpen) return null;
+          // Soft-deleted / never-assigned methods are offered under "add a method"
+          if (!r.on && !activeRateOf(m.id) && !isOpen) return null;
           return (
             <li key={m.id} className="sb-m" data-on={r.on || undefined} data-open={isOpen || undefined}>
               <div className="sb-m__top">
@@ -328,6 +395,16 @@ function Editor({ country, methods, ar, name }: { country: BoardCountry; methods
                   </small>
                 </button>
                 {rate && !rate.verified && r.on ? <span className="sb-tag">{L("غير معتمد", "Not approved")}</span> : null}
+                <button
+                  type="button"
+                  className="sb-m__del"
+                  onClick={() => removeMethod(m.id)}
+                  disabled={pending}
+                  aria-label={L(`إزالة ${mName(m)} من الوجهة`, `Remove ${mName(m)} from destination`)}
+                  title={L("إزالة من هذه الوجهة", "Remove from this destination")}
+                >
+                  <Trash2 width={15} height={15} strokeWidth={1.5} aria-hidden />
+                </button>
                 <label className="rad-switch">
                   <input
                     type="checkbox"
@@ -392,13 +469,26 @@ function Editor({ country, methods, ar, name }: { country: BoardCountry; methods
 
       <AddMethod
         ar={ar}
-        offered={usable.filter((m) => !rows.find((r) => r.methodId === m.id)?.on && !rateOf(m.id))}
+        offered={usable.filter((m) => {
+          const row = rows.find((r) => r.methodId === m.id);
+          if (row?.on) return false;
+          if (row && activeRateOf(m.id)) return false;
+          if (!row && activeRateOf(m.id)) return false;
+          return true;
+        })}
         mName={mName}
         open={making}
         setOpen={setMaking}
         onPick={(id) => {
-          edit(id, { on: true });
+          setRows((rs) => {
+            if (rs.some((r) => r.methodId === id)) {
+              return rs.map((r) => (r.methodId === id ? { ...r, on: true } : r));
+            }
+            const m = all.find((x) => x.id === id);
+            return m ? [...rs, initRow(m, true)] : rs;
+          });
           setOpen(id);
+          touch();
         }}
         onCreated={(m) => {
           setExtra((x) => [...x, m]);
@@ -425,9 +515,21 @@ function Editor({ country, methods, ar, name }: { country: BoardCountry; methods
             <tbody>
               {onRows.map((r) => {
                 const m = all.find((x) => x.id === r.methodId)!;
+                const badges = payBadges.get(m.id) ?? [];
                 return (
-                  <tr key={r.methodId}>
-                    <th scope="row">{mName(m)}</th>
+                  <tr key={r.methodId} data-cheapest={badges.includes("cheapest") || undefined} data-fastest={badges.includes("fastest") || undefined}>
+                    <th scope="row">
+                      <span className="sb-see__name">{mName(m)}</span>
+                      {badges.length ? (
+                        <span className="sb-see__badges">
+                          {badges.map((b) => (
+                            <span key={b} className="sb-see__badge" data-kind={b}>
+                              {badgeLabel(b, ar ? "ar" : "en")}
+                            </span>
+                          ))}
+                        </span>
+                      ) : null}
+                    </th>
                     {[1, 3, 10].map((kg) => {
                       const v = imported(r.methodId) || !valid(r) ? null : priceFor(r, kg);
                       return <td key={kg}>{v == null ? "—" : <bdi dir="ltr">{money(v, currency, ar)}</bdi>}</td>;
