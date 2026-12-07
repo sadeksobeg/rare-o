@@ -19,9 +19,10 @@ export const getAdminRole = cache(async (adminId: string): Promise<AdminRole> =>
 });
 
 /**
- * Developer-company gate: accounts, roles, the support plan and the support
- * console. The client (owner/admin) keeps every operational admin page but
- * cannot create or change accounts.
+ * Developer-company gate: accounts, roles, the support plan, the support
+ * console, and private atelier presentations. The client (owner/admin) keeps
+ * every operational admin page but cannot create or change accounts, nor edit
+ * atelier presentation content.
  */
 export async function requireSupportSession(): Promise<AdminSession> {
   const session = await requireAdminSession();

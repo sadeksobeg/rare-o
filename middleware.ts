@@ -368,6 +368,7 @@ export const config = {
     "/forbidden",
     "/track/:path*",
     "/order/:path*",
+    "/atelier/:path*",
     "/invoice/:path*",
     "/wholesale-invoice/:path*",
     "/deal-invoice/:path*",

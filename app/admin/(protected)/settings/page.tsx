@@ -1,5 +1,6 @@
 import Link from "next/link";
 import {
+  Hammer,
   MessageSquare,
   ShieldCheck,
   Store,
@@ -16,7 +17,7 @@ import type { StatusTone } from "@/lib/ui/status";
 export const dynamic = "force-dynamic";
 
 export default async function AdminSettingsHubPage() {
-  const { dict } = await getRequestDictionary();
+  const { dict, locale } = await getRequestDictionary();
   const u = dict.adminUi;
   const session = await getAdminSession();
 
@@ -69,6 +70,17 @@ export default async function AdminSettingsHubPage() {
       icon: ShieldCheck,
       status: admin?.totpEnabledAt ? u.settings2faOn : u.settings2faOff,
       tone: (admin?.totpEnabledAt ? "success" : "attention") as StatusTone,
+    },
+    {
+      href: "/admin/atelier",
+      title: locale === "ar" ? "عرض الورشة" : "Atelier page",
+      lead:
+        locale === "ar"
+          ? "صفحة خاصة للعميل: نصوص ومواصفات ورابط سري."
+          : "Private client page: copy, specs, and secret link.",
+      icon: Hammer,
+      status: undefined as string | undefined,
+      tone: "info" as StatusTone,
     },
   ] as const;
 

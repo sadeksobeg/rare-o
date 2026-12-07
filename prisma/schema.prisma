@@ -1499,3 +1499,34 @@ model AppErrorLog {
 
   @@index([resolvedAt, lastAt])
 }
+
+/// Private workshop commission presentation — secret link, not storefront catalog.
+model AtelierPresentation {
+  id             String    @id @default(cuid())
+  publicToken    String    @unique
+  /// draft | live | archived
+  status         String    @default("draft")
+  clientName     String    @default("")
+  modelNameAr    String    @default("")
+  modelNameEn    String    @default("")
+  modelNumber    String    @default("")
+  headlineAr     String    @default("")
+  headlineEn     String    @default("")
+  leadAr         String    @default("")
+  leadEn         String    @default("")
+  workshopNoteAr String    @default("")
+  workshopNoteEn String    @default("")
+  priceUsd       Int       @default(0)
+  currency       String    @default("USD")
+  /// Same shape as Product.oudSpecs
+  oudSpecs       Json?
+  heroImagePath  String    @default("")
+  sideImagePath  String    @default("")
+  /// Empty = platform WhatsApp business number
+  whatsappE164   String    @default("")
+  publishedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([status])
+}

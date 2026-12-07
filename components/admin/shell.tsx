@@ -170,7 +170,20 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
     {
       title: dict.common.navSystem,
       items: [
-        ...(isSupport ? [{ href: "/admin/support", label: sc.consoleTitle, badge: onlineOthers }] : []),
+        ...(isSupport
+          ? [
+              { href: "/admin/support", label: sc.consoleTitle, badge: onlineOthers },
+              {
+                href: "/admin/atelier",
+                label: locale === "ar" ? "عرض الورشة" : "Atelier page",
+              },
+            ]
+          : [
+              {
+                href: "/admin/atelier",
+                label: locale === "ar" ? "عرض الورشة" : "Atelier page",
+              },
+            ]),
         { href: "/admin/shipping", label: a.shipping },
         {
           href: "/admin/returns",
@@ -204,6 +217,7 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
     "/admin/support": sc.consoleTitle,
     "/admin/shipping": a.shipping,
     "/admin/returns": a.returns,
+    "/admin/atelier": locale === "ar" ? "عرض الورشة" : "Atelier page",
     "/admin/settings": dict.adminUi.settingsHubTitle,
     "/admin/notifications": dict.adminUi.notificationsTitle,
   };

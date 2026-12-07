@@ -27,6 +27,7 @@ import {
   Wallet,
   LifeBuoy,
   MessagesSquare,
+  Hammer,
   type LucideProps,
 } from "lucide-react";
 import Link from "next/link";
@@ -65,6 +66,7 @@ const NAV_ICONS: Record<string, IconComp> = {
   "/admin/support": LifeBuoy,
   "/admin/shipping": Truck,
   "/admin/notifications": BellRing,
+  "/admin/atelier": Hammer,
   "/admin/settings": Settings,
 };
 
