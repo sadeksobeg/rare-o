@@ -33,15 +33,18 @@ export function DossierAnatomy({
   pendingLabel: string;
 }) {
   const ar = locale === "ar";
-  const [mode, setMode] = useState<"whole" | "apart">("whole");
-  const [amount, setAmount] = useState(0);
+  const [mode, setMode] = useState<"whole" | "apart">("apart");
+  const [amount, setAmount] = useState(0.55);
   const [active, setActive] = useState<string>("face");
   const calm =
     typeof window !== "undefined" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const embedProgress = mode === "whole" ? 0 : Math.max(0.15, amount);
-  const step = mode === "whole" ? -1 : Math.max(0, PARTS.find((p) => p.id === active)?.chapter ?? 0);
+  const embedProgress = mode === "whole" ? 0 : Math.max(0.12, amount);
+  const step =
+    mode === "whole"
+      ? -1
+      : Math.max(0, PARTS.find((p) => p.id === active)?.chapter ?? 0);
 
   const activePart = PARTS.find((p) => p.id === active) ?? PARTS[0]!;
   const note = partNotes[activePart.id];
@@ -54,9 +57,13 @@ export function DossierAnatomy({
 
   return (
     <div className="ro-dossier__anatomy">
-      <div>
+      <div className="ro-dossier__anatomy-main">
         <div className="ro-dossier__controls">
-          <div className="ro-dossier__seg" role="group" aria-label={ar ? "حالة العرض" : "View mode"}>
+          <div
+            className="ro-dossier__seg"
+            role="group"
+            aria-label={ar ? "حالة العرض" : "View mode"}
+          >
             <button
               type="button"
               aria-pressed={mode === "whole"}
@@ -78,7 +85,7 @@ export function DossierAnatomy({
               {ar ? "مفكَّك" : "Apart"}
             </button>
           </div>
-          <label className="flex min-w-[10rem] flex-1 items-center gap-2 text-sm">
+          <label className="ro-dossier__slider-wrap">
             <span className="sr-only">{ar ? "درجة التفكيك" : "Disassembly"}</span>
             <input
               className="ro-dossier__slider"
@@ -97,7 +104,7 @@ export function DossierAnatomy({
             />
           </label>
         </div>
-        <div className="ro-dossier__stage">
+        <div className="ro-dossier__stage" data-ready="">
           {chapters.length === 0 ? (
             <div className="ro-dossier__skel" aria-hidden />
           ) : (
@@ -112,23 +119,24 @@ export function DossierAnatomy({
           )}
         </div>
       </div>
-      <div>
+      <aside className="ro-dossier__anatomy-side">
         <ul className="ro-dossier__parts">
           {PARTS.map((p) => (
             <li key={p.id}>
               <button
                 type="button"
+                className="ro-dossier__part-btn"
                 aria-current={active === p.id ? "true" : undefined}
                 onClick={() => {
                   setActive(p.id);
                   setMode("apart");
-                  setAmount((a) => Math.max(a, 0.35));
+                  setAmount((a) => Math.max(a, 0.4));
                 }}
                 onFocus={() => setActive(p.id)}
               >
-                {ar ? p.ar : p.en}
+                <span>{ar ? p.ar : p.en}</span>
                 {p.id === "face" && facePending ? (
-                  <span className="ro-dossier__chip ms-2">{pendingLabel}</span>
+                  <span className="ro-dossier__chip">{pendingLabel}</span>
                 ) : null}
               </button>
             </li>
@@ -142,12 +150,12 @@ export function DossierAnatomy({
           ) : (
             <p>
               {ar
-                ? "سطر عن أثر هذا الجزء في الصوت يُضاف من الإدارة."
-                : "A short note on this part’s voice can be added in admin."}
+                ? "اسحب النموذج، وانقر جزءاً لترى أثره في الصوت."
+                : "Drag the model, tap a part to hear how it shapes the voice."}
             </p>
           )}
         </div>
-      </div>
+      </aside>
     </div>
   );
 }
