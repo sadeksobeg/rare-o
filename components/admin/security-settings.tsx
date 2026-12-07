@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import {
   confirmAdminTotpAction,
+  disableAdminTotpAction,
   enrollAdminTotpAction,
 } from "@/app/actions";
 import { AdminSettingsCard } from "@/components/admin/settings-shell";
@@ -20,6 +21,10 @@ export function AdminSecuritySettings({
   disabledLabel = "Off",
   enrollLabel = "Enable 2FA",
   resetLabel = "Reset 2FA",
+  disableLabel = "Turn off 2FA",
+  disableDoneLabel = "Two-factor authentication is off for this account.",
+  cancelEnrollLabel = "Cancel",
+  enrollHint = "Scan the QR in Google Authenticator, then enter the 6-digit code to confirm.",
   sectionTitle = "2FA",
 }: {
   email: string;
@@ -29,6 +34,10 @@ export function AdminSecuritySettings({
   disabledLabel?: string;
   enrollLabel?: string;
   resetLabel?: string;
+  disableLabel?: string;
+  disableDoneLabel?: string;
+  cancelEnrollLabel?: string;
+  enrollHint?: string;
   sectionTitle?: string;
 }) {
   const router = useRouter();
@@ -54,9 +63,39 @@ export function AdminSecuritySettings({
       }
       setEnabled(false);
       setEnroll(res);
-      setMessage(
-        "Scan the QR in Google Authenticator, then enter the 6-digit code to confirm."
-      );
+      setMessage(enrollHint);
+    });
+  };
+
+  const unlink = () => {
+    setError(null);
+    setMessage(null);
+    start(async () => {
+      const res = await disableAdminTotpAction();
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      setEnroll(null);
+      setEnabled(false);
+      setMessage(disableDoneLabel);
+      router.refresh();
+    });
+  };
+
+  const cancelEnroll = () => {
+    setError(null);
+    start(async () => {
+      // Clear pending secret so a half-finished enroll cannot lock the account.
+      const res = await disableAdminTotpAction();
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      setEnroll(null);
+      setEnabled(false);
+      setMessage(null);
+      router.refresh();
     });
   };
 
@@ -81,6 +120,16 @@ export function AdminSecuritySettings({
           <Button type="button" loading={pending} onClick={beginEnroll}>
             {!enabled ? enrollLabel : resetLabel}
           </Button>
+          {enabled ? (
+            <Button
+              type="button"
+              variant="quiet"
+              loading={pending}
+              onClick={unlink}
+            >
+              {disableLabel}
+            </Button>
+          ) : null}
         </div>
       ) : null}
 
@@ -96,9 +145,7 @@ export function AdminSecuritySettings({
               className="rounded-[12px] border border-[color:var(--rad-bd)] bg-white p-2"
             />
             <p className="max-w-xs" style={{ color: "var(--rad-tx2)" }}>
-              Open Google Authenticator → add account → scan this code. If
-              scanning fails, enter the secret manually below. Remove any old
-              RARE OUD entry first.
+              {enrollHint}
             </p>
           </div>
 
@@ -156,7 +203,17 @@ export function AdminSecuritySettings({
               maxLength={8}
               pattern="[0-9 ]*"
             />
-            <Button type="submit">Confirm enrollment</Button>
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit">Confirm enrollment</Button>
+              <Button
+                type="button"
+                variant="quiet"
+                loading={pending}
+                onClick={cancelEnroll}
+              >
+                {cancelEnrollLabel}
+              </Button>
+            </div>
           </form>
         </div>
       ) : null}

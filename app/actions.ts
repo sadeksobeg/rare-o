@@ -322,7 +322,14 @@ export async function enrollAdminTotpAction(): Promise<
     hashRecoveryCodes,
   } = await import("@/lib/auth/totp");
   const QRCode = (await import("qrcode")).default;
-  const { secret, otpauthUrl } = generateTotpSecret(session.email);
+  const adminRow = await prisma.adminUser.findUnique({
+    where: { id: session.sub },
+    select: { email: true, role: true },
+  });
+  const accountEmail = adminRow?.email ?? session.email;
+  const { secret, otpauthUrl } = generateTotpSecret(accountEmail, {
+    role: adminRow?.role || undefined,
+  });
   const recoveryCodes = generateRecoveryCodes(8);
   const qrDataUrl = await QRCode.toDataURL(otpauthUrl, {
     errorCorrectionLevel: "M",
