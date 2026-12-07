@@ -37,6 +37,8 @@ type QuoteData = {
     speed?: string | null;
     security?: string | null;
     consolidation?: boolean;
+    etaMinDays?: number | null;
+    etaMaxDays?: number | null;
     price: { total: number; currency: string; base: number; handling: number };
     unverified: boolean;
     warnings: string[];
@@ -66,6 +68,8 @@ export function SimulatorPanel({ locale }: { locale: string }) {
       amount: m.price.total,
       currency: m.price.currency,
       alternate: null,
+      etaMinDays: m.etaMinDays,
+      etaMaxDays: m.etaMaxDays,
     }));
   }, [result]);
 

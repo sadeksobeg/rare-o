@@ -12,6 +12,9 @@ export type QuoteMethodUi = {
   amount: number;
   currency: string;
   alternate: { amount: number; currency: string } | null;
+  /** Optional real ETA — preferred over mode/speed for the fastest badge. */
+  etaMinDays?: number | null;
+  etaMaxDays?: number | null;
 };
 
 export type QuoteOkUi = {
@@ -65,9 +68,18 @@ function securityRank(security: string | null): number {
   return 0;
 }
 
+/** Prefer real ETA (lower min days = faster). Null ETA → not ranked. */
+function etaRank(m: QuoteMethodUi): number | null {
+  const min = m.etaMinDays;
+  if (min == null || !Number.isFinite(min) || min < 0) return null;
+  return min;
+}
+
 /**
  * Data-driven badges. Ties: first method in list wins for that badge.
- * Fastest uses mode AIR as a soft hint when speed is null.
+ * Cheapest always when ≥1 priced method. Fastest only when ETA exists for at
+ * least one method, otherwise when mode/speed ranks actually differ (never a
+ * fake “fastest” among identical unknowns).
  */
 export function computeMethodBadges(
   methods: QuoteMethodUi[]
@@ -82,16 +94,35 @@ export function computeMethodBadges(
   }
   map.get(cheapest.code)!.push("cheapest");
 
-  let fastest = methods[0]!;
-  let bestSpeed = speedRank(fastest.speed ?? fastest.mode);
-  for (const m of methods) {
-    const r = speedRank(m.speed ?? m.mode);
-    if (r < bestSpeed) {
-      fastest = m;
-      bestSpeed = r;
+  const withEta = methods
+    .map((m) => ({ m, rank: etaRank(m) }))
+    .filter((x): x is { m: QuoteMethodUi; rank: number } => x.rank != null);
+  if (withEta.length > 0) {
+    let best = withEta[0]!;
+    for (const row of withEta) {
+      if (row.rank < best.rank) best = row;
+    }
+    const distinct = new Set(withEta.map((x) => x.rank));
+    if (distinct.size > 1 || methods.length === 1) {
+      map.get(best.m.code)!.push("fastest");
+    } else if (withEta.length < methods.length) {
+      map.get(best.m.code)!.push("fastest");
+    }
+  } else {
+    const ranks = methods.map((m) => speedRank(m.speed ?? m.mode));
+    const distinct = new Set(ranks);
+    if (distinct.size > 1) {
+      let fastest = methods[0]!;
+      let bestSpeed = ranks[0]!;
+      for (let i = 1; i < methods.length; i++) {
+        if (ranks[i]! < bestSpeed) {
+          fastest = methods[i]!;
+          bestSpeed = ranks[i]!;
+        }
+      }
+      map.get(fastest.code)!.push("fastest");
     }
   }
-  map.get(fastest.code)!.push("fastest");
 
   let securest = methods[0]!;
   let bestSec = securityRank(securest.security);

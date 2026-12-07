@@ -311,6 +311,26 @@ export async function saveDestinationPlan(plan: DestinationPlan, actor: string, 
   return { ok: true, changed };
 }
 
+/**
+ * Removes a method from one destination only: soft-deactivates every rate for
+ * that country+method. Does not touch the global method catalog.
+ */
+export async function removeDestinationMethod(
+  countryCode: string,
+  methodId: string,
+  actor: string,
+  db: Db = defaultPrisma
+): Promise<{ ok: true; deactivated: number } | { ok: false; error: string }> {
+  if (!countryCode || !methodId) return { ok: false, error: "INVALID" };
+  const rates = await db.shippingRate.findMany({
+    where: { countryCode, methodId },
+    select: { id: true, active: true },
+  });
+  const ids = rates.filter((r) => r.active).map((r) => r.id);
+  if (ids.length) await setRatesActive(ids, false, actor, db);
+  return { ok: true, deactivated: ids.length };
+}
+
 /** A new shipping method made from the board: a name, a kind and the delivery days. */
 export async function createBoardMethod(
   input: { labelAr: string; labelEn: string; mode: string; etaMinDays: number | null; etaMaxDays: number | null },

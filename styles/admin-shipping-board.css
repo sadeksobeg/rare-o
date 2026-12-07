@@ -209,16 +209,23 @@
   font-size: 13px;
 }
 .sb-cursel {
-  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 8px;
 }
+.sb-cursel__ctrl {
+  position: relative;
+  display: inline-grid;
+  align-items: center;
+}
 .sb-cursel select {
+  -webkit-appearance: none;
   appearance: none;
   min-height: 34px;
+  min-width: 11rem;
   padding-block: 0;
-  padding-inline: 12px 32px;
+  /* end padding clears the custom chevron in both LTR and RTL */
+  padding-inline: 12px 2.5rem;
   border: 1px solid var(--rad-bd);
   border-radius: 10px;
   background: var(--rad-surface2);
@@ -227,9 +234,11 @@
   font-weight: 600;
   cursor: pointer;
 }
-.sb-cursel svg {
+.sb-cursel__ctrl svg {
   position: absolute;
-  inset-inline-end: 10px;
+  inset-inline-end: 0.65rem;
+  top: 50%;
+  transform: translateY(-50%);
   pointer-events: none;
   color: var(--rad-tx3);
 }
@@ -303,6 +312,26 @@
   gap: 4px;
   color: var(--rad-tx3);
   font-size: 12.5px;
+}
+.sb-m__del {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  color: var(--rad-tx3);
+}
+.sb-m__del:hover:not(:disabled) {
+  background: var(--rad-errs);
+  color: var(--rad-err);
+}
+.sb-m__del:disabled {
+  opacity: 0.4;
+}
+.sb-m__del:focus-visible {
+  outline: 2px solid var(--rad-ac);
+  outline-offset: 2px;
 }
 .sb-m__title:focus-visible {
   outline: 2px solid var(--rad-ac);
@@ -603,6 +632,39 @@
 .sb-see td {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+.sb-see tr[data-cheapest] th .sb-see__name,
+.sb-see tr[data-cheapest] td {
+  color: var(--rad-ok);
+}
+.sb-see__name {
+  display: block;
+}
+.sb-see__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.sb-see__badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0;
+  background: color-mix(in srgb, var(--rad-ac) 14%, transparent);
+  color: var(--rad-ac);
+}
+.sb-see__badge[data-kind="cheapest"] {
+  background: color-mix(in srgb, var(--rad-ok) 16%, transparent);
+  color: var(--rad-ok);
+}
+.sb-see__badge[data-kind="fastest"] {
+  background: color-mix(in srgb, var(--rad-ac) 16%, transparent);
+  color: var(--rad-ac);
 }
 .sb-see p {
   color: var(--rad-tx3);
