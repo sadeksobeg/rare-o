@@ -9,6 +9,7 @@ import type { Piece } from "@/lib/catalog/piece";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { pieceCopy } from "@/lib/storefront/piece-copy";
+import { ATHEER_CHAMP_SPECS } from "@/lib/atelier/defaults";
 import type { AtelierRow } from "@/lib/atelier/service";
 
 function pick(locale: Locale, ar: string, en: string) {
@@ -26,8 +27,25 @@ export async function buildAtelierPiece(
 ): Promise<{ piece: Piece; copy: ReturnType<typeof pieceCopy> }> {
   const copy = pieceCopy(locale);
   const oudCopy = dict.product.oudSpecs;
+
+  // Source of truth: oudSpecs → oudParams. No modelWood override.
+  // RO-ATH-01 always uses locked atelier measures (370 / 195 / 490 / 200 / 600).
+  const baseSpecs = row.oudSpecs as OudSpecs | null;
+  const specsForGeom: OudSpecs | null = baseSpecs
+    ? {
+        ...baseSpecs,
+        modelWood: undefined,
+        measures:
+          row.modelNumber === "RO-ATH-01"
+            ? { ...ATHEER_CHAMP_SPECS.measures }
+            : baseSpecs.measures,
+      }
+    : row.modelNumber === "RO-ATH-01"
+      ? { ...ATHEER_CHAMP_SPECS, modelWood: undefined }
+      : null;
+
   const specs = collectOudSpecItems(
-    row.oudSpecs as OudSpecs | null,
+    specsForGeom,
     locale,
     oudCopy.mm,
     oudCopy.standardNeckYes,
@@ -54,11 +72,7 @@ export async function buildAtelierPiece(
     }))
   );
 
-  // Source of truth: oudSpecs text → woodFromText inside oudParams. No modelWood override.
-  const specsForGeom: OudSpecs | null = row.oudSpecs
-    ? { ...row.oudSpecs, modelWood: undefined }
-    : null;
-  const oud = specs.length ? oudParams(specsForGeom) : null;
+  const oud = specs.length || specsForGeom ? oudParams(specsForGeom) : null;
   if (oud && (modelName || row.modelNumber)) {
     oud.mark = { name: modelName, number: row.modelNumber };
   }

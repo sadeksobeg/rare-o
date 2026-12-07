@@ -32,9 +32,9 @@ export const ATHEER_CHAMP_SPECS: OudSpecs = {
 };
 
 export const DEFAULT_AGREEMENT_AR =
-  "قطعة مصنوعة خصيصاً لك: لا تنطبق عليها سياسة تغيير الرأي، وتنطبق عليها حماية التلف وعدم المطابقة.";
+  "قطعة مصنوعة خصيصاً لك وفق المواصفات المتفق عليها مع الورشة، مع حماية التلف وعدم المطابقة.";
 export const DEFAULT_AGREEMENT_EN =
-  "A piece made for you: the change-of-mind window does not apply; damage and non-conformity cover still apply.";
+  "A piece made for you to the agreed atelier specifications, with damage and non-conformity cover.";
 
 export const ATHEER_CHAMP_COPY = {
   clientTitleAr: "السيد",
