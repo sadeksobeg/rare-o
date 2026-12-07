@@ -57,24 +57,35 @@ export function RadInboxShell({
   // Live stream for the whole inbox (list view AND open chat): chime on every
   // incoming message and refresh at once. Leading-edge refresh = no waiting;
   // a burst collapses into one trailing refresh.
+  // Also refresh on message.status — the thread paints ticks via local
+  // overrides, but the conversation list reads lastMessageStatus from RSC
+  // props. Without a refresh, outbound media stays on the pending spinner
+  // next to «صورة» even after delivered/read checks appear in the thread.
+  const scheduleRefresh = () => {
+    const run = () => {
+      lastRefreshAt.current = Date.now();
+      router.refresh();
+    };
+    const since = Date.now() - lastRefreshAt.current;
+    if (since > 350) {
+      run();
+    } else if (!refreshTimer.current) {
+      refreshTimer.current = setTimeout(() => {
+        refreshTimer.current = null;
+        run();
+      }, 350 - since);
+    }
+  };
+
   useInboxEvents({
     onMessageNew: (p) => {
       // Chime only for fresh messages (a resumed stream may replay older ones).
       const ageMs = p.createdAt ? Date.now() - new Date(p.createdAt).getTime() : 0;
       if (p.direction === "inbound" && ageMs < 30_000) playInboxChime();
-      const run = () => {
-        lastRefreshAt.current = Date.now();
-        router.refresh();
-      };
-      const since = Date.now() - lastRefreshAt.current;
-      if (since > 350) {
-        run();
-      } else if (!refreshTimer.current) {
-        refreshTimer.current = setTimeout(() => {
-          refreshTimer.current = null;
-          run();
-        }, 350 - since);
-      }
+      scheduleRefresh();
+    },
+    onMessageStatus: () => {
+      scheduleRefresh();
     },
   });
 

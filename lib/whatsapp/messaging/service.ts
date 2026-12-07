@@ -1222,6 +1222,12 @@ export async function enqueueOutboundMedia(
       };
     }
 
+    let result: {
+      conversationId: string;
+      messageId: string;
+      status: "pending" | "sending" | "sent" | "failed";
+      duplicate: boolean;
+    };
     try {
       const replyToMessageId = input.replyToMessageId?.trim() || null;
       const message = await db.whatsAppMessage.create({
@@ -1244,8 +1250,7 @@ export async function enqueueOutboundMedia(
           adminId,
         },
       });
-      return {
-        ok: true,
+      result = {
         conversationId: conversation.id,
         messageId: message.id,
         status: "pending",
@@ -1258,14 +1263,35 @@ export async function enqueueOutboundMedia(
         select: { id: true, conversationId: true, status: true },
       });
       if (!again) throw err;
-      return {
-        ok: true,
+      result = {
         conversationId: again.conversationId,
         messageId: again.id,
         status: again.status as "pending" | "sending" | "sent" | "failed",
         duplicate: true,
       };
     }
+
+    // Match text enqueue: notify list/thread so preview + pending tick appear
+    // without waiting for the local router.refresh after the action returns.
+    if (!result.duplicate) {
+      recordEnqueueAccepted(jid);
+      const preview = mediaPreview(messageType, caption, outboundName);
+      void publishInboxEvent("message.new", {
+        conversationId: result.conversationId,
+        messageId: result.messageId,
+        clientRequestId,
+        status: result.status,
+        direction: "outbound",
+        messageType,
+        preview,
+      });
+      void publishInboxEvent("conversation.updated", {
+        conversationId: result.conversationId,
+        preview,
+      });
+    }
+
+    return { ok: true, ...result };
   } catch (err) {
     const message = err instanceof Error ? err.message : "Persist failed";
     return { ok: false, code: "PERSIST_FAILED", error: message.slice(0, 200) };
