@@ -232,11 +232,52 @@ export function isPubliclyVisible(row: {
   return true;
 }
 
+/** Fill empty dossier fields on an existing RO-ATH-01 row (additive backfill). */
+async function backfillAtheerIfNeeded(existing: DbRow): Promise<AtelierRow> {
+  const data: Prisma.AtelierPresentationUpdateInput = {};
+  if (!existing.clientTitleAr) data.clientTitleAr = ATHEER_CHAMP_COPY.clientTitleAr;
+  if (!existing.clientNameAr) {
+    data.clientNameAr = ATHEER_CHAMP_COPY.clientNameAr;
+    data.clientName = ATHEER_CHAMP_COPY.clientNameAr;
+  }
+  if (!existing.orderReference) data.orderReference = ATHEER_CHAMP_COPY.orderReference;
+  if (!existing.modelNameAr) data.modelNameAr = ATHEER_CHAMP_COPY.modelNameAr;
+  if (!existing.modelNameEn) data.modelNameEn = ATHEER_CHAMP_COPY.modelNameEn;
+  if (!existing.workshopNoteAr) data.workshopNoteAr = ATHEER_CHAMP_COPY.workshopNoteAr;
+  if (!existing.workshopNoteEn) data.workshopNoteEn = ATHEER_CHAMP_COPY.workshopNoteEn;
+  if (!existing.requestedItemsJson || existing.requestedItemsJson === "[]") {
+    data.requestedItemsJson = JSON.stringify(ATHEER_CHAMP_COPY.requestedItems);
+  }
+  if (!existing.journeyJson || existing.journeyJson === "[]") {
+    data.journeyJson = JSON.stringify(ATHEER_CHAMP_COPY.journey);
+  }
+  if (!existing.agreementAr) data.agreementAr = ATHEER_CHAMP_COPY.agreementAr;
+  if (!existing.agreementEn) data.agreementEn = ATHEER_CHAMP_COPY.agreementEn;
+  if (!existing.paymentTermsAr) data.paymentTermsAr = ATHEER_CHAMP_COPY.paymentTermsAr;
+  if (!existing.paymentTermsEn) data.paymentTermsEn = ATHEER_CHAMP_COPY.paymentTermsEn;
+  if (!existing.deliveryTermsAr) data.deliveryTermsAr = ATHEER_CHAMP_COPY.deliveryTermsAr;
+  if (!existing.deliveryTermsEn) data.deliveryTermsEn = ATHEER_CHAMP_COPY.deliveryTermsEn;
+  if (!existing.sealTextAr) data.sealTextAr = ATHEER_CHAMP_COPY.sealTextAr;
+  if (!existing.sealTextEn) data.sealTextEn = ATHEER_CHAMP_COPY.sealTextEn;
+  if (!existing.thanksAr) data.thanksAr = ATHEER_CHAMP_COPY.thanksAr;
+  if (!existing.thanksEn) data.thanksEn = ATHEER_CHAMP_COPY.thanksEn;
+  if (!existing.heroImagePath) data.heroImagePath = ATHEER_CHAMP_COPY.heroImagePath;
+  if (!existing.sideImagePath) data.sideImagePath = ATHEER_CHAMP_COPY.sideImagePath;
+  if (!existing.oudSpecs) data.oudSpecs = ATHEER_CHAMP_SPECS as Prisma.InputJsonValue;
+  if (existing.priceUsd === 0) data.priceUsd = ATHEER_CHAMP_COPY.priceUsd;
+  if (Object.keys(data).length === 0) return mapRow(existing);
+  const updated = await prisma.atelierPresentation.update({
+    where: { id: existing.id },
+    data,
+  });
+  return mapRow(updated as unknown as DbRow);
+}
+
 export async function ensureAtheerChampPresentation(): Promise<AtelierRow> {
   const existing = await prisma.atelierPresentation.findFirst({
     where: { modelNumber: ATHEER_CHAMP_COPY.modelNumber },
   });
-  if (existing) return mapRow(existing as DbRow);
+  if (existing) return backfillAtheerIfNeeded(existing as unknown as DbRow);
 
   const created = await prisma.atelierPresentation.create({
     data: {
@@ -277,7 +318,7 @@ export async function ensureAtheerChampPresentation(): Promise<AtelierRow> {
       galleryJson: "[]",
     },
   });
-  return mapRow(created as DbRow);
+  return mapRow(created as unknown as DbRow);
 }
 
 export async function listAtelierPresentations(): Promise<AtelierRow[]> {
@@ -301,7 +342,10 @@ export async function getLiveAtelierByToken(
     where: { publicToken: token },
   });
   if (!row || !isPubliclyVisible(row)) return null;
-  return mapRow(row as DbRow);
+  const mapped = mapRow(row as unknown as DbRow);
+  // Defense in depth: never expose live without owner-required fields.
+  if (missingLiveRequirements(mapped).length) return null;
+  return mapped;
 }
 
 /** Admin/preview by token regardless of live (still blocks revoked). */

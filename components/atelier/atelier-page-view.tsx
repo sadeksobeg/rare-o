@@ -6,7 +6,6 @@ import { DossierPaper } from "@/components/atelier/dossier-paper";
 import { DossierSeal } from "@/components/atelier/dossier-seal";
 import { pieceChapters } from "@/components/storefront/piece/piece-anatomy";
 import { acceptAtelierSpecsAction } from "@/app/atelier-actions";
-import { atelierPictureSources } from "@/lib/atelier/srcset";
 import type { AtelierJourneyStage, AtelierLocaleLine, AtelierPartNote } from "@/lib/atelier/types";
 import type { Piece } from "@/lib/catalog/piece";
 import type { PieceCopy } from "@/lib/storefront/piece-copy";
@@ -63,15 +62,8 @@ export type DossierViewModel = {
 };
 
 function NicheImage({ src, alt }: { src: string; alt: string }) {
-  const sources = atelierPictureSources(src);
-  return (
-    <picture>
-      {sources.map((s) => (
-        <source key={s.type} type={s.type} srcSet={s.srcSet} />
-      ))}
-      <img src={src} alt={alt} fetchPriority="high" />
-    </picture>
-  );
+  // Plain JPEG/PNG until AVIF/WebP siblings exist (PHOTO-SHOOT.md).
+  return <img src={src} alt={alt} fetchPriority="high" />;
 }
 
 export function AtelierPageView({

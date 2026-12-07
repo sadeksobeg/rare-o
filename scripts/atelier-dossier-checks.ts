@@ -140,11 +140,11 @@ function main() {
   );
   assert.equal(notes.face?.soundEn, "Warmth");
 
-  // Srcset helpers
+  // Srcset helpers — no speculative picture sources without derived files
   const path = "/uploads/atelier/ro-ath-01-face.jpg";
   assert.ok(atelierSrcSet(path)?.includes(".avif"));
-  const sources = atelierPictureSources(path);
-  assert.equal(sources[0]?.type, "image/avif");
+  assert.deepEqual(atelierPictureSources(path), []);
+  assert.equal(atelierPictureSources(path, { derivedAvailable: true })[0]?.type, "image/avif");
   assert.deepEqual(atelierPictureSources("/brand/x.jpg"), []);
 
   // Seed honesty — face wood pending, returnsExcluded, no auto EN name
