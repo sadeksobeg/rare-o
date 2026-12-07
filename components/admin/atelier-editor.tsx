@@ -7,13 +7,17 @@ import {
   ExternalLink,
   Loader2,
   CopyPlus,
-  Ban,
+  Rocket,
+  Lock,
+  LockOpen,
 } from "lucide-react";
 import { OudSpecsFields } from "@/components/admin/oud-specs-fields";
 import {
   cloneAtelierPresentationAction,
+  publishAtelierPresentationAction,
   revokeAtelierPresentationAction,
   saveAtelierPresentationAction,
+  unlockAtelierPresentationAction,
 } from "@/app/atelier-actions";
 import type { SuggestEnLabels } from "@/components/admin/suggest-en";
 import type { OudSpecsFormValues } from "@/lib/catalog/oud-specs";
@@ -127,6 +131,32 @@ const PART_IDS = [
   { id: "bridge", ar: "فرس", en: "Bridge" },
 ] as const;
 
+const LIVE_FIELD_LABELS: Record<string, { ar: string; en: string }> = {
+  clientTitleAr: { ar: "اللقب · عربي", en: "Title · AR" },
+  clientNameAr: { ar: "اسم العميل · عربي", en: "Client name · AR" },
+  clientNameEn: { ar: "اسم العميل · إنجليزي", en: "Client name · EN" },
+  orderReference: { ar: "رقم الطلب", en: "Order reference" },
+  approvedAt: { ar: "تاريخ الاعتماد", en: "Approved at" },
+};
+
+function formatAtelierErr(code: string, ar: boolean): string {
+  if (code.startsWith("LIVE_MISSING:")) {
+    const keys = code.slice("LIVE_MISSING:".length).split(",").filter(Boolean);
+    const labels = keys.map(
+      (k) => LIVE_FIELD_LABELS[k]?.[ar ? "ar" : "en"] ?? k
+    );
+    return ar
+      ? `لا يمكن النشر — أكمل: ${labels.join("، ")}`
+      : `Cannot publish — complete: ${labels.join(", ")}`;
+  }
+  if (code === "REVOKED_ROTATE_REQUIRED") {
+    return ar
+      ? "الرابط مُلغى — أنشئ رابطاً جديداً (تدوير) أو فك القفل للمسودة أولاً."
+      : "Link revoked — rotate the secret URL or unlock to draft first.";
+  }
+  return code;
+}
+
 export function AtelierEditor({
   row,
   formLabels,
@@ -147,6 +177,8 @@ export function AtelierEditor({
   const [itemsJson, setItemsJson] = useState(
     JSON.stringify(row.requestedItems.length ? row.requestedItems : [], null, 2)
   );
+  const [status, setStatus] = useState(row.status);
+  const [revokedAt, setRevokedAt] = useState(row.revokedAt);
 
   const onSubmit = (formData: FormData) => {
     setMsg(null);
@@ -155,10 +187,14 @@ export function AtelierEditor({
     start(async () => {
       const res = await saveAtelierPresentationAction(formData);
       if (!res.ok) {
-        setErr(res.error);
+        setErr(formatAtelierErr(res.error, ar));
         return;
       }
       if (res.pageUrl) setPageUrl(res.pageUrl);
+      const nextStatus = String(formData.get("status") ?? status);
+      if (nextStatus === "draft" || nextStatus === "live" || nextStatus === "archived") {
+        setStatus(nextStatus);
+      }
       setMsg(ar ? "حُفظ ملف الصناعة." : "Dossier saved.");
     });
   };
@@ -203,15 +239,110 @@ export function AtelierEditor({
         setErr(res.error);
         return;
       }
-      setMsg(ar ? "أُلغي الرابط." : "Link revoked.");
+      setMsg(ar ? "قُفل الرابط وأُرشف العرض." : "Link locked and dossier archived.");
+      setStatus("archived");
+      setRevokedAt(new Date().toISOString().slice(0, 10));
+    });
+  };
+
+  const publishLive = () => {
+    if (row.liveMissing.length) {
+      setErr(formatAtelierErr(`LIVE_MISSING:${row.liveMissing.join(",")}`, ar));
+      return;
+    }
+    if (
+      !window.confirm(
+        ar
+          ? "نشر الرابط الحي للعميل الآن؟"
+          : "Publish the live client link now?"
+      )
+    ) {
+      return;
+    }
+    setMsg(null);
+    setErr(null);
+    start(async () => {
+      const res = await publishAtelierPresentationAction(row.id);
+      if (!res.ok) {
+        setErr(formatAtelierErr(res.error, ar));
+        return;
+      }
+      setStatus("live");
+      setRevokedAt(null);
+      if (res.pageUrl) setPageUrl(res.pageUrl);
+      setMsg(ar ? "العرض حي الآن." : "Dossier is live.");
+    });
+  };
+
+  const unlockDraft = () => {
+    if (
+      !window.confirm(
+        ar
+          ? "فتح القفل والعودة لمسودة قابلة للتحرير؟"
+          : "Unlock and return to an editable draft?"
+      )
+    ) {
+      return;
+    }
+    setMsg(null);
+    setErr(null);
+    start(async () => {
+      const res = await unlockAtelierPresentationAction(row.id);
+      if (!res.ok) {
+        setErr(formatAtelierErr(res.error, ar));
+        return;
+      }
+      setStatus("draft");
+      setRevokedAt(null);
+      if (res.pageUrl) setPageUrl(res.pageUrl);
+      setMsg(ar ? "أُعيد كمسودة — الرابط صالح للمعاينة." : "Restored to draft — preview link works.");
     });
   };
 
   const journeyById = Object.fromEntries(row.journey.map((j) => [j.id, j]));
+  const isLive = status === "live" && !revokedAt;
+  const isLocked = Boolean(revokedAt) || status === "archived";
 
   return (
     <form action={onSubmit} className="space-y-8" encType="multipart/form-data">
       <input type="hidden" name="id" value={row.id} />
+
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={publishLive}
+          disabled={pending || isLive || row.liveMissing.length > 0}
+          className="rad-btn rad-pri inline-flex items-center gap-1.5"
+          title={
+            row.liveMissing.length
+              ? ar
+                ? "أكمل بوابات النشر أولاً"
+                : "Complete live gates first"
+              : undefined
+          }
+        >
+          <Rocket className="size-4" strokeWidth={1.5} />
+          {ar ? "نشر حي" : "Publish live"}
+        </button>
+        <button
+          type="button"
+          onClick={revoke}
+          disabled={pending || isLocked}
+          className="rad-btn rad-gh inline-flex items-center gap-1.5 text-[color:var(--danger)]"
+        >
+          <Lock className="size-4" strokeWidth={1.5} />
+          {ar ? "قفل / إلغاء الرابط" : "Lock / revoke link"}
+        </button>
+        <button
+          type="button"
+          onClick={unlockDraft}
+          disabled={pending || !isLocked}
+          className="rad-btn rad-gh inline-flex items-center gap-1.5"
+        >
+          <LockOpen className="size-4" strokeWidth={1.5} />
+          {ar ? "فك القفل → مسودة" : "Unlock to draft"}
+        </button>
+      </div>
 
       <div className="flex flex-wrap items-center gap-2 rounded-[12px] border border-[color:var(--rad-bd)] bg-[color:var(--rad-surface2)] p-3">
         <bdi dir="ltr" className="min-w-0 flex-1 truncate text-sm">
@@ -243,15 +374,6 @@ export function AtelierEditor({
           <CopyPlus className="size-4" strokeWidth={1.5} />
           {ar ? "نسخ القالب" : "Clone template"}
         </button>
-        <button
-          type="button"
-          onClick={revoke}
-          disabled={pending}
-          className="rad-btn rad-gh rad-sm inline-flex items-center gap-1.5 text-[color:var(--danger)]"
-        >
-          <Ban className="size-4" strokeWidth={1.5} />
-          {ar ? "إلغاء الرابط" : "Revoke"}
-        </button>
       </div>
 
       <div className="grid gap-3 rounded-[12px] border border-[color:var(--rad-bd)] p-4 text-sm sm:grid-cols-2">
@@ -277,9 +399,25 @@ export function AtelierEditor({
               ? "غير معتمد لهذا الإصدار"
               : "Not accepted for this version"}
         </p>
-        {row.revokedAt ? (
+        <p>
+          {ar ? "الحالة الحالية" : "Current status"}:{" "}
+          <strong>
+            {isLive
+              ? ar
+                ? "حي"
+                : "Live"
+              : isLocked
+                ? ar
+                  ? "مقفول / مؤرشف"
+                  : "Locked / archived"
+                : ar
+                  ? "مسودة"
+                  : "Draft"}
+          </strong>
+        </p>
+        {revokedAt ? (
           <p className="text-[color:var(--danger)]">
-            {ar ? "ملغى" : "Revoked"}: <bdi dir="ltr">{row.revokedAt}</bdi>
+            {ar ? "قُفل في" : "Locked at"}: <bdi dir="ltr">{revokedAt}</bdi>
           </p>
         ) : null}
         {row.liveMissing.length ? (
@@ -301,7 +439,7 @@ export function AtelierEditor({
           </span>
           <select
             name="status"
-            defaultValue={row.status}
+            defaultValue={status}
             className="w-full rounded-[10px] border border-[color:var(--rad-bd)] bg-[color:var(--rad-surface2)] px-3 py-2.5 text-sm"
           >
             <option value="draft">{ar ? "مسودة" : "Draft"}</option>

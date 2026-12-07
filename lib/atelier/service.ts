@@ -424,6 +424,8 @@ export type AtelierUpdateInput = {
   linkExpiresAt?: Date | null;
   rotateToken?: boolean;
   revoke?: boolean;
+  /** Restore archived/revoked row to editable draft (clears revokedAt). */
+  unlock?: boolean;
   bumpSpecsVersion?: boolean;
 };
 
@@ -496,6 +498,11 @@ export async function updateAtelierPresentation(
     data.clientAcceptedAt = null;
     data.clientAcceptedName = "";
     data.clientAcceptedSpecsVersion = null;
+  }
+
+  if (input.unlock) {
+    data.revokedAt = null;
+    data.status = "draft";
   }
 
   if (input.revoke) {
