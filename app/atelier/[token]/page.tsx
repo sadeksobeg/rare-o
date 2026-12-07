@@ -1,18 +1,24 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { AtelierPageView } from "@/components/atelier/atelier-page-view";
 import { buildAtelierPiece } from "@/lib/atelier/piece";
-import { getLiveAtelierByToken } from "@/lib/atelier/service";
+import {
+  getAtelierByTokenForAdmin,
+  getLiveAtelierByToken,
+  recordAtelierView,
+  type AtelierRow,
+} from "@/lib/atelier/service";
+import { getAdminSession } from "@/lib/auth/admin-session";
 import { getWhatsAppNumberE164 } from "@/lib/config/contact";
 import type { Locale } from "@/lib/i18n/config";
 import { getRequestDictionary } from "@/lib/i18n/server";
+import { getAdminRole } from "@/lib/staff/roles";
 import { resolveBusinessE164OrNull } from "@/lib/whatsapp/business-number";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "ورشة خاصة · Private atelier — RARE OUD",
+  title: "طلب صناعة خاص · Bespoke commission — RARE OUD",
   robots: { index: false, follow: false, nocache: true },
 };
 
@@ -22,43 +28,81 @@ function localeFromSearch(raw: string | string[] | undefined, fallback: Locale):
   return fallback;
 }
 
+function fmtDate(d: Date | null, locale: Locale): string {
+  if (!d) return "—";
+  return new Intl.DateTimeFormat(locale === "ar" ? "ar" : "en-GB", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  }).format(d);
+}
+
+function pick(locale: Locale, ar: string, en: string) {
+  const a = ar.trim();
+  const e = en.trim();
+  return locale === "ar" ? a || e : e || a;
+}
+
+async function resolveRow(
+  token: string,
+  preview: boolean
+): Promise<{ row: AtelierRow; isPreview: boolean } | null> {
+  const live = await getLiveAtelierByToken(token);
+  if (live) return { row: live, isPreview: false };
+  if (!preview) return null;
+  const session = await getAdminSession();
+  if (!session) return null;
+  const role = await getAdminRole(session.sub);
+  if (role !== "support" && role !== "owner" && role !== "admin") return null;
+  const draft = await getAtelierByTokenForAdmin(token);
+  if (!draft) return null;
+  return { row: draft, isPreview: true };
+}
+
 export default async function AtelierPublicPage({
   params,
   searchParams,
 }: {
   params: Promise<{ token: string }>;
-  searchParams: Promise<{ lang?: string }>;
+  searchParams: Promise<{ lang?: string; preview?: string }>;
 }) {
   const { token } = await params;
   const sp = await searchParams;
-  const row = await getLiveAtelierByToken(token);
-  if (!row) notFound();
+  const preview = sp.preview === "1";
+  const resolved = await resolveRow(token, preview);
+  if (!resolved) notFound();
+  const { row, isPreview } = resolved;
+
+  if (!isPreview) {
+    await recordAtelierView(row.id);
+  }
 
   const { dict, locale: cookieLocale } = await getRequestDictionary();
   const locale = localeFromSearch(sp.lang, cookieLocale);
   const rtl = locale === "ar";
-
-  // Keep cookie locale aligned when ?lang= is used.
-  const jar = await cookies();
-  const cookieLang = jar.get("ro_locale")?.value;
-  if (sp.lang && (sp.lang === "ar" || sp.lang === "en") && cookieLang !== sp.lang) {
-    // Cookie writes belong in a server action / route; here we only render.
-  }
-
   const { piece, copy } = await buildAtelierPiece(row, locale, dict);
-  const modelName =
-    locale === "ar"
-      ? row.modelNameAr || row.modelNameEn
-      : row.modelNameEn || row.modelNameAr;
 
+  const title =
+    locale === "ar" ? row.clientTitleAr : row.clientTitleEn || row.clientTitleAr;
+  const name =
+    locale === "ar"
+      ? row.clientNameAr || row.clientName
+      : row.clientNameEn || row.clientNameAr;
+  const madeFor =
+    locale === "ar"
+      ? `صُنع خصيصاً لـ${title} ${name}`.trim()
+      : `Made especially for ${title} ${name}`.trim();
+
+  const craftsman = pick(locale, row.craftsmanNameAr, row.craftsmanNameEn);
   const digits =
     row.whatsappE164.replace(/[^\d]/g, "") ||
     (await resolveBusinessE164OrNull()) ||
     getWhatsAppNumberE164();
+  const modelName = pick(locale, row.modelNameAr, row.modelNameEn);
   const waText =
     locale === "ar"
-      ? `مرحباً، بخصوص طلب الورشة ${modelName} (${row.modelNumber}).`
-      : `Hello — regarding my atelier commission ${modelName} (${row.modelNumber}).`;
+      ? `مرحباً، بخصوص طلب الصناعة الخاص ${row.orderReference} (${modelName}).`
+      : `Hello — regarding bespoke commission ${row.orderReference} (${modelName}).`;
   const whatsappHref = digits
     ? `https://wa.me/${digits}?text=${encodeURIComponent(waText)}`
     : null;
@@ -69,59 +113,126 @@ export default async function AtelierPublicPage({
     maximumFractionDigits: 0,
   }).format(row.priceUsd);
 
+  const accepted =
+    Boolean(row.clientAcceptedAt) &&
+    row.clientAcceptedSpecsVersion === row.specsVersion;
+
+  const acceptedBanner = accepted
+    ? locale === "ar"
+      ? `تم الاعتماد${row.clientAcceptedName ? ` — ${row.clientAcceptedName}` : ""} · الإصدار ${row.specsVersion}`
+      : `Accepted${row.clientAcceptedName ? ` — ${row.clientAcceptedName}` : ""} · version ${row.specsVersion}`
+    : "";
+
+  const acceptSuccessTemplate =
+    locale === "ar"
+      ? `تم الاعتماد · الإصدار ${row.specsVersion}`
+      : `Accepted · version ${row.specsVersion}`;
+
+  const gallery = row.gallery.filter((p) => p && p !== row.heroImagePath);
+  if (row.sideImagePath && row.sideImagePath !== row.heroImagePath) {
+    if (!gallery.includes(row.sideImagePath)) gallery.unshift(row.sideImagePath);
+  }
+
   const vm = {
-    clientName: row.clientName,
-    modelName,
-    modelNumber: row.modelNumber,
-    headline:
+    titleMadeFor: madeFor,
+    kicker: locale === "ar" ? "طلب صناعة خاص" : "Bespoke commission",
+    leadLine:
       locale === "ar"
-        ? row.headlineAr || row.headlineEn
-        : row.headlineEn || row.headlineAr,
-    lead: locale === "ar" ? row.leadAr || row.leadEn : row.leadEn || row.leadAr,
-    workshopNote:
+        ? "بطلبٍ منه واعتماده، صنعته ورشتنا."
+        : "At his request and approval, crafted in our atelier.",
+    orderReference: row.orderReference || row.modelNumber,
+    approvedLabel: locale === "ar" ? "تاريخ الاعتماد" : "Approved",
+    deliveryLabel: locale === "ar" ? "التسليم المتوقع" : "Expected delivery",
+    approvedValue: fmtDate(row.approvedAt, locale),
+    deliveryValue: fmtDate(row.deliveryEtaAt, locale),
+    briefTitle: locale === "ar" ? "ما طلبتَه" : "What you asked for",
+    briefLead:
       locale === "ar"
-        ? row.workshopNoteAr || row.workshopNoteEn
-        : row.workshopNoteEn || row.workshopNoteAr,
-    priceLabel,
-    priceCaption: locale === "ar" ? "السعر المتفق عليه" : "Agreed price",
-    greeting: row.clientName
+        ? "ملخص ما اعتمدتَه مع الورشة لهذا العود."
+        : "A short record of what you approved with the atelier for this oud.",
+    requestedItems: row.requestedItems,
+    workshopNote: pick(locale, row.workshopNoteAr, row.workshopNoteEn),
+    craftsmanSign: craftsman
       ? locale === "ar"
-        ? `مرحباً ${row.clientName}`
-        : `Hello, ${row.clientName}`
+        ? `الأسطى ${craftsman}`
+        : `Master ${craftsman}`
       : "",
-    privateBadge: locale === "ar" ? "عرض خاص · غير منشور للعامة" : "Private · not public",
-    storyTitle: locale === "ar" ? "قصّة هذا الطلب" : "This commission",
-    galleryTitle: locale === "ar" ? "القطعة كما هي" : "The piece as it stands",
-    galleryLead:
-      locale === "ar"
-        ? "صورتان مرجعيتان من الورشة — الوجه والجانب."
-        : "Two workshop reference photographs — face and profile.",
-    anatomyTitle: locale === "ar" ? "تشريح القطعة" : "Anatomy",
+    anatomyTitle: locale === "ar" ? "عودك" : "Your oud",
     anatomyLead:
       locale === "ar"
-        ? "نموذج ثلاثي الأبعاد بمقاسات طلبك. حرّك الأجزاء واقرأ الخشب والمقاسات."
-        : "A 3D model from your measures. Explore the parts, woods, and dimensions.",
-    ctaTitle: locale === "ar" ? "متابعة الطلب" : "Continue your order",
-    ctaLead:
+        ? "تشريح تفاعلي بمقاسات طلبك — بالنقر والسحب، دون تمرير الصفحة."
+        : "Interactive anatomy from your measures — click and drag, no scroll scrubbing.",
+    specsTitle: locale === "ar" ? "المواصفات المعتمدة" : "Approved specifications",
+    specsLead:
       locale === "ar"
-        ? `تواصل مع الورشة عبر واتساب لأي تعديل أو استفسار حول ${modelName}.`
-        : `Message the atelier on WhatsApp for any change or question about ${modelName}.`,
+        ? "ورقة فنية بما اعتمدتَه: المقاسات والأخشاب والتفاصيل."
+        : "A technical sheet of what you approved: measures, woods, and details.",
+    specsVersionLabel:
+      locale === "ar"
+        ? `إصدار المواصفات ${row.specsVersion}`
+        : `Specs version ${row.specsVersion}`,
+    facePendingLabel: locale === "ar" ? "قيد التأكيد" : "Pending confirmation",
+    journeyTitle: locale === "ar" ? "رحلة الصنع" : "Build journey",
+    journeyLead:
+      locale === "ar"
+        ? "مراحل الورشة من الاعتماد إلى التسليم."
+        : "Atelier stages from approval to delivery.",
+    journey: row.journey.map((j) => ({
+      ...j,
+      etaAt: j.etaAt
+        ? (() => {
+            const d = new Date(j.etaAt);
+            return Number.isNaN(d.getTime()) ? j.etaAt : fmtDate(d, locale);
+          })()
+        : null,
+    })),
+    agreementTitle: locale === "ar" ? "الاتفاق" : "Agreement",
+    agreementLead:
+      locale === "ar"
+        ? "السعر والشروط كما اتُفق عليها لهذا الطلب الخاص."
+        : "Price and terms as agreed for this private commission.",
+    priceLabel,
+    priceCaption: locale === "ar" ? "السعر المتفق عليه" : "Agreed price",
+    paymentTerms: pick(locale, row.paymentTermsAr, row.paymentTermsEn),
+    deliveryTerms: pick(locale, row.deliveryTermsAr, row.deliveryTermsEn),
+    agreementBody: pick(locale, row.agreementAr, row.agreementEn),
+    returnsHref: locale === "ar" ? "/ar/returns" : "/en/returns",
+    returnsLinkLabel: locale === "ar" ? "سياسة الإرجاع" : "Returns policy",
+    legalReviewFlag:
+      locale === "ar" ? "للمراجعة القانونية" : "For legal review",
+    acceptTitle: locale === "ar" ? "اعتماد العميل" : "Client acceptance",
+    acceptLead:
+      locale === "ar"
+        ? "باعتمادك تؤكد مواصفات هذا الإصدار."
+        : "By accepting you confirm this specs version.",
+    acceptNamePlaceholder: locale === "ar" ? "الاسم (اختياري)" : "Name (optional)",
+    acceptButton: locale === "ar" ? "أعتمد هذه المواصفات" : "I accept these specs",
+    acceptedBanner,
+    acceptSuccessTemplate,
     ctaWhatsApp:
       locale === "ar"
-        ? `متابعة طلب ${modelName}`
-        : `Continue ${modelName}`,
+        ? `متابعة طلب ${row.orderReference || modelName}`
+        : `Continue ${row.orderReference || modelName}`,
     whatsappHref,
-    brand: "RARE OUD",
-    faceCaption: locale === "ar" ? "الوجه" : "Face",
-    sideCaption: locale === "ar" ? "الجانب" : "Profile",
+    thanks: craftsman
+      ? pick(locale, row.thanksAr, row.thanksEn) ||
+        (locale === "ar"
+          ? `شكراً لثقتك — ${craftsman}`
+          : `Thank you — ${craftsman}`)
+      : pick(locale, row.thanksAr, row.thanksEn),
+    sealLabel: pick(locale, row.sealTextAr, row.sealTextEn) || "RARE OUD",
+    pendingWood: row.faceWoodPending,
+    partNotes: row.partNotes,
     heroPath: row.heroImagePath,
-    sidePath: row.sideImagePath,
+    gallery,
+    isPreview,
   };
 
   return (
     <AtelierPageView
       locale={locale}
       rtl={rtl}
+      token={token}
       vm={vm}
       piece={piece}
       copy={copy}

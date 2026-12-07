@@ -4,15 +4,19 @@ import { revalidatePath } from "next/cache";
 import { writeAdminAudit } from "@/lib/auth/admin-audit";
 import { storeAtelierImage } from "@/lib/atelier/media";
 import {
+  acceptAtelierSpecs,
+  cloneAtelierPresentation,
   getAtelierById,
   updateAtelierPresentation,
   type AtelierStatus,
 } from "@/lib/atelier/service";
+import type { AtelierJourneyStage, AtelierLocaleLine } from "@/lib/atelier/types";
+import { JOURNEY_STAGE_IDS, parseJourney, parseRequestedItems } from "@/lib/atelier/types";
 import { oudSpecsFromFormData } from "@/lib/catalog/oud-specs";
 import { requireSupportSession } from "@/lib/staff/roles";
 
 export type AtelierActionResult =
-  | { ok: true; pageUrl?: string; token?: string }
+  | { ok: true; pageUrl?: string; token?: string; id?: string }
   | { ok: false; error: string };
 
 function asStatus(v: FormDataEntryValue | null): AtelierStatus | undefined {
@@ -21,12 +25,64 @@ function asStatus(v: FormDataEntryValue | null): AtelierStatus | undefined {
   return undefined;
 }
 
+function parseDateInput(v: FormDataEntryValue | null): Date | null | undefined {
+  if (v === null) return undefined;
+  const s = String(v).trim();
+  if (!s) return null;
+  const d = new Date(s);
+  if (Number.isNaN(d.getTime())) return undefined;
+  return d;
+}
+
+function requestedFromForm(formData: FormData): AtelierLocaleLine[] | undefined {
+  const raw = String(formData.get("requestedItemsJson") ?? "");
+  if (!raw.trim()) return undefined;
+  return parseRequestedItems(raw);
+}
+
+function journeyFromForm(formData: FormData): AtelierJourneyStage[] | undefined {
+  const stages: AtelierJourneyStage[] = [];
+  let any = false;
+  for (const id of JOURNEY_STAGE_IDS) {
+    const titleAr = String(formData.get(`journey_${id}_titleAr`) ?? "");
+    const titleEn = String(formData.get(`journey_${id}_titleEn`) ?? "");
+    const noteAr = String(formData.get(`journey_${id}_noteAr`) ?? "");
+    const noteEn = String(formData.get(`journey_${id}_noteEn`) ?? "");
+    const etaAt = String(formData.get(`journey_${id}_etaAt`) ?? "").trim() || null;
+    const statusRaw = String(formData.get(`journey_${id}_status`) ?? "upcoming");
+    if (titleAr || titleEn || noteAr || noteEn || etaAt || formData.has(`journey_${id}_status`)) {
+      any = true;
+    }
+    const status =
+      statusRaw === "active" || statusRaw === "done" ? statusRaw : "upcoming";
+    stages.push({ id, titleAr, titleEn, noteAr, noteEn, etaAt, status });
+  }
+  if (!any) {
+    const raw = String(formData.get("journeyJson") ?? "");
+    if (raw.trim()) return parseJourney(raw);
+    return undefined;
+  }
+  return stages;
+}
+
+function partNotesFromForm(formData: FormData): Record<string, { soundAr?: string; soundEn?: string }> | undefined {
+  const ids = ["face", "bowl", "neck", "head", "strings", "bridge"] as const;
+  const out: Record<string, { soundAr?: string; soundEn?: string }> = {};
+  let any = false;
+  for (const id of ids) {
+    const soundAr = String(formData.get(`part_${id}_soundAr`) ?? "");
+    const soundEn = String(formData.get(`part_${id}_soundEn`) ?? "");
+    if (soundAr || soundEn) any = true;
+    out[id] = { soundAr, soundEn };
+  }
+  return any ? out : undefined;
+}
+
 export async function saveAtelierPresentationAction(
   formData: FormData
 ): Promise<AtelierActionResult> {
   let session;
   try {
-    // Tech-support gate — same family as support plan / support console.
     session = await requireSupportSession();
   } catch {
     return { ok: false, error: "FORBIDDEN_SUPPORT_ONLY" };
@@ -63,29 +119,61 @@ export async function saveAtelierPresentationAction(
 
   const oudSpecs = oudSpecsFromFormData(formData);
   const rotateToken = String(formData.get("rotateToken") ?? "") === "1";
+  const revoke = String(formData.get("revoke") ?? "") === "1";
   const status = asStatus(formData.get("status"));
+  const approvedAt = parseDateInput(formData.get("approvedAt"));
+  const deliveryEtaAt = parseDateInput(formData.get("deliveryEtaAt"));
+  const linkExpiresAt = parseDateInput(formData.get("linkExpiresAt"));
+  if (approvedAt === undefined && String(formData.get("approvedAt") ?? "").trim()) {
+    return { ok: false, error: "APPROVED_AT_INVALID" };
+  }
+  if (deliveryEtaAt === undefined && String(formData.get("deliveryEtaAt") ?? "").trim()) {
+    return { ok: false, error: "DELIVERY_ETA_INVALID" };
+  }
 
-  const updated = await updateAtelierPresentation(id, {
-    clientName: String(formData.get("clientName") ?? ""),
+  const result = await updateAtelierPresentation(id, {
+    clientTitleAr: String(formData.get("clientTitleAr") ?? ""),
+    clientTitleEn: String(formData.get("clientTitleEn") ?? ""),
+    clientNameAr: String(formData.get("clientNameAr") ?? formData.get("clientName") ?? ""),
+    clientNameEn: String(formData.get("clientNameEn") ?? ""),
+    orderReference: String(formData.get("orderReference") ?? ""),
+    approvedAt: approvedAt === undefined ? undefined : approvedAt,
+    deliveryEtaAt: deliveryEtaAt === undefined ? undefined : deliveryEtaAt,
+    craftsmanNameAr: String(formData.get("craftsmanNameAr") ?? ""),
+    craftsmanNameEn: String(formData.get("craftsmanNameEn") ?? ""),
     modelNameAr: String(formData.get("modelNameAr") ?? ""),
     modelNameEn: String(formData.get("modelNameEn") ?? ""),
     modelNumber: String(formData.get("modelNumber") ?? ""),
-    headlineAr: String(formData.get("headlineAr") ?? ""),
-    headlineEn: String(formData.get("headlineEn") ?? ""),
-    leadAr: String(formData.get("leadAr") ?? ""),
-    leadEn: String(formData.get("leadEn") ?? ""),
     workshopNoteAr: String(formData.get("workshopNoteAr") ?? ""),
     workshopNoteEn: String(formData.get("workshopNoteEn") ?? ""),
+    requestedItems: requestedFromForm(formData),
+    journey: journeyFromForm(formData),
+    partNotes: partNotesFromForm(formData),
+    agreementAr: String(formData.get("agreementAr") ?? ""),
+    agreementEn: String(formData.get("agreementEn") ?? ""),
+    paymentTermsAr: String(formData.get("paymentTermsAr") ?? ""),
+    paymentTermsEn: String(formData.get("paymentTermsEn") ?? ""),
+    deliveryTermsAr: String(formData.get("deliveryTermsAr") ?? ""),
+    deliveryTermsEn: String(formData.get("deliveryTermsEn") ?? ""),
+    sealTextAr: String(formData.get("sealTextAr") ?? ""),
+    sealTextEn: String(formData.get("sealTextEn") ?? ""),
+    thanksAr: String(formData.get("thanksAr") ?? ""),
+    thanksEn: String(formData.get("thanksEn") ?? ""),
     priceUsd,
     status,
     oudSpecs,
+    faceWoodPending: String(formData.get("faceWoodPending") ?? "") === "1",
+    returnsExcluded: String(formData.get("returnsExcluded") ?? "") === "1",
     heroImagePath,
     sideImagePath,
     whatsappE164: String(formData.get("whatsappE164") ?? ""),
+    linkExpiresAt: linkExpiresAt === undefined ? undefined : linkExpiresAt,
     rotateToken,
+    revoke,
   });
 
-  if (!updated) return { ok: false, error: "UPDATE_FAILED" };
+  if (!result.row) return { ok: false, error: result.error || "UPDATE_FAILED" };
+  const updated = result.row;
 
   await writeAdminAudit({
     adminId: session.sub,
@@ -95,6 +183,8 @@ export async function saveAtelierPresentationAction(
       status: updated.status,
       modelNumber: updated.modelNumber,
       rotated: rotateToken,
+      revoked: revoke,
+      specsVersion: updated.specsVersion,
     },
   });
 
@@ -104,5 +194,62 @@ export async function saveAtelierPresentationAction(
     ok: true,
     pageUrl: updated.pageUrl,
     token: updated.publicToken,
+    id: updated.id,
   };
+}
+
+export async function cloneAtelierPresentationAction(
+  id: string
+): Promise<AtelierActionResult> {
+  let session;
+  try {
+    session = await requireSupportSession();
+  } catch {
+    return { ok: false, error: "FORBIDDEN_SUPPORT_ONLY" };
+  }
+  const row = await cloneAtelierPresentation(id);
+  if (!row) return { ok: false, error: "CLONE_FAILED" };
+  await writeAdminAudit({
+    adminId: session.sub,
+    action: "atelier.clone",
+    target: row.id,
+    meta: { from: id },
+  });
+  revalidatePath("/admin/atelier");
+  return { ok: true, pageUrl: row.pageUrl, token: row.publicToken, id: row.id };
+}
+
+export async function revokeAtelierPresentationAction(
+  id: string
+): Promise<AtelierActionResult> {
+  let session;
+  try {
+    session = await requireSupportSession();
+  } catch {
+    return { ok: false, error: "FORBIDDEN_SUPPORT_ONLY" };
+  }
+  const result = await updateAtelierPresentation(id, {
+    revoke: true,
+    status: "archived",
+  });
+  if (!result.row) return { ok: false, error: result.error || "REVOKE_FAILED" };
+  await writeAdminAudit({
+    adminId: session.sub,
+    action: "atelier.revoke",
+    target: id,
+    meta: {},
+  });
+  revalidatePath("/admin/atelier");
+  revalidatePath(`/atelier/${result.row.publicToken}`);
+  return { ok: true, pageUrl: result.row.pageUrl, token: result.row.publicToken };
+}
+
+export async function acceptAtelierSpecsAction(
+  token: string,
+  name?: string
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const res = await acceptAtelierSpecs({ token, name });
+  if (!res.ok) return res;
+  revalidatePath(`/atelier/${token}`);
+  return { ok: true };
 }

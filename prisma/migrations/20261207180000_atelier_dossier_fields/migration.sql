@@ -1,0 +1,37 @@
+-- Atelier dossier fields (additive).
+ALTER TABLE "AtelierPresentation" ADD COLUMN IF NOT EXISTS "clientTitleAr" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "AtelierPresentation" ADD COLUMN IF NOT EXISTS "clientTitleEn" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "AtelierPresentation" ADD COLUMN IF NOT EXISTS "clientNameAr" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "AtelierPresentation" ADD COLUMN IF NOT EXISTS "clientNameEn" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "AtelierPresentation" ADD COLUMN IF NOT EXISTS "orderReference" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "AtelierPresentation" ADD COLUMN IF NOT EXISTS "approvedAt" TIMESTAMP(3);
+ALTER TABLE "AtelierPresentation" ADD COLUMN IF NOT EXISTS "deliveryEtaAt" TIMESTAMP(3);
+ALTER TABLE "AtelierPresentation" ADD COLUMN IF NOT EXISTS "craftsmanNameAr" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "AtelierPresentation" ADD COLUMN IF NOT EXISTS "craftsmanNameEn" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "AtelierPresentation" ADD COLUMN IF NOT EXISTS "requestedItemsJson" TEXT NOT NULL DEFAULT '[]';
+ALTER TABLE "AtelierPresentation" ADD COLUMN IF NOT EXISTS "journeyJson" TEXT NOT NULL DEFAULT '[]';
+ALTER TABLE "AtelierPresentation" ADD COLUMN IF NOT EXISTS "partNotesJson" TEXT NOT NULL DEFAULT '{}';
+ALTER TABLE "AtelierPresentation" ADD COLUMN IF NOT EXISTS "galleryJson" TEXT NOT NULL DEFAULT '[]';
+ALTER TABLE "AtelierPresentation" ADD COLUMN IF NOT EXISTS "agreementAr" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "AtelierPresentation" ADD COLUMN IF NOT EXISTS "agreementEn" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "AtelierPresentation" ADD COLUMN IF NOT EXISTS "paymentTermsAr" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "AtelierPresentation" ADD COLUMN IF NOT EXISTS "paymentTermsEn" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "AtelierPresentation" ADD COLUMN IF NOT EXISTS "deliveryTermsAr" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "AtelierPresentation" ADD COLUMN IF NOT EXISTS "deliveryTermsEn" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "AtelierPresentation" ADD COLUMN IF NOT EXISTS "sealTextAr" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "AtelierPresentation" ADD COLUMN IF NOT EXISTS "sealTextEn" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "AtelierPresentation" ADD COLUMN IF NOT EXISTS "thanksAr" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "AtelierPresentation" ADD COLUMN IF NOT EXISTS "thanksEn" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "AtelierPresentation" ADD COLUMN IF NOT EXISTS "specsVersion" INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE "AtelierPresentation" ADD COLUMN IF NOT EXISTS "faceWoodPending" BOOLEAN NOT NULL DEFAULT true;
+ALTER TABLE "AtelierPresentation" ADD COLUMN IF NOT EXISTS "returnsExcluded" BOOLEAN NOT NULL DEFAULT true;
+ALTER TABLE "AtelierPresentation" ADD COLUMN IF NOT EXISTS "linkExpiresAt" TIMESTAMP(3);
+ALTER TABLE "AtelierPresentation" ADD COLUMN IF NOT EXISTS "revokedAt" TIMESTAMP(3);
+ALTER TABLE "AtelierPresentation" ADD COLUMN IF NOT EXISTS "firstViewedAt" TIMESTAMP(3);
+ALTER TABLE "AtelierPresentation" ADD COLUMN IF NOT EXISTS "lastViewedAt" TIMESTAMP(3);
+ALTER TABLE "AtelierPresentation" ADD COLUMN IF NOT EXISTS "viewCount" INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE "AtelierPresentation" ADD COLUMN IF NOT EXISTS "clientAcceptedAt" TIMESTAMP(3);
+ALTER TABLE "AtelierPresentation" ADD COLUMN IF NOT EXISTS "clientAcceptedName" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "AtelierPresentation" ADD COLUMN IF NOT EXISTS "clientAcceptedSpecsVersion" INTEGER;
+
+CREATE INDEX IF NOT EXISTS "AtelierPresentation_orderReference_idx" ON "AtelierPresentation"("orderReference");

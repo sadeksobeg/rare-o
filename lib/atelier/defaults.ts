@@ -1,6 +1,7 @@
 import type { OudSpecs } from "@/lib/catalog/oud-specs";
+import { defaultJourneyStages } from "@/lib/atelier/types";
 
-/** Default workshop specs for RO-ATH-01 (Atheer Shami). */
+/** Specs for RO-ATH-01 — face wood marked pending until owner confirms. */
 export const ATHEER_CHAMP_SPECS: OudSpecs = {
   wood: {
     back: { ar: "جوز شامي", en: "Shami walnut" },
@@ -8,12 +9,6 @@ export const ATHEER_CHAMP_SPECS: OudSpecs = {
     fingerboard: { ar: "ابنوس", en: "Ebony" },
     pegs: { ar: "ابنوس", en: "Ebony" },
     bridge: { ar: "ابنوس", en: "Ebony" },
-  },
-  /** 3D paint follows the photographs (light face), not the ebony label. */
-  modelWood: {
-    back: "walnut",
-    face: "spruce",
-    shade: "natural",
   },
   measures: {
     faceWidthMm: 370,
@@ -33,21 +28,46 @@ export const ATHEER_CHAMP_SPECS: OudSpecs = {
   },
 };
 
+export const DEFAULT_AGREEMENT_AR =
+  "قطعة مصنوعة خصيصاً لك: لا تنطبق عليها سياسة تغيير الرأي، وتنطبق عليها حماية التلف وعدم المطابقة.";
+export const DEFAULT_AGREEMENT_EN =
+  "A piece made for you: the change-of-mind window does not apply; damage and non-conformity cover still apply.";
+
 export const ATHEER_CHAMP_COPY = {
+  clientTitleAr: "السيد",
+  clientTitleEn: "",
+  clientNameAr: "عبد الوهاب",
+  clientNameEn: "",
+  orderReference: "RO-ATH-01",
   modelNameAr: "أثير الشامي",
   modelNameEn: "Atheer Shami",
   modelNumber: "RO-ATH-01",
-  headlineAr: "من الورشة إلى يديك",
-  headlineEn: "From the atelier to your hands",
-  leadAr:
-    "عرض خاص بطلبك: عود يُصنع في ورشة RARE OUD بمواصفاتك، ظهر من جوز شامي وتفاصيل من ابنوس.",
-  leadEn:
-    "A private commission for your order: an oud built in the RARE OUD atelier to your specs — Shami walnut bowl with ebony accents.",
+  craftsmanNameAr: "",
+  craftsmanNameEn: "",
   workshopNoteAr:
-    "هذه الصفحة ليست للمتجر العام. صُمّمت لك وحدك كمرجع للمواصفات والشكل قبل التسليم.",
+    "صُنعت هذه القطعة وفق ما اعتمدتَه معنا. أي تعديل بعد الاعتماد يُسجَّل بإصدار مواصفات جديد.",
   workshopNoteEn:
-    "This page is not public catalog. It is your private reference for specs and form before delivery.",
+    "This piece follows what you approved with us. Any change after acceptance is recorded as a new specs version.",
+  requestedItems: [
+    { ar: "عود عربي بمواصفات خاصة", en: "Arabic oud to custom specifications" },
+    { ar: "ظهر من جوز شامي", en: "Shami walnut back" },
+    { ar: "مسطرة ومفاتيح وأنف من ابنوس", en: "Ebony fingerboard, pegs, and nut" },
+    { ar: "طول زند 20 سم · طول وتر 60 سم", en: "Neck 20 cm · string length 60 cm" },
+  ],
+  agreementAr: DEFAULT_AGREEMENT_AR,
+  agreementEn: DEFAULT_AGREEMENT_EN,
+  paymentTermsAr: "الدفع حسب الاتفاق الموثَّق مع الورشة.",
+  paymentTermsEn: "Payment per the agreement recorded with the atelier.",
+  deliveryTermsAr: "التسليم في الموعد المتوقع أعلاه، أو بإشعار مسبق عند أي تأخير.",
+  deliveryTermsEn: "Delivery on the expected date above, or with prior notice if delayed.",
+  sealTextAr: "ورشة RARE OUD",
+  sealTextEn: "RARE OUD Atelier",
+  thanksAr: "شكراً لثقتك بورشتنا.",
+  thanksEn: "Thank you for trusting our atelier.",
   heroImagePath: "/uploads/atelier/ro-ath-01-face.jpg",
   sideImagePath: "/uploads/atelier/ro-ath-01-side.jpg",
   priceUsd: 500,
+  faceWoodPending: true,
+  returnsExcluded: true,
+  journey: defaultJourneyStages(),
 } as const;

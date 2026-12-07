@@ -54,6 +54,7 @@
     "test:shipping-rates": "node node_modules/tsx/dist/cli.mjs scripts/shipping-rates-checks.ts",
     "test:returns-policy": "node node_modules/tsx/dist/cli.mjs scripts/returns-policy-checks.ts",
     "test:returns-baseline": "node node_modules/tsx/dist/cli.mjs scripts/returns-baseline-checks.ts",
+    "test:atelier-dossier": "node node_modules/tsx/dist/cli.mjs scripts/atelier-dossier-checks.ts",
     "test:returns-phase-a": "node node_modules/tsx/dist/cli.mjs scripts/returns-phase-a-checks.ts",
     "test:returns-phase-b": "node node_modules/tsx/dist/cli.mjs scripts/returns-phase-b-checks.ts",
     "test:returns-phase-c": "node node_modules/tsx/dist/cli.mjs scripts/returns-phase-c-checks.ts",
