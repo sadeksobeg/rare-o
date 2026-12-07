@@ -51,7 +51,12 @@ export function AtelierPageView({
   const other: Locale = locale === "ar" ? "en" : "ar";
 
   return (
-    <div className="ro-atelier" lang={locale} dir={rtl ? "rtl" : "ltr"}>
+    <div
+      id="main-content"
+      className="ro-atelier"
+      lang={locale}
+      dir={rtl ? "rtl" : "ltr"}
+    >
       <nav className="ro-atelier__lang" aria-label={locale === "ar" ? "اللغة" : "Language"}>
         <a href={`?lang=ar`} aria-current={locale === "ar" ? "true" : undefined}>
           ع
