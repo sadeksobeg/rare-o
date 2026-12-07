@@ -1,4 +1,4 @@
-/* Bespoke Commission Dossier — mauve / ivory / champagne only. */
+/* Bespoke Commission Dossier — spectacle surface (mauve / ivory / champagne). */
 .ro-dossier {
   --mauve-50: #f8f5f9;
   --mauve-100: #efe8f2;
@@ -19,12 +19,56 @@
   --dossier-bg: var(--mauve-900);
   --dossier-ink: var(--mauve-50);
   --dossier-muted: var(--mauve-300);
-  --dossier-line: color-mix(in oklab, var(--champ-300) 35%, transparent);
+  --dossier-line: color-mix(in oklab, var(--champ-300) 38%, transparent);
+  position: relative;
+  isolation: isolate;
   background: var(--dossier-bg);
   color: var(--dossier-ink);
   min-block-size: 100svh;
-  font-variant-numeric: lining-nums;
   overflow-x: clip;
+  font-variant-numeric: lining-nums;
+}
+
+.ro-dossier__aurora {
+  pointer-events: none;
+  position: fixed;
+  inset: -20%;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 50% 40% at 20% 10%, color-mix(in oklab, var(--mauve-600) 45%, transparent), transparent 60%),
+    radial-gradient(ellipse 45% 35% at 85% 20%, color-mix(in oklab, var(--champ-400) 22%, transparent), transparent 55%),
+    radial-gradient(ellipse 60% 50% at 50% 90%, color-mix(in oklab, var(--mauve-700) 50%, transparent), transparent 65%);
+  animation: ro-dossier-aurora 18s ease-in-out infinite alternate;
+}
+
+.ro-dossier__grain {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: soft-light;
+}
+
+.ro-dossier > *:not(.ro-dossier__aurora):not(.ro-dossier__grain) {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes ro-dossier-aurora {
+  from {
+    transform: translate3d(-2%, -1%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(2%, 2%, 0) scale(1.05);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ro-dossier__aurora {
+    animation: none;
+  }
 }
 
 .ro-dossier :focus-visible {
@@ -32,62 +76,24 @@
   outline-offset: 3px;
 }
 
-.ro-dossier__enter {
-  animation: ro-dossier-in 280ms ease-out both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ro-dossier__enter {
-    animation: none;
-  }
-}
-
-@keyframes ro-dossier-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
 .ro-dossier__chrome {
   position: sticky;
   inset-block-start: 0;
-  z-index: 30;
+  z-index: 40;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
   padding: 0.85rem clamp(1rem, 4vw, 2.5rem);
-  background: color-mix(in oklab, var(--mauve-900) 88%, transparent);
+  background: color-mix(in oklab, var(--mauve-900) 78%, transparent);
   border-block-end: 1px solid var(--dossier-line);
-  backdrop-filter: blur(10px);
-}
-
-.ro-dossier__logo {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.65rem;
-  text-decoration: none;
-  color: inherit;
+  backdrop-filter: blur(14px);
 }
 
 .ro-dossier__logo img {
-  block-size: 2.25rem;
+  block-size: 2.35rem;
   width: auto;
-}
-
-.ro-dossier__preview-banner {
-  margin: 0;
-  padding: 0.55rem 1rem;
-  text-align: center;
-  font-size: 0.85rem;
-  color: var(--mauve-900);
-  background: var(--champ-200);
-  border-block-end: 1px solid var(--champ-400);
+  filter: drop-shadow(0 0 18px color-mix(in oklab, var(--champ-300) 35%, transparent));
 }
 
 .ro-dossier__lang {
@@ -109,6 +115,7 @@
   color: var(--dossier-muted);
   text-decoration: none;
   font-size: 0.8rem;
+  transition: background 180ms ease, color 180ms ease, transform 180ms ease;
 }
 
 .ro-dossier__lang a[aria-current="true"] {
@@ -116,18 +123,32 @@
   color: var(--mauve-900);
 }
 
+.ro-dossier__lang a:active {
+  transform: scale(0.97);
+}
+
+.ro-dossier__preview-banner {
+  margin: 0;
+  padding: 0.55rem 1rem;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--mauve-900);
+  background: var(--champ-200);
+  border-block-end: 1px solid var(--champ-400);
+}
+
+/* —— Hero —— */
 .ro-dossier__hero {
   display: grid;
   gap: clamp(1.5rem, 4vw, 3rem);
-  padding: clamp(1.5rem, 5vw, 3.5rem);
-  padding-block-end: clamp(2rem, 5vw, 3rem);
-  min-block-size: calc(100svh - 4.5rem);
   align-items: center;
+  padding: clamp(2rem, 6vw, 4.5rem) clamp(1rem, 4vw, 2.5rem);
+  min-block-size: min(88svh, 52rem);
 }
 
 @media (min-width: 960px) {
   .ro-dossier__hero {
-    grid-template-columns: 1.05fr 0.95fr;
+    grid-template-columns: 1.15fr 0.85fr;
   }
 }
 
@@ -135,132 +156,176 @@
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
+  margin: 0 0 0.9rem;
   color: var(--champ-200);
-  font-size: 0.9rem;
-  margin: 0 0 0.85rem;
+  font-size: 0.92rem;
+  letter-spacing: 0;
 }
 
 .ro-dossier__kicker::before {
   content: "";
-  inline-size: 1.35rem;
+  inline-size: 1.5rem;
   block-size: 1px;
   background: var(--champ-300);
 }
 
 .ro-dossier__title {
-  font-family: var(--ro-font-display, ui-serif), serif;
+  margin: 0 0 0.85rem;
+  font-family: var(--ro-font-display, ui-serif), Georgia, serif;
   font-weight: 500;
-  font-size: clamp(2rem, 5.5vw, 3.6rem);
-  line-height: 1.25;
-  margin: 0 0 0.75rem;
+  font-size: clamp(2.15rem, 6vw, 4rem);
+  line-height: 1.28;
+  text-wrap: balance;
+  background: linear-gradient(120deg, var(--ivory), var(--champ-100) 45%, var(--mauve-100));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 :lang(ar) .ro-dossier__title,
 [lang="ar"] .ro-dossier__title {
-  line-height: 1.5;
   letter-spacing: 0;
+  line-height: 1.45;
 }
 
 .ro-dossier__lead {
   margin: 0;
-  max-inline-size: 34rem;
+  max-inline-size: 36rem;
   color: var(--dossier-muted);
-  font-size: clamp(1rem, 2vw, 1.15rem);
-  line-height: 1.7;
+  font-size: clamp(1.05rem, 2.1vw, 1.25rem);
+  line-height: 1.75;
 }
 
 .ro-dossier__meta-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.75rem;
-  margin-block-start: 1.75rem;
-  padding-block-start: 1.25rem;
-  border-block-start: 1px solid var(--dossier-line);
+  margin-block-start: 2rem;
 }
 
-.ro-dossier__meta-row dt {
+@media (max-width: 560px) {
+  .ro-dossier__meta-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ro-dossier__meta-card {
+  padding: 0.85rem 1rem;
+  border-radius: 1rem;
+  border: 1px solid var(--dossier-line);
+  background:
+    linear-gradient(160deg, color-mix(in oklab, var(--mauve-700) 55%, transparent), color-mix(in oklab, var(--mauve-900) 80%, transparent));
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.28);
+  transition: transform 220ms ease, border-color 220ms ease;
+}
+
+.ro-dossier__meta-card:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in oklab, var(--champ-300) 55%, transparent);
+}
+
+.ro-dossier__meta-card dt {
+  margin: 0 0 0.25rem;
   font-size: 0.72rem;
   color: var(--mauve-400);
-  margin: 0 0 0.2rem;
 }
 
-.ro-dossier__meta-row dd {
+.ro-dossier__meta-card dd {
   margin: 0;
-  font-size: 0.95rem;
   font-family: var(--ro-font-display, ui-serif), serif;
+  font-size: 1rem;
   color: var(--champ-100);
 }
 
-.ro-dossier__niche-wrap {
-  position: relative;
-  justify-self: center;
-  inline-size: min(100%, 28rem);
+.ro-dossier__hero-seal {
+  display: grid;
+  place-items: center;
+  min-block-size: 16rem;
 }
 
-.ro-dossier__niche {
-  position: relative;
-  aspect-ratio: 4 / 5;
-  border-radius: 50% / 18% 18% 42% 42%;
-  overflow: hidden;
-  background:
-    radial-gradient(ellipse 70% 55% at 50% 35%, var(--mauve-700), transparent 70%),
-    linear-gradient(180deg, var(--mauve-800), var(--mauve-900));
-  border: 1px solid color-mix(in oklab, var(--champ-300) 45%, transparent);
-  box-shadow:
-    0 0 0 1px color-mix(in oklab, var(--champ-100) 18%, transparent) inset,
-    0 28px 60px rgb(0 0 0 / 0.45);
-}
-
-.ro-dossier__niche img {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: center 40%;
-  padding: 8% 6% 12%;
-  /* Keep the instrument readable; soft-light lives on the ::after veil only. */
-  opacity: 1;
-  filter: contrast(1.04) saturate(0.96);
-}
-
-.ro-dossier__niche::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse 80% 60% at 50% 30%, rgb(245 236 215 / 0.18), transparent 55%),
-    linear-gradient(180deg, transparent 55%, var(--mauve-900) 100%);
-  mix-blend-mode: soft-light;
-}
-
+/* Seal stamp */
 .ro-dossier__seal {
-  position: absolute;
-  inset-inline-end: -0.4rem;
-  inset-block-end: 8%;
-  inline-size: 5.5rem;
-  block-size: 5.5rem;
-  z-index: 2;
+  position: relative;
+  inline-size: min(72vw, 17rem);
+  aspect-ratio: 1;
   color: var(--champ-200);
-  filter: drop-shadow(0 8px 16px rgb(0 0 0 / 0.4));
+  filter: drop-shadow(0 16px 40px rgb(0 0 0 / 0.45));
+  transform: scale(0.86) rotate(-8deg);
+  opacity: 0.35;
+  transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1), opacity 500ms ease;
 }
 
+.ro-dossier__seal[data-stamped="1"] {
+  transform: scale(1) rotate(-2deg);
+  opacity: 1;
+}
+
+.ro-dossier__seal-svg {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.ro-dossier__seal-ring {
+  animation: ro-dossier-spin 28s linear infinite;
+  transform-origin: 70px 70px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ro-dossier__seal-ring {
+    animation: none;
+  }
+  .ro-dossier__seal {
+    transition: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ro-dossier-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ro-dossier__seal-mark {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  translate: -50% -58%;
+  inline-size: 32%;
+  block-size: auto;
+  filter: brightness(1.15) drop-shadow(0 0 12px color-mix(in oklab, var(--champ-300) 40%, transparent));
+}
+
+.ro-dossier__seal-ref {
+  position: absolute;
+  inset: auto 0 18% 0;
+  text-align: center;
+  font-size: 0.72rem;
+  font-family: ui-monospace, monospace;
+  color: var(--champ-100);
+  letter-spacing: 0.04em;
+}
+
+/* Sections */
 .ro-dossier__section {
-  padding: clamp(2rem, 6vw, 4rem) clamp(1rem, 4vw, 2.5rem);
+  padding: clamp(2.5rem, 7vw, 5rem) clamp(1rem, 4vw, 2.5rem);
+}
+
+.ro-dossier__section--stage {
+  background: color-mix(in oklab, black 22%, transparent);
+  border-block: 1px solid var(--dossier-line);
 }
 
 .ro-dossier__section-inner {
-  max-inline-size: 72rem;
+  max-inline-size: 74rem;
   margin-inline: auto;
 }
 
 .ro-dossier__h2 {
+  margin: 0 0 0.55rem;
   font-family: var(--ro-font-display, ui-serif), serif;
   font-weight: 500;
-  font-size: clamp(1.45rem, 3vw, 2.1rem);
-  margin: 0 0 0.55rem;
+  font-size: clamp(1.55rem, 3.4vw, 2.35rem);
   line-height: 1.3;
   color: var(--champ-100);
 }
@@ -271,91 +336,195 @@
   line-height: 1.5;
 }
 
+.ro-dossier__h3 {
+  margin: 0 0 0.75rem;
+  font-family: var(--ro-font-display, ui-serif), serif;
+  font-weight: 500;
+  font-size: 1.15rem;
+  color: var(--mauve-800);
+}
+
 .ro-dossier__support {
-  margin: 0 0 1.35rem;
-  color: var(--dossier-muted);
+  margin: 0 0 1.5rem;
   max-inline-size: 40rem;
+  color: var(--dossier-muted);
   line-height: 1.7;
 }
 
-.ro-dossier-paper {
+.ro-dossier__card-grid {
+  list-style: none;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  display: grid;
+  gap: 0.85rem;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}
+
+.ro-dossier__glow-card {
   position: relative;
+  padding: 1.15rem 1.2rem 1.2rem;
+  border-radius: 1.15rem;
+  border: 1px solid var(--dossier-line);
+  background: color-mix(in oklab, var(--mauve-800) 70%, transparent);
+  box-shadow: 0 16px 36px rgb(0 0 0 / 0.28);
+  overflow: hidden;
+  transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+}
+
+.ro-dossier__glow-card::before {
+  content: "";
+  position: absolute;
+  inset: -40% auto auto -20%;
+  inline-size: 60%;
+  block-size: 60%;
+  background: radial-gradient(circle, color-mix(in oklab, var(--champ-300) 28%, transparent), transparent 70%);
+  pointer-events: none;
+}
+
+.ro-dossier__glow-card:hover {
+  transform: translateY(-4px) scale(1.01);
+  border-color: color-mix(in oklab, var(--champ-300) 55%, transparent);
+  box-shadow: 0 22px 48px rgb(0 0 0 / 0.38);
+}
+
+.ro-dossier__card-index {
+  display: block;
+  margin-block-end: 0.45rem;
+  font-family: ui-monospace, monospace;
+  font-size: 0.75rem;
+  color: var(--champ-300);
+}
+
+.ro-dossier__glow-card p {
+  margin: 0;
+  line-height: 1.55;
+}
+
+/* Paper */
+.ro-dossier-paper,
+.ro-dossier__paper {
+  position: relative;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border-radius: 1.25rem;
   background: var(--ivory);
   color: var(--mauve-900);
-  padding: clamp(1.25rem, 3vw, 2rem);
-  border: 1px solid var(--champ-300);
   box-shadow:
-    0 0 0 4px var(--ivory),
-    0 0 0 5px var(--champ-400);
-  border-radius: 2px;
+    0 0 0 1px color-mix(in oklab, var(--champ-400) 45%, transparent),
+    0 0 0 3px color-mix(in oklab, var(--champ-200) 35%, transparent),
+    0 28px 60px rgb(0 0 0 / 0.35);
 }
 
 .ro-dossier-paper__star {
   position: absolute;
-  inline-size: 1.1rem;
-  block-size: 1.1rem;
-  opacity: 0.28;
-  color: var(--champ-400);
-  pointer-events: none;
+  inline-size: 0.85rem;
+  block-size: 0.85rem;
+  color: color-mix(in oklab, var(--champ-400) 60%, transparent);
 }
 
 .ro-dossier-paper__star--tl {
-  inset-block-start: 0.55rem;
-  inset-inline-start: 0.55rem;
-}
-.ro-dossier-paper__star--tr {
-  inset-block-start: 0.55rem;
-  inset-inline-end: 0.55rem;
-}
-.ro-dossier-paper__star--bl {
-  inset-block-end: 0.55rem;
-  inset-inline-start: 0.55rem;
-}
-.ro-dossier-paper__star--br {
-  inset-block-end: 0.55rem;
-  inset-inline-end: 0.55rem;
+  inset-block-start: 0.7rem;
+  inset-inline-start: 0.8rem;
 }
 
-.ro-dossier__list {
-  margin: 0;
-  padding-inline-start: 1.15rem;
-  display: grid;
-  gap: 0.45rem;
-  line-height: 1.6;
+.ro-dossier-paper__star--tr {
+  inset-block-start: 0.7rem;
+  inset-inline-end: 0.8rem;
+}
+
+.ro-dossier-paper__star--bl {
+  inset-block-end: 0.7rem;
+  inset-inline-start: 0.8rem;
+}
+
+.ro-dossier-paper__star--br {
+  inset-block-end: 0.7rem;
+  inset-inline-end: 0.8rem;
+}
+
+/* Ensure embedded teardown fills the dossier stage */
+.ro-dossier__stage .ro-td--embed,
+.ro-dossier__stage .ro-td__stage {
+  min-block-size: inherit;
+  block-size: 100%;
 }
 
 .ro-dossier__sign {
-  margin-block-start: 1.25rem;
-  padding-block-start: 1rem;
-  border-block-start: 1px solid color-mix(in oklab, var(--mauve-700) 18%, transparent);
+  margin: 1rem 0 0;
   font-family: var(--ro-font-display, ui-serif), serif;
-  font-size: 1.05rem;
+  font-style: italic;
+  color: var(--mauve-700);
 }
 
+.ro-dossier__legal-flag {
+  display: inline-flex;
+  margin-block-end: 0.75rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  background: color-mix(in oklab, var(--champ-200) 70%, white);
+  color: var(--mauve-800);
+  border: 1px solid var(--champ-300);
+}
+
+.ro-dossier__price {
+  margin: 0.25rem 0 1rem;
+  font-family: var(--ro-font-display, ui-serif), serif;
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  color: var(--mauve-900);
+}
+
+.ro-dossier__link {
+  color: var(--mauve-700);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ro-dossier__specs-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  margin-block-end: 1rem;
+  font-size: 0.85rem;
+  color: var(--mauve-700);
+}
+
+.ro-dossier__spec-grid {
+  display: grid;
+  gap: 0.35rem;
+}
+
+@media (min-width: 640px) {
+  .ro-dossier__spec-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.35rem 1.25rem;
+  }
+}
+
+.ro-dossier__spec-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-block: 0.45rem;
+  border-block-end: 1px solid rgb(0 0 0 / 0.08);
+  font-size: 0.92rem;
+}
+
+.ro-dossier__spec-row dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* Anatomy */
 .ro-dossier__anatomy {
   display: grid;
   gap: 1.25rem;
 }
 
-@media (min-width: 960px) {
+@media (min-width: 980px) {
   .ro-dossier__anatomy {
-    grid-template-columns: 1.2fr 0.8fr;
-    align-items: start;
+    grid-template-columns: 1.45fr 0.9fr;
+    align-items: stretch;
   }
-}
-
-.ro-dossier__stage {
-  position: relative;
-  min-block-size: min(70vw, 28rem);
-  border: 1px solid var(--dossier-line);
-  border-radius: 4px;
-  background: color-mix(in oklab, var(--mauve-800) 70%, black);
-  overflow: hidden;
-}
-
-.ro-dossier__stage .ro-td--embed,
-.ro-dossier__stage .ro-td__stage {
-  min-block-size: min(70vw, 28rem);
 }
 
 .ro-dossier__controls {
@@ -363,235 +532,81 @@
   flex-wrap: wrap;
   gap: 0.75rem;
   align-items: center;
-  margin-block-end: 0.75rem;
+  margin-block-end: 0.85rem;
 }
 
 .ro-dossier__seg {
   display: inline-flex;
-  border: 1px solid var(--dossier-line);
+  padding: 0.2rem;
   border-radius: 999px;
-  overflow: hidden;
+  border: 1px solid var(--dossier-line);
+  background: color-mix(in oklab, var(--mauve-800) 75%, transparent);
 }
 
 .ro-dossier__seg button {
-  min-block-size: 44px;
-  padding: 0 1rem;
+  min-block-size: 2.5rem;
+  padding-inline: 1rem;
   border: 0;
+  border-radius: 999px;
   background: transparent;
   color: var(--dossier-muted);
   cursor: pointer;
+  transition: background 180ms ease, color 180ms ease, transform 160ms ease;
 }
 
 .ro-dossier__seg button[aria-pressed="true"] {
-  background: var(--champ-300);
+  background: var(--champ-200);
   color: var(--mauve-900);
 }
 
-.ro-dossier__slider {
-  flex: 1 1 10rem;
-  accent-color: var(--champ-300);
-}
-
-.ro-dossier__parts {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 0.4rem;
-}
-
-.ro-dossier__parts button {
-  width: 100%;
-  text-align: start;
-  min-block-size: 44px;
-  padding: 0.65rem 0.85rem;
-  border-radius: 4px;
-  border: 1px solid var(--dossier-line);
-  background: color-mix(in oklab, var(--mauve-800) 55%, transparent);
-  color: var(--dossier-ink);
-  cursor: pointer;
-}
-
-.ro-dossier__parts button[aria-current="true"] {
-  border-color: var(--champ-300);
-  background: color-mix(in oklab, var(--mauve-700) 70%, transparent);
-}
-
-.ro-dossier__part-card {
-  margin-block-start: 0.75rem;
-  padding: 0.85rem;
-  border: 1px solid var(--dossier-line);
-  border-radius: 4px;
-  background: color-mix(in oklab, var(--mauve-800) 60%, transparent);
-}
-
-.ro-dossier__part-card h3 {
-  margin: 0 0 0.35rem;
-  font-family: var(--ro-font-display, ui-serif), serif;
-  font-weight: 500;
-  font-size: 1.05rem;
-}
-
-.ro-dossier__part-card p {
-  margin: 0.25rem 0;
-  color: var(--dossier-muted);
-  font-size: 0.92rem;
-  line-height: 1.55;
-}
-
-.ro-dossier__chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.15rem 0.5rem;
-  border-radius: 999px;
-  border: 1px solid var(--champ-400);
-  color: var(--champ-200);
-  font-size: 0.75rem;
-}
-
-.ro-dossier__swatch {
-  display: inline-block;
-  inline-size: 0.85rem;
-  block-size: 0.85rem;
-  border-radius: 2px;
-  border: 1px solid color-mix(in oklab, var(--mauve-900) 25%, transparent);
-  vertical-align: middle;
-  margin-inline-end: 0.35rem;
-}
-
-.ro-dossier__specs-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  margin-block-end: 1rem;
-  font-size: 0.85rem;
-  color: var(--mauve-700);
-}
-
-.ro-dossier__journey {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 0;
-}
-
-.ro-dossier__journey li {
-  display: grid;
-  grid-template-columns: 1.1rem 1fr;
-  gap: 0.85rem;
-  padding-block: 0.85rem;
-  border-block-start: 1px solid var(--dossier-line);
-}
-
-.ro-dossier__dot {
-  width: 0.7rem;
-  height: 0.7rem;
-  margin-block-start: 0.35rem;
-  border-radius: 999px;
-  border: 2px solid var(--champ-300);
-  background: transparent;
-}
-
-.ro-dossier__dot[data-status="active"] {
-  background: var(--champ-300);
-}
-.ro-dossier__dot[data-status="done"] {
-  background: var(--champ-500);
-  border-color: var(--champ-500);
-}
-
-.ro-dossier__price {
-  font-family: var(--ro-font-display, ui-serif), serif;
-  font-size: 1.6rem;
-  color: var(--champ-400);
-  margin: 0.5rem 0 1rem;
-}
-
-.ro-dossier__legal-flag {
-  display: inline-block;
-  margin-block-end: 0.75rem;
-  font-size: 0.75rem;
-  color: var(--champ-500);
-  border: 1px dashed var(--champ-400);
-  padding: 0.2rem 0.5rem;
-}
-
-.ro-dossier__btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-block-size: 48px;
-  padding: 0.75rem 1.35rem;
-  border-radius: 999px;
-  border: 1px solid var(--champ-300);
-  background: var(--champ-300);
-  color: var(--mauve-900);
-  font-weight: 600;
-  text-decoration: none;
-  cursor: pointer;
-  transition: transform 180ms ease, opacity 180ms ease;
-}
-
-.ro-dossier__btn:hover {
-  opacity: 0.92;
-}
-.ro-dossier__btn:active {
+.ro-dossier__seg button:active {
   transform: scale(0.97);
 }
 
-.ro-dossier__btn--ghost {
-  background: transparent;
-  color: var(--dossier-ink);
-  border-color: var(--dossier-line);
+.ro-dossier__slider-wrap {
+  flex: 1;
+  min-inline-size: 10rem;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ro-dossier__btn {
-    transition: none;
-  }
+.ro-dossier__slider {
+  inline-size: 100%;
+  accent-color: var(--champ-300);
 }
 
-.ro-dossier__accept {
-  display: grid;
-  gap: 0.75rem;
-  margin-block-start: 1.25rem;
+.ro-dossier__stage {
+  position: relative;
+  min-block-size: clamp(22rem, 58vw, 34rem);
+  border-radius: 1.5rem;
+  border: 1px solid var(--dossier-line);
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 40%, color-mix(in oklab, var(--mauve-600) 55%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--mauve-800), var(--mauve-900));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--champ-100) 12%, transparent),
+    0 30px 70px rgb(0 0 0 / 0.45);
+  overflow: hidden;
 }
 
-.ro-dossier__accept input {
-  min-block-size: 44px;
-  padding: 0.55rem 0.75rem;
-  border-radius: 4px;
-  border: 1px solid color-mix(in oklab, var(--mauve-700) 25%, transparent);
-  background: #fff;
-  color: var(--mauve-900);
-}
-
-.ro-dossier__foot {
-  padding: 2.5rem clamp(1rem, 4vw, 2.5rem) 3rem;
-  border-block-start: 1px solid var(--dossier-line);
-  text-align: center;
-  color: var(--dossier-muted);
-}
-
-.ro-dossier__foot img {
-  block-size: 1.75rem;
-  width: auto;
-  margin-inline: auto 0.5rem;
-  vertical-align: middle;
+.ro-dossier__stage > * {
+  min-block-size: inherit;
 }
 
 .ro-dossier__skel {
-  min-block-size: min(70vw, 28rem);
+  min-block-size: inherit;
   background: linear-gradient(
-    90deg,
-    var(--mauve-800),
-    var(--mauve-700),
-    var(--mauve-800)
+    100deg,
+    transparent 30%,
+    color-mix(in oklab, var(--champ-200) 12%, transparent) 50%,
+    transparent 70%
   );
   background-size: 200% 100%;
-  animation: ro-dossier-skel 1.2s linear infinite;
+  animation: ro-dossier-shimmer 1.4s ease infinite;
+}
+
+@keyframes ro-dossier-shimmer {
+  to {
+    background-position: -200% 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -600,27 +615,392 @@
   }
 }
 
-@keyframes ro-dossier-skel {
-  to {
-    background-position: -200% 0;
+.ro-dossier__parts {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.ro-dossier__part-btn {
+  inline-size: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: 0.9rem;
+  border: 1px solid var(--dossier-line);
+  background: color-mix(in oklab, var(--mauve-800) 65%, transparent);
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+}
+
+.ro-dossier__part-btn[aria-current="true"] {
+  border-color: color-mix(in oklab, var(--champ-300) 65%, transparent);
+  background: color-mix(in oklab, var(--mauve-700) 70%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--champ-300) 25%, transparent);
+}
+
+.ro-dossier__part-btn:active {
+  transform: scale(0.985);
+}
+
+.ro-dossier__chip {
+  display: inline-flex;
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  background: color-mix(in oklab, var(--champ-200) 25%, transparent);
+  color: var(--champ-100);
+  border: 1px solid color-mix(in oklab, var(--champ-300) 40%, transparent);
+}
+
+.ro-dossier__part-card {
+  padding: 1rem 1.1rem;
+  border-radius: 1.1rem;
+  border: 1px solid var(--dossier-line);
+  background: color-mix(in oklab, var(--mauve-800) 72%, transparent);
+  box-shadow: 0 16px 36px rgb(0 0 0 / 0.28);
+}
+
+.ro-dossier__part-card h3 {
+  margin: 0 0 0.45rem;
+  font-family: var(--ro-font-display, ui-serif), serif;
+  font-size: 1.15rem;
+  color: var(--champ-100);
+}
+
+.ro-dossier__part-card p {
+  margin: 0.35rem 0 0;
+  color: var(--dossier-muted);
+  line-height: 1.6;
+  font-size: 0.92rem;
+}
+
+/* Risha */
+.ro-dossier__risha {
+  display: grid;
+  gap: 1.25rem;
+}
+
+@media (min-width: 900px) {
+  .ro-dossier__risha {
+    grid-template-columns: 0.9fr 1.2fr;
+    align-items: stretch;
   }
 }
 
+.ro-dossier__risha-img {
+  margin-block-start: 1rem;
+  inline-size: min(100%, 14rem);
+  border-radius: 1rem;
+  border: 1px solid var(--dossier-line);
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.35);
+  object-fit: cover;
+  aspect-ratio: 3 / 4;
+}
+
+.ro-dossier__risha-stage {
+  position: relative;
+  min-block-size: 22rem;
+  border-radius: 1.4rem;
+  border: 1px solid var(--dossier-line);
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 35%, color-mix(in oklab, var(--champ-400) 18%, transparent), transparent 65%),
+    linear-gradient(180deg, var(--mauve-800), var(--mauve-900));
+  overflow: hidden;
+  box-shadow: 0 28px 60px rgb(0 0 0 / 0.4);
+}
+
+.ro-dossier__risha-keys {
+  position: absolute;
+  inset-inline: 0.75rem;
+  inset-block-end: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  z-index: 2;
+}
+
+.ro-dossier__chip-btn {
+  min-block-size: 2.35rem;
+  padding-inline: 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--dossier-line);
+  background: color-mix(in oklab, var(--mauve-900) 70%, transparent);
+  color: var(--champ-100);
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+  transition: transform 160ms ease, background 180ms ease;
+}
+
+.ro-dossier__chip-btn:hover {
+  background: color-mix(in oklab, var(--mauve-700) 75%, transparent);
+}
+
+.ro-dossier__chip-btn:active {
+  transform: scale(0.96);
+}
+
+/* Photos */
+.ro-dossier__photo-rail {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.9rem;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+}
+
+.ro-dossier__photo-card {
+  display: block;
+  inline-size: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+  border-radius: 1.2rem;
+  transition: transform 220ms ease;
+}
+
+.ro-dossier__photo-card:hover {
+  transform: translateY(-4px) scale(1.015);
+}
+
+.ro-dossier__niche {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 5;
+  border-radius: 48% / 16% 16% 38% 38%;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 35%, var(--mauve-700), transparent 70%),
+    linear-gradient(180deg, var(--mauve-800), var(--mauve-900));
+  border: 1px solid color-mix(in oklab, var(--champ-300) 45%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--champ-100) 16%, transparent) inset,
+    0 22px 48px rgb(0 0 0 / 0.4);
+}
+
+.ro-dossier__niche img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center 40%;
+  padding: 8% 6% 12%;
+}
+
+.ro-dossier__niche::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 30%, rgb(245 236 215 / 0.16), transparent 55%),
+    linear-gradient(180deg, transparent 55%, var(--mauve-900) 100%);
+}
+
+.ro-dossier__niche--thumb {
+  border-radius: 1.15rem;
+}
+
+/* Journey */
+.ro-dossier__journey {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.ro-dossier__journey-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.9rem;
+  padding: 1rem 1.1rem;
+  border-radius: 1.1rem;
+  border: 1px solid var(--dossier-line);
+  background: color-mix(in oklab, var(--mauve-800) 68%, transparent);
+  box-shadow: 0 14px 32px rgb(0 0 0 / 0.28);
+  animation: ro-dossier-card-in 520ms ease both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ro-dossier__journey-card {
+    animation: none;
+  }
+}
+
+@keyframes ro-dossier-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.ro-dossier__dot {
+  margin-block-start: 0.35rem;
+  inline-size: 0.7rem;
+  block-size: 0.7rem;
+  border-radius: 999px;
+  background: var(--mauve-500);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--mauve-500) 25%, transparent);
+}
+
+.ro-dossier__dot[data-status="active"] {
+  background: var(--champ-300);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--champ-300) 28%, transparent);
+  animation: ro-dossier-pulse 1.8s ease infinite;
+}
+
+.ro-dossier__dot[data-status="done"] {
+  background: var(--champ-100);
+}
+
+@keyframes ro-dossier-pulse {
+  50% {
+    box-shadow: 0 0 0 8px color-mix(in oklab, var(--champ-300) 0%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ro-dossier__dot[data-status="active"] {
+    animation: none;
+  }
+}
+
+.ro-dossier__journey-title {
+  margin: 0;
+  font-family: var(--ro-font-display, ui-serif), serif;
+  font-size: 1.15rem;
+  color: var(--champ-100);
+}
+
+.ro-dossier__journey-meta,
+.ro-dossier__journey-note {
+  margin: 0.35rem 0 0;
+  font-size: 0.88rem;
+  color: var(--dossier-muted);
+}
+
+/* Accept / buttons */
+.ro-dossier__accept {
+  margin-block-start: 1.25rem;
+  padding-block-start: 1.1rem;
+  border-block-start: 1px solid rgb(0 0 0 / 0.08);
+  display: grid;
+  gap: 0.75rem;
+}
+
+.ro-dossier__input {
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: 0.75rem;
+  border: 1px solid color-mix(in oklab, var(--mauve-400) 45%, transparent);
+  background: white;
+  color: var(--mauve-900);
+}
+
+.ro-dossier__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 2.85rem;
+  padding-inline: 1.25rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: linear-gradient(120deg, var(--champ-200), var(--champ-300));
+  color: var(--mauve-900);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 12px 28px color-mix(in oklab, var(--champ-400) 35%, transparent);
+  transition: transform 160ms ease, filter 180ms ease;
+}
+
+.ro-dossier__btn:hover {
+  filter: brightness(1.05);
+}
+
+.ro-dossier__btn:active {
+  transform: scale(0.97);
+}
+
+.ro-dossier__btn--ghost {
+  background: transparent;
+  color: var(--champ-100);
+  border-color: var(--dossier-line);
+  box-shadow: none;
+}
+
+.ro-dossier__btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ro-dossier__foot {
+  padding: clamp(2.5rem, 6vw, 4rem) clamp(1rem, 4vw, 2.5rem) 3.5rem;
+  text-align: center;
+  border-block-start: 1px solid var(--dossier-line);
+}
+
+.ro-dossier__foot-brand {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: center;
+  color: var(--dossier-muted);
+}
+
+.ro-dossier__foot-brand img {
+  filter: drop-shadow(0 0 20px color-mix(in oklab, var(--champ-300) 30%, transparent));
+}
+
+/* Lightbox */
 .ro-dossier__dialog {
   position: fixed;
   inset: 0;
-  z-index: 50;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgb(20 10 25 / 0.92);
-  padding: 1rem;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: color-mix(in oklab, var(--mauve-900) 82%, transparent);
+  backdrop-filter: blur(10px);
 }
 
-.ro-dossier__dialog img {
-  max-block-size: 90vh;
-  max-inline-size: 100%;
+.ro-dossier__dialog-niche {
+  inline-size: min(92vw, 28rem);
+}
+
+.ro-dossier__dialog-niche .ro-dossier__niche,
+.ro-dossier__dialog-niche {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  border-radius: 1.4rem;
+  overflow: hidden;
+  background: var(--mauve-800);
+  border: 1px solid var(--dossier-line);
+}
+
+.ro-dossier__dialog-niche img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
+  padding: 6%;
 }
 
 .ro-dossier__dialog-close {

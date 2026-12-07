@@ -1,10 +1,11 @@
 import "../globals.css";
+import { MotionProvider } from "@/components/motion/provider";
 
-/** Full stylesheet — same pattern as /order, /track, /invoice. */
+/** Private dossier — full motion surface, same globals as the rest of the app. */
 export default function AtelierLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return children;
+  return <MotionProvider surface="storefront">{children}</MotionProvider>;
 }

@@ -1,12 +1,18 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { DossierAnatomy } from "@/components/atelier/dossier-anatomy";
 import { DossierPaper } from "@/components/atelier/dossier-paper";
+import { DossierRisha } from "@/components/atelier/dossier-risha";
 import { DossierSeal } from "@/components/atelier/dossier-seal";
 import { pieceChapters } from "@/components/storefront/piece/piece-anatomy";
 import { acceptAtelierSpecsAction } from "@/app/atelier-actions";
-import type { AtelierJourneyStage, AtelierLocaleLine, AtelierPartNote } from "@/lib/atelier/types";
+import type {
+  AtelierJourneyStage,
+  AtelierLocaleLine,
+  AtelierPartNote,
+} from "@/lib/atelier/types";
 import type { Piece } from "@/lib/catalog/piece";
 import type { PieceCopy } from "@/lib/storefront/piece-copy";
 import type { Locale } from "@/lib/i18n/config";
@@ -61,10 +67,10 @@ export type DossierViewModel = {
   isPreview?: boolean;
 };
 
-function NicheImage({ src, alt }: { src: string; alt: string }) {
-  // Plain JPEG/PNG until AVIF/WebP siblings exist (PHOTO-SHOOT.md).
-  return <img src={src} alt={alt} fetchPriority="high" />;
-}
+const fadeUp = {
+  hidden: { opacity: 0, y: 28 },
+  show: { opacity: 1, y: 0 },
+};
 
 export function AtelierPageView({
   locale,
@@ -82,22 +88,29 @@ export function AtelierPageView({
   copy: PieceCopy;
 }) {
   const other: Locale = locale === "ar" ? "en" : "ar";
+  const reduce = useReducedMotion();
   const chapters = piece.oud ? pieceChapters(piece, copy) : [];
   const [acceptName, setAcceptName] = useState("");
   const [accepted, setAccepted] = useState(Boolean(vm.acceptedBanner));
   const [acceptMsg, setAcceptMsg] = useState(vm.acceptedBanner);
   const [pending, start] = useTransition();
-  const [zoom, setZoom] = useState(false);
+  const [zoom, setZoom] = useState<string | null>(null);
+  const [sealOn, setSealOn] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
   const prevFocus = useRef<HTMLElement | null>(null);
   const titleId = useId();
+
+  useEffect(() => {
+    const t = window.setTimeout(() => setSealOn(true), reduce ? 0 : 700);
+    return () => window.clearTimeout(t);
+  }, [reduce]);
 
   useEffect(() => {
     if (!zoom) return;
     prevFocus.current = document.activeElement as HTMLElement | null;
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setZoom(false);
+      if (e.key === "Escape") setZoom(null);
       if (e.key !== "Tab" || !closeRef.current) return;
       e.preventDefault();
       closeRef.current.focus();
@@ -122,106 +135,156 @@ export function AtelierPageView({
     }))
     .filter((g) => g.rows.length);
 
-  const swatch = (key: string) => {
-    const map: Record<string, string> = {
-      back: "#5c3a22",
-      face: "#1a1412",
-      fingerboard: "#0d0b0a",
-      pegs: "#12100f",
-      bridge: "#161412",
-    };
-    return map[key] ?? "#6b5a4a";
-  };
+  const photos = [vm.heroPath, ...vm.gallery].filter(
+    (p, i, all) => Boolean(p) && all.indexOf(p) === i
+  );
+
+  const transition = reduce
+    ? { duration: 0.01 }
+    : { duration: 0.55, ease: [0.22, 1, 0.36, 1] as const };
 
   return (
     <div
       id="main-content"
-      className="ro-dossier ro-dossier__enter"
+      className="ro-dossier"
       lang={locale}
       dir={rtl ? "rtl" : "ltr"}
     >
+      <div className="ro-dossier__aurora" aria-hidden />
+      <div className="ro-dossier__grain" aria-hidden />
+
       <header className="ro-dossier__chrome">
         <span className="ro-dossier__logo">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/logo-cream.png" alt="RARE OUD" width={140} height={42} />
+          <img src="/brand/logo-cream.png" alt="RARE OUD" width={148} height={44} />
         </span>
-        <nav className="ro-dossier__lang" aria-label={locale === "ar" ? "اللغة" : "Language"}>
-          <a href={`?lang=ar${vm.isPreview ? "&preview=1" : ""}`} aria-current={locale === "ar" ? "true" : undefined}>
+        <nav
+          className="ro-dossier__lang"
+          aria-label={locale === "ar" ? "اللغة" : "Language"}
+        >
+          <a
+            href={`?lang=ar${vm.isPreview ? "&preview=1" : ""}`}
+            aria-current={locale === "ar" ? "true" : undefined}
+          >
             ع
           </a>
-          <a href={`?lang=en${vm.isPreview ? "&preview=1" : ""}`} aria-current={locale === "en" ? "true" : undefined}>
+          <a
+            href={`?lang=en${vm.isPreview ? "&preview=1" : ""}`}
+            aria-current={locale === "en" ? "true" : undefined}
+          >
             EN
           </a>
         </nav>
       </header>
+
       {vm.isPreview ? (
         <p className="ro-dossier__preview-banner" role="status">
-          {locale === "ar" ? "معاينة إدارة — غير منشورة للعميل" : "Admin preview — not live for the client"}
+          {locale === "ar"
+            ? "معاينة إدارة — غير منشورة للعميل"
+            : "Admin preview — not live for the client"}
         </p>
       ) : null}
 
+      {/* A — cinematic hero: typography + seal, no top product photo */}
       <section className="ro-dossier__hero" aria-labelledby={titleId}>
-        <div>
-          <p className="ro-dossier__kicker">{vm.kicker}</p>
-          <h1 id={titleId} className="ro-dossier__title">
+        <motion.div
+          className="ro-dossier__hero-copy"
+          initial={reduce ? false : "hidden"}
+          animate="show"
+          variants={{
+            hidden: {},
+            show: { transition: { staggerChildren: 0.08 } },
+          }}
+        >
+          <motion.p className="ro-dossier__kicker" variants={fadeUp} transition={transition}>
+            {vm.kicker}
+          </motion.p>
+          <motion.h1
+            id={titleId}
+            className="ro-dossier__title"
+            variants={fadeUp}
+            transition={transition}
+          >
             {vm.titleMadeFor}
-          </h1>
-          <p className="ro-dossier__lead">{vm.leadLine}</p>
-          <dl className="ro-dossier__meta-row">
-            <div>
+          </motion.h1>
+          <motion.p className="ro-dossier__lead" variants={fadeUp} transition={transition}>
+            {vm.leadLine}
+          </motion.p>
+          <motion.dl
+            className="ro-dossier__meta-row"
+            variants={fadeUp}
+            transition={transition}
+          >
+            <div className="ro-dossier__meta-card">
               <dt>{locale === "ar" ? "رقم الطلب" : "Order no."}</dt>
               <dd>
                 <bdi dir="ltr">{vm.orderReference}</bdi>
               </dd>
             </div>
-            <div>
+            <div className="ro-dossier__meta-card">
               <dt>{vm.approvedLabel}</dt>
               <dd>{vm.approvedValue}</dd>
             </div>
-            <div>
+            <div className="ro-dossier__meta-card">
               <dt>{vm.deliveryLabel}</dt>
               <dd>{vm.deliveryValue}</dd>
             </div>
-          </dl>
-        </div>
-        <div className="ro-dossier__niche-wrap">
-          <div className="ro-dossier__niche">
-            {vm.heroPath ? (
-              <button
-                type="button"
-                className="absolute inset-0 z-[1] cursor-zoom-in border-0 bg-transparent"
-                aria-label={copy.open}
-                onClick={() => setZoom(true)}
-              >
-                <span className="sr-only">{copy.open}</span>
-              </button>
-            ) : null}
-            {vm.heroPath ? <NicheImage src={vm.heroPath} alt={piece.name} /> : null}
-          </div>
-          <DossierSeal label={vm.sealLabel} orderRef={vm.orderReference} />
+          </motion.dl>
+        </motion.div>
+        <div className="ro-dossier__hero-seal">
+          <DossierSeal
+            label={vm.sealLabel}
+            orderRef={vm.orderReference}
+            stamped={sealOn}
+          />
         </div>
       </section>
 
-      <section className="ro-dossier__section" aria-labelledby="dossier-brief">
+      {/* B — brief cards */}
+      <motion.section
+        className="ro-dossier__section"
+        aria-labelledby="dossier-brief"
+        initial={reduce ? false : { opacity: 0, y: 24 }}
+        whileInView={reduce ? undefined : { opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.25 }}
+        transition={transition}
+      >
         <div className="ro-dossier__section-inner">
           <h2 id="dossier-brief" className="ro-dossier__h2">
             {vm.briefTitle}
           </h2>
           <p className="ro-dossier__support">{vm.briefLead}</p>
-          <DossierPaper>
-            <ul className="ro-dossier__list">
-              {vm.requestedItems.map((it, i) => (
-                <li key={i}>{locale === "ar" ? it.ar || it.en : it.en || it.ar}</li>
-              ))}
-            </ul>
-            {vm.workshopNote ? <p className="mt-4 leading-relaxed">{vm.workshopNote}</p> : null}
-            {vm.craftsmanSign ? <p className="ro-dossier__sign">{vm.craftsmanSign}</p> : null}
-          </DossierPaper>
+          <ul className="ro-dossier__card-grid">
+            {vm.requestedItems.map((it, i) => (
+              <li key={i} className="ro-dossier__glow-card">
+                <span className="ro-dossier__card-index" aria-hidden>
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <p>{locale === "ar" ? it.ar || it.en : it.en || it.ar}</p>
+              </li>
+            ))}
+          </ul>
+          {(vm.workshopNote || vm.craftsmanSign) && (
+            <DossierPaper>
+              {vm.workshopNote ? <p className="leading-relaxed">{vm.workshopNote}</p> : null}
+              {vm.craftsmanSign ? (
+                <p className="ro-dossier__sign">{vm.craftsmanSign}</p>
+              ) : null}
+            </DossierPaper>
+          )}
         </div>
-      </section>
+      </motion.section>
 
+      {/* C — anatomy theater */}
       {piece.oud ? (
-        <section className="ro-dossier__section" aria-labelledby="dossier-anatomy">
+        <motion.section
+          className="ro-dossier__section ro-dossier__section--stage"
+          aria-labelledby="dossier-anatomy"
+          initial={reduce ? false : { opacity: 0, y: 24 }}
+          whileInView={reduce ? undefined : { opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={transition}
+        >
           <div className="ro-dossier__section-inner">
             <h2 id="dossier-anatomy" className="ro-dossier__h2">
               {vm.anatomyTitle}
@@ -237,10 +300,81 @@ export function AtelierPageView({
               pendingLabel={vm.facePendingLabel}
             />
           </div>
-        </section>
+        </motion.section>
       ) : null}
 
-      <section className="ro-dossier__section" aria-labelledby="dossier-specs">
+      {/* Risha / strings */}
+      <motion.section
+        className="ro-dossier__section"
+        aria-labelledby="dossier-risha"
+        initial={reduce ? false : { opacity: 0, y: 24 }}
+        whileInView={reduce ? undefined : { opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.2 }}
+        transition={transition}
+      >
+        <div className="ro-dossier__section-inner" id="dossier-risha">
+          <DossierRisha
+            locale={locale}
+            rtl={rtl}
+            title={copy.strings}
+            lead={
+              locale === "ar"
+                ? "المس الأوتار أو اختر درجة — نفس نغمات صفحة المتجر، لتشعر بصوت العود قبل التسليم."
+                : "Touch the courses or pick a tone — the same storefront samples, so you feel the oud before delivery."
+            }
+          />
+        </div>
+      </motion.section>
+
+      {/* Photos as interactive cards — not a top hero dump */}
+      {photos.length > 0 ? (
+        <motion.section
+          className="ro-dossier__section"
+          aria-labelledby="dossier-photos"
+          initial={reduce ? false : { opacity: 0, y: 24 }}
+          whileInView={reduce ? undefined : { opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={transition}
+        >
+          <div className="ro-dossier__section-inner">
+            <h2 id="dossier-photos" className="ro-dossier__h2">
+              {locale === "ar" ? "لقطات الورشة" : "Workshop frames"}
+            </h2>
+            <p className="ro-dossier__support">
+              {locale === "ar"
+                ? "انقر أي إطار للتكبير — عرض داخل محراب دافئ، لا صورة عارية على الخلفية."
+                : "Tap a frame to enlarge — always in a warm niche, never bare on the page."}
+            </p>
+            <ul className="ro-dossier__photo-rail">
+              {photos.map((src, i) => (
+                <li key={src}>
+                  <button
+                    type="button"
+                    className="ro-dossier__photo-card"
+                    onClick={() => setZoom(src)}
+                    aria-label={copy.open}
+                  >
+                    <span className="ro-dossier__niche ro-dossier__niche--thumb">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={src} alt={`${piece.name} — ${i + 1}`} loading="lazy" />
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </motion.section>
+      ) : null}
+
+      {/* Specs */}
+      <motion.section
+        className="ro-dossier__section"
+        aria-labelledby="dossier-specs"
+        initial={reduce ? false : { opacity: 0, y: 24 }}
+        whileInView={reduce ? undefined : { opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.2 }}
+        transition={transition}
+      >
         <div className="ro-dossier__section-inner">
           <h2 id="dossier-specs" className="ro-dossier__h2">
             {vm.specsTitle}
@@ -254,27 +388,20 @@ export function AtelierPageView({
               </span>
             </div>
             {woodGroups.map((g) => (
-              <div key={g.title} className="mb-4">
-                <h3 className="mb-2 font-[family-name:var(--ro-font-display)] text-lg font-medium">
-                  {g.title}
-                </h3>
-                <dl className="grid gap-2 sm:grid-cols-2">
+              <div key={g.title} className="mb-5">
+                <h3 className="ro-dossier__h3">{g.title}</h3>
+                <dl className="ro-dossier__spec-grid">
                   {g.rows.map((s) => (
-                    <div key={s.key} className="flex justify-between gap-3 border-b border-black/10 py-1.5 text-sm">
+                    <div key={s.key} className="ro-dossier__spec-row">
                       <dt>
-                        {["back", "face", "fingerboard", "pegs", "bridge"].includes(s.key) ? (
-                          <span
-                            className="ro-dossier__swatch"
-                            style={{ background: swatch(s.key) }}
-                            aria-hidden
-                          />
-                        ) : null}
                         {s.label}
                         {s.key === "face" && vm.pendingWood ? (
-                          <span className="ro-dossier__chip ms-2">{vm.facePendingLabel}</span>
+                          <span className="ro-dossier__chip ms-2">
+                            {vm.facePendingLabel}
+                          </span>
                         ) : null}
                       </dt>
-                      <dd className="font-medium">{s.value}</dd>
+                      <dd>{s.value}</dd>
                     </div>
                   ))}
                 </dl>
@@ -282,26 +409,37 @@ export function AtelierPageView({
             ))}
           </DossierPaper>
         </div>
-      </section>
+      </motion.section>
 
-      <section className="ro-dossier__section" aria-labelledby="dossier-journey">
+      {/* Journey */}
+      <motion.section
+        className="ro-dossier__section"
+        aria-labelledby="dossier-journey"
+        initial={reduce ? false : { opacity: 0, y: 24 }}
+        whileInView={reduce ? undefined : { opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.2 }}
+        transition={transition}
+      >
         <div className="ro-dossier__section-inner">
           <h2 id="dossier-journey" className="ro-dossier__h2">
             {vm.journeyTitle}
           </h2>
           <p className="ro-dossier__support">{vm.journeyLead}</p>
           <ol className="ro-dossier__journey">
-            {vm.journey.map((st) => (
-              <li key={st.id}>
+            {vm.journey.map((st, i) => (
+              <li
+                key={st.id}
+                className="ro-dossier__journey-card"
+                data-status={st.status}
+                style={{ ["--i" as string]: i }}
+              >
                 <span className="ro-dossier__dot" data-status={st.status} aria-hidden />
                 <div>
-                  <p className="m-0 font-[family-name:var(--ro-font-display)] text-lg font-medium text-[color:var(--champ-100)]">
+                  <p className="ro-dossier__journey-title">
                     {locale === "ar" ? st.titleAr || st.titleEn : st.titleEn || st.titleAr}
                   </p>
-                  <p className="m-0 mt-1 text-sm text-[color:var(--dossier-muted)]">
-                    {st.etaAt ? (
-                      <bdi dir="ltr">{st.etaAt}</bdi>
-                    ) : null}
+                  <p className="ro-dossier__journey-meta">
+                    {st.etaAt ? <bdi dir="ltr">{st.etaAt}</bdi> : null}
                     {st.etaAt ? " · " : null}
                     {st.status === "done"
                       ? locale === "ar"
@@ -316,7 +454,7 @@ export function AtelierPageView({
                           : "Upcoming"}
                   </p>
                   {(locale === "ar" ? st.noteAr : st.noteEn) ? (
-                    <p className="m-0 mt-1 text-sm text-[color:var(--dossier-muted)]">
+                    <p className="ro-dossier__journey-note">
                       {locale === "ar" ? st.noteAr : st.noteEn}
                     </p>
                   ) : null}
@@ -325,9 +463,17 @@ export function AtelierPageView({
             ))}
           </ol>
         </div>
-      </section>
+      </motion.section>
 
-      <section className="ro-dossier__section" aria-labelledby="dossier-agree">
+      {/* Agreement + accept */}
+      <motion.section
+        className="ro-dossier__section"
+        aria-labelledby="dossier-agree"
+        initial={reduce ? false : { opacity: 0, y: 24 }}
+        whileInView={reduce ? undefined : { opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.2 }}
+        transition={transition}
+      >
         <div className="ro-dossier__section-inner">
           <h2 id="dossier-agree" className="ro-dossier__h2">
             {vm.agreementTitle}
@@ -335,7 +481,7 @@ export function AtelierPageView({
           <p className="ro-dossier__support">{vm.agreementLead}</p>
           <DossierPaper>
             <span className="ro-dossier__legal-flag">{vm.legalReviewFlag}</span>
-            <p className="m-0 text-sm">{vm.priceCaption}</p>
+            <p className="m-0 text-sm opacity-80">{vm.priceCaption}</p>
             <p className="ro-dossier__price">
               <bdi dir="ltr">{vm.priceLabel}</bdi>
             </p>
@@ -343,28 +489,27 @@ export function AtelierPageView({
             <p className="leading-relaxed">{vm.deliveryTerms}</p>
             <p className="leading-relaxed">{vm.agreementBody}</p>
             <p>
-              <a href={vm.returnsHref} className="underline underline-offset-2">
+              <a href={vm.returnsHref} className="ro-dossier__link">
                 {vm.returnsLinkLabel}
               </a>
             </p>
             <div className="ro-dossier__accept">
-              <h3 className="m-0 font-[family-name:var(--ro-font-display)] text-lg font-medium">
-                {vm.acceptTitle}
-              </h3>
-              <p className="m-0 text-sm text-[color:var(--mauve-700)]">{vm.acceptLead}</p>
+              <h3 className="ro-dossier__h3">{vm.acceptTitle}</h3>
+              <p className="m-0 text-sm opacity-80">{vm.acceptLead}</p>
               {vm.isPreview ? (
-                <p className="m-0 text-sm text-[color:var(--mauve-700)]">
+                <p className="m-0 text-sm opacity-80">
                   {locale === "ar"
                     ? "الاعتماد متاح على الرابط الحي فقط."
                     : "Acceptance is available on the live link only."}
                 </p>
               ) : accepted ? (
-                <p className="m-0 font-medium text-[color:var(--mauve-800)]">{acceptMsg}</p>
+                <p className="m-0 font-medium">{acceptMsg}</p>
               ) : (
                 <>
                   <label className="text-sm">
                     <span className="mb-1 block">{vm.acceptNamePlaceholder}</span>
                     <input
+                      className="ro-dossier__input"
                       value={acceptName}
                       onChange={(e) => setAcceptName(e.target.value)}
                       autoComplete="name"
@@ -376,7 +521,10 @@ export function AtelierPageView({
                     disabled={pending}
                     onClick={() => {
                       start(async () => {
-                        const res = await acceptAtelierSpecsAction(token, acceptName);
+                        const res = await acceptAtelierSpecsAction(
+                          token,
+                          acceptName
+                        );
                         if (res.ok) {
                           setAccepted(true);
                           const name = acceptName.trim();
@@ -398,43 +546,53 @@ export function AtelierPageView({
             </div>
           </DossierPaper>
         </div>
-      </section>
+      </motion.section>
 
       <footer className="ro-dossier__foot">
         {vm.whatsappHref ? (
-          <p className="mb-4">
-            <a className="ro-dossier__btn" href={vm.whatsappHref} target="_blank" rel="noopener noreferrer">
+          <p className="mb-5">
+            <a
+              className="ro-dossier__btn"
+              href={vm.whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               {vm.ctaWhatsApp}
             </a>
           </p>
         ) : null}
-        <p>
+        <div className="ro-dossier__foot-brand">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/logo-cream.png" alt="" />
-          <span>{vm.thanks}</span>
-        </p>
-        <p className="mt-3 text-sm">
-          <a className="ro-dossier__btn ro-dossier__btn--ghost" href={`?lang=${other}`}>
+          <img src="/brand/logo-cream.png" alt="" width={120} height={36} />
+          <p>{vm.thanks}</p>
+        </div>
+        <p className="mt-4">
+          <a
+            className="ro-dossier__btn ro-dossier__btn--ghost"
+            href={`?lang=${other}${vm.isPreview ? "&preview=1" : ""}`}
+          >
             {other === "ar" ? "العربية" : "English"}
           </a>
         </p>
       </footer>
 
-      {zoom && vm.heroPath ? (
+      {zoom ? (
         <div
           className="ro-dossier__dialog"
           role="dialog"
           aria-modal="true"
           aria-label={copy.close}
-          onClick={() => setZoom(false)}
+          onClick={() => setZoom(null)}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={vm.heroPath} alt={piece.name} onClick={(e) => e.stopPropagation()} />
+          <div className="ro-dossier__dialog-niche" onClick={(e) => e.stopPropagation()}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={zoom} alt={piece.name} />
+          </div>
           <button
             ref={closeRef}
             type="button"
             className="ro-dossier__btn ro-dossier__btn--ghost ro-dossier__dialog-close"
-            onClick={() => setZoom(false)}
+            onClick={() => setZoom(null)}
           >
             {copy.close}
           </button>

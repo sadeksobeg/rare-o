@@ -1,33 +1,72 @@
+"use client";
+
+/**
+ * Workshop seal — brand mark + order ring. Designed to stamp in on first view.
+ */
 export function DossierSeal({
   label,
   orderRef,
+  stamped,
 }: {
   label: string;
   orderRef: string;
+  stamped?: boolean;
 }) {
-  const ring = `${label} · ${orderRef} · ${label} · ${orderRef} · `;
+  const ring = `${label} · ${orderRef} · RARE OUD · `;
   return (
-    <svg className="ro-dossier__seal" viewBox="0 0 120 120" role="img" aria-label={label}>
-      <circle cx="60" cy="60" r="56" fill="none" stroke="currentColor" strokeWidth="1.2" />
-      <circle cx="60" cy="60" r="42" fill="none" stroke="currentColor" strokeWidth="0.8" opacity="0.7" />
-      <text
-        x="60"
-        y="64"
-        textAnchor="middle"
-        fontSize="11"
-        fill="currentColor"
-        fontFamily="ui-serif, serif"
-      >
-        {orderRef.slice(0, 12)}
-      </text>
-      <defs>
-        <path id="ro-seal-ring" d="M60,60 m-48,0 a48,48 0 1,1 96,0 a48,48 0 1,1 -96,0" />
-      </defs>
-      <text fontSize="7.5" fill="currentColor" letterSpacing="1">
-        <textPath href="#ro-seal-ring" startOffset="0%">
-          {ring}
-        </textPath>
-      </text>
-    </svg>
+    <div
+      className="ro-dossier__seal"
+      data-stamped={stamped ? "1" : undefined}
+      role="img"
+      aria-label={`${label} — ${orderRef}`}
+    >
+      <svg className="ro-dossier__seal-svg" viewBox="0 0 140 140" aria-hidden>
+        <circle
+          cx="70"
+          cy="70"
+          r="66"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.4"
+          className="ro-dossier__seal-ring"
+        />
+        <circle
+          cx="70"
+          cy="70"
+          r="52"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="0.9"
+          opacity="0.55"
+        />
+        <defs>
+          <path
+            id="ro-seal-ring"
+            d="M70,70 m-58,0 a58,58 0 1,1 116,0 a58,58 0 1,1 -116,0"
+          />
+        </defs>
+        <text
+          className="ro-dossier__seal-text"
+          fontSize="8.5"
+          fill="currentColor"
+          letterSpacing="1.2"
+        >
+          <textPath href="#ro-seal-ring" startOffset="0%">
+            {ring.repeat(2)}
+          </textPath>
+        </text>
+      </svg>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        className="ro-dossier__seal-mark"
+        src="/brand/logo-mark.svg"
+        alt=""
+        width={48}
+        height={48}
+      />
+      <span className="ro-dossier__seal-ref" dir="ltr">
+        {orderRef.slice(0, 14)}
+      </span>
+    </div>
   );
 }
