@@ -427,41 +427,98 @@ const bannerSchema = z.object({
   enabled: z.boolean(),
   textAr: z.string().max(500),
   textEn: z.string().max(500),
+  titleAr: z.string().max(120),
+  titleEn: z.string().max(120),
+  ctaAr: z.string().max(80),
+  ctaEn: z.string().max(80),
   href: z.string().max(300),
+  template: z.enum(["luxury", "plum", "success", "warn", "minimal"]),
+  mode: z.enum(["marquee", "static"]),
   tone: z.enum(["info", "success", "warn"]),
   speed: z.enum(["slow", "normal", "fast"]),
+  startsAt: z.string().max(40).nullable(),
+  endsAt: z.string().max(40).nullable(),
 });
 
-/** Support edits the admin-wide announcement marquee. */
+function parseOptionalIso(raw: string): Date | null {
+  const s = raw.trim();
+  if (!s) return null;
+  const d = new Date(s);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/** Support edits the admin-wide announcement banner studio. */
 export async function saveAdminAnnouncementBannerAction(
   _prev: ActionResult | null,
   formData: FormData
 ): Promise<ActionResult> {
   const gate = await supportOrFail();
   if ("error" in gate) return gate.error!;
+  const templateRaw = String(formData.get("template") || "plum");
+  const modeRaw = String(formData.get("mode") || "marquee");
   const toneRaw = String(formData.get("tone") || "info");
   const speedRaw = String(formData.get("speed") || "normal");
+  const startsRaw = String(formData.get("startsAt") ?? "");
+  const endsRaw = String(formData.get("endsAt") ?? "");
   const parsed = bannerSchema.safeParse({
     enabled: formData.get("enabled") === "1",
     textAr: String(formData.get("textAr") ?? ""),
     textEn: String(formData.get("textEn") ?? ""),
+    titleAr: String(formData.get("titleAr") ?? ""),
+    titleEn: String(formData.get("titleEn") ?? ""),
+    ctaAr: String(formData.get("ctaAr") ?? ""),
+    ctaEn: String(formData.get("ctaEn") ?? ""),
     href: String(formData.get("href") ?? "").trim(),
+    template:
+      templateRaw === "luxury" ||
+      templateRaw === "success" ||
+      templateRaw === "warn" ||
+      templateRaw === "minimal"
+        ? templateRaw
+        : "plum",
+    mode: modeRaw === "static" ? "static" : "marquee",
     tone: toneRaw === "success" || toneRaw === "warn" ? toneRaw : "info",
     speed: speedRaw === "slow" || speedRaw === "fast" ? speedRaw : "normal",
+    startsAt: startsRaw.trim() || null,
+    endsAt: endsRaw.trim() || null,
   });
   if (!parsed.success) return fail("invalid");
   if (parsed.data.href && !parsed.data.href.startsWith("/")) return fail("invalid");
+  const startsAt = parsed.data.startsAt ? parseOptionalIso(parsed.data.startsAt) : null;
+  const endsAt = parsed.data.endsAt ? parseOptionalIso(parsed.data.endsAt) : null;
+  if (parsed.data.startsAt && !startsAt) return fail("invalid");
+  if (parsed.data.endsAt && !endsAt) return fail("invalid");
+  const data = {
+    enabled: parsed.data.enabled,
+    textAr: parsed.data.textAr,
+    textEn: parsed.data.textEn,
+    titleAr: parsed.data.titleAr,
+    titleEn: parsed.data.titleEn,
+    ctaAr: parsed.data.ctaAr,
+    ctaEn: parsed.data.ctaEn,
+    href: parsed.data.href,
+    template: parsed.data.template,
+    mode: parsed.data.mode,
+    tone: parsed.data.tone,
+    speed: parsed.data.speed,
+    startsAt,
+    endsAt,
+  };
   await prisma.adminAnnouncementBanner.upsert({
     where: { id: "default" },
-    create: { id: "default", ...parsed.data },
-    update: parsed.data,
+    create: { id: "default", ...data },
+    update: data,
   });
   await writeAdminAudit({
     adminId: gate.session.sub,
     action: "staff.admin_banner.save",
     targetType: "system",
     targetId: "admin-announcement-banner",
-    meta: { enabled: parsed.data.enabled, tone: parsed.data.tone },
+    meta: {
+      enabled: data.enabled,
+      template: data.template,
+      mode: data.mode,
+    },
   });
   revalidatePath("/admin", "layout");
   revalidatePath("/admin/support-plan");

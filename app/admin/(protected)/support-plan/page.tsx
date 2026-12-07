@@ -528,8 +528,13 @@ export default async function SupportPlanPage() {
             <summary>
               <Activity width={18} height={18} strokeWidth={1.5} aria-hidden />
               <span>
-                <b>{L("بانر إخباري أعلى الإدارة", "Admin-wide news banner")}</b>
-                <small>{L("نص متحرك يظهر فوق كل صفحات لوحة الإدارة.", "Scrolling text above every admin page.")}</small>
+                <b>{L("استوديو البانر أعلى الإدارة", "Admin-wide banner studio")}</b>
+                <small>
+                  {L(
+                    "قوالب جذابة، ترجمة تلقائية، جدولة، ومعاينة حية فوق كل صفحات الإدارة.",
+                    "Attractive templates, auto-translate, scheduling, and a live preview atop every admin page."
+                  )}
+                </small>
               </span>
             </summary>
             <div className="sp-form">
