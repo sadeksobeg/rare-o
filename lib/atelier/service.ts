@@ -1,5 +1,9 @@
 import { prisma } from "@/lib/db/prisma";
-import { ATHEER_CHAMP_COPY, ATHEER_CHAMP_SPECS } from "@/lib/atelier/defaults";
+import {
+  ATHEER_CHAMP_COPY,
+  ATHEER_CHAMP_DELIVERY_ETA_ISO,
+  ATHEER_CHAMP_SPECS,
+} from "@/lib/atelier/defaults";
 import {
   atelierPageUrl,
   isPlausibleAtelierToken,
@@ -265,6 +269,9 @@ async function backfillAtheerIfNeeded(existing: DbRow): Promise<AtelierRow> {
   if (!existing.sideImagePath) data.sideImagePath = ATHEER_CHAMP_COPY.sideImagePath;
   if (!existing.oudSpecs) data.oudSpecs = ATHEER_CHAMP_SPECS as Prisma.InputJsonValue;
   if (existing.priceUsd === 0) data.priceUsd = ATHEER_CHAMP_COPY.priceUsd;
+  if (!existing.deliveryEtaAt) {
+    data.deliveryEtaAt = new Date(ATHEER_CHAMP_DELIVERY_ETA_ISO);
+  }
   if (Object.keys(data).length === 0) return mapRow(existing);
   const updated = await prisma.atelierPresentation.update({
     where: { id: existing.id },
@@ -316,6 +323,7 @@ export async function ensureAtheerChampPresentation(): Promise<AtelierRow> {
       heroImagePath: ATHEER_CHAMP_COPY.heroImagePath,
       sideImagePath: ATHEER_CHAMP_COPY.sideImagePath,
       galleryJson: "[]",
+      deliveryEtaAt: new Date(ATHEER_CHAMP_DELIVERY_ETA_ISO),
     },
   });
   return mapRow(created as unknown as DbRow);

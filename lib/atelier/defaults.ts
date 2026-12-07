@@ -1,6 +1,9 @@
 import type { OudSpecs } from "@/lib/catalog/oud-specs";
 import { defaultJourneyStages } from "@/lib/atelier/types";
 
+/** Expected delivery for RO-ATH-01 when admin has not set a date yet. */
+export const ATHEER_CHAMP_DELIVERY_ETA_ISO = "2027-02-28T12:00:00.000Z";
+
 /** Specs for RO-ATH-01 — face wood marked pending until owner confirms. */
 export const ATHEER_CHAMP_SPECS: OudSpecs = {
   wood: {

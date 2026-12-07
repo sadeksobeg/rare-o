@@ -1,161 +1,151 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useRef, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { OudTeardown, type TeardownChapter } from "@/components/oud3d/oud-teardown";
 import type { OudParams } from "@/lib/catalog/oud-geometry";
-import type { AtelierPartNote } from "@/lib/atelier/types";
-import type { Locale } from "@/lib/i18n/config";
+import type { PieceCopy } from "@/lib/storefront/piece-copy";
 
-const PARTS = [
-  { id: "face", ar: "صدر ووردة", en: "Face & rose", chapter: 0 },
-  { id: "bowl", ar: "مقعر", en: "Bowl", chapter: 1 },
-  { id: "neck", ar: "زند", en: "Neck", chapter: 2 },
-  { id: "head", ar: "بيت مفاتيح", en: "Pegbox", chapter: 2 },
-  { id: "strings", ar: "أوتار", en: "Strings", chapter: 3 },
-  { id: "bridge", ar: "فرس", en: "Bridge", chapter: 3 },
-] as const;
-
+/**
+ * PDP-grade anatomy — same ro-sc__anatomy / ro-td surfaces as the storefront piece showcase.
+ */
 export function DossierAnatomy({
-  locale,
+  rtl,
   params,
   chapters,
   label,
-  partNotes,
-  facePending,
-  pendingLabel,
+  copy,
 }: {
-  locale: Locale;
+  rtl: boolean;
   params: OudParams;
   chapters: TeardownChapter[];
   label: string;
-  partNotes: Record<string, AtelierPartNote>;
-  facePending: boolean;
-  pendingLabel: string;
+  copy: PieceCopy;
 }) {
-  const ar = locale === "ar";
-  const [mode, setMode] = useState<"whole" | "apart">("apart");
-  const [amount, setAmount] = useState(0.55);
-  const [active, setActive] = useState<string>("face");
-  const calm =
-    typeof window !== "undefined" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const [step, setStep] = useState(-1);
+  const swipe = useRef<{ x: number; y: number } | null>(null);
 
-  const embedProgress = mode === "whole" ? 0 : Math.max(0.12, amount);
-  const step =
-    mode === "whole"
-      ? -1
-      : Math.max(0, PARTS.find((p) => p.id === active)?.chapter ?? 0);
+  const goStep = (s: number) =>
+    setStep(Math.max(-1, Math.min(chapters.length - 1, s)));
 
-  const activePart = PARTS.find((p) => p.id === active) ?? PARTS[0]!;
-  const note = partNotes[activePart.id];
-  const chapter = chapters[activePart.chapter];
+  const swipeStart = (e: React.PointerEvent) => {
+    if (e.pointerType === "mouse") return;
+    swipe.current = { x: e.clientX, y: e.clientY };
+  };
+  const swipeEnd = (e: React.PointerEvent) => {
+    const s = swipe.current;
+    swipe.current = null;
+    if (!s) return;
+    const dx = e.clientX - s.x;
+    if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(e.clientY - s.y) * 1.4) return;
+    goStep(step + ((rtl ? dx > 0 : dx < 0) ? 1 : -1));
+  };
 
-  const woodLine = useMemo(() => {
-    if (!chapter) return "";
-    return chapter.lines.filter(Boolean).join(" · ");
-  }, [chapter]);
+  const chapter = step >= 0 ? chapters[step] : null;
+  const Prev = ChevronLeft;
+  const Next = ChevronRight;
+
+  if (chapters.length === 0) {
+    return (
+      <div className="ro-dossier__anatomy-skel" aria-busy="true" aria-label={label} />
+    );
+  }
 
   return (
-    <div className="ro-dossier__anatomy">
-      <div className="ro-dossier__anatomy-main">
-        <div className="ro-dossier__controls">
-          <div
-            className="ro-dossier__seg"
-            role="group"
-            aria-label={ar ? "حالة العرض" : "View mode"}
-          >
-            <button
-              type="button"
-              aria-pressed={mode === "whole"}
-              onClick={() => {
-                setMode("whole");
-                setAmount(0);
-              }}
-            >
-              {ar ? "مكتمل" : "Complete"}
-            </button>
-            <button
-              type="button"
-              aria-pressed={mode === "apart"}
-              onClick={() => {
-                setMode("apart");
-                setAmount((a) => (a < 0.2 ? 0.55 : a));
-              }}
-            >
-              {ar ? "مفكَّك" : "Apart"}
-            </button>
+    <div className="ro-dossier__anatomy-frame">
+      <div
+        className="ro-sc__panel ro-sc__anatomy ro-dossier__anatomy-panel"
+        role="region"
+        aria-label={label}
+      >
+        <OudTeardown
+          params={params}
+          chapters={chapters}
+          label={label}
+          step={step}
+        />
+        <div
+          className="ro-sc__sheet"
+          onPointerDown={swipeStart}
+          onPointerUp={swipeEnd}
+          onPointerCancel={() => {
+            swipe.current = null;
+          }}
+        >
+          <div className="ro-sc__story" aria-live="polite">
+            <p className="ro-sc__kicker">
+              {chapter ? (
+                <bdi dir="ltr">
+                  {String(step + 1).padStart(2, "0")} /{" "}
+                  {String(chapters.length).padStart(2, "0")}
+                </bdi>
+              ) : (
+                copy.anatomyKicker
+              )}
+            </p>
+            <h3 key={`t${step}`}>
+              {chapter ? chapter.title : copy.anatomyWhole}
+            </h3>
+            <p key={`l${step}`}>
+              {chapter ? chapter.lines.join(" · ") : copy.anatomyHow}
+            </p>
           </div>
-          <label className="ro-dossier__slider-wrap">
-            <span className="sr-only">{ar ? "درجة التفكيك" : "Disassembly"}</span>
-            <input
-              className="ro-dossier__slider"
-              type="range"
-              min={0}
-              max={100}
-              value={Math.round(embedProgress * 100)}
-              onChange={(e) => {
-                const v = Number(e.target.value) / 100;
-                setAmount(v);
-                setMode(v <= 0.02 ? "whole" : "apart");
-              }}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(embedProgress * 100)}
-            />
-          </label>
-        </div>
-        <div className="ro-dossier__stage" data-ready="">
-          {chapters.length === 0 ? (
-            <div className="ro-dossier__skel" aria-hidden />
-          ) : (
-            <OudTeardown
-              params={params}
-              chapters={chapters}
-              label={label}
-              step={step}
-              embedProgress={embedProgress}
-              idleSpin={!calm && mode === "whole"}
-            />
-          )}
-        </div>
-      </div>
-      <aside className="ro-dossier__anatomy-side">
-        <ul className="ro-dossier__parts">
-          {PARTS.map((p) => (
-            <li key={p.id}>
+          <div className="ro-sc__steps">
+            <button
+              type="button"
+              className="ro-sc__round"
+              onClick={() => goStep(step - 1)}
+              disabled={step < 0}
+              aria-label={copy.prev}
+            >
+              <Prev className="size-5" strokeWidth={1.5} aria-hidden />
+            </button>
+            <div className="ro-sc__chips" role="group" aria-label={copy.anatomy}>
               <button
                 type="button"
-                className="ro-dossier__part-btn"
-                aria-current={active === p.id ? "true" : undefined}
-                onClick={() => {
-                  setActive(p.id);
-                  setMode("apart");
-                  setAmount((a) => Math.max(a, 0.4));
-                }}
-                onFocus={() => setActive(p.id)}
+                aria-pressed={step === -1}
+                onClick={() => goStep(-1)}
               >
-                <span>{ar ? p.ar : p.en}</span>
-                {p.id === "face" && facePending ? (
-                  <span className="ro-dossier__chip">{pendingLabel}</span>
-                ) : null}
+                {copy.anatomyWholeShort}
               </button>
-            </li>
-          ))}
-        </ul>
-        <div className="ro-dossier__part-card" role="region" aria-live="polite">
-          <h3>{ar ? activePart.ar : activePart.en}</h3>
-          {woodLine ? <p>{woodLine}</p> : null}
-          {note?.soundAr || note?.soundEn ? (
-            <p>{ar ? note.soundAr || note.soundEn : note.soundEn || note.soundAr}</p>
-          ) : (
-            <p>
-              {ar
-                ? "اسحب النموذج، وانقر جزءاً لترى أثره في الصوت."
-                : "Drag the model, tap a part to hear how it shapes the voice."}
-            </p>
-          )}
+              {chapters.map((c, i) => (
+                <button
+                  key={c.title}
+                  type="button"
+                  aria-pressed={step === i}
+                  onClick={() => goStep(i)}
+                >
+                  {c.title}
+                </button>
+              ))}
+            </div>
+            <div className="ro-sc__dots" role="group" aria-label={copy.anatomy}>
+              {[-1, ...chapters.map((_, i) => i)].map((i) => (
+                <button
+                  key={i}
+                  type="button"
+                  aria-pressed={step === i}
+                  aria-label={
+                    i < 0 ? copy.anatomyWholeShort : chapters[i]!.title
+                  }
+                  onClick={() => goStep(i)}
+                >
+                  <span aria-hidden />
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="ro-sc__round"
+              onClick={() => goStep(step + 1)}
+              disabled={step >= chapters.length - 1}
+              aria-label={copy.next}
+            >
+              <Next className="size-5" strokeWidth={1.5} aria-hidden />
+            </button>
+          </div>
         </div>
-      </aside>
+      </div>
     </div>
   );
 }
