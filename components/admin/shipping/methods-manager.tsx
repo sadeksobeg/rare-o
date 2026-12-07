@@ -196,6 +196,7 @@ export function MethodsManager({
             <TextField
               name="allowedClasses"
               label={ar ? "الفئات المسموحة (مفصولة بفاصلة)" : "Allowed classes (comma-separated)"}
+              helper={ar ? "oud · accessory · other (فارغ = الكل)" : "oud · accessory · other (empty = all)"}
               defaultValue={(draft?.allowedClasses ?? []).join(",")}
               dense
               dir="ltr"

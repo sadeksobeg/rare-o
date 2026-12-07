@@ -3,6 +3,7 @@
  * price a quote on the server, drive the admin simulator, and run in tests
  * against the legacy code tables (see scripts/shipping-engine-checks.ts).
  */
+import { normalizeShippingClass } from "@/lib/catalog/constants";
 
 export type RateBasis =
   | "PER_PARCEL"
@@ -208,8 +209,8 @@ export function priceRate(
   input: QuoteCoreInput,
   config: EngineConfig
 ): Priced {
-  const allowed = rate.method.allowedClasses;
-  const classes = input.classes ?? [];
+  const allowed = rate.method.allowedClasses.map(normalizeShippingClass);
+  const classes = (input.classes ?? []).map(normalizeShippingClass);
   if (allowed.length > 0 && classes.some((c) => !allowed.includes(c))) {
     return { kind: "restricted", reason: rate.method.description };
   }

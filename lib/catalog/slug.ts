@@ -79,3 +79,15 @@ export function productSlugCandidate(nameEn: string, nameAr: string): string {
   if (fromAr) return fromAr;
   return "product";
 }
+
+/**
+ * Categories are typed Arabic-first in admin: generate the slug as soon as
+ * the Arabic name is entered. Fall back to English, then `category`.
+ */
+export function categorySlugCandidate(nameEn: string, nameAr: string): string {
+  const fromAr = slugifyLatin(transliterateArabic(nameAr));
+  if (fromAr) return fromAr;
+  const fromEn = slugifyLatin(nameEn);
+  if (fromEn) return fromEn;
+  return "category";
+}

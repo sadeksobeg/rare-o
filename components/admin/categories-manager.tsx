@@ -14,8 +14,6 @@ import {
   Card,
   CardHeader,
   EmptyState,
-  Field,
-  Input,
   Modal,
   Pill,
 } from "@/components/ui-kit";
@@ -24,6 +22,11 @@ import { TextField } from "@/components/ui/text-field";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { useUnsavedGuard } from "@/lib/ui/use-unsaved-guard";
+import { categorySlugCandidate } from "@/lib/catalog/slug";
+import {
+  SuggestEnButton,
+  useSuggestEnglish,
+} from "@/components/admin/suggest-en";
 
 export type CategoryRow = {
   id: string;
@@ -376,7 +379,26 @@ function CategoryForm({
     initial
   );
   const [dirty, setDirty] = useState(false);
+  const [nameAr, setNameAr] = useState(row?.nameAr ?? "");
+  const [nameEn, setNameEn] = useState(row?.nameEn ?? "");
+  const [enTouched, setEnTouched] = useState(Boolean(row?.nameEn?.trim()));
+  const translateLabels = {
+    translateSuggest: dict.adminUi.form.translateSuggest,
+    translatePending: dict.adminUi.form.translatePending,
+    translateFailed: dict.adminUi.form.translateFailed,
+  };
+  const {
+    suggesting,
+    error: translateError,
+    runSuggest,
+    scheduleSuggest,
+  } = useSuggestEnglish(translateLabels);
   useUnsavedGuard(dirty);
+
+  const previewSlug =
+    mode === "edit"
+      ? row?.slug ?? ""
+      : categorySlugCandidate(nameEn, nameAr);
 
   useEffect(() => {
     if (state?.ok) onDone();
@@ -389,40 +411,80 @@ function CategoryForm({
       onChange={() => setDirty(true)}
     >
       {row ? <input type="hidden" name="id" value={row.id} /> : null}
-      {mode === "create" ? (
-        <Field label={u.categorySlug}>
-          <Input
-            name="slug"
-            dir="ltr"
-            required
-            pattern="[a-z0-9]+(-[a-z0-9]+)*"
-          />
-        </Field>
-      ) : (
-        <p
-          className="text-xs text-[color:var(--ro-text-muted)]"
-          dir="ltr"
-        >
-          {u.categorySlug}: {row?.slug}
-        </p>
-      )}
       <div className="grid gap-3 sm:grid-cols-2">
         <TextField
           name="nameAr"
           label={u.categoryNameAr}
-          defaultValue={row?.nameAr}
+          value={nameAr}
+          onChange={(e) => {
+            const v = e.target.value;
+            setNameAr(v);
+            if (mode === "create") {
+              scheduleSuggest(
+                "category-name",
+                v,
+                (t) => setNameEn(t),
+                enTouched,
+                900
+              );
+            }
+          }}
           dir="rtl"
           required
           dense
         />
-        <TextField
-          name="nameEn"
-          label={u.categoryNameEn}
-          defaultValue={row?.nameEn}
+        <div className="space-y-1.5">
+          <TextField
+            name="nameEn"
+            label={u.categoryNameEn}
+            value={nameEn}
+            onChange={(e) => {
+              setEnTouched(true);
+              setNameEn(e.target.value);
+            }}
+            dir="ltr"
+            required
+            dense
+          />
+          {mode === "create" ? (
+            <SuggestEnButton
+              labels={translateLabels}
+              suggesting={suggesting}
+              disabled={!nameAr.trim()}
+              onClick={() => {
+                setEnTouched(false);
+                runSuggest(
+                  nameAr,
+                  (t) => {
+                    setNameEn(t);
+                    setEnTouched(false);
+                  },
+                  false
+                );
+              }}
+            />
+          ) : null}
+          {translateError ? (
+            <p role="alert" className="text-xs text-[color:var(--danger)]">
+              {translateError}
+            </p>
+          ) : null}
+        </div>
+      </div>
+      <div className="space-y-1.5">
+        <p className="text-xs text-[color:var(--rad-muted)]">{u.categorySlug}</p>
+        <p
+          className="rounded-[10px] border border-[color:var(--rad-bd)] bg-[color:var(--rad-surface2)] px-3 py-2.5 font-mono text-sm"
           dir="ltr"
-          required
-          dense
-        />
+          aria-live="polite"
+        >
+          {previewSlug || "—"}
+        </p>
+        <p className="text-[11px] text-[color:var(--rad-muted)]">
+          {mode === "edit"
+            ? dict.adminUi.form.slugLockedHint
+            : dict.adminUi.form.slugAutoHint}
+        </p>
       </div>
       <TextField
         name="sortOrder"
@@ -443,7 +505,11 @@ function CategoryForm({
         <button type="button" className="rad-btn rad-gh" onClick={onDone}>
           {dict.common.cancel}
         </button>
-        <button type="submit" className="rad-btn rad-pri" disabled={pending}>
+        <button
+          type="submit"
+          className="rad-btn rad-pri"
+          disabled={pending || (mode === "create" && !previewSlug)}
+        >
           {pending ? "…" : u.categorySave}
         </button>
       </div>

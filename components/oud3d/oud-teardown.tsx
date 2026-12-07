@@ -51,6 +51,8 @@ export function OudTeardown({
   label,
   heading,
   step,
+  embedProgress,
+  idleSpin = false,
 }: {
   params: OudParams;
   chapters: TeardownChapter[];
@@ -61,6 +63,13 @@ export function OudTeardown({
    * the page's scroll, and turns under a finger or the mouse.
    */
   step?: number;
+  /**
+   * Embedded continuous disassembly 0 (whole) … 1 (fully apart).
+   * When set, overrides chapter `step` mapping for camera progress.
+   */
+  embedProgress?: number;
+  /** Slow yaw when idle (embedded only); respects reduced-motion. */
+  idleSpin?: boolean;
 }) {
   const root = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -70,13 +79,17 @@ export function OudTeardown({
   const [ready, setReady] = useState(false);
   const [epoch, setEpoch] = useState(0);
   const key = JSON.stringify(params);
-  const embedded = step !== undefined;
+  const embedded = step !== undefined || embedProgress !== undefined;
   const stepRef = useRef(step ?? -1);
+  const progressRef = useRef(embedProgress);
+  const idleRef = useRef(idleSpin);
   const wakeRef = useRef(() => {});
   stepRef.current = step ?? -1;
+  progressRef.current = embedProgress;
+  idleRef.current = idleSpin;
   useEffect(() => {
     wakeRef.current();
-  }, [step]);
+  }, [step, embedProgress]);
 
   useEffect(() => {
     const host = stage.current;
@@ -215,6 +228,10 @@ export function OudTeardown({
       let p = 0;
       const progress = () => {
         if (embedded) {
+          const ep = progressRef.current;
+          if (typeof ep === "number" && Number.isFinite(ep)) {
+            return Math.min(1, Math.max(0, ep));
+          }
           const s = stepRef.current;
           return s < 0 ? 0 : (KEYS[Math.min(KEYS.length - 1, s + 1)]?.t ?? 1);
         }
@@ -275,8 +292,11 @@ export function OudTeardown({
         }
         lastDraw = now;
         cur = at(p);
-        // a slow breath when the scroll rests
+        // a slow breath when the scroll rests; optional idle yaw when embedded
         const sway = phone || calm ? 0 : Math.sin(now / 2400) * 0.04;
+        if (embedded && idleRef.current && !calm && !drag) {
+          spinAim += 0.0012;
+        }
         pivot.rotation.set(cur.x, cur.y + sway + spin, 0);
         // the body and its face, side by side, stay centred together
         pivot.position.x = -(rtl ? 1 : -1) * cur.apart.face * params.W * 1.12 * U * 0.5;

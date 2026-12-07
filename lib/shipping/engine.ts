@@ -16,6 +16,7 @@ import {
   type RateBasis,
   type RateTier,
 } from "@/lib/shipping/engine-core";
+import { normalizeShippingClass } from "@/lib/catalog/constants";
 import { accessoryShippingUsd } from "@/lib/shipping/accessory-fee";
 import { calculateOudShipmentWeightKg, SYRIA_GOVERNORATES } from "@/lib/shipping/rates";
 
@@ -161,7 +162,7 @@ export async function resolveWeight(
     const qty = Math.max(0, Math.floor(item.qty));
     if (qty === 0) continue;
     const product = item.productId ? byId.get(item.productId) : undefined;
-    const cls = product?.shippingClass || "other";
+    const cls = normalizeShippingClass(product?.shippingClass);
     if (product) classes.add(cls);
     if (cls === "accessory") {
       accessoryQty += qty;

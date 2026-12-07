@@ -1500,13 +1500,23 @@ model AppErrorLog {
   @@index([resolvedAt, lastAt])
 }
 
-/// Private workshop commission presentation — secret link, not storefront catalog.
+/// Private workshop commission dossier — secret link, not storefront catalog.
 model AtelierPresentation {
   id             String    @id @default(cuid())
   publicToken    String    @unique
   /// draft | live | archived
   status         String    @default("draft")
+  /// Legacy single name — kept in sync with clientNameAr when possible
   clientName     String    @default("")
+  clientTitleAr  String    @default("")
+  clientTitleEn  String    @default("")
+  clientNameAr   String    @default("")
+  clientNameEn   String    @default("")
+  orderReference String    @default("")
+  approvedAt     DateTime?
+  deliveryEtaAt  DateTime?
+  craftsmanNameAr String   @default("")
+  craftsmanNameEn String   @default("")
   modelNameAr    String    @default("")
   modelNameEn    String    @default("")
   modelNumber    String    @default("")
@@ -1516,17 +1526,47 @@ model AtelierPresentation {
   leadEn         String    @default("")
   workshopNoteAr String    @default("")
   workshopNoteEn String    @default("")
+  /// JSON string[] of short bilingual request lines {ar,en}[]
+  requestedItemsJson String @default("[]")
+  /// Journey stages JSON — see lib/atelier/types.ts
+  journeyJson    String    @default("[]")
+  /// Part card notes JSON keyed by part id
+  partNotesJson  String    @default("{}")
+  /// Extra gallery paths (not hero) — string[]
+  galleryJson    String    @default("[]")
+  agreementAr    String    @default("")
+  agreementEn    String    @default("")
+  paymentTermsAr String    @default("")
+  paymentTermsEn String    @default("")
+  deliveryTermsAr String   @default("")
+  deliveryTermsEn String   @default("")
+  sealTextAr     String    @default("")
+  sealTextEn     String    @default("")
+  thanksAr       String    @default("")
+  thanksEn       String    @default("")
   priceUsd       Int       @default(0)
   currency       String    @default("USD")
   /// Same shape as Product.oudSpecs
   oudSpecs       Json?
+  specsVersion   Int       @default(1)
+  faceWoodPending Boolean  @default(true)
+  returnsExcluded Boolean  @default(true)
   heroImagePath  String    @default("")
   sideImagePath  String    @default("")
   /// Empty = platform WhatsApp business number
   whatsappE164   String    @default("")
+  linkExpiresAt  DateTime?
+  revokedAt      DateTime?
+  firstViewedAt  DateTime?
+  lastViewedAt   DateTime?
+  viewCount      Int       @default(0)
+  clientAcceptedAt DateTime?
+  clientAcceptedName String @default("")
+  clientAcceptedSpecsVersion Int?
   publishedAt    DateTime?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
   @@index([status])
+  @@index([orderReference])
 }

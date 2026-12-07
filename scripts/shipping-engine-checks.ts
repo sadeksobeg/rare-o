@@ -279,12 +279,25 @@ check(one(mk({ active: false }), customer(10)).methods.length === 0, "inactive r
 check(one(mk({ validTo: new Date(Date.now() - 86_400_000) }), customer(10)).methods.length === 0, "expired rate hidden");
 check(one(mk({ validFrom: new Date(Date.now() + 86_400_000) }), customer(10)).methods.length === 0, "future rate hidden");
 const restricted = one(
-  mk({ method: { ...base.method, allowedClasses: ["instrument"], description: "لا يُقبل شحن السوائل بهذه الطريقة" } }),
+  mk({ method: { ...base.method, allowedClasses: ["oud"], description: "هذه الطريقة للعود فقط" } }),
+  customer(10, { classes: ["other"] })
+);
+check(
+  restricted.methods.length === 0 && restricted.restricted[0]?.reason === "هذه الطريقة للعود فقط",
+  "restricted class hides the method and carries the admin's reason"
+);
+// Legacy method/product labels still match after normalize (instrument→oud, oil→other).
+const legacyRestricted = one(
+  mk({ method: { ...base.method, allowedClasses: ["instrument"], description: "legacy allowlist" } }),
   customer(10, { classes: ["oil"] })
 );
 check(
-  restricted.methods.length === 0 && restricted.restricted[0]?.reason === "لا يُقبل شحن السوائل بهذه الطريقة",
-  "restricted class hides the method and carries the admin's reason"
+  legacyRestricted.methods.length === 0 && legacyRestricted.restricted[0]?.reason === "legacy allowlist",
+  "legacy instrument/oil classes normalize before allowlist check"
+);
+check(
+  one(mk({ method: { ...base.method, allowedClasses: ["instrument"] } }), customer(10, { classes: ["oud"] })).methods.length === 1,
+  "legacy instrument allowlist accepts canonical oud"
 );
 section("each basis + modifiers + visibility rules", mark);
 
