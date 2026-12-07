@@ -94,7 +94,7 @@ export function AtelierPageView({
   const [accepted, setAccepted] = useState(Boolean(vm.acceptedBanner));
   const [acceptMsg, setAcceptMsg] = useState(vm.acceptedBanner);
   const [pending, start] = useTransition();
-  const [zoom, setZoom] = useState<string | null>(null);
+  const [zoomIndex, setZoomIndex] = useState<number | null>(null);
   const [sealOn, setSealOn] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
   const prevFocus = useRef<HTMLElement | null>(null);
@@ -106,11 +106,20 @@ export function AtelierPageView({
   }, [reduce]);
 
   useEffect(() => {
-    if (!zoom) return;
+    if (zoomIndex === null) return;
     prevFocus.current = document.activeElement as HTMLElement | null;
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setZoom(null);
+      if (e.key === "Escape") setZoomIndex(null);
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        setZoomIndex((i) => {
+          if (i === null) return i;
+          const step = e.key === "ArrowRight" ? 1 : -1;
+          const next = (i + step + lightboxPhotos.length) % lightboxPhotos.length;
+          return next;
+        });
+      }
       if (e.key !== "Tab" || !closeRef.current) return;
       e.preventDefault();
       closeRef.current.focus();
@@ -120,7 +129,7 @@ export function AtelierPageView({
       window.removeEventListener("keydown", onKey);
       prevFocus.current?.focus?.();
     };
-  }, [zoom]);
+  }, [zoomIndex]);
 
   const woodGroups = (
     [
@@ -135,9 +144,15 @@ export function AtelierPageView({
     }))
     .filter((g) => g.rows.length);
 
-  const photos = [vm.heroPath, ...vm.gallery].filter(
+  const galleryFrames = [...vm.gallery].filter(Boolean);
+  const lightboxPhotos = [vm.heroPath, ...galleryFrames].filter(
     (p, i, all) => Boolean(p) && all.indexOf(p) === i
   );
+  const zoom = zoomIndex !== null ? lightboxPhotos[zoomIndex] ?? null : null;
+  const openZoom = (src: string) => {
+    const i = lightboxPhotos.indexOf(src);
+    setZoomIndex(i >= 0 ? i : 0);
+  };
 
   const transition = reduce
     ? { duration: 0.01 }
@@ -151,6 +166,7 @@ export function AtelierPageView({
       dir={rtl ? "rtl" : "ltr"}
     >
       <header className="ro-dossier__chrome">
+        <span className="ro-dossier__chrome-spacer" aria-hidden />
         <span className="ro-dossier__logo">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/logo-cream.png" alt="RARE OUD" width={148} height={44} />
@@ -182,7 +198,7 @@ export function AtelierPageView({
         </p>
       ) : null}
 
-      {/* A — cinematic hero: typography + seal, no top product photo */}
+      {/* A — split hero: line-reveal title + arch portrait + stamp */}
       <section className="ro-dossier__hero" aria-labelledby={titleId}>
         <motion.div
           className="ro-dossier__hero-copy"
@@ -196,14 +212,29 @@ export function AtelierPageView({
           <motion.p className="ro-dossier__kicker" variants={fadeUp} transition={transition}>
             {vm.kicker}
           </motion.p>
-          <motion.h1
-            id={titleId}
-            className="ro-dossier__title"
+          <motion.div
+            className="ro-dossier__title-wrap"
             variants={fadeUp}
             transition={transition}
           >
-            {vm.titleMadeFor}
-          </motion.h1>
+            <motion.span
+              className="ro-dossier__title-rule"
+              aria-hidden
+              initial={reduce ? false : { scaleX: 0, opacity: 0 }}
+              animate={reduce ? undefined : { scaleX: 1, opacity: 1 }}
+              transition={{ ...transition, delay: 0.12 }}
+              style={{ transformOrigin: rtl ? "100% 50%" : "0% 50%" }}
+            />
+            <motion.h1
+              id={titleId}
+              className="ro-dossier__title"
+              initial={reduce ? false : { opacity: 0, y: 18 }}
+              animate={reduce ? undefined : { opacity: 1, y: 0 }}
+              transition={{ ...transition, delay: 0.22 }}
+            >
+              {vm.titleMadeFor}
+            </motion.h1>
+          </motion.div>
           <motion.p className="ro-dossier__lead" variants={fadeUp} transition={transition}>
             {vm.leadLine}
           </motion.p>
@@ -228,18 +259,66 @@ export function AtelierPageView({
             </div>
           </motion.dl>
         </motion.div>
-        <div className="ro-dossier__hero-seal">
-          <DossierSeal
-            label={vm.sealLabel}
-            orderRef={vm.orderReference}
-            stamped={sealOn}
-          />
-        </div>
+
+        <motion.div
+          className="ro-dossier__hero-visual"
+          initial={reduce ? false : { opacity: 0, y: 32 }}
+          animate={reduce ? undefined : { opacity: 1, y: 0 }}
+          transition={{ ...transition, delay: 0.18 }}
+        >
+          <motion.div
+            className="ro-dossier__arch-ring"
+            initial={reduce ? false : { opacity: 0, scale: 0.94 }}
+            animate={reduce ? undefined : { opacity: 1, scale: 1 }}
+            transition={{ ...transition, delay: 0.28 }}
+          >
+            <button
+              type="button"
+              className="ro-dossier__arch"
+              onClick={() => vm.heroPath && openZoom(vm.heroPath)}
+              disabled={!vm.heroPath}
+              aria-label={
+                vm.heroPath
+                  ? locale === "ar"
+                    ? "تكبير صورة الوجه"
+                    : "Enlarge face portrait"
+                  : undefined
+              }
+            >
+              {vm.heroPath ? (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={vm.heroPath} alt={piece.name} />
+                  <span className="ro-dossier__arch-shine" aria-hidden />
+                </>
+              ) : (
+                <span className="ro-dossier__arch-placeholder" aria-hidden />
+              )}
+            </button>
+            <motion.div
+              className="ro-dossier__arch-seal"
+              initial={reduce ? false : { opacity: 0, scale: 0.72, rotate: -14 }}
+              animate={
+                sealOn || reduce
+                  ? { opacity: 1, scale: 1, rotate: -6 }
+                  : { opacity: 0, scale: 0.72, rotate: -14 }
+              }
+              transition={{ type: "spring", stiffness: 220, damping: 22, delay: reduce ? 0 : 0.55 }}
+            >
+              <DossierSeal
+                label={vm.sealLabel}
+                orderRef={vm.orderReference}
+                stamped={sealOn}
+                overlay
+              />
+            </motion.div>
+          </motion.div>
+        </motion.div>
       </section>
 
       {/* B — brief cards */}
       <motion.section
-        className="ro-dossier__section"
+        className="ro-dossier__section ro-dossier__section--brief"
         aria-labelledby="dossier-brief"
         initial={reduce ? false : { opacity: 0, y: 24 }}
         whileInView={reduce ? undefined : { opacity: 1, y: 0 }}
@@ -336,10 +415,10 @@ export function AtelierPageView({
         </div>
       </motion.section>
 
-      {/* Photos as interactive cards — not a top hero dump */}
-      {photos.length > 0 ? (
+      {/* Photos — arch frames, click to cinematic lightbox */}
+      {galleryFrames.length > 0 ? (
         <motion.section
-          className="ro-dossier__section"
+          className="ro-dossier__section ro-dossier__section--gallery"
           aria-labelledby="dossier-photos"
           initial={reduce ? false : { opacity: 0, y: 24 }}
           whileInView={reduce ? undefined : { opacity: 1, y: 0 }}
@@ -348,25 +427,31 @@ export function AtelierPageView({
         >
           <div className="ro-dossier__section-inner">
             <h2 id="dossier-photos" className="ro-dossier__h2">
-              {locale === "ar" ? "لقطات الورشة" : "Workshop frames"}
+              {locale === "ar" ? "صور عودك" : "Your oud in frames"}
             </h2>
             <p className="ro-dossier__support">
               {locale === "ar"
-                ? "انقر أي إطار للتكبير — عرض داخل محراب دافئ، لا صورة عارية على الخلفية."
-                : "Tap a frame to enlarge — always in a warm niche, never bare on the page."}
+                ? "انقر أي إطار للتكبير — محاريب مقوّسة، ضوء دافئ، عرض كامل الشاشة."
+                : "Tap a frame to enlarge — arched niches, warm light, full-screen view."}
             </p>
-            <ul className="ro-dossier__photo-rail">
-              {photos.map((src, i) => (
+            <ul className="ro-dossier__gal">
+              {galleryFrames.map((src, i) => (
                 <li key={src}>
                   <button
                     type="button"
-                    className="ro-dossier__photo-card"
-                    onClick={() => setZoom(src)}
+                    className="ro-dossier__gal-frame"
+                    onClick={() => openZoom(src)}
                     aria-label={copy.open}
                   >
-                    <span className="ro-dossier__niche ro-dossier__niche--thumb">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={src} alt={`${piece.name} — ${i + 1}`} loading="lazy" />
+                    <span className="ro-dossier__gal-ring">
+                      <span className="ro-dossier__gal-arch">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={src} alt={`${piece.name} — ${i + 1}`} loading="lazy" />
+                        <span className="ro-dossier__gal-wash" aria-hidden />
+                      </span>
+                    </span>
+                    <span className="ro-dossier__gal-cap">
+                      {locale === "ar" ? `إطار ${i + 1}` : `Frame ${i + 1}`}
                     </span>
                   </button>
                 </li>
@@ -421,9 +506,9 @@ export function AtelierPageView({
         </div>
       </motion.section>
 
-      {/* Journey */}
+      {/* Journey — horizontal stages like the atelier brief */}
       <motion.section
-        className="ro-dossier__section"
+        className="ro-dossier__section ro-dossier__section--journey"
         aria-labelledby="dossier-journey"
         initial={reduce ? false : { opacity: 0, y: 24 }}
         whileInView={reduce ? undefined : { opacity: 1, y: 0 }}
@@ -435,7 +520,7 @@ export function AtelierPageView({
             {vm.journeyTitle}
           </h2>
           <p className="ro-dossier__support">{vm.journeyLead}</p>
-          <ol className="ro-dossier__journey">
+          <ol className="ro-dossier__steps">
             {vm.journey.map((st, i) => {
               const statusLabel =
                 st.status === "done"
@@ -452,7 +537,7 @@ export function AtelierPageView({
               return (
                 <motion.li
                   key={st.id}
-                  className="ro-dossier__journey-item"
+                  className="ro-dossier__step"
                   data-status={st.status}
                   style={{ ["--i" as string]: Math.min(i, 7) }}
                   initial={reduce ? false : { opacity: 0, y: 14 }}
@@ -463,33 +548,21 @@ export function AtelierPageView({
                     delay: reduce ? 0 : Math.min(i, 7) * 0.06,
                   }}
                 >
-                  <span className="ro-dossier__dot" data-status={st.status} aria-hidden />
-                  <div>
-                    <p className="ro-dossier__journey-title">
-                      {locale === "ar"
-                        ? st.titleAr || st.titleEn
-                        : st.titleEn || st.titleAr}
-                    </p>
-                    <p className="ro-dossier__journey-meta">
-                      <span
-                        className="ro-dossier__status"
-                        data-status={st.status}
-                      >
-                        {statusLabel}
-                      </span>
-                      {st.etaAt ? (
-                        <>
-                          {" · "}
-                          <bdi dir="ltr">{st.etaAt}</bdi>
-                        </>
-                      ) : null}
-                    </p>
-                    {(locale === "ar" ? st.noteAr : st.noteEn) ? (
-                      <p className="ro-dossier__journey-note">
-                        {locale === "ar" ? st.noteAr : st.noteEn}
-                      </p>
+                  <span className="ro-dossier__step-dot" aria-hidden />
+                  <p className="ro-dossier__step-title">
+                    {locale === "ar"
+                      ? st.titleAr || st.titleEn
+                      : st.titleEn || st.titleAr}
+                  </p>
+                  <p className="ro-dossier__step-meta">
+                    <span data-status={st.status}>{statusLabel}</span>
+                    {st.etaAt ? (
+                      <>
+                        {" · "}
+                        <bdi dir="ltr">{st.etaAt}</bdi>
+                      </>
                     ) : null}
-                  </div>
+                  </p>
                 </motion.li>
               );
             })}
@@ -497,9 +570,9 @@ export function AtelierPageView({
         </div>
       </motion.section>
 
-      {/* Agreement + accept */}
+      {/* Agreement — certificate card */}
       <motion.section
-        className="ro-dossier__section"
+        className="ro-dossier__section ro-dossier__section--agree"
         aria-labelledby="dossier-agree"
         initial={reduce ? false : { opacity: 0, y: 24 }}
         whileInView={reduce ? undefined : { opacity: 1, y: 0 }}
@@ -507,76 +580,92 @@ export function AtelierPageView({
         transition={transition}
       >
         <div className="ro-dossier__section-inner">
-          <h2 id="dossier-agree" className="ro-dossier__h2">
-            {vm.agreementTitle}
-          </h2>
-          <p className="ro-dossier__support">{vm.agreementLead}</p>
-          <DossierPaper>
-            <span className="ro-dossier__legal-flag">{vm.legalReviewFlag}</span>
-            <p className="m-0 text-sm opacity-80">{vm.priceCaption}</p>
-            <p className="ro-dossier__price">
-              <bdi dir="ltr">{vm.priceLabel}</bdi>
-            </p>
-            <p className="leading-relaxed">{vm.paymentTerms}</p>
-            <p className="leading-relaxed">{vm.deliveryTerms}</p>
-            <p className="leading-relaxed">{vm.agreementBody}</p>
-            <p>
-              <a href={vm.returnsHref} className="ro-dossier__link">
-                {vm.returnsLinkLabel}
-              </a>
-            </p>
-            <div className="ro-dossier__accept">
-              <h3 className="ro-dossier__h3">{vm.acceptTitle}</h3>
-              <p className="m-0 text-sm opacity-80">{vm.acceptLead}</p>
-              {vm.isPreview ? (
-                <p className="m-0 text-sm opacity-80">
-                  {locale === "ar"
-                    ? "الاعتماد متاح على الرابط الحي فقط."
-                    : "Acceptance is available on the live link only."}
-                </p>
-              ) : accepted ? (
-                <p className="m-0 font-medium">{acceptMsg}</p>
-              ) : (
-                <>
-                  <label className="text-sm">
-                    <span className="mb-1 block">{vm.acceptNamePlaceholder}</span>
-                    <input
-                      className="ro-dossier__input"
-                      value={acceptName}
-                      onChange={(e) => setAcceptName(e.target.value)}
-                      autoComplete="name"
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    className="ro-dossier__btn"
-                    disabled={pending}
-                    onClick={() => {
-                      start(async () => {
-                        const res = await acceptAtelierSpecsAction(
-                          token,
-                          acceptName
-                        );
-                        if (res.ok) {
-                          setAccepted(true);
-                          const name = acceptName.trim();
-                          setAcceptMsg(
-                            name
-                              ? locale === "ar"
-                                ? `تم الاعتماد — ${name} · ${vm.specsVersionLabel}`
-                                : `Accepted — ${name} · ${vm.specsVersionLabel}`
-                              : vm.acceptSuccessTemplate
-                          );
-                        }
-                      });
-                    }}
-                  >
-                    {vm.acceptButton}
-                  </button>
-                </>
-              )}
+          <div className="ro-dossier__cert">
+            <div className="ro-dossier__cert-stamp" aria-hidden>
+              <DossierSeal
+                label={vm.sealLabel}
+                orderRef={vm.orderReference}
+                stamped={sealOn}
+                overlay
+              />
             </div>
-          </DossierPaper>
+            <div className="ro-dossier__cert-price">
+              <h2 id="dossier-agree" className="ro-dossier__h2 ro-dossier__h2--ink">
+                {vm.agreementTitle}
+              </h2>
+              <p className="ro-dossier__support ro-dossier__support--ink">
+                {vm.agreementLead}
+              </p>
+              <p className="ro-dossier__price-caption">{vm.priceCaption}</p>
+              <p className="ro-dossier__price">
+                <bdi dir="ltr">{vm.priceLabel}</bdi>
+              </p>
+            </div>
+            <div className="ro-dossier__cert-body">
+              <span className="ro-dossier__legal-flag">{vm.legalReviewFlag}</span>
+              <ul className="ro-dossier__cert-list">
+                <li>{vm.paymentTerms}</li>
+                <li>{vm.deliveryTerms}</li>
+                <li>{vm.agreementBody}</li>
+              </ul>
+              <p>
+                <a href={vm.returnsHref} className="ro-dossier__link">
+                  {vm.returnsLinkLabel}
+                </a>
+              </p>
+              <div className="ro-dossier__accept">
+                <h3 className="ro-dossier__h3">{vm.acceptTitle}</h3>
+                <p className="m-0 text-sm opacity-80">{vm.acceptLead}</p>
+                {vm.isPreview ? (
+                  <p className="m-0 text-sm opacity-80">
+                    {locale === "ar"
+                      ? "الاعتماد متاح على الرابط الحي فقط."
+                      : "Acceptance is available on the live link only."}
+                  </p>
+                ) : accepted ? (
+                  <p className="m-0 font-medium">{acceptMsg}</p>
+                ) : (
+                  <>
+                    <label className="text-sm">
+                      <span className="mb-1 block">{vm.acceptNamePlaceholder}</span>
+                      <input
+                        className="ro-dossier__input"
+                        value={acceptName}
+                        onChange={(e) => setAcceptName(e.target.value)}
+                        autoComplete="name"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className="ro-dossier__btn"
+                      disabled={pending}
+                      onClick={() => {
+                        start(async () => {
+                          const res = await acceptAtelierSpecsAction(
+                            token,
+                            acceptName
+                          );
+                          if (res.ok) {
+                            setAccepted(true);
+                            const name = acceptName.trim();
+                            setAcceptMsg(
+                              name
+                                ? locale === "ar"
+                                  ? `تم الاعتماد — ${name} · ${vm.specsVersionLabel}`
+                                  : `Accepted — ${name} · ${vm.specsVersionLabel}`
+                                : vm.acceptSuccessTemplate
+                            );
+                          }
+                        });
+                      }}
+                    >
+                      {vm.acceptButton}
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
       </motion.section>
 
@@ -608,23 +697,55 @@ export function AtelierPageView({
         </p>
       </footer>
 
-      {zoom ? (
+      {zoom && zoomIndex !== null ? (
         <div
           className="ro-dossier__dialog"
           role="dialog"
           aria-modal="true"
           aria-label={copy.close}
-          onClick={() => setZoom(null)}
+          onClick={() => setZoomIndex(null)}
         >
-          <div className="ro-dossier__dialog-niche" onClick={(e) => e.stopPropagation()}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={zoom} alt={piece.name} />
+          <div
+            className="ro-dossier__dialog-stage"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="ro-dossier__dialog-nav"
+              aria-label={copy.prev}
+              onClick={() =>
+                setZoomIndex(
+                  (zoomIndex - 1 + lightboxPhotos.length) % lightboxPhotos.length
+                )
+              }
+            >
+              {rtl ? "›" : "‹"}
+            </button>
+            <div className="ro-dossier__dialog-niche">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={zoom} alt={piece.name} />
+            </div>
+            <button
+              type="button"
+              className="ro-dossier__dialog-nav"
+              aria-label={copy.next}
+              onClick={() =>
+                setZoomIndex((zoomIndex + 1) % lightboxPhotos.length)
+              }
+            >
+              {rtl ? "‹" : "›"}
+            </button>
           </div>
+          <p className="ro-dossier__dialog-count" aria-live="polite">
+            <bdi dir="ltr">
+              {zoomIndex + 1} / {lightboxPhotos.length}
+            </bdi>
+          </p>
           <button
             ref={closeRef}
             type="button"
             className="ro-dossier__btn ro-dossier__btn--ghost ro-dossier__dialog-close"
-            onClick={() => setZoom(null)}
+            onClick={() => setZoomIndex(null)}
           >
             {copy.close}
           </button>

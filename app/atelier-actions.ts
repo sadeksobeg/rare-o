@@ -7,6 +7,7 @@ import {
   acceptAtelierSpecs,
   cloneAtelierPresentation,
   getAtelierById,
+  missingLiveRequirements,
   updateAtelierPresentation,
   type AtelierStatus,
 } from "@/lib/atelier/service";
@@ -217,6 +218,78 @@ export async function cloneAtelierPresentationAction(
   });
   revalidatePath("/admin/atelier");
   return { ok: true, pageUrl: row.pageUrl, token: row.publicToken, id: row.id };
+}
+
+export async function publishAtelierPresentationAction(
+  id: string
+): Promise<AtelierActionResult> {
+  let session;
+  try {
+    session = await requireSupportSession();
+  } catch {
+    return { ok: false, error: "FORBIDDEN_SUPPORT_ONLY" };
+  }
+
+  const current = await getAtelierById(id);
+  if (!current) return { ok: false, error: "NOT_FOUND" };
+
+  const miss = missingLiveRequirements(current);
+  if (miss.length) {
+    return { ok: false, error: `LIVE_MISSING:${miss.join(",")}` };
+  }
+
+  const result = await updateAtelierPresentation(id, { status: "live" });
+  if (!result.row) {
+    if (result.error?.startsWith("LIVE_MISSING:")) {
+      return { ok: false, error: result.error };
+    }
+    if (result.error === "REVOKED") {
+      return { ok: false, error: "REVOKED_ROTATE_REQUIRED" };
+    }
+    return { ok: false, error: result.error || "PUBLISH_FAILED" };
+  }
+
+  await writeAdminAudit({
+    adminId: session.sub,
+    action: "atelier.publish",
+    target: id,
+    meta: { status: "live" },
+  });
+  revalidatePath("/admin/atelier");
+  revalidatePath(`/atelier/${result.row.publicToken}`);
+  return {
+    ok: true,
+    pageUrl: result.row.pageUrl,
+    token: result.row.publicToken,
+  };
+}
+
+export async function unlockAtelierPresentationAction(
+  id: string
+): Promise<AtelierActionResult> {
+  let session;
+  try {
+    session = await requireSupportSession();
+  } catch {
+    return { ok: false, error: "FORBIDDEN_SUPPORT_ONLY" };
+  }
+
+  const result = await updateAtelierPresentation(id, { unlock: true });
+  if (!result.row) return { ok: false, error: result.error || "UNLOCK_FAILED" };
+
+  await writeAdminAudit({
+    adminId: session.sub,
+    action: "atelier.unlock",
+    target: id,
+    meta: { status: "draft" },
+  });
+  revalidatePath("/admin/atelier");
+  revalidatePath(`/atelier/${result.row.publicToken}`);
+  return {
+    ok: true,
+    pageUrl: result.row.pageUrl,
+    token: result.row.publicToken,
+  };
 }
 
 export async function revokeAtelierPresentationAction(

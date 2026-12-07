@@ -7,15 +7,18 @@ export function DossierSeal({
   label,
   orderRef,
   stamped,
+  overlay,
 }: {
   label: string;
   orderRef: string;
   stamped?: boolean;
+  /** Smaller stamp for hero arch overlay */
+  overlay?: boolean;
 }) {
   const ring = `${label} · ${orderRef} · RARE OUD · `;
   return (
     <div
-      className="ro-dossier__seal"
+      className={`ro-dossier__seal${overlay ? " ro-dossier__seal--overlay" : ""}`}
       data-stamped={stamped ? "1" : undefined}
       role="img"
       aria-label={`${label} — ${orderRef}`}
