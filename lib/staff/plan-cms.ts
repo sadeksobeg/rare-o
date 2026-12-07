@@ -1,5 +1,14 @@
 import type { Locale } from "@/lib/i18n/config";
 import { prisma } from "@/lib/db/prisma";
+import {
+  pickMode,
+  pickTemplate,
+  templateById,
+  type BannerMode,
+  type BannerSpeed,
+  type BannerTemplateId,
+  type BannerTone,
+} from "@/lib/staff/banner-templates";
 
 export type PlanFeatureCopy = {
   arTitle: string;
@@ -26,9 +35,17 @@ export type AdminBannerCms = {
   enabled: boolean;
   textAr: string;
   textEn: string;
+  titleAr: string;
+  titleEn: string;
+  ctaAr: string;
+  ctaEn: string;
   href: string;
-  tone: "info" | "success" | "warn";
-  speed: "slow" | "normal" | "fast";
+  template: BannerTemplateId;
+  mode: BannerMode;
+  tone: BannerTone;
+  speed: BannerSpeed;
+  startsAt: string | null;
+  endsAt: string | null;
 };
 
 const DEFAULT_FEATURES: PlanFeatureCopy[] = [
@@ -103,9 +120,17 @@ export function defaultAdminBanner(): AdminBannerCms {
     enabled: false,
     textAr: "",
     textEn: "",
+    titleAr: "",
+    titleEn: "",
+    ctaAr: "",
+    ctaEn: "",
     href: "",
+    template: "plum",
+    mode: "marquee",
     tone: "info",
     speed: "normal",
+    startsAt: null,
+    endsAt: null,
   };
 }
 
@@ -130,14 +155,18 @@ export function parseFeaturesJson(raw: string): PlanFeatureCopy[] {
   }
 }
 
-function pickTone(v: string): AdminBannerCms["tone"] {
+function pickTone(v: string): BannerTone {
   if (v === "success" || v === "warn") return v;
   return "info";
 }
 
-function pickSpeed(v: string): AdminBannerCms["speed"] {
+function pickSpeed(v: string): BannerSpeed {
   if (v === "slow" || v === "fast") return v;
   return "normal";
+}
+
+function isoOrNull(d: Date | null | undefined): string | null {
+  return d ? d.toISOString() : null;
 }
 
 /** Load CMS or seed defaults in memory (no write until support saves). */
@@ -164,14 +193,43 @@ export async function getSupportPlanCms(): Promise<SupportPlanCms> {
 export async function getAdminAnnouncementBanner(): Promise<AdminBannerCms> {
   const row = await prisma.adminAnnouncementBanner.findUnique({ where: { id: "default" } });
   if (!row) return defaultAdminBanner();
+  const template = pickTemplate(row.template);
   return {
     enabled: row.enabled,
     textAr: row.textAr,
     textEn: row.textEn,
+    titleAr: row.titleAr,
+    titleEn: row.titleEn,
+    ctaAr: row.ctaAr,
+    ctaEn: row.ctaEn,
     href: row.href,
-    tone: pickTone(row.tone),
+    template,
+    mode: pickMode(row.mode),
+    tone: pickTone(row.tone) || templateById(template).tone,
     speed: pickSpeed(row.speed),
+    startsAt: isoOrNull(row.startsAt),
+    endsAt: isoOrNull(row.endsAt),
   };
+}
+
+/** Whether the banner should render for visitors right now. */
+export function isBannerVisibleNow(b: AdminBannerCms, now = new Date()): boolean {
+  if (!b.enabled) return false;
+  const text = b.textAr.trim() || b.textEn.trim() || b.titleAr.trim() || b.titleEn.trim();
+  if (!text) return false;
+  if (b.startsAt && new Date(b.startsAt).getTime() > now.getTime()) return false;
+  if (b.endsAt && new Date(b.endsAt).getTime() < now.getTime()) return false;
+  return true;
+}
+
+export function bannerTitle(locale: Locale, b: AdminBannerCms): string {
+  if (locale === "ar") return b.titleAr.trim() || b.titleEn.trim();
+  return b.titleEn.trim() || b.titleAr.trim();
+}
+
+export function bannerCta(locale: Locale, b: AdminBannerCms): string {
+  if (locale === "ar") return b.ctaAr.trim() || b.ctaEn.trim();
+  return b.ctaEn.trim() || b.ctaAr.trim();
 }
 
 export function localizeCmsField(

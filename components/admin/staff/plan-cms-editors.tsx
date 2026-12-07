@@ -1,11 +1,8 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
-import {
-  saveAdminAnnouncementBannerAction,
-  saveSupportPlanContentAction,
-} from "@/app/staff-actions";
-import type { AdminBannerCms, PlanFeatureCopy, SupportPlanCms } from "@/lib/staff/plan-cms";
+import { useState, useTransition } from "react";
+import { saveSupportPlanContentAction } from "@/app/staff-actions";
+import type { PlanFeatureCopy, SupportPlanCms } from "@/lib/staff/plan-cms";
 
 function FeatureRows({
   value,
@@ -221,111 +218,4 @@ export function SupportPlanContentEditor({
   );
 }
 
-export function AdminBannerEditor({
-  initial,
-  locale,
-}: {
-  initial: AdminBannerCms;
-  locale: "ar" | "en";
-}) {
-  const ar = locale === "ar";
-  const [pending, start] = useTransition();
-  const [msg, setMsg] = useState<string | null>(null);
-  const [draft, setDraft] = useState(initial);
-  const preview = useMemo(
-    () => (ar ? draft.textAr.trim() || draft.textEn.trim() : draft.textEn.trim() || draft.textAr.trim()),
-    [ar, draft.textAr, draft.textEn]
-  );
-
-  const onSave = () => {
-    setMsg(null);
-    const fd = new FormData();
-    fd.set("enabled", draft.enabled ? "1" : "0");
-    fd.set("textAr", draft.textAr);
-    fd.set("textEn", draft.textEn);
-    fd.set("href", draft.href);
-    fd.set("tone", draft.tone);
-    fd.set("speed", draft.speed);
-    start(async () => {
-      const r = await saveAdminAnnouncementBannerAction(null, fd);
-      setMsg(r.ok ? (ar ? "حُفظ البانر." : "Banner saved.") : ar ? "تعذّر الحفظ." : "Save failed.");
-    });
-  };
-
-  return (
-    <div className="sp-cms">
-      <label className="sp-cms__check">
-        <input
-          type="checkbox"
-          checked={draft.enabled}
-          onChange={(e) => setDraft({ ...draft, enabled: e.target.checked })}
-        />
-        <span>{ar ? "تفعيل البانر أعلى لوحة الإدارة" : "Enable banner across admin"}</span>
-      </label>
-      <div className="sp-cms__grid">
-        <label className="sp-cms__full">
-          <span>{ar ? "نص عربي" : "Arabic text"}</span>
-          <textarea
-            rows={2}
-            value={draft.textAr}
-            onChange={(e) => setDraft({ ...draft, textAr: e.target.value })}
-          />
-        </label>
-        <label className="sp-cms__full">
-          <span>{ar ? "نص إنجليزي" : "English text"}</span>
-          <textarea
-            rows={2}
-            value={draft.textEn}
-            onChange={(e) => setDraft({ ...draft, textEn: e.target.value })}
-          />
-        </label>
-        <label>
-          <span>{ar ? "رابط اختياري" : "Optional link"}</span>
-          <input
-            dir="ltr"
-            value={draft.href}
-            placeholder="/admin/channel"
-            onChange={(e) => setDraft({ ...draft, href: e.target.value })}
-          />
-        </label>
-        <label>
-          <span>{ar ? "النبرة" : "Tone"}</span>
-          <select
-            value={draft.tone}
-            onChange={(e) =>
-              setDraft({ ...draft, tone: e.target.value as AdminBannerCms["tone"] })
-            }
-          >
-            <option value="info">{ar ? "معلومة" : "Info"}</option>
-            <option value="success">{ar ? "نجاح" : "Success"}</option>
-            <option value="warn">{ar ? "تنبيه" : "Warn"}</option>
-          </select>
-        </label>
-        <label>
-          <span>{ar ? "السرعة" : "Speed"}</span>
-          <select
-            value={draft.speed}
-            onChange={(e) =>
-              setDraft({ ...draft, speed: e.target.value as AdminBannerCms["speed"] })
-            }
-          >
-            <option value="slow">{ar ? "بطيء" : "Slow"}</option>
-            <option value="normal">{ar ? "عادي" : "Normal"}</option>
-            <option value="fast">{ar ? "سريع" : "Fast"}</option>
-          </select>
-        </label>
-      </div>
-      {preview ? (
-        <p className="sp-cms__preview" data-tone={draft.tone}>
-          {preview}
-        </p>
-      ) : null}
-      <div className="sp-cms__actions">
-        <button type="button" className="rad-btn rad-pri" disabled={pending} onClick={onSave}>
-          {pending ? (ar ? "جارٍ الحفظ…" : "Saving…") : ar ? "حفظ البانر" : "Save banner"}
-        </button>
-        {msg ? <p role="status">{msg}</p> : null}
-      </div>
-    </div>
-  );
-}
+export { AdminBannerStudio as AdminBannerEditor } from "@/components/admin/staff/admin-banner-studio";

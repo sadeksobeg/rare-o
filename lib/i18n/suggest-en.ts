@@ -13,16 +13,42 @@ export async function suggestEnglishFromArabic(
   if (!q) return { ok: false, error: "EMPTY" };
   if (q.length > 4500) return { ok: false, error: "TOO_LONG" };
 
-  const fromMemory = await tryMyMemory(q);
+  const fromMemory = await tryMyMemory(q, "ar|en");
   if (fromMemory) return { ok: true, text: fromMemory };
 
-  const fromGtx = await tryGoogleGtx(q);
+  const fromGtx = await tryGoogleGtx(q, "ar", "en");
   if (fromGtx) return { ok: true, text: fromGtx };
 
   const local = localDraftEnglish(q);
   if (local) return { ok: true, text: local };
 
   return { ok: false, error: "UPSTREAM" };
+}
+
+/** Draft EN→AR suggestion (same upstreams; admin must review). */
+export async function suggestArabicFromEnglish(
+  text: string
+): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
+  const q = text.trim();
+  if (!q) return { ok: false, error: "EMPTY" };
+  if (q.length > 4500) return { ok: false, error: "TOO_LONG" };
+
+  const fromMemory = await tryMyMemory(q, "en|ar");
+  if (fromMemory) return { ok: true, text: fromMemory };
+
+  const fromGtx = await tryGoogleGtx(q, "en", "ar");
+  if (fromGtx) return { ok: true, text: fromGtx };
+
+  return { ok: false, error: "UPSTREAM" };
+}
+
+export type SuggestDir = "ar-en" | "en-ar";
+
+export async function suggestTranslation(
+  text: string,
+  dir: SuggestDir
+): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
+  return dir === "en-ar" ? suggestArabicFromEnglish(text) : suggestEnglishFromArabic(text);
 }
 
 /** Common catalog phrases / words — longest first for phrase replace. */
@@ -119,10 +145,10 @@ function localDraftEnglish(q: string): string | null {
     .join(" ");
 }
 
-async function tryMyMemory(q: string): Promise<string | null> {
+async function tryMyMemory(q: string, langpair: string): Promise<string | null> {
   const url = new URL("https://api.mymemory.translated.net/get");
   url.searchParams.set("q", q.slice(0, 450));
-  url.searchParams.set("langpair", "ar|en");
+  url.searchParams.set("langpair", langpair);
   try {
     const res = await fetch(url.toString(), {
       method: "GET",
@@ -144,11 +170,11 @@ async function tryMyMemory(q: string): Promise<string | null> {
   }
 }
 
-async function tryGoogleGtx(q: string): Promise<string | null> {
+async function tryGoogleGtx(q: string, sl: string, tl: string): Promise<string | null> {
   const url = new URL("https://translate.googleapis.com/translate_a/single");
   url.searchParams.set("client", "gtx");
-  url.searchParams.set("sl", "ar");
-  url.searchParams.set("tl", "en");
+  url.searchParams.set("sl", sl);
+  url.searchParams.set("tl", tl);
   url.searchParams.set("dt", "t");
   url.searchParams.set("q", q.slice(0, 900));
   try {

@@ -382,18 +382,28 @@ model SupportPlanContent {
   updatedAt           DateTime @updatedAt
 }
 
-/// Support-authored marquee shown atop every admin page (singleton).
+/// Support-authored marquee/bar shown atop every admin page (singleton).
 model AdminAnnouncementBanner {
-  id        String   @id @default("default")
-  enabled   Boolean  @default(false)
-  textAr    String   @default("")
-  textEn    String   @default("")
-  href      String   @default("")
-  /// info | success | warn
-  tone      String   @default("info")
+  id        String    @id @default("default")
+  enabled   Boolean   @default(false)
+  textAr    String    @default("")
+  textEn    String    @default("")
+  titleAr   String    @default("")
+  titleEn   String    @default("")
+  ctaAr     String    @default("")
+  ctaEn     String    @default("")
+  href      String    @default("")
+  /// luxury | plum | success | warn | minimal
+  template  String    @default("plum")
+  /// marquee | static
+  mode      String    @default("marquee")
+  /// info | success | warn (kept in sync with template)
+  tone      String    @default("info")
   /// slow | normal | fast
-  speed     String   @default("normal")
-  updatedAt DateTime @updatedAt
+  speed     String    @default("normal")
+  startsAt  DateTime?
+  endsAt    DateTime?
+  updatedAt DateTime  @updatedAt
 }
 
 /// Append-only admin audit trail (F3)
