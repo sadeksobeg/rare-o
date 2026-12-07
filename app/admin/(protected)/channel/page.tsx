@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CircleAlert, CircleCheck, MessageSquareText } from "lucide-react";
 import { Avatar } from "@/components/ui-kit";
 import { ChannelComposer } from "@/components/admin/staff/channel-composer";
+import { ChannelDeleteButton } from "@/components/admin/staff/channel-delete-button";
 import { ChannelThread } from "@/components/admin/staff/channel-thread";
 import { resolveStaffIssueAction } from "@/app/staff-actions";
 import { requireAdminSessionOrRedirect } from "@/lib/auth/admin-session";
@@ -9,7 +10,7 @@ import { prisma } from "@/lib/db/prisma";
 import { formatDate, formatRelative } from "@/lib/i18n/format";
 import { getRequestDictionary } from "@/lib/i18n/server";
 import { staffCopy } from "@/lib/staff/copy";
-import { isAdminRole } from "@/lib/staff/roles";
+import { getAdminRole, isAdminRole } from "@/lib/staff/roles";
 import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -47,6 +48,8 @@ export default async function TeamChannelPage({
   searchParams: Promise<{ kind?: string; prefill?: string }>;
 }) {
   const session = await requireAdminSessionOrRedirect();
+  const role = await getAdminRole(session.sub);
+  const canDelete = role === "support";
   const { kind: kindRaw, prefill: prefillRaw } = await searchParams;
   const kind = KINDS.includes(kindRaw as Kind) ? (kindRaw as Kind) : null;
   const prefill = typeof prefillRaw === "string" ? prefillRaw.slice(0, 4000) : "";
@@ -176,6 +179,13 @@ export default async function TeamChannelPage({
                                 {ar ? "تم الحل" : "Mark resolved"}
                               </button>
                             </form>
+                          ) : null}
+                          {canDelete ? (
+                            <ChannelDeleteButton
+                              messageId={m.id}
+                              label={c.deleteMessage}
+                              confirmLabel={c.deleteConfirm}
+                            />
                           ) : null}
                         </div>
                       </div>

@@ -240,6 +240,12 @@
 .rad-chan__issues button:hover {
   background: var(--rad-oks);
 }
+.rad-msg__act--danger button {
+  color: var(--rad-danger, var(--danger));
+}
+.rad-msg__act--danger button:hover {
+  background: color-mix(in srgb, var(--rad-danger, var(--danger)) 12%, transparent);
+}
 .rad-chan__ref {
   color: var(--rad-ac);
   font-weight: 600;

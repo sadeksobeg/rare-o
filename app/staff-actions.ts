@@ -284,6 +284,33 @@ export async function resolveStaffIssueAction(formData: FormData): Promise<void>
   revalidatePath("/admin/channel");
 }
 
+/** Support-only: permanently delete a team-channel message (hard delete; gone for everyone). */
+export async function deleteStaffMessageAction(formData: FormData): Promise<void> {
+  const gate = await supportOrFail();
+  if ("error" in gate) return;
+  const id = String(formData.get("id") || "").trim();
+  if (!id) return;
+  const existing = await prisma.staffMessage.findUnique({
+    where: { id },
+    select: { id: true, authorId: true, kind: true, body: true, createdAt: true },
+  });
+  if (!existing) return;
+  await prisma.staffMessage.delete({ where: { id: existing.id } });
+  await writeAdminAudit({
+    adminId: gate.session.sub,
+    action: "staff.channel.delete",
+    targetType: "staff_message",
+    targetId: existing.id,
+    meta: {
+      authorId: existing.authorId,
+      kind: existing.kind,
+      createdAt: existing.createdAt.toISOString(),
+      bodyPreview: existing.body.slice(0, 120),
+    },
+  });
+  revalidatePath("/admin/channel");
+}
+
 /**
  * Support marks a month unpaid again (a payment recorded by mistake). The
  * payment row goes; everything it held is kept in the audit row.

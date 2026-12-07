@@ -93,6 +93,8 @@ const ar = {
   kindLabel: "نوع الرسالة",
   filterAll: "الكل",
   newer: "رسائل جديدة",
+  deleteMessage: "إلغاء الرسالة",
+  deleteConfirm: "حذف هذه الرسالة نهائياً؟ لن تظهر للإدارة بعد الآن.",
   errors: {
     forbidden: "هذا الإجراء للدعم الفني فقط.",
     invalid: "تحقّق من الحقول.",
@@ -200,6 +202,8 @@ const en: StaffCopy = {
   kindLabel: "Message type",
   filterAll: "All",
   newer: "New messages",
+  deleteMessage: "Delete message",
+  deleteConfirm: "Permanently delete this message? It will no longer appear for admins.",
   errors: {
     forbidden: "Support only.",
     invalid: "Check the fields.",
