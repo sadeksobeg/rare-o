@@ -19,7 +19,7 @@ function pick(locale: Locale, ar: string, en: string) {
   return e || a;
 }
 
-/** Build Piece for anatomy/specs — oudSpecs only (no modelWood override). */
+/** Build Piece for anatomy/specs — same modelWood path as product PDP. */
 export async function buildAtelierPiece(
   row: AtelierRow,
   locale: Locale,
@@ -28,20 +28,19 @@ export async function buildAtelierPiece(
   const copy = pieceCopy(locale);
   const oudCopy = dict.product.oudSpecs;
 
-  // Source of truth: oudSpecs → oudParams. No modelWood override.
-  // RO-ATH-01 always uses locked atelier measures (370 / 195 / 490 / 200 / 600).
+  // RO-ATH-01: locked measures + product-grade modelWood (walnut/spruce).
   const baseSpecs = row.oudSpecs as OudSpecs | null;
+  const isAtheer = row.modelNumber === "RO-ATH-01";
   const specsForGeom: OudSpecs | null = baseSpecs
     ? {
         ...baseSpecs,
-        modelWood: undefined,
-        measures:
-          row.modelNumber === "RO-ATH-01"
-            ? { ...ATHEER_CHAMP_SPECS.measures }
-            : baseSpecs.measures,
+        modelWood: baseSpecs.modelWood ?? (isAtheer ? ATHEER_CHAMP_SPECS.modelWood : undefined),
+        measures: isAtheer
+          ? { ...ATHEER_CHAMP_SPECS.measures }
+          : baseSpecs.measures,
       }
-    : row.modelNumber === "RO-ATH-01"
-      ? { ...ATHEER_CHAMP_SPECS, modelWood: undefined }
+    : isAtheer
+      ? { ...ATHEER_CHAMP_SPECS }
       : null;
 
   const specs = collectOudSpecItems(

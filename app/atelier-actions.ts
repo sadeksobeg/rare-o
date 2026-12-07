@@ -8,6 +8,7 @@ import {
   cloneAtelierPresentation,
   getAtelierById,
   missingLiveRequirements,
+  resetAtelierClientAcceptance,
   updateAtelierPresentation,
   type AtelierStatus,
 } from "@/lib/atelier/service";
@@ -325,4 +326,32 @@ export async function acceptAtelierSpecsAction(
   if (!res.ok) return res;
   revalidatePath(`/atelier/${token}`);
   return { ok: true };
+}
+
+export async function resetAtelierClientAcceptanceAction(
+  id: string
+): Promise<AtelierActionResult> {
+  let session;
+  try {
+    session = await requireSupportSession();
+  } catch {
+    return { ok: false, error: "FORBIDDEN_SUPPORT_ONLY" };
+  }
+
+  const result = await resetAtelierClientAcceptance(id);
+  if (!result.row) return { ok: false, error: result.error || "RESET_FAILED" };
+
+  await writeAdminAudit({
+    adminId: session.sub,
+    action: "atelier.reset_client_acceptance",
+    target: id,
+    meta: { specsVersion: result.row.specsVersion },
+  });
+  revalidatePath("/admin/atelier");
+  revalidatePath(`/atelier/${result.row.publicToken}`);
+  return {
+    ok: true,
+    pageUrl: result.row.pageUrl,
+    token: result.row.publicToken,
+  };
 }
