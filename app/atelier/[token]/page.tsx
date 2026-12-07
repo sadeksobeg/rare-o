@@ -37,6 +37,13 @@ function fmtDate(d: Date | null, locale: Locale): string {
   }).format(d);
 }
 
+function fmtDeliveryEta(d: Date | null, locale: Locale): string {
+  if (!d) {
+    return locale === "ar" ? "يُحدَّد قريباً" : "To be confirmed soon";
+  }
+  return fmtDate(d, locale);
+}
+
 function pick(locale: Locale, ar: string, en: string) {
   const a = ar.trim();
   const e = en.trim();
@@ -144,7 +151,7 @@ export default async function AtelierPublicPage({
     approvedLabel: locale === "ar" ? "تاريخ الاعتماد" : "Approved",
     deliveryLabel: locale === "ar" ? "التسليم المتوقع" : "Expected delivery",
     approvedValue: fmtDate(row.approvedAt, locale),
-    deliveryValue: fmtDate(row.deliveryEtaAt, locale),
+    deliveryValue: fmtDeliveryEta(row.deliveryEtaAt, locale),
     briefTitle: locale === "ar" ? "ما طلبتَه" : "What you asked for",
     briefLead:
       locale === "ar"

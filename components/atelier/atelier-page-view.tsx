@@ -150,9 +150,6 @@ export function AtelierPageView({
       lang={locale}
       dir={rtl ? "rtl" : "ltr"}
     >
-      <div className="ro-dossier__aurora" aria-hidden />
-      <div className="ro-dossier__grain" aria-hidden />
-
       <header className="ro-dossier__chrome">
         <span className="ro-dossier__logo">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -254,16 +251,31 @@ export function AtelierPageView({
             {vm.briefTitle}
           </h2>
           <p className="ro-dossier__support">{vm.briefLead}</p>
-          <ul className="ro-dossier__card-grid">
+          <motion.ul
+            className="ro-dossier__card-grid"
+            initial={reduce ? false : "hidden"}
+            whileInView={reduce ? undefined : "show"}
+            viewport={{ once: true, amount: 0.2 }}
+            variants={{
+              hidden: {},
+              show: { transition: { staggerChildren: 0.07, delayChildren: 0.05 } },
+            }}
+          >
             {vm.requestedItems.map((it, i) => (
-              <li key={i} className="ro-dossier__glow-card">
+              <motion.li
+                key={i}
+                className="ro-dossier__brief-card"
+                variants={fadeUp}
+                transition={transition}
+                style={{ ["--i" as string]: Math.min(i, 7) }}
+              >
                 <span className="ro-dossier__card-index" aria-hidden>
                   {String(i + 1).padStart(2, "0")}
                 </span>
                 <p>{locale === "ar" ? it.ar || it.en : it.en || it.ar}</p>
-              </li>
+              </motion.li>
             ))}
-          </ul>
+          </motion.ul>
           {(vm.workshopNote || vm.craftsmanSign) && (
             <DossierPaper>
               {vm.workshopNote ? <p className="leading-relaxed">{vm.workshopNote}</p> : null}
@@ -291,13 +303,11 @@ export function AtelierPageView({
             </h2>
             <p className="ro-dossier__support">{vm.anatomyLead}</p>
             <DossierAnatomy
-              locale={locale}
+              rtl={rtl}
               params={piece.oud}
               chapters={chapters}
-              label={copy.anatomy}
-              partNotes={vm.partNotes}
-              facePending={vm.pendingWood}
-              pendingLabel={vm.facePendingLabel}
+              label={`${copy.anatomy}: ${piece.name}`}
+              copy={copy}
             />
           </div>
         </motion.section>
@@ -319,8 +329,8 @@ export function AtelierPageView({
             title={copy.strings}
             lead={
               locale === "ar"
-                ? "المس الأوتار أو اختر درجة — نفس نغمات صفحة المتجر، لتشعر بصوت العود قبل التسليم."
-                : "Touch the courses or pick a tone — the same storefront samples, so you feel the oud before delivery."
+                ? "وتر واحد أنيق — المس أو اسحب لتسمع نغمات خفيفة قبل التسليم."
+                : "A single elegant string — touch or drag for gentle tones before delivery."
             }
           />
         </div>
@@ -426,41 +436,63 @@ export function AtelierPageView({
           </h2>
           <p className="ro-dossier__support">{vm.journeyLead}</p>
           <ol className="ro-dossier__journey">
-            {vm.journey.map((st, i) => (
-              <li
-                key={st.id}
-                className="ro-dossier__journey-card"
-                data-status={st.status}
-                style={{ ["--i" as string]: i }}
-              >
-                <span className="ro-dossier__dot" data-status={st.status} aria-hidden />
-                <div>
-                  <p className="ro-dossier__journey-title">
-                    {locale === "ar" ? st.titleAr || st.titleEn : st.titleEn || st.titleAr}
-                  </p>
-                  <p className="ro-dossier__journey-meta">
-                    {st.etaAt ? <bdi dir="ltr">{st.etaAt}</bdi> : null}
-                    {st.etaAt ? " · " : null}
-                    {st.status === "done"
-                      ? locale === "ar"
-                        ? "مكتمل"
-                        : "Done"
-                      : st.status === "active"
-                        ? locale === "ar"
-                          ? "جارٍ"
-                          : "In progress"
-                        : locale === "ar"
-                          ? "قادم"
-                          : "Upcoming"}
-                  </p>
-                  {(locale === "ar" ? st.noteAr : st.noteEn) ? (
-                    <p className="ro-dossier__journey-note">
-                      {locale === "ar" ? st.noteAr : st.noteEn}
+            {vm.journey.map((st, i) => {
+              const statusLabel =
+                st.status === "done"
+                  ? locale === "ar"
+                    ? "مكتمل"
+                    : "Done"
+                  : st.status === "active"
+                    ? locale === "ar"
+                      ? "جارٍ"
+                      : "In progress"
+                    : locale === "ar"
+                      ? "قادم"
+                      : "Upcoming";
+              return (
+                <motion.li
+                  key={st.id}
+                  className="ro-dossier__journey-item"
+                  data-status={st.status}
+                  style={{ ["--i" as string]: Math.min(i, 7) }}
+                  initial={reduce ? false : { opacity: 0, y: 14 }}
+                  whileInView={reduce ? undefined : { opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.35 }}
+                  transition={{
+                    ...transition,
+                    delay: reduce ? 0 : Math.min(i, 7) * 0.06,
+                  }}
+                >
+                  <span className="ro-dossier__dot" data-status={st.status} aria-hidden />
+                  <div>
+                    <p className="ro-dossier__journey-title">
+                      {locale === "ar"
+                        ? st.titleAr || st.titleEn
+                        : st.titleEn || st.titleAr}
                     </p>
-                  ) : null}
-                </div>
-              </li>
-            ))}
+                    <p className="ro-dossier__journey-meta">
+                      <span
+                        className="ro-dossier__status"
+                        data-status={st.status}
+                      >
+                        {statusLabel}
+                      </span>
+                      {st.etaAt ? (
+                        <>
+                          {" · "}
+                          <bdi dir="ltr">{st.etaAt}</bdi>
+                        </>
+                      ) : null}
+                    </p>
+                    {(locale === "ar" ? st.noteAr : st.noteEn) ? (
+                      <p className="ro-dossier__journey-note">
+                        {locale === "ar" ? st.noteAr : st.noteEn}
+                      </p>
+                    ) : null}
+                  </div>
+                </motion.li>
+              );
+            })}
           </ol>
         </div>
       </motion.section>
