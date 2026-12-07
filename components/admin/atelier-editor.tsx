@@ -10,11 +10,13 @@ import {
   Rocket,
   Lock,
   LockOpen,
+  RotateCcw,
 } from "lucide-react";
 import { OudSpecsFields } from "@/components/admin/oud-specs-fields";
 import {
   cloneAtelierPresentationAction,
   publishAtelierPresentationAction,
+  resetAtelierClientAcceptanceAction,
   revokeAtelierPresentationAction,
   saveAtelierPresentationAction,
   unlockAtelierPresentationAction,
@@ -179,6 +181,13 @@ export function AtelierEditor({
   );
   const [status, setStatus] = useState(row.status);
   const [revokedAt, setRevokedAt] = useState(row.revokedAt);
+  const [clientAcceptedAt, setClientAcceptedAt] = useState(row.clientAcceptedAt);
+  const [clientAcceptedName, setClientAcceptedName] = useState(
+    row.clientAcceptedName
+  );
+  const [clientAcceptedSpecsVersion, setClientAcceptedSpecsVersion] = useState(
+    row.clientAcceptedSpecsVersion
+  );
 
   const onSubmit = (formData: FormData) => {
     setMsg(null);
@@ -299,9 +308,41 @@ export function AtelierEditor({
     });
   };
 
+  const resetClientAccept = () => {
+    if (
+      !window.confirm(
+        ar
+          ? "إعادة ضبط تأكيد العميل؟ سيظهر زر التأكيد مجدداً على الرابط الحي."
+          : "Reset client confirmation? The Confirm button will show again on the live link."
+      )
+    ) {
+      return;
+    }
+    setMsg(null);
+    setErr(null);
+    start(async () => {
+      const res = await resetAtelierClientAcceptanceAction(row.id);
+      if (!res.ok) {
+        setErr(formatAtelierErr(res.error, ar));
+        return;
+      }
+      setClientAcceptedAt(null);
+      setClientAcceptedName("");
+      setClientAcceptedSpecsVersion(null);
+      setMsg(
+        ar
+          ? "أُعيد ضبط تأكيد العميل — زر التأكيد متاح مجدداً."
+          : "Client confirmation reset — Confirm is available again."
+      );
+    });
+  };
+
   const journeyById = Object.fromEntries(row.journey.map((j) => [j.id, j]));
   const isLive = status === "live" && !revokedAt;
   const isLocked = Boolean(revokedAt) || status === "archived";
+  const clientAcceptedForVersion =
+    Boolean(clientAcceptedAt) &&
+    clientAcceptedSpecsVersion === row.specsVersion;
 
   return (
     <form action={onSubmit} className="space-y-8" encType="multipart/form-data">
@@ -390,14 +431,29 @@ export function AtelierEditor({
             </>
           ) : null}
         </p>
-        <p>
-          {ar ? "اعتماد العميل" : "Client accept"}:{" "}
-          {row.clientAcceptedAt &&
-          row.clientAcceptedSpecsVersion === row.specsVersion
-            ? `${row.clientAcceptedName || "—"} · ${row.clientAcceptedAt}`
-            : ar
-              ? "غير معتمد لهذا الإصدار"
-              : "Not accepted for this version"}
+        <p className="sm:col-span-2 flex flex-wrap items-center gap-2">
+          <span>
+            {ar ? "اعتماد العميل" : "Client accept"}:{" "}
+            {clientAcceptedForVersion
+              ? `${clientAcceptedName || "—"} · ${clientAcceptedAt}`
+              : ar
+                ? "غير معتمد لهذا الإصدار"
+                : "Not accepted for this version"}
+          </span>
+          <button
+            type="button"
+            onClick={resetClientAccept}
+            disabled={pending || !clientAcceptedForVersion}
+            className="rad-btn rad-gh rad-sm inline-flex items-center gap-1.5"
+            title={
+              ar
+                ? "إعادة ضبط التأكيد الخاطئ أو التجريبي"
+                : "Reset accidental or test confirmation"
+            }
+          >
+            <RotateCcw className="size-3.5" strokeWidth={1.5} />
+            {ar ? "إعادة ضبط التأكيد" : "Reset confirmation"}
+          </button>
         </p>
         <p>
           {ar ? "الحالة الحالية" : "Current status"}:{" "}

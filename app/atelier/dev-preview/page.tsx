@@ -25,7 +25,7 @@ export default async function AtelierDevPreviewPage() {
   const locale = "ar" as const;
   const copy = pieceCopy(locale);
   const oudCopy = dict.product.oudSpecs;
-  const specsRaw: OudSpecs = { ...ATHEER_CHAMP_SPECS, modelWood: undefined };
+  const specsRaw: OudSpecs = { ...ATHEER_CHAMP_SPECS };
   const specs = collectOudSpecItems(
     specsRaw,
     locale,

@@ -618,3 +618,20 @@ export async function acceptAtelierSpecs(input: {
   });
   return { ok: true, row: mapRow(updated as DbRow) };
 }
+
+/** Support-only: clear client confirmation so the live Confirm button works again. */
+export async function resetAtelierClientAcceptance(
+  id: string
+): Promise<{ row: AtelierRow | null; error?: string }> {
+  const current = await prisma.atelierPresentation.findUnique({ where: { id } });
+  if (!current) return { row: null, error: "NOT_FOUND" };
+  const updated = await prisma.atelierPresentation.update({
+    where: { id },
+    data: {
+      clientAcceptedAt: null,
+      clientAcceptedName: "",
+      clientAcceptedSpecsVersion: null,
+    },
+  });
+  return { row: mapRow(updated as DbRow) };
+}

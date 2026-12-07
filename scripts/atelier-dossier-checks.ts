@@ -151,8 +151,9 @@ function main() {
   assert.equal(ATHEER_CHAMP_COPY.faceWoodPending, true);
   assert.equal(ATHEER_CHAMP_COPY.returnsExcluded, true);
   assert.equal(ATHEER_CHAMP_COPY.clientNameEn, "");
-  assert.equal(ATHEER_CHAMP_SPECS.wood?.face?.ar, "ابنوس");
-  assert.equal(ATHEER_CHAMP_SPECS.modelWood, undefined);
+  assert.equal(ATHEER_CHAMP_SPECS.wood?.face?.ar, "صنوبر");
+  assert.equal(ATHEER_CHAMP_SPECS.modelWood?.back, "walnut");
+  assert.equal(ATHEER_CHAMP_SPECS.modelWood?.face, "spruce");
 
   console.log("atelier-dossier-checks: OK");
 }

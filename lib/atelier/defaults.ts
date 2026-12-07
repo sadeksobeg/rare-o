@@ -4,15 +4,19 @@ import { defaultJourneyStages } from "@/lib/atelier/types";
 /** Expected delivery for RO-ATH-01 when admin has not set a date yet. */
 export const ATHEER_CHAMP_DELIVERY_ETA_ISO = "2027-02-28T12:00:00.000Z";
 
-/** Specs for RO-ATH-01 — face wood marked pending until owner confirms. */
+/** Specs for RO-ATH-01 — face wood marked pending until owner confirms.
+ *  modelWood paints the 3D teardown like the product PDP (walnut back + spruce face).
+ */
 export const ATHEER_CHAMP_SPECS: OudSpecs = {
   wood: {
     back: { ar: "جوز شامي", en: "Shami walnut" },
-    face: { ar: "ابنوس", en: "Ebony" },
+    face: { ar: "صنوبر", en: "Spruce" },
     fingerboard: { ar: "ابنوس", en: "Ebony" },
     pegs: { ar: "ابنوس", en: "Ebony" },
     bridge: { ar: "ابنوس", en: "Ebony" },
   },
+  /** Same curated look as product admin wood picker — not free-text ebony. */
+  modelWood: { back: "walnut", face: "spruce" },
   measures: {
     faceWidthMm: 370,
     faceDepthMm: 195,
