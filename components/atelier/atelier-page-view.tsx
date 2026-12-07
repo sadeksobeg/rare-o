@@ -331,7 +331,7 @@ export function AtelierPageView({
               صور عودك
             </h2>
             <p className="ro-dossier__support">
-              انقر أي إطار للتكبير — عرض متجاوب مع حجم الشاشة.
+              لقطات من الورشة لهذه القطعة.
             </p>
             <ul className="ro-dossier__gal">
               {photos.map((src, i) => (
@@ -349,7 +349,9 @@ export function AtelierPageView({
                         <span className="ro-dossier__gal-wash" aria-hidden />
                       </span>
                     </span>
-                    <span className="ro-dossier__gal-cap">إطار {i + 1}</span>
+                    <span className="ro-dossier__gal-cap">
+                      {new Intl.NumberFormat("ar").format(i + 1)}
+                    </span>
                   </button>
                 </li>
               ))}
