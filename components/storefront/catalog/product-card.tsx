@@ -174,11 +174,10 @@ export function CatalogProductCard({
           </Link>
         </h3>
         {modelLine ? (
-          <p className="text-xs tracking-wide text-ro-muted">
+          <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-ro-plum">
             {modelName ? <span>{modelName}</span> : null}
-            {modelName && modelNumber ? <span aria-hidden> · </span> : null}
             {modelNumber ? (
-              <bdi dir="ltr" className="tabular-nums">
+              <bdi dir="ltr" className="text-xs tabular-nums tracking-[0.08em]">
                 {modelNumber}
               </bdi>
             ) : null}

@@ -587,7 +587,7 @@ export function ProductForm({
       <fieldset className="space-y-3 rounded-[var(--ro-r-sm)] border border-ro-line p-4">
         <legend className={controlLabelTextClass}>المخزون</legend>
         <p className="text-xs text-ro-muted">
-          حدّد عدد القطع المتاحة. عند كل طلب تُحجز القطع تلقائياً، ولا يستطيع أحد طلب أكثر من المتوفر، وتتحوّل الحالة إلى «غير متاح» عند النفاد وتصلك تنبيهات قبلها. اترك الحقل فارغاً لعدم تتبّع المخزون.
+          حدّد كمية التجزئة هنا، أو اتركها فارغة لعدم التتبّع. لتوزيع الكمية بين التجزئة والعرض والتجميد افتح صفحة المخزون. عند كل طلب تُحجز قطع التجزئة فقط، ولا يستطيع أحد طلب أكثر من المتوفر.
         </p>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="الكمية المتاحة" hint="فارغ = غير محدد (بلا حدّ)">

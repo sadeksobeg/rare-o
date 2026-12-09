@@ -75,10 +75,13 @@ async function main() {
     "formatCurrency USD"
   );
   assert(
-    formatCurrency(21832, "USD", "ar", "عند الطلب").includes("21,832.00") &&
+    formatCurrency(21832, "USD", "ar", "عند الطلب").includes("21,832") &&
+      !formatCurrency(21832, "USD", "ar", "عند الطلب").includes(".00") &&
       formatCurrency(21832, "USD", "ar", "عند الطلب").includes("US$") &&
       !formatCurrency(21832, "USD", "ar", "عند الطلب").includes("$US") &&
-      !formatCurrency(21832, "USD", "ar", "عند الطلب").includes("USD$"),
+      !formatCurrency(21832, "USD", "ar", "عند الطلب").includes("USD$") &&
+      formatCurrency(4.5, "USD", "ar", "عند الطلب").includes("4.50") &&
+      !formatCurrency(4, "USD", "en", "On request").includes(".00"),
     "formatCurrency stable US$ order"
   );
   assert(
@@ -230,6 +233,14 @@ async function main() {
   })
     .png()
     .toBuffer();
+  const { checkAllocation, houseTotal, retailAlert } = await import("../lib/inventory/allocation");
+  assert(checkAllocation({ tracked: true, retail: 10, offer: 70, held: 20, threshold: 3 }) === null, "split 10/70/20 is valid");
+  assert(houseTotal({ tracked: true, retail: 10, offer: 70, held: 20 }) === 100, "house total is the three piles");
+  assert(checkAllocation({ tracked: false, retail: 0, offer: 5, held: 0, threshold: 3 }) === "UNTRACKED_SPLIT", "untracked cannot keep a pile");
+  assert(checkAllocation({ tracked: true, retail: 1.5, offer: 0, held: 0, threshold: 3 }) === "NOT_INTEGER", "fractions are refused");
+  assert(retailAlert(2, 3) === "low", "retail near the warning");
+  assert(retailAlert(0, 3) === "out", "retail empty");
+  assert(retailAlert(null, 3) === "untracked", "null retail is untracked");
   assert(await imageLooksCutout(clear), "transparent picture is a cut-out");
   assert(!(await imageLooksCutout(solid)), "opaque picture stays a photograph");
 
