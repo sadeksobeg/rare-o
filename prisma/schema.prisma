@@ -69,6 +69,8 @@ model Product {
   shippingClass     String                 @default("other")
   /// Storefront photo presentation: "" (default crop) | brand_stage (ink+plum plate for cut-outs) | depth_field
   mediaPresentation String                 @default("")
+  /// null = automatic (accessory / risha categories hide oud anatomy). true/false = admin choice. Never backfilled.
+  showOudAnatomy    Boolean?
   /// When true: no consumer change-of-mind window (special / made-to-order). Defect cover still shown.
   returnsExcluded   Boolean                @default(false)
   /// Optional override for change-of-mind days (null = use price tiers). Ignored when returnsExcluded.

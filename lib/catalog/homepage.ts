@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db/prisma";
 import { listLaunchCategories } from "@/lib/catalog/service";
 import { listPublishedPublicOffers } from "@/lib/offers/service";
 import { isOudTierSlug, LAUNCH_CATEGORY_SLUGS } from "@/lib/catalog/constants";
+import { omitOudAnatomy } from "@/lib/catalog/oud-anatomy";
 import type {
   HomepageCategory,
   HomepageOffer,
@@ -22,6 +23,11 @@ export { toSearchIndex } from "@/lib/catalog/homepage-search";
 function mapProduct(
   p: Awaited<ReturnType<typeof fetchPublishedProducts>>[number]
 ): HomepageProduct {
+  const omit = omitOudAnatomy({
+    showOudAnatomy: p.showOudAnatomy,
+    shippingClass: p.shippingClass,
+    category: p.category,
+  });
   return {
     id: p.id,
     slug: p.slug,
@@ -29,8 +35,8 @@ function mapProduct(
     nameEn: p.nameEn,
     descriptionAr: p.descriptionAr,
     descriptionEn: p.descriptionEn,
-    specsTextAr: p.specsTextAr,
-    specsTextEn: p.specsTextEn,
+    specsTextAr: omit ? "" : p.specsTextAr,
+    specsTextEn: omit ? "" : p.specsTextEn,
     retailPrice: p.retailPrice != null ? p.retailPrice.toString() : "",
     compareAtPrice:
       p.compareAtPrice != null ? p.compareAtPrice.toString() : null,

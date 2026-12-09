@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { upsertProductAction, type ActionResult } from "@/app/actions";
@@ -19,6 +19,7 @@ import {
   useSuggestEnglish,
 } from "@/components/admin/suggest-en";
 import { normalizeShippingClass } from "@/lib/catalog/constants";
+import { omitOudAnatomy } from "@/lib/catalog/oud-anatomy";
 import {
   EMPTY_OUD_SPECS_FORM,
   type OudSpecsFormValues,
@@ -70,6 +71,7 @@ type ProductValues = {
   weightKg?: string;
   shippingClass?: string;
   mediaPresentation?: string;
+  showOudAnatomy?: boolean | null;
   oudSpecs?: OudSpecsFormValues;
 };
 
@@ -107,6 +109,27 @@ export function ProductForm({
   const [currency, setCurrency] = useState(product?.currency ?? "USD");
   const [status, setStatus] = useState(product?.status ?? "draft");
   const [dirty, setDirty] = useState(false);
+  const [categoryId, setCategoryId] = useState(
+    product?.categoryId ?? categories[0]?.id ?? ""
+  );
+  const [shippingClass, setShippingClass] = useState(
+    normalizeShippingClass(product?.shippingClass)
+  );
+  const explicitAnatomy =
+    product?.showOudAnatomy === true || product?.showOudAnatomy === false;
+  const [anatomyTouched, setAnatomyTouched] = useState(explicitAnatomy);
+  const initialCategory = categories.find(
+    (c) => c.id === (product?.categoryId ?? categories[0]?.id)
+  );
+  const [showAnatomy, setShowAnatomy] = useState(() => {
+    if (product?.showOudAnatomy === true) return true;
+    if (product?.showOudAnatomy === false) return false;
+    return !omitOudAnatomy({
+      showOudAnatomy: null,
+      shippingClass: product?.shippingClass,
+      category: initialCategory ?? null,
+    });
+  });
   const [enNameTouched, setEnNameTouched] = useState(
     Boolean(product?.nameEn?.trim())
   );
@@ -128,6 +151,22 @@ export function ProductForm({
   const previewSlug = isEdit
     ? product?.slug ?? ""
     : productSlugCandidate(nameEn, nameAr) || "product";
+
+  const selectedCategory = useMemo(
+    () => categories.find((c) => c.id === categoryId) ?? null,
+    [categories, categoryId]
+  );
+
+  useEffect(() => {
+    if (anatomyTouched) return;
+    setShowAnatomy(
+      !omitOudAnatomy({
+        showOudAnatomy: null,
+        shippingClass,
+        category: selectedCategory,
+      })
+    );
+  }, [anatomyTouched, selectedCategory, shippingClass]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -353,7 +392,11 @@ export function ProductForm({
           <Select
             name="categoryId"
             required
-            defaultValue={product?.categoryId ?? categories[0]?.id}
+            value={categoryId}
+            onChange={(e) => {
+              setDirty(true);
+              setCategoryId(e.target.value);
+            }}
           >
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
@@ -367,8 +410,58 @@ export function ProductForm({
 
       <section id="sec-specs" className="rad-pform-sec scroll-mt-28 space-y-4">
       <h3 className="text-base font-semibold" style={{ color: "var(--rad-tx)" }}>
-        {ar ? "الأخشاب والمقاسات — تظهر كتشريح تفاعلي" : "Woods & measures — shown as the interactive anatomy"}
+        {ar ? "التشريح والمواصفات" : "Anatomy and specifications"}
       </h3>
+      <fieldset className="space-y-3 rounded-[var(--ro-r-sm)] border border-ro-line p-4">
+        <legend className={controlLabelTextClass}>
+          {ar ? "عرض التشريح في المتجر" : "Anatomy on the storefront"}
+        </legend>
+        <label className="flex items-start gap-2 text-sm">
+          <input
+            type="radio"
+            name="showOudAnatomy"
+            value="yes"
+            className="mt-1"
+            checked={showAnatomy}
+            onChange={() => {
+              setDirty(true);
+              setAnatomyTouched(true);
+              setShowAnatomy(true);
+            }}
+          />
+          <span>
+            {ar
+              ? "عود — مواصفات وأبعاد ونموذج التشريح"
+              : "Oud — specifications, measures, and the anatomy model"}
+          </span>
+        </label>
+        <label className="flex items-start gap-2 text-sm">
+          <input
+            type="radio"
+            name="showOudAnatomy"
+            value="no"
+            className="mt-1"
+            checked={!showAnatomy}
+            onChange={() => {
+              setDirty(true);
+              setAnatomyTouched(true);
+              setShowAnatomy(false);
+            }}
+          />
+          <span>
+            {ar
+              ? "بدون تشريح — إكسسوار أو ريشة أو أي قطعة ليست عوداً"
+              : "No anatomy — accessory, risha, or any piece that is not an oud"}
+          </span>
+        </label>
+        <p className="text-xs text-ro-muted">
+          {ar
+            ? "الإكسسوار والريشة يبدآن بلا تشريح. إخفاء التشريح لا يمسح مواصفات عود محفوظة سابقاً، ولا يغيّر السعر أو الصور."
+            : "Accessories and rishas start without anatomy. Hiding it keeps any oud details already stored, and does not change price or photographs."}
+        </p>
+      </fieldset>
+      {showAnatomy ? (
+      <>
       {/* the model stays beside the measures while they are typed */}
       <div className="rad-oudwork">
         <div className="rad-oudwork__in">
@@ -395,6 +488,14 @@ export function ProductForm({
         arHelper={f.specsHelp}
         labels={translateLabels}
       />
+      </>
+      ) : (
+        <p className="text-sm text-[color:var(--rad-muted)]">
+          {ar
+            ? "الصفحة تعرض الصور والوصف والسعر فقط، بلا مواصفات ولا أبعاد ولا نموذج."
+            : "The page shows photographs, description, and price only — no specifications, measures, or model."}
+        </p>
+      )}
       </section>
 
       <section id="sec-pricing" className="rad-pform-sec scroll-mt-28 space-y-4">
@@ -631,7 +732,11 @@ export function ProductForm({
         >
           <Select
             name="shippingClass"
-            defaultValue={normalizeShippingClass(product?.shippingClass)}
+            value={shippingClass}
+            onChange={(e) => {
+              setDirty(true);
+              setShippingClass(normalizeShippingClass(e.target.value));
+            }}
           >
             {(
               [

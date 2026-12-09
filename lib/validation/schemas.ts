@@ -93,6 +93,8 @@ export const productUpsertSchema = z.object({
   mediaPresentation: z
     .enum(["", "brand_stage", "depth_field"])
     .default("brand_stage"),
+  /** false hides oud specs, measures, and the anatomy model. true keeps them. */
+  showOudAnatomy: z.boolean().default(true),
 }).superRefine((data, ctx) => {
   const hasPrice = data.retailPrice != null;
   const hasCurrency = !!data.currency;
