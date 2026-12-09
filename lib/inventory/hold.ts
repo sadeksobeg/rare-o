@@ -19,7 +19,7 @@ export async function getHoldHours(): Promise<number> {
   const row = await prisma.stockPolicy.upsert({
     where: { id: POLICY_ID },
     update: {},
-    create: { id: POLICY_ID, holdHours: 24 },
+    create: { id: POLICY_ID, holdHours: 0 },
     select: { holdHours: true },
   });
   return row.holdHours;
@@ -75,13 +75,14 @@ export async function giveBackWholesale(requestId: string): Promise<void> {
 
 /**
  * Unfinished orders past their hour are cancelled and their pieces return.
- * A completed retail sale, and a confirmed wholesale order, are left alone.
+ * A completed or paid retail sale, and a confirmed or paid wholesale order, are left alone.
  */
 export async function releaseExpiredHolds(now = new Date()): Promise<number> {
   const retail = await prisma.retailRequest.findMany({
     where: {
       stockHoldUntil: { lt: now },
       stockReleasedAt: null,
+      paymentConfirmedAt: null,
       status: { notIn: ["completed", "cancelled"] },
       shipments: { none: { status: { notIn: ["DELIVERED", "RETURNED", "CANCELLED", "FAILED"] } } },
     },
@@ -102,7 +103,7 @@ export async function releaseExpiredHolds(now = new Date()): Promise<number> {
   let released = 0;
   for (const row of retail) {
     const moved = await prisma.retailRequest.updateMany({
-      where: { id: row.id, status: row.status, stockReleasedAt: null },
+      where: { id: row.id, status: row.status, stockReleasedAt: null, paymentConfirmedAt: null },
       data: { status: "cancelled" },
     });
     if (moved.count !== 1) continue;

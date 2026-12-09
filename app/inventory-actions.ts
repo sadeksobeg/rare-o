@@ -73,6 +73,9 @@ export async function setProductAllocationAction(
     data: {
       stockQuantity: tracked ? retail : null,
       stockOffer: tracked ? offer : 0,
+      // Saving a wholesale quantity moves trader orders onto that pile. Saving 0 keeps
+      // (or returns) them on retail, the rule every piece had before the split.
+      wholesaleFromOffer: tracked && offer > 0,
       stockHeld: tracked ? held : 0,
       lowStockThreshold: threshold,
       ...(reopen ? { availability: "available" } : {}),

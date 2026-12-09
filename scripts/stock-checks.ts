@@ -1,12 +1,13 @@
 /**
  * Stock checks (domain layer): reservation is atomic, never oversells, sold-out flips availability,
  * releasing restores it, untracked products are unlimited.
- * Wholesale reserves the offer pile and leaves retail untouched.
+ * Wholesale reserves the offer pile once the admin set one, and retail for a pre-split piece.
  * Run: npm run test:stock
  */
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
-import { InsufficientStockError, releaseStock, reserveStock, stockShortMessage } from "../lib/inventory/stock";
+import { getHoldHours } from "../lib/inventory/hold";
+import { InsufficientStockError, listLowStockProducts, releaseStock, reserveStock, stockShortMessage } from "../lib/inventory/stock";
 import { adminTransitionWholesaleStatus, createWholesaleRequest } from "../lib/wholesale/service";
 
 const prisma = new PrismaClient();
@@ -39,6 +40,23 @@ async function main() {
       currency: "USD",
       stockQuantity: 8,
       stockOffer: 5,
+      wholesaleFromOffer: true,
+      lowStockThreshold: 3,
+    },
+  });
+  // A piece from before the split: no wholesale quantity set, so traders take retail.
+  const legacy = await prisma.product.create({
+    data: {
+      slug: `${slug}-legacy`,
+      nameAr: "قطعة قبل التقسيم",
+      nameEn: "Pre-split piece",
+      categoryId: cat.id,
+      status: "published",
+      availability: "available",
+      wholesaleEligible: true,
+      retailPrice: 10,
+      currency: "USD",
+      stockQuantity: 6,
       lowStockThreshold: 3,
     },
   });
@@ -100,9 +118,22 @@ async function main() {
     check(line.stockPool === "offer", "a new wholesale line remembers the offer pile");
     await adminTransitionWholesaleStatus({ requestId: w.id, toStatus: "cancelled", actorAdminId: admin!.id });
     check((await offer()) === 5 && (await stock()) === retailBeforeWholesale, "cancelling wholesale returns pieces to the offer pile");
+
+    // a piece with no wholesale quantity keeps the earlier rule: traders take retail
+    const legacyRetail = async () => (await prisma.product.findUniqueOrThrow({ where: { id: legacy.id } })).stockQuantity;
+    const lw = await createWholesaleRequest({ traderId: trader.id, requestMode: "request_quote", lines: [{ productId: legacy.id, quantity: 2 }] });
+    wholesaleIds.push(lw.id);
+    check((await legacyRetail()) === 4, "pre-split piece: wholesale still reserves from retail");
+    const legacyLine = await prisma.wholesaleRequestLine.findFirstOrThrow({ where: { requestId: lw.id } });
+    check(legacyLine.stockPool === "retail", "pre-split piece: the line remembers the retail pile");
+    await adminTransitionWholesaleStatus({ requestId: lw.id, toStatus: "cancelled", actorAdminId: admin!.id });
+    check((await legacyRetail()) === 6, "pre-split piece: cancelling returns the pieces to retail");
+    const lowAlerts = await listLowStockProducts(200);
+    check(!lowAlerts.some((a) => a.id === legacy.id && a.pool === "offer"), "pre-split piece raises no wholesale-offer alert");
+    check(await getHoldHours() >= 0, "hold policy row is readable");
   } finally {
     await prisma.wholesaleRequest.deleteMany({ where: { id: { in: wholesaleIds } } });
-    await prisma.product.deleteMany({ where: { id: { in: [product.id, untracked.id] } } });
+    await prisma.product.deleteMany({ where: { id: { in: [product.id, legacy.id, untracked.id] } } });
     console.log("cleanup: removed stock fixtures");
   }
   console.log(`\nStock checks: ${passed} passed, ${failed} failed`);
