@@ -1152,6 +1152,18 @@ type Dict = {
       linkedProduct: string;
       none: string;
       sortOrder: string;
+      offerAudience: string;
+      offerAudienceHelp: string;
+      offerAudiencePublic: string;
+      offerAudienceTrader: string;
+      offerAudienceBoth: string;
+      offerSortHelp: string;
+      offerSortEarlier: string;
+      offerSortLater: string;
+      offerGallery: string;
+      offerGalleryHelp: string;
+      offerCover: string;
+      offerPlateNote: string;
       saveOffer: string;
       createDraft: string;
       offerCurrentStatus: string;
@@ -3143,18 +3155,30 @@ const ar: Dict = {
       linkedDeal: "صفقة مرتبطة (اختياري)",
       linkedProduct: "منتج من الكتالوج (اختياري)",
       none: "بدون",
-      sortOrder: "ترتيب العرض",
+      sortOrder: "مكان الظهور",
+      offerAudience: "من يرى العرض",
+      offerAudienceHelp: "العملاء يرونه في المتجر. التجّار يرونه في بوابتهم ويبدأون منه صفقة.",
+      offerAudiencePublic: "العملاء",
+      offerAudienceTrader: "التجّار",
+      offerAudienceBoth: "العملاء والتجّار",
+      offerSortHelp: "الرقم الأصغر يظهر أولاً في القائمة.",
+      offerSortEarlier: "أبكر",
+      offerSortLater: "لاحقاً",
+      offerGallery: "صور إضافية",
+      offerGalleryHelp: "حتى ست صور. الصورة بلا خلفية تُوضع على خلفية البيت ثم يُضاف الشعار.",
+      offerCover: "صورة العرض",
+      offerPlateNote: "إن كانت الصورة بلا خلفية (PNG أو WebP شفاف) تُجهَّز عند الحفظ: خلفية الحبر والبنفسجي، ثم الشعار.",
       saveOffer: "حفظ العرض",
       createDraft: "إنشاء مسودة",
       offerCurrentStatus: "الحالة الحالية",
       offerPublishNote: "النشر دائماً بقرار صريح.",
       plateAck:
         "أقرّ أن العرض يعتمد لوحة المادة دون منتج مرتبط في الكتالوج.",
-      plateAckHelp: "مطلوب عند النشر بدون منتج مرتبط (لا يوجد حقل صورة للعرض).",
+      plateAckHelp: "مطلوب عند النشر إن لم تربط منتجاً ولم ترفع صورة.",
       publishNeedsTitleAr: "النشر يتطلب عنواناً عربياً.",
       publishNeedsSummaryAr: "النشر يتطلب ملخصاً عربياً.",
       publishNeedsProductOrPlate:
-        "اربط منتجاً من الكتالوج أو أكّد إقرار لوحة المادة.",
+        "اربط منتجاً، أو ارفع صورة، أو أكّد إقرار لوحة المادة.",
       publishNeedsNameAr: "النشر يتطلب اسماً عربياً للمنتج.",
       publishNeedsImage: "النشر يتطلب صورة واحدة على الأقل. ارفع صورة ثم أعد المحاولة.",
       modelMarkRequired:
@@ -5218,7 +5242,19 @@ const en: Dict = {
       linkedDeal: "Optional linked deal",
       linkedProduct: "Optional catalog product",
       none: "None",
-      sortOrder: "Sort order",
+      sortOrder: "Place in the list",
+      offerAudience: "Who sees this offer",
+      offerAudienceHelp: "Customers see it in the shop. Traders see it in their portal and can start a deal from it.",
+      offerAudiencePublic: "Customers",
+      offerAudienceTrader: "Traders",
+      offerAudienceBoth: "Customers and traders",
+      offerSortHelp: "A smaller number appears first in the list.",
+      offerSortEarlier: "Earlier",
+      offerSortLater: "Later",
+      offerGallery: "More images",
+      offerGalleryHelp: "Up to six. A picture with no background is placed on the house plate, then the mark is added.",
+      offerCover: "Offer image",
+      offerPlateNote: "A picture with no background (transparent PNG or WebP) is prepared on save: ink and plum plate, then the mark.",
       saveOffer: "Save offer",
       createDraft: "Create draft",
       offerCurrentStatus: "Current status",
@@ -5226,11 +5262,11 @@ const en: Dict = {
       plateAck:
         "I confirm this offer relies on the material plate with no linked catalog product.",
       plateAckHelp:
-        "Required when publishing without a linked product (offers have no image field).",
+        "Required when publishing with no linked product and no image.",
       publishNeedsTitleAr: "Publishing requires an Arabic title.",
       publishNeedsSummaryAr: "Publishing requires an Arabic summary.",
       publishNeedsProductOrPlate:
-        "Link a catalog product or confirm the material-plate acknowledgement.",
+        "Link a catalog product, upload an image, or confirm the material-plate acknowledgement.",
       publishNeedsNameAr: "Publishing requires an Arabic product name.",
       publishNeedsImage:
         "Publishing requires at least one image. Upload an image, then try again.",

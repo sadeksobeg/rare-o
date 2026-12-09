@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { Sparkles } from "lucide-react";
 import { notFound } from "next/navigation";
+import { OfferGallery } from "@/components/offers/offer-gallery";
 import { Reveal } from "@/components/motion/reveal";
 import { TraderPageHeader } from "@/components/trader/page-header";
 import { requireTraderSession } from "@/lib/auth/trader-session";
-import { getPublishedPublicOfferBySlug } from "@/lib/offers/service";
+import { offerFrames } from "@/lib/offers/gallery";
+import { getPublishedTraderOfferBySlug } from "@/lib/offers/service";
 import { getRequestDictionary } from "@/lib/i18n/server";
 
 /**
@@ -18,7 +20,7 @@ export default async function TraderOfferDetailPage({
 }) {
   await requireTraderSession();
   const { slug } = await params;
-  const offer = await getPublishedPublicOfferBySlug(slug);
+  const offer = await getPublishedTraderOfferBySlug(slug);
   if (!offer) notFound();
 
   const { locale, dict } = await getRequestDictionary();
@@ -36,19 +38,26 @@ export default async function TraderOfferDetailPage({
       ? offer.product.nameAr || offer.product.nameEn
       : offer.product.nameEn || offer.product.nameAr
     : null;
+  const frames = offerFrames(offer);
 
   return (
-    <section className="space-y-6">
+    <section className="space-y-6 pb-[calc(68px+env(safe-area-inset-bottom,0px)+24px)] min-[901px]:pb-0">
       <TraderPageHeader
         title={title}
-        description={t.offersLead}
+        description={summary || t.offersLead}
         icon={<Sparkles className="size-5" strokeWidth={1.5} />}
         backHref="/trader/offers"
         backLabel={t.offersBack}
       />
 
+      {frames.length > 0 ? (
+        <Reveal variant="scale" className="max-w-xl">
+          <OfferGallery frames={frames} title={title || offer.slug} />
+        </Reveal>
+      ) : null}
+
       {summary ? (
-        <Reveal>
+        <Reveal delayMs={80}>
           <div className="rad-card max-w-2xl whitespace-pre-wrap p-5 text-base leading-relaxed text-[color:var(--rad-tx2)]">
             {summary}
           </div>
@@ -56,27 +65,34 @@ export default async function TraderOfferDetailPage({
       ) : null}
 
       {offer.product && productName ? (
-        <div className="rad-card max-w-2xl p-5">
-          <p className="text-[11px] font-bold tracking-[0.08em] text-[color:var(--rad-ac)]">
-            {t.offersRelatedProduct}
-          </p>
-          <p className="mt-2 text-xl font-semibold text-[color:var(--rad-tx)]" style={{ fontFamily: "var(--rad-font, inherit)" }}>
-            {productName}
-          </p>
-        </div>
+        <Reveal delayMs={140}>
+          <div className="rad-card max-w-2xl p-5">
+            <p className="text-xs font-semibold text-[color:var(--rad-ac)]">
+              {t.offersRelatedProduct}
+            </p>
+            <p
+              className="mt-2 text-xl font-semibold text-[color:var(--rad-tx)]"
+              style={{ fontFamily: "var(--rad-font, inherit)" }}
+            >
+              {productName}
+            </p>
+          </div>
+        </Reveal>
       ) : null}
 
-      <div className="flex flex-wrap gap-3">
-        <Link
-          href={`/trader/deals/new?title=${encodeURIComponent(title)}`}
-          className="rad-btn rad-pri"
-        >
-          {t.offersStartDeal}
-        </Link>
-        <Link href="/trader/offers" className="rad-btn rad-gh">
-          {t.offersBack}
-        </Link>
-      </div>
+      <Reveal delayMs={180}>
+        <div className="flex flex-wrap gap-3">
+          <Link
+            href={`/trader/deals/new?title=${encodeURIComponent(title)}`}
+            className="rad-btn rad-pri min-h-11 active:scale-[0.97] motion-reduce:active:scale-100"
+          >
+            {t.offersStartDeal}
+          </Link>
+          <Link href="/trader/offers" className="rad-btn rad-gh min-h-11">
+            {t.offersBack}
+          </Link>
+        </div>
+      </Reveal>
     </section>
   );
 }

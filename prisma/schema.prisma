@@ -562,6 +562,12 @@ model PublicCuratedOffer {
   summaryEn      String        @default("")
   /// Optional cover image under /uploads/offers/…
   imagePath      String?
+  /// Cover was a transparent cut-out, painted onto the house plate with the mark.
+  imagePlate     Boolean       @default(false)
+  /// Extra frames: [{ path, plate }]. Empty for offers created before galleries.
+  gallery        Json          @default("[]")
+  /// public (customers) | trader | both. Existing rows stay both.
+  audience       String        @default("both")
   /// draft | published | unpublished
   status         String        @default("draft")
   /// Optional source reference only — publishing is always an explicit admin action
@@ -575,6 +581,7 @@ model PublicCuratedOffer {
   updatedAt      DateTime      @updatedAt
 
   @@index([status])
+  @@index([audience, status])
   @@index([dealProposalId])
 }
 

@@ -431,16 +431,12 @@ export const negotiationEntrySchema = z.object({
 
 export const publicOfferUpsertSchema = z.object({
   id: z.string().optional(),
-  slug: z
-    .string()
-    .trim()
-    .min(1)
-    .max(120)
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Invalid slug"),
   titleAr: z.string().max(200).optional().default(""),
   titleEn: z.string().max(200).optional().default(""),
   summaryAr: z.string().max(5000).optional().default(""),
   summaryEn: z.string().max(5000).optional().default(""),
+  audience: z.enum(["public", "trader", "both"]).default("both"),
+  imagePlate: z.boolean().optional().default(false),
   imagePath: z.preprocess(
     (v) => (v === "" || v == null ? null : v),
     z

@@ -24,6 +24,8 @@ export type OffersListRow = {
   slug: string;
   statusLabel: string;
   pillTone: PillTone;
+  audienceLabel: string;
+  sortOrder: number;
   dealRef: string | null;
   updatedLabel: string;
 };
@@ -69,6 +71,8 @@ export function OffersListView({
     searchPlaceholder: string;
     colTitle: string;
     colStatus: string;
+    colAudience: string;
+    colOrder: string;
     colDeal: string;
     colUpdated: string;
     colActions: string;
@@ -132,7 +136,24 @@ export function OffersListView({
       id: "status",
       header: labels.colStatus,
       mobileSlot: "status",
-      cell: (r) => <Pill tone={r.pillTone}>{r.statusLabel}</Pill>,
+      cell: (r) => (
+        <div className="flex flex-col items-start gap-1">
+          <Pill tone={r.pillTone}>{r.statusLabel}</Pill>
+          <span className="text-xs text-[color:var(--rad-tx3)]" aria-label={labels.colAudience}>
+            {r.audienceLabel}
+          </span>
+        </div>
+      ),
+    },
+    {
+      id: "order",
+      header: labels.colOrder,
+      hideOnMobile: true,
+      cell: (r) => (
+        <bdi dir="ltr" className="rad-mono text-base">
+          {r.sortOrder}
+        </bdi>
+      ),
     },
     {
       id: "deal",
