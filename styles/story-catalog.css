@@ -319,6 +319,39 @@
   font-size: clamp(1.25rem, 1.6vw, 1.55rem);
   line-height: 1.4;
 }
+.ro-salon-card__model {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.7rem;
+  margin-block-start: 0.35rem;
+  color: var(--sand-200);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+.ro-salon-card__model-no {
+  color: var(--plum-300);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+}
+.ro-salon-card__stamp {
+  position: absolute;
+  z-index: 2;
+  inset-block-end: 0.85rem;
+  inset-inline-start: 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--sand-200) 40%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink-950) 78%, transparent);
+  color: var(--sand-100);
+  font-size: 0.72rem;
+  line-height: 1;
+  padding: 0.35rem 0.6rem;
+}
+.ro-salon-card__stamp bdi {
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
 .ro-salon-card__link {
   color: var(--sand-50);
 }

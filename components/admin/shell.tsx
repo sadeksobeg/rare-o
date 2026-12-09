@@ -152,6 +152,7 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
       title: dict.common.navCatalog,
       items: [
         { href: "/admin/products", label: a.products },
+        { href: "/admin/inventory", label: locale === "ar" ? "المخزون" : "Inventory" },
         { href: "/admin/categories", label: a.categories },
         { href: "/admin/offers", label: a.offers },
         ...(promoFeatures ? [{ href: "/admin/promos", label: a.promos }] : []),
@@ -207,6 +208,7 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
     "/admin/wholesale": a.wholesale,
     "/admin/brokerage": a.brokerage,
     "/admin/products": a.products,
+    "/admin/inventory": locale === "ar" ? "المخزون" : "Inventory",
     "/admin/categories": a.categories,
     "/admin/offers": a.offers,
     "/admin/customers": a.customers,

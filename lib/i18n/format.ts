@@ -58,10 +58,13 @@ export function formatCurrency(
   // No currency, or non-display fixture code — never show "TEST" in UI.
   if (value == null || !code || code === TEST_CURRENCY_CODE) return onRequest;
   try {
-    // Stable bidi-safe form: "21,832.00 US$" (never locale "$US …" quirks).
+    // Whole prices drop the trailing zeros ("4 US$"). Real cents stay ("4.50 US$").
+    // A catalog card is not a ledger; ".00" only adds noise. Invoices keep two digits.
+    const cents = Math.round(Math.abs(value) * 100) % 100;
+    const digits = cents === 0 ? 0 : 2;
     const amount = new Intl.NumberFormat(localeTag(locale), {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
     }).format(value);
     const suffix = code === "USD" ? "US$" : code;
     // LRI … PDI isolate so Arabic RTL pages don't reverse "$" / code order.

@@ -50,6 +50,8 @@ export function SalonGrid({
     <ul className="ro-salon__grid">
       {products.map((p, i) => {
         const name = localizedName(locale, p.nameAr, p.nameEn, p.slug);
+        const modelName = localizedName(locale, p.modelNameAr ?? "", p.modelNameEn ?? "");
+        const modelNumber = (p.modelNumber ?? "").trim();
         const imgs = p.images.filter((m) => (m.kind ?? "image") === "image" && usable(m.path));
         const [a, b] = imgs;
         const price = num(p.retailPrice);
@@ -104,6 +106,11 @@ export function SalonGrid({
                 ) : (
                   <span className="ro-salon-card__soldout">{dict.product.unavailable}</span>
                 )}
+                {modelNumber ? (
+                  <span className="ro-salon-card__stamp" aria-hidden>
+                    <bdi dir="ltr">{modelNumber}</bdi>
+                  </span>
+                ) : null}
               </div>
 
               <div className="ro-salon-card__meta">
@@ -113,6 +120,12 @@ export function SalonGrid({
                     {name}
                   </Link>
                 </h3>
+                {modelName || modelNumber ? (
+                  <p className="ro-salon-card__model">
+                    {modelName ? <span>{modelName}</span> : null}
+                    {modelNumber ? <bdi dir="ltr" className="ro-salon-card__model-no">{modelNumber}</bdi> : null}
+                  </p>
+                ) : null}
                 <div className="ro-salon-card__row">
                   <p className="ro-salon-card__price">
                     {formatCurrency(price, p.currency, locale, dict.product.priceOnRequest)}

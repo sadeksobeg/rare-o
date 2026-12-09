@@ -140,8 +140,10 @@ export function RadShellClient({
         deal_paid_claim: "التاجر أفاد بأنه دفع الصفقة (عبر المنصة)",
         deal_paid_claim_wa: "التاجر أبلغ بالدفع عبر واتساب",
       };
-      const base =
-        p.domain === "wholesale" ? "/admin/wholesale" : p.domain === "deal" ? "/admin/deals" : p.domain === "product" ? "/admin/products" : p.domain === "brokerage" ? "/admin/brokerage" : "/admin/requests";
+        const base =
+        p.kind === "stock_low" || p.kind === "stock_out"
+          ? "/admin/inventory"
+          : p.domain === "wholesale" ? "/admin/wholesale" : p.domain === "deal" ? "/admin/deals" : p.domain === "product" ? "/admin/products" : p.domain === "brokerage" ? "/admin/brokerage" : "/admin/requests";
       if (!text[p.kind]) return;
       playInboxChime();
       toast(text[p.kind], {
