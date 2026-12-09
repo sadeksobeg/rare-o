@@ -1,4 +1,5 @@
 import { refundOwed } from "@/lib/refunds";
+import { giveBackRetail, holdDeadline, releaseExpiredHolds } from "@/lib/inventory/hold";
 import { releaseStock, reserveStock } from "@/lib/inventory/stock";
 import { randomInt } from "node:crypto";
 import { prisma } from "@/lib/db/prisma";
@@ -153,7 +154,8 @@ export async function createRetailRequestFromCart(
     ) as Prisma.InputJsonValue;
   }
 
-  // Stock: take the units now (atomic) so the last piece can never be sold twice.
+  // Free pieces whose hold has ended, then take the units so the last piece cannot be sold twice.
+  await releaseExpiredHolds();
   const reservedStock = await reserveStock(
     resolvedLines.map((l) => ({ productId: l.productId, quantity: l.quantity }))
   );
@@ -309,6 +311,7 @@ export async function createRetailRequestFromCart(
           etaMaxDays: methodEta?.etaMaxDays ?? null,
           customerId,
           returnPolicySnapshot,
+          stockHoldUntil: await holdDeadline(),
           lines: {
             create: resolvedLines.map((l) => ({
               productId: l.productId,
@@ -500,16 +503,7 @@ export async function transitionRetailRequestStatus(input: {
   });
   if (moved.count !== 1) throw new Error("INVALID_TRANSITION");
 
-  // A cancelled request gives its reserved pieces back to stock.
-  if (input.toStatus === "cancelled") {
-    const lines = await prisma.retailRequestLine.findMany({
-      where: { requestId: request.id, productId: { not: null } },
-      select: { productId: true, quantity: true },
-    });
-    await releaseStock(
-      lines.filter((l): l is { productId: string; quantity: number } => l.productId != null)
-    );
-  }
+  if (input.toStatus === "cancelled") await giveBackRetail(request.id);
 
   return prisma.retailRequest.update({
     where: { id: request.id },

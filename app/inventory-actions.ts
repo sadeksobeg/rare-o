@@ -5,6 +5,7 @@ import type { ActionResult } from "@/app/actions";
 import { requireAdminSession, handleAdminSessionError } from "@/lib/auth/admin-session";
 import { prisma } from "@/lib/db/prisma";
 import { checkAllocation } from "@/lib/inventory/allocation";
+import { clampHoldHours, setHoldHours } from "@/lib/inventory/hold";
 import { afterStockChange } from "@/lib/inventory/stock";
 
 const COPY = {
@@ -14,6 +15,7 @@ const COPY = {
     TOO_LARGE: "الكمية أكبر من الحد المسموح.",
     UNTRACKED_SPLIT: "أوقف التتبّع فقط عندما تكون كل الكميات صفراً.",
     BAD_THRESHOLD: "حد التنبيه غير صالح.",
+    BAD_HOLD: "مدة التعليق بين صفر و ٧٢٠ ساعة.",
     MISSING: "المنتج غير موجود.",
   },
   en: {
@@ -22,6 +24,7 @@ const COPY = {
     TOO_LARGE: "That quantity is above the allowed limit.",
     UNTRACKED_SPLIT: "Turn tracking off only when every quantity is zero.",
     BAD_THRESHOLD: "The warning limit is not valid.",
+    BAD_HOLD: "The hold must be between 0 and 720 hours.",
     MISSING: "Product not found.",
   },
 } as const;
@@ -83,5 +86,22 @@ export async function setProductAllocationAction(
   revalidatePath(`/admin/products/${id}`);
   revalidatePath("/catalog");
   revalidatePath("/");
+  return { ok: true };
+}
+
+export async function setStockHoldAction(
+  _prev: ActionResult | null,
+  formData: FormData
+): Promise<ActionResult> {
+  try {
+    await requireAdminSession();
+  } catch (e) {
+    return handleAdminSessionError(e);
+  }
+  const locale = formData.get("locale") === "en" ? "en" : "ar";
+  const hours = clampHoldHours(num(formData.get("holdHours")));
+  if (hours == null) return { ok: false, error: COPY[locale].BAD_HOLD };
+  await setHoldHours(hours);
+  revalidatePath("/admin/inventory");
   return { ok: true };
 }

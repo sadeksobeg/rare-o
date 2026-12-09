@@ -1,10 +1,24 @@
 /**
- * House stock is three piles that must be counted, not invented.
- * Retail is what the shop can sell. Offer is kept for a curated offer.
- * Held stays in the house and is shown nowhere.
+ * House stock is one total split into three piles.
+ * Retail orders take the retail pile. Wholesale orders take the offer pile.
+ * Held stays in the house and is sold on neither path.
  * null retail means the piece is not tracked (unlimited), and then the
  * other two piles must be empty.
  */
+
+export type SaleChannel = "retail" | "wholesale";
+
+/** The pile a channel is allowed to sell. */
+export function salePool(channel: SaleChannel): "retail" | "offer" {
+  return channel === "retail" ? "retail" : "offer";
+}
+
+/** A public offer sells through the shop. A trader offer sells through wholesale. */
+export function offerChannel(audience: string): "retail" | "wholesale" | "both" {
+  if (audience === "trader") return "wholesale";
+  if (audience === "public") return "retail";
+  return "both";
+}
 
 export const ALLOCATION_MAX = 100_000;
 

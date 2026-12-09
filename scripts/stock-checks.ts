@@ -1,6 +1,7 @@
 /**
  * Stock checks (domain layer): reservation is atomic, never oversells, sold-out flips availability,
- * releasing restores it, untracked products are unlimited, wholesale honours the same limit.
+ * releasing restores it, untracked products are unlimited.
+ * Wholesale reserves the offer pile and leaves retail untouched.
  * Run: npm run test:stock
  */
 import { PrismaClient } from "@prisma/client";
@@ -37,6 +38,7 @@ async function main() {
       retailPrice: 10,
       currency: "USD",
       stockQuantity: 8,
+      stockOffer: 5,
       lowStockThreshold: 3,
     },
   });
@@ -51,6 +53,7 @@ async function main() {
   });
   const admin = await prisma.adminUser.findFirst();
   const stock = async () => (await prisma.product.findUniqueOrThrow({ where: { id: product.id } })).stockQuantity;
+  const offer = async () => (await prisma.product.findUniqueOrThrow({ where: { id: product.id } })).stockOffer;
   const wholesaleIds: string[] = [];
   try {
     let err: unknown = null;
@@ -80,19 +83,23 @@ async function main() {
 
     check((await reserveStock([{ productId: untracked.id, quantity: 999 }])).length === 0, "untracked product is unlimited");
 
-    // wholesale honours the same limit and releases on cancel
+    // wholesale takes the offer pile and leaves retail alone
+    const retailBeforeWholesale = await stock();
     let wErr: unknown = null;
     try {
       await createWholesaleRequest({ traderId: trader.id, requestMode: "request_quote", lines: [{ productId: product.id, quantity: 6 }] });
     } catch (e) {
       wErr = e;
     }
-    check(wErr instanceof InsufficientStockError, "wholesale cannot order more than available");
+    check(wErr instanceof InsufficientStockError && (wErr as InsufficientStockError).available === 5, "wholesale cannot order more than the offer pile");
+    check((await stock()) === retailBeforeWholesale && (await offer()) === 5, "a refused wholesale order takes nothing from either pile");
     const w = await createWholesaleRequest({ traderId: trader.id, requestMode: "request_quote", lines: [{ productId: product.id, quantity: 4 }] });
     wholesaleIds.push(w.id);
-    check((await stock()) === 1, "wholesale request reserves its quantity");
+    check((await offer()) === 1 && (await stock()) === retailBeforeWholesale, "wholesale reserves the offer pile only");
+    const line = await prisma.wholesaleRequestLine.findFirstOrThrow({ where: { requestId: w.id } });
+    check(line.stockPool === "offer", "a new wholesale line remembers the offer pile");
     await adminTransitionWholesaleStatus({ requestId: w.id, toStatus: "cancelled", actorAdminId: admin!.id });
-    check((await stock()) === 5, "cancelling the wholesale request gives the pieces back");
+    check((await offer()) === 5 && (await stock()) === retailBeforeWholesale, "cancelling wholesale returns pieces to the offer pile");
   } finally {
     await prisma.wholesaleRequest.deleteMany({ where: { id: { in: wholesaleIds } } });
     await prisma.product.deleteMany({ where: { id: { in: [product.id, untracked.id] } } });

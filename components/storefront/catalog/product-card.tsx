@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CatalogCardMedia } from "@/components/storefront/catalog/catalog-card-media";
 import { AvailabilityChip } from "@/components/storefront/catalog/availability-chip";
 import { PriceBlock } from "@/components/storefront/catalog/price-block";
+import { ModelMark } from "@/components/storefront/catalog/model-mark";
 import { ProductBadges } from "@/components/storefront/catalog/product-badges";
 import { QuickAddButton } from "@/components/storefront/catalog/quick-add-button";
 import { DEFAULT_DEPTH_ELLIPSE, isDepthFieldPresentation } from "@/lib/catalog/depth-field";
@@ -63,7 +64,6 @@ export function CatalogProductCard({
   const name = localizedName(locale, product.nameAr, product.nameEn, product.slug);
   const modelName = localizedName(locale, product.modelNameAr ?? "", product.modelNameEn ?? "");
   const modelNumber = (product.modelNumber ?? "").trim();
-  const modelLine = [modelName, modelNumber].filter(Boolean).join(" · ");
   const stills = product.images.filter((img) => !img.kind || img.kind === "image");
   const primary = stills[0] ?? product.images[0];
   const secondary = stills[1] ?? product.images[1];
@@ -134,6 +134,7 @@ export function CatalogProductCard({
           depthField={depthField}
           brandStage={brandStage}
         />
+        <ModelMark name={modelName} number={modelNumber} />
         <ProductBadges
           product={{
             badgeNew: product.badgeNew,
@@ -173,16 +174,6 @@ export function CatalogProductCard({
             {name}
           </Link>
         </h3>
-        {modelLine ? (
-          <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-ro-plum">
-            {modelName ? <span>{modelName}</span> : null}
-            {modelNumber ? (
-              <bdi dir="ltr" className="text-xs tabular-nums tracking-[0.08em]">
-                {modelNumber}
-              </bdi>
-            ) : null}
-          </p>
-        ) : null}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <PriceBlock
             price={price}
