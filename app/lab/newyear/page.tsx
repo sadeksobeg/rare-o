@@ -2,6 +2,7 @@ import "@/styles/newyear-lab.css";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Gift, Sparkles } from "lucide-react";
+import { OudStrings } from "@/components/coupons/newyear/oud-strings";
 import { CouponCard, artFromCampaign } from "@/components/coupons/coupon-art";
 import { ChestStage, type StageCopy } from "@/components/coupons/newyear/chest-stage";
 import { CopyCode } from "@/components/coupons/newyear/copy-code";
@@ -24,30 +25,41 @@ const T = {
   ar: {
     ribbon: "معاينة مخفية · لا يراها العملاء حتى الاعتماد",
     eyebrow: "رير عود · ليلة رأس السنة",
-    title: "عامٌ جديد، بعطرٍ نادر",
-    lead: "أربع ليالٍ من الخزائن المقفلة. في كل ليلة يفتح كل رقم هاتف صندوقاً واحداً، وفي داخله هدية تنتظر صاحبها — من خصم لطيف إلى خزنة الأساطير.",
+    title: "عامٌ جديد",
+    title2: "على وترٍ نادر",
+    lead: "أربع ليالٍ، وفي كل ليلة خزائن عودٍ مقفلة. يفتح كل رقم هاتف خزنةً واحدة، وفي داخلها هدية لعازف — من ريشة الليلة إلى سلطنة 2027.",
+    oudAlt: "عود بصدرٍ من خشب الأرز، مطعّم بالصدف وشمسيّتين محفورتين",
     units: ["يوم", "ساعة", "دقيقة", "ثانية"] as [string, string, string, string],
-    done: "كل عام وأنتم بعطر",
-    cta: "اذهب إلى الخزائن",
-    chestsTitle: "خزائن 2027",
-    chestsSub: "ثلاثة صناديق، واحد فقط لك في كل دروب. السحب يتم على خوادمنا بعدالة تامة، والنِّسب معلنة بالأسفل.",
-    timelineTitle: "مواعيد الدروبات",
+    done: "كل عام وأوتاركم مشدودة",
+    cta: "افتح خزنتك",
+    chestsTitle: "خزائن العود",
+    chestsSub: "ثلاث خزائن، واحدة لك في كل ليلة. اختر خزنتك واسمع ما تخبّئه — السحب يجري على خوادمنا بعدالة، والنِّسب معلنة بالأسفل.",
+    craftTitle: "كل هدية تبدأ من وتر",
+    craftSub: "قطعٌ تُقتنى بالأذن قبل العين. هذه تفاصيل نصنعها ونختارها بعناية، وهي ما تعنيه هدايا هذه الليالي.",
+    craft: [
+      ["الشمسية", "قلب الصدر المحفور، منه يتنفّس الصوت.", "/brand/lab/shamsiya-star.webp"],
+      ["الأوتار", "أحد عشر وتراً، خمسة أزواج وقرار.", "/brand/lab/strings.webp"],
+      ["الريشة", "ريشةٌ واحدة، وألف نغمة.", "/brand/lab/risha.webp"],
+      ["المفاتيح", "شدٌّ دقيق، ومقامٌ يُضبط بالأذن.", "/brand/lab/pegbox.webp"],
+    ] as Array<[string, string, string]>,
+    timelineTitle: "أربع ليالٍ، أربعة أوتار",
     timelineSub: "كل الأوقات بتوقيت دمشق.",
     state: { live: "مفتوح الآن", upcoming: "قريباً", ended: "انتهى", soldout: "نفدت الخزائن" },
-    oddsTitle: "النِّسب، بشفافية",
-    oddsSub: "احتمال كل ندرة في الدروب الحالي، وما تبقّى منها لحظة تحميل الصفحة.",
+    oddsTitle: "النِّسب، بلا أسرار",
+    oddsSub: "احتمال كل هدية في الليلة الحالية، وما تبقّى منها لحظة تحميل الصفحة.",
     left: "تبقّى",
     ticketTitle: "تذكرة السنة الجديدة",
-    ticketSub: "كوبون عام للجميع طوال الموسم، يُرسل مع الطلب على واتساب.",
+    ticketSub: "كوبون للجميع طوال الموسم على كل عود وكل قطعة غير مخفّضة، يُرسل مع طلبك على واتساب.",
     copy: "انسخ",
     copied: "نُسخ",
     terms: ["على القطع غير المخفّضة", "مرة واحدة لكل رقم هاتف", "لا يُجمع مع كوبون آخر في الطلب نفسه"],
-    productsTitle: "قطعٌ تليق بالبداية",
+    productsTitle: "أعوادٌ تليق بالبداية",
     faqTitle: "أسئلة قبل أن تفتح",
     faq: [
-      ["كيف أفتح صندوقاً؟", "أدخل رقم هاتفك ثم اختر صندوقاً واحداً من الثلاثة. يحق لكل رقم صندوق واحد في كل دروب، وتستطيع العودة في الدروب التالي."],
-      ["هل النتيجة عادلة؟", "نعم. الجائزة تُسحب على خوادمنا لحظة النقر، بالنِّسب المعلنة في هذه الصفحة، ولكل جائزة كمية محدودة. الصناديق الثلاثة تجربة واحدة، واختيارك لا يغيّر الاحتمال."],
-      ["كيف أستخدم الكود؟", "الكود مرتبط برقم هاتفك. أضف القطع إلى السلة، واكتب الكود في نموذج الطلب بالرقم نفسه، ثم أرسل طلبك على واتساب كالمعتاد."],
+      ["كيف أفتح خزنة؟", "أدخل رقم هاتفك ثم اختر خزنة واحدة من الثلاث. لكل رقم خزنة واحدة في كل ليلة، وتستطيع العودة في الليلة التالية."],
+      ["هل النتيجة عادلة؟", "نعم. الجائزة تُسحب على خوادمنا لحظة النقر، بالنِّسب المعلنة في هذه الصفحة، ولكل جائزة كمية محدودة. الخزائن الثلاث تجربة واحدة، واختيارك لا يغيّر الاحتمال."],
+      ["كيف أستخدم الكود؟", "الكود مرتبط برقم هاتفك. أضف العود أو القطعة إلى قائمة الطلب، واكتب الكود في نموذج الطلب بالرقم نفسه، ثم أرسل طلبك على واتساب كالمعتاد."],
+      ["هل أسمع الأوتار فعلاً؟", "نعم، إن شغّلت صوت العود. النغمات مسجّلة من عود حقيقي، ولا يعمل أي صوت قبل أن تطلبه."],
       ["ماذا لو أُلغي الطلب؟", "يعود الكوبون إليك تلقائياً ما دام ضمن مدة صلاحيته."],
       ["أين أجد هداياي لاحقاً؟", "في محفظتك على هذا الجهاز، أو اطلب من فريق الدعم رابط محفظتك على واتساب."],
     ],
@@ -56,59 +68,70 @@ const T = {
       phonePlaceholder: "+963 9xx xxx xxx",
       phoneGo: "ابدأ",
       phoneBad: "اكتب رقم هاتف صحيحاً مع رمز الدولة.",
-      pick: "اختر صندوقاً واحداً…",
-      chest: "الصندوق",
-      opening: "الصندوق يُفتح…",
-      again: "فتحت صندوقك في هذا الدروب من قبل — هذه جائزتك.",
+      pick: "اختر خزنة واحدة…",
+      chest: "الخزنة",
+      opening: "الخزنة تُفتح…",
+      again: "فتحت خزنتك في هذه الليلة من قبل — هذه هديتك.",
       copy: "انسخ الكود",
       copied: "نُسخ",
       wallet: "محفظتي",
       use: "كيف أستخدمه",
-      upcoming: "الدروب التالي يُفتح بعد",
-      ended: "انتهت خزائن هذا الموسم. شكراً لأنك كنت معنا.",
-      soldout: "نفدت خزائن هذا الدروب. انتظر الدروب التالي.",
+      upcoming: "الليلة التالية تُفتح بعد",
+      ended: "انتهت خزائن هذا الموسم. شكراً لأنك عزفت معنا.",
+      soldout: "نفدت خزائن هذه الليلة. انتظر الليلة التالية.",
       units: ["يوم", "ساعة", "دقيقة", "ثانية"],
-      rarity: { common: "عادي", rare: "نادر", epic: "ملحمي", legendary: "أسطوري" },
+      rarity: { common: "قرار", rare: "جواب", epic: "طرب", legendary: "سلطنة" },
       errors: {
-        NO_DROP: "هذا الدروب غير موجود.",
-        NOT_LIVE: "الدروب غير مفتوح الآن.",
-        SOLD_OUT: "نفدت الخزائن في هذا الدروب.",
+        NO_DROP: "هذه الليلة غير موجودة.",
+        NOT_LIVE: "الخزائن غير مفتوحة الآن.",
+        SOLD_OUT: "نفدت خزائن هذه الليلة.",
         PHONE: "اكتب رقم هاتف صحيحاً.",
         BUSY: "ازدحام لحظي، حاول بعد ثوانٍ.",
         RATE: "محاولات كثيرة. انتظر دقائق ثم حاول.",
         HIDDEN: "هذه الصفحة غير متاحة.",
       },
-      remaining: "صناديق متبقية:",
+      remaining: "خزائن متبقية:",
       privacy: "نستخدم الرقم لربط الهدية بك فقط، ولا نرسل أي رسالة دون طلبك.",
     } satisfies StageCopy,
   },
   en: {
     ribbon: "Hidden preview · customers cannot see this until approval",
     eyebrow: "Rare Oud · New Year's Eve",
-    title: "A new year, a rare scent",
-    lead: "Four nights of locked chests. Each night every phone number opens one chest, and inside waits a gift — from a gentle discount to the legend's chest.",
+    title: "A new year,",
+    title2: "on a rare string",
+    lead: "Four nights of locked oud cases. Each night every phone number opens one, and inside waits a gift for a player — from tonight's pick to the Saltana of 2027.",
+    oudAlt: "An oud with a cedar face, mother-of-pearl inlay and two carved rosettes",
     units: ["days", "hours", "minutes", "seconds"] as [string, string, string, string],
-    done: "Happy New Year",
-    cta: "Go to the chests",
-    chestsTitle: "The 2027 chests",
-    chestsSub: "Three chests, one is yours in every drop. The draw happens on our servers, fairly, and the odds are published below.",
-    timelineTitle: "Drop schedule",
+    done: "Happy New Year — keep your strings tuned",
+    cta: "Open your case",
+    chestsTitle: "The oud cases",
+    chestsSub: "Three cases, one is yours each night. Pick yours and hear what it hides — the draw happens on our servers, fairly, and the odds are published below.",
+    craftTitle: "Every gift begins with a string",
+    craftSub: "Pieces you collect with the ear before the eye. These are the details we make and choose with care, and what these nights' gifts are about.",
+    craft: [
+      ["The rosette", "The carved heart of the face, where the sound breathes.", "/brand/lab/shamsiya-star.webp"],
+      ["The strings", "Eleven strings: five pairs and a bass.", "/brand/lab/strings.webp"],
+      ["The risha", "One pick, a thousand notes.", "/brand/lab/risha.webp"],
+      ["The pegbox", "Fine tension, a maqam tuned by ear.", "/brand/lab/pegbox.webp"],
+    ] as Array<[string, string, string]>,
+    timelineTitle: "Four nights, four strings",
     timelineSub: "All times are Damascus time.",
     state: { live: "Open now", upcoming: "Soon", ended: "Ended", soldout: "Sold out" },
     oddsTitle: "The odds, openly",
-    oddsSub: "The chance of each rarity in the current drop, and what was left when the page loaded.",
+    oddsSub: "The chance of each gift tonight, and what was left when the page loaded.",
     left: "left",
     ticketTitle: "The New Year ticket",
-    ticketSub: "A coupon for everyone all season, sent with your order on WhatsApp.",
+    ticketSub: "A coupon for everyone all season, on every oud and piece not already on sale, sent with your request on WhatsApp.",
     copy: "Copy",
     copied: "Copied",
     terms: ["On pieces not already on sale", "Once per phone number", "One coupon per order"],
-    productsTitle: "Pieces worthy of a beginning",
+    productsTitle: "Ouds worthy of a beginning",
     faqTitle: "Before you open",
     faq: [
-      ["How do I open a chest?", "Enter your phone number, then pick one of the three chests. Each number gets one chest per drop, and you can come back for the next drop."],
-      ["Is it fair?", "Yes. The prize is drawn on our servers the moment you tap, using the odds on this page, and each prize has a limited stock. The three chests are one experience; your choice does not change the odds."],
-      ["How do I use the code?", "The code belongs to your phone number. Add pieces to your cart, enter the code in the request form with the same number, then send your request on WhatsApp as usual."],
+      ["How do I open a case?", "Enter your phone number, then pick one of the three cases. Each number gets one case per night, and you can come back the next night."],
+      ["Is it fair?", "Yes. The prize is drawn on our servers the moment you tap, using the odds on this page, and each prize has a limited stock. The three cases are one experience; your choice does not change the odds."],
+      ["How do I use the code?", "The code belongs to your phone number. Add the oud or piece to your request list, enter the code in the request form with the same number, then send your request on WhatsApp as usual."],
+      ["Can I really hear the strings?", "Yes, once you turn on the oud sound. The notes are recorded from a real oud, and nothing plays until you ask."],
       ["What if the order is cancelled?", "The coupon comes back to you automatically while it is still valid."],
       ["Where do I find my gifts later?", "In your wallet on this device, or ask our support team for your wallet link on WhatsApp."],
     ],
@@ -117,29 +140,29 @@ const T = {
       phonePlaceholder: "+963 9xx xxx xxx",
       phoneGo: "Start",
       phoneBad: "Enter a valid phone number with the country code.",
-      pick: "Pick one chest…",
-      chest: "Chest",
-      opening: "The chest is opening…",
-      again: "You already opened your chest in this drop — here is your prize.",
+      pick: "Pick one case…",
+      chest: "Case",
+      opening: "The case is opening…",
+      again: "You already opened your case tonight — here is your gift.",
       copy: "Copy code",
       copied: "Copied",
       wallet: "My wallet",
       use: "How to use it",
-      upcoming: "The next drop opens in",
-      ended: "This season's chests are over. Thank you for being with us.",
-      soldout: "This drop is sold out. Wait for the next one.",
+      upcoming: "The next night opens in",
+      ended: "This season's cases are over. Thank you for playing with us.",
+      soldout: "Tonight's cases are gone. Wait for the next night.",
       units: ["days", "hours", "minutes", "seconds"],
-      rarity: { common: "Common", rare: "Rare", epic: "Epic", legendary: "Legendary" },
+      rarity: { common: "Qarar", rare: "Jawab", epic: "Tarab", legendary: "Saltana" },
       errors: {
-        NO_DROP: "This drop does not exist.",
-        NOT_LIVE: "The drop is not open right now.",
-        SOLD_OUT: "This drop is sold out.",
+        NO_DROP: "This night does not exist.",
+        NOT_LIVE: "The cases are not open right now.",
+        SOLD_OUT: "Tonight's cases are gone.",
         PHONE: "Enter a valid phone number.",
         BUSY: "A brief rush, try again in a few seconds.",
         RATE: "Too many tries. Wait a few minutes.",
         HIDDEN: "This page is not available.",
       },
-      remaining: "Chests left:",
+      remaining: "Cases left:",
       privacy: "We use the number only to tie the gift to you, and never message you unasked.",
     } satisfies StageCopy,
   },
@@ -156,8 +179,9 @@ export default async function NewYearLabPage({ searchParams }: { searchParams: P
     listDrops(),
     prisma.couponCode.findUnique({ where: { code: "NEWYEAR27" }, include: { campaign: true } }),
     prisma.product.findMany({
-      where: { status: "published", retailPrice: { not: null } },
-      orderBy: [{ updatedAt: "desc" }],
+      // The ouds themselves, the finest first.
+      where: { status: "published", retailPrice: { not: null }, category: { slug: { startsWith: "oud" } } },
+      orderBy: [{ retailPrice: "desc" }],
       take: 4,
       select: { id: true, slug: true, nameAr: true, nameEn: true, retailPrice: true, currency: true, category: { select: { slug: true } }, images: { where: { kind: "image" }, orderBy: { sortOrder: "asc" }, take: 1, select: { path: true } } },
     }),
@@ -187,23 +211,12 @@ export default async function NewYearLabPage({ searchParams }: { searchParams: P
         </div>
 
         <header className="ny-hero">
-          <div>
+          <div className="ny-hero-copy">
             <p className="ny-eyebrow">{t.eyebrow}</p>
-            <h1 className="sr-only">2027 — {t.title}</h1>
-            <div className="ny-year ny-num" aria-hidden dir="ltr">
-              {"2027".split("").map((c, i) => (
-                <span key={i} className="ny-digit">{c}</span>
-              ))}
-              {[
-                [8, 12, 0],
-                [88, 20, 1.1],
-                [46, 86, 2.2],
-                [70, 4, 0.6],
-              ].map(([x, y, d], i) => (
-                <span key={`s${i}`} className="ny-sparkle" style={{ insetInlineStart: `${x}%`, top: `${y}%`, animationDelay: `${d}s` }} />
-              ))}
-            </div>
-            <p className="ny-title ny-display" aria-hidden>{t.title}</p>
+            <h1 className="ny-title ny-display">
+              <span>{t.title}</span>
+              <span className="ny-title-gold">{t.title2}</span>
+            </h1>
             <p className="ny-lead">{t.lead}</p>
             <Countdown to={MIDNIGHT} labels={t.units} doneText={t.done} />
             <a href="#chests" className="ny-cta">
@@ -211,6 +224,11 @@ export default async function NewYearLabPage({ searchParams }: { searchParams: P
               {t.cta}
             </a>
           </div>
+          <figure className="ny-oud">
+            <span className="ny-spot" aria-hidden />
+            <span className="ny-bigyear ny-num" aria-hidden dir="ltr"><span>20</span><span>27</span></span>
+            <OudStrings lang={lang} alt={t.oudAlt} />
+          </figure>
         </header>
 
         <section id="chests" className="ny-section">
@@ -236,16 +254,34 @@ export default async function NewYearLabPage({ searchParams }: { searchParams: P
           />
         </section>
 
+        <section className="ny-section !pt-0">
+          <h2 className="ny-h2 ny-display">{t.craftTitle}</h2>
+          <p className="ny-sub">{t.craftSub}</p>
+          <div className="ny-craft">
+            {t.craft.map(([name, line, src]) => (
+              <figure key={name}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- brand folio photograph */}
+                <img src={src} alt="" loading="lazy" />
+                <figcaption>
+                  <b className="ny-display">{name}</b>
+                  <span>{line}</span>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+
         {drops.length ? (
           <section className="ny-section !pt-0">
             <h2 className="ny-h2 ny-display">{t.timelineTitle}</h2>
             <p className="ny-sub">{t.timelineSub}</p>
-            <ol className="ny-timeline">
+            <ol className="ny-nights">
               {drops.map((d, i) => (
-                <li key={d.id} className={`ny-drop is-${d.state}`}>
+                <li key={d.id} className={`ny-night is-${d.state}`}>
                   <span className="ny-node ny-num" aria-hidden>{["I", "II", "III", "IV", "V", "VI"][i] ?? i + 1}</span>
-                  <div className="ny-glass ny-card">
-                    <h3 className="ny-display text-xl">{lang === "ar" ? d.titleAr : d.titleEn}</h3>
+                  <span className="ny-night-string" aria-hidden />
+                  <div className="ny-glass ny-night-card">
+                    <h3 className="ny-display text-2xl">{lang === "ar" ? d.titleAr : d.titleEn}</h3>
                     <p className="mt-1 text-sm text-[color:var(--plum-200)]">{dt(d.startsAt, lang)}</p>
                     <span className="ny-chip">{t.state[d.state]}</span>
                   </div>

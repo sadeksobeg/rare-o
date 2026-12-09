@@ -287,10 +287,10 @@ export async function seedNewYearAction(): Promise<LabResult> {
     const s = await requireLabSupportAction();
     const ends = new Date("2027-01-15T23:59:00+03:00");
     const prizes = [
-      { key: "common", name: "خزائن 2027 · عادي", type: "percent", value: 10, headlineAr: "هدية الخزنة", headlineEn: "Chest gift", template: "band", theme: "ivory" },
+      { key: "common", name: "خزائن 2027 · عادي", type: "percent", value: 10, headlineAr: "ريشة الليلة", headlineEn: "Tonight's pick", template: "band", theme: "ivory" },
       { key: "rare", name: "خزائن 2027 · نادر", type: "free_shipping", value: 0, headlineAr: "شحن على حسابنا", headlineEn: "Shipping is on us", template: "ticket", theme: "plum" },
-      { key: "epic", name: "خزائن 2027 · ملحمي", type: "percent", value: 20, headlineAr: "كنز الليلة", headlineEn: "Tonight's treasure", template: "mihrab", theme: "plum" },
-      { key: "legendary", name: "خزائن 2027 · أسطوري", type: "fixed", value: 100, headlineAr: "خزنة الأساطير", headlineEn: "The legend's chest", template: "seal", theme: "night" },
+      { key: "epic", name: "خزائن 2027 · ملحمي", type: "percent", value: 20, headlineAr: "شمسية العام", headlineEn: "The year's rosette", template: "mihrab", theme: "plum" },
+      { key: "legendary", name: "خزائن 2027 · أسطوري", type: "fixed", value: 100, headlineAr: "سلطنة 2027", headlineEn: "Saltana 2027", template: "seal", theme: "night" },
     ] as const;
     const campaignFor: Record<string, string> = {};
     for (const p of prizes) {
@@ -320,7 +320,7 @@ export async function seedNewYearAction(): Promise<LabResult> {
           headlineAr: p.headlineAr,
           headlineEn: p.headlineEn,
           sublineAr: "من خزائن رأس السنة 2027",
-          sublineEn: "From the 2027 New Year chests",
+          sublineEn: "From the 2027 New Year oud cases",
           internalNote: "جوائز الصناديق — تُنشأ لها أكواد شخصية عند فتح كل صندوق.",
           listed: false,
           code: "",
@@ -351,8 +351,8 @@ export async function seedNewYearAction(): Promise<LabResult> {
           endsAt: new Date("2027-01-07T23:59:00+03:00"),
           template: "ticket",
           theme: "night",
-          headlineAr: "عام جديد بعطرٍ نادر",
-          headlineEn: "A new year, a rare scent",
+          headlineAr: "عامٌ جديد على وترٍ نادر",
+          headlineEn: "A new year, on a rare string",
           sublineAr: "على كل القطع غير المخفّضة",
           sublineEn: "On every piece not already on sale",
           internalNote: "الكوبون العام لصفحة رأس السنة.",
