@@ -23,5 +23,7 @@ export type HandoffPayload = {
   /** Calculator estimate (lib/shipping/rates.ts) — not a charge, no payment gateway exists */
   shippingCharge: { amount: number; currency: string } | null;
   packagingCharge: null;
+  /** Coupon taken off the eligible pieces (lab until launch). total = subtotal − discount, before shipping. */
+  coupon?: { code: string; discount: number; freeShipping: boolean; total: number } | null;
   createdAt: string;
 };

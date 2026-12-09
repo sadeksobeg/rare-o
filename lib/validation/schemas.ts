@@ -243,6 +243,8 @@ export const retailRequestCreateSchema = z
   status: z.enum(RETAIL_REQUEST_CREATE_STATUSES).default("ready_for_handoff"),
   /** Client-generated UUID — duplicate submits return the same request */
   idempotencyKey: z.string().uuid().optional(),
+  /** Coupon code; honoured only in the coupons lab until launch (app/actions.ts). */
+  couponCode: z.string().trim().max(24).optional(),
 })
   .superRefine((val, ctx) => {
     if (!isFullName(val.customerName)) {

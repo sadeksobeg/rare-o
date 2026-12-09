@@ -21,6 +21,7 @@ import {
   type ShippingSelection,
 } from "@/components/storefront/shipping-cost-selector";
 import { Button } from "@/components/ui/button";
+import { CouponField } from "@/components/storefront/coupon-field";
 import { EmptyState } from "@/components/ui/empty-state";
 import { TextField } from "@/components/ui/text-field";
 import { href } from "@/lib/href";
@@ -69,8 +70,11 @@ export function RequestForm({
   notesDefault = "",
   accessories = [],
   priceCopy,
+  couponLab = false,
 }: {
   locale: Locale;
+  /** Coupons lab: show the coupon field (hidden for everyone else until launch). */
+  couponLab?: boolean;
   labels: {
     title: string;
     name: string;
@@ -456,6 +460,14 @@ export function RequestForm({
           onChange={setShipping}
           showStickyHint
         />
+        {couponLab ? (
+          <CouponField
+            locale={locale}
+            lines={items.map((i) => ({ productId: i.productId, quantity: i.quantity }))}
+            shippingCost={shipping && !shipping.inquiry ? shipping.amount : null}
+            getPhone={() => (document.querySelector<HTMLInputElement>('input[name="customerPhone"]')?.value ?? "")}
+          />
+        ) : null}
         <label className="flex items-start gap-2.5 text-sm text-ro-ink">
           <input
             type="checkbox"

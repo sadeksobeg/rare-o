@@ -1,5 +1,7 @@
 import type { Locale } from "@/lib/i18n/config";
 import { stockShortMessage } from "@/lib/inventory/stock-copy";
+import { refusalMessage } from "@/lib/coupons/copy";
+import type { RefusalCode } from "@/lib/coupons/engine";
 
 /** Map server/error codes to human storefront copy — never surface raw enums. */
 export function retailRequestErrorCopy(
@@ -10,6 +12,9 @@ export function retailRequestErrorCopy(
   const code = codeOrMessage.trim();
   const stock = /^INSUFFICIENT_STOCK:([\s\S]*):(\d+)$/.exec(code);
   if (stock) return stockShortMessage(stock[1]!, Number(stock[2]), ar);
+  if (code.startsWith("COUPON_")) {
+    return refusalMessage(code.slice(7) as RefusalCode, ar ? "ar" : "en");
+  }
 
   switch (code) {
     case "INVALID_PRODUCT":

@@ -5,6 +5,7 @@ import { listAvailableAccessories } from "@/lib/catalog/service";
 import { getPublishedPublicOfferBySlug } from "@/lib/offers/service";
 import { getRequestDictionary } from "@/lib/i18n/server";
 import { storefrontMetadata } from "@/lib/seo";
+import { hasLabAccess } from "@/lib/coupons/lab";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale, dict } = await getRequestDictionary();
@@ -40,6 +41,8 @@ export default async function RequestPage({
   }
 
   const accessoryRows = await listAvailableAccessories(8);
+  // Coupons are still in the lab: only support and preview-pass holders see the field.
+  const couponLab = await hasLabAccess().catch(() => false);
   const accessories = accessoryRows.map((p) => ({
     id: p.id,
     slug: p.slug,
@@ -68,6 +71,7 @@ export default async function RequestPage({
       />
       <PageBody>
         <RequestForm
+          couponLab={couponLab}
           locale={locale}
           notesDefault={notesDefault}
           accessories={accessories}

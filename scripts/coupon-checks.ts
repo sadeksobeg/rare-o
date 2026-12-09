@@ -110,10 +110,11 @@ async function dbChecks() {
   if (!cat || !admin) throw new Error("needs a category and an admin");
   const stamp = Date.now().toString(36).toUpperCase();
   const product = await prisma.product.create({
-    data: { slug: `coupon-check-${stamp}`, nameAr: "قطعة اختبار الكوبون", nameEn: "Coupon check piece", categoryId: cat.id, status: "published", retailPrice: 200, currency: "USD" },
+    data: { slug: `coupon-check-${stamp}`, nameAr: "قطعة اختبار الكوبون", nameEn: "Coupon check piece", categoryId: cat.id, status: "published", availability: "available", retailPrice: 200, currency: "USD" },
   });
   const campaignIds: string[] = [];
   const dropIds: string[] = [];
+  const requestIds: string[] = [];
   try {
     const input = {
       name: "Coupon check",
@@ -210,7 +211,50 @@ async function dbChecks() {
       check(q2.ok, "a chest prize is usable by the number that opened it");
     }
     check(drops.pickPrize([{ weight: 1, stock: 1, claimed: 1 }, { weight: 5, stock: 3, claimed: 0 }], () => 0)?.weight === 5, "a prize with no stock left is never drawn");
+
+    // Full request path: the coupon rides the retail request and comes back on cancel.
+    const retail = await import("../lib/retail-request/service");
+    const full = await svc.createCampaign({ ...input, name: "Request path", code: `REQ${stamp}`, usageLimit: 5, perPhoneLimit: 1 }, admin.id);
+    campaignIds.push(full.id);
+    await svc.transitionCampaign(full.id, "approve", admin.id);
+    const { request } = await retail.createRetailRequestFromCart({
+      locale: "ar",
+      customerName: "عميل اختبار الكوبون",
+      customerPhone: "+963 977 000 123",
+      customerNotes: "",
+      destinationCountry: "سوريا",
+      lines: [{ productId: product.id, quantity: 2 }],
+      status: "ready_for_handoff",
+      couponCode: `req${stamp}`,
+    });
+    requestIds.push(request.id);
+    check(Number(request.discountAmount) === 40 && request.couponCode === `REQ${stamp}`, "the request stores the coupon and 10% of 400");
+    check((request.handoffMessageText ?? "").includes("الإجمالي بعد الخصم: 360"), "the WhatsApp message shows the total after the discount");
+    const heldRow = await prisma.couponRedemption.findFirst({ where: { retailRequestId: request.id } });
+    check(heldRow?.status === "held", "the use is held while the request is open");
+    let refused = "";
+    try {
+      await retail.createRetailRequestFromCart({
+        locale: "ar",
+        customerName: "عميل اختبار الكوبون",
+        customerPhone: "0977000123",
+        customerNotes: "",
+        destinationCountry: "سوريا",
+        lines: [{ productId: product.id, quantity: 1 }],
+        status: "ready_for_handoff",
+        couponCode: `REQ${stamp}`,
+      });
+    } catch (e) {
+      refused = (e as Error).message;
+    }
+    check(refused === "COUPON_PHONE_LIMIT", "the same phone cannot use it on a second request");
+    await retail.transitionRetailRequestStatus({ requestId: request.id, toStatus: "cancelled", actorAdminId: admin.id });
+    const after = await prisma.couponRedemption.findFirst({ where: { retailRequestId: request.id } });
+    const camp = await prisma.couponCampaign.findUniqueOrThrow({ where: { id: full.id } });
+    check(after?.status === "released" && camp.usedCount === 0, "cancelling the request gives the coupon back");
   } finally {
+    await prisma.retailRequest.deleteMany({ where: { id: { in: requestIds } } });
+    await prisma.customer.deleteMany({ where: { phone: { contains: "977000123" } } });
     await prisma.dropCampaign.deleteMany({ where: { id: { in: dropIds } } });
     await prisma.couponCampaign.deleteMany({ where: { id: { in: campaignIds } } });
     await prisma.product.delete({ where: { id: product.id } });
