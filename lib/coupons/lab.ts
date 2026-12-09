@@ -12,6 +12,8 @@ import { prisma } from "@/lib/db/prisma";
 import { getAdminRole } from "@/lib/staff/roles";
 
 export const LAB_COOKIE = "ro_lab";
+/** Signed phone key of the visitor who opened a chest on this device. */
+export const WALLET_COOKIE = "ro_lab_wallet";
 const LAB_DAYS = 7;
 
 function secret(): string {
