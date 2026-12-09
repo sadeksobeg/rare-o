@@ -217,6 +217,7 @@ export default async function EditProductPage({
                     product.weightKg != null ? String(product.weightKg) : "",
                   shippingClass: product.shippingClass ?? "other",
                   mediaPresentation: product.mediaPresentation ?? "",
+                  showOudAnatomy: product.showOudAnatomy,
                   oudSpecs: oudSpecsFormDefaults(
                     parseOudSpecs(product.oudSpecs)
                   ),

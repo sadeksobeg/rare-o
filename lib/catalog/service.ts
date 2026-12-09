@@ -270,12 +270,14 @@ export async function createProduct(input: ProductUpsertInput) {
       modelNumber: input.modelNumber,
       descriptionAr: input.descriptionAr,
       descriptionEn: input.descriptionEn,
-      specsTextAr: input.specsTextAr,
-      specsTextEn: input.specsTextEn,
-      oudSpecs:
-        input.oudSpecs == null
+      specsTextAr: input.showOudAnatomy ? input.specsTextAr : "",
+      specsTextEn: input.showOudAnatomy ? input.specsTextEn : "",
+      oudSpecs: input.showOudAnatomy
+        ? input.oudSpecs == null
           ? Prisma.DbNull
-          : (input.oudSpecs as Prisma.InputJsonValue),
+          : (input.oudSpecs as Prisma.InputJsonValue)
+        : Prisma.DbNull,
+      showOudAnatomy: input.showOudAnatomy,
       categoryId: input.categoryId,
       retailPrice: input.retailPrice,
       compareAtPrice: input.compareAtPrice,
@@ -324,12 +326,17 @@ export async function updateProduct(id: string, input: ProductUpsertInput) {
       modelNumber: input.modelNumber,
       descriptionAr: input.descriptionAr,
       descriptionEn: input.descriptionEn,
-      specsTextAr: input.specsTextAr,
-      specsTextEn: input.specsTextEn,
-      oudSpecs:
-        input.oudSpecs == null
-          ? Prisma.DbNull
-          : (input.oudSpecs as Prisma.InputJsonValue),
+      showOudAnatomy: input.showOudAnatomy,
+      ...(input.showOudAnatomy
+        ? {
+            specsTextAr: input.specsTextAr,
+            specsTextEn: input.specsTextEn,
+            oudSpecs:
+              input.oudSpecs == null
+                ? Prisma.DbNull
+                : (input.oudSpecs as Prisma.InputJsonValue),
+          }
+        : {}),
       categoryId: input.categoryId,
       retailPrice: input.retailPrice,
       compareAtPrice: input.compareAtPrice,
