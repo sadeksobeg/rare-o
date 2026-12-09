@@ -116,8 +116,10 @@ export function RadShellClient({
         wholesale_trader_confirmed: "التاجر أكّد طلب الجملة عبر المنصة",
         wholesale_trader_confirmed_wa: "التاجر أكّد طلب الجملة عبر واتساب",
         wholesale_paid_claim: "التاجر أفاد بأنه دفع طلب الجملة",
-        stock_low: "تنبيه: المخزون يوشك على النفاد",
-        stock_out: "نفد المخزون — أصبح المنتج غير متاح",
+        stock_low: "تنبيه: مخزون التجزئة يوشك على النفاد",
+        stock_out: "نفد مخزون التجزئة — أصبح المنتج غير متاح في المتجر",
+        offer_stock_low: "تنبيه: كمية عروض الجملة توشك على النفاد",
+        offer_stock_out: "نفدت كمية عروض الجملة",
         deal_proposed: "صفقة جديدة من تاجر",
         deal_trader_reply: "ردّ التاجر على الصفقة",
         deal_trader_accepted: "التاجر قبل شروط الصفقة",
@@ -140,16 +142,23 @@ export function RadShellClient({
         deal_paid_claim: "التاجر أفاد بأنه دفع الصفقة (عبر المنصة)",
         deal_paid_claim_wa: "التاجر أبلغ بالدفع عبر واتساب",
       };
-        const base =
-        p.kind === "stock_low" || p.kind === "stock_out"
-          ? "/admin/inventory"
-          : p.domain === "wholesale" ? "/admin/wholesale" : p.domain === "deal" ? "/admin/deals" : p.domain === "product" ? "/admin/products" : p.domain === "brokerage" ? "/admin/brokerage" : "/admin/requests";
+        const stockKind =
+        p.kind === "stock_low" ||
+        p.kind === "stock_out" ||
+        p.kind === "offer_stock_low" ||
+        p.kind === "offer_stock_out";
+      const base = stockKind
+        ? "/admin/inventory"
+        : p.domain === "wholesale" ? "/admin/wholesale" : p.domain === "deal" ? "/admin/deals" : p.domain === "product" ? "/admin/products" : p.domain === "brokerage" ? "/admin/brokerage" : "/admin/requests";
       if (!text[p.kind]) return;
       playInboxChime();
       toast(text[p.kind], {
         id: p.eventId,
         description: p.title || undefined,
-        action: { label: p.domain === "product" ? "فتح المنتج" : "فتح الطلب", onClick: () => router.push(`${base}/${p.requestId}`) },
+        action: {
+          label: stockKind ? "فتح المخزون" : p.domain === "product" ? "فتح المنتج" : "فتح الطلب",
+          onClick: () => router.push(stockKind ? "/admin/inventory" : `${base}/${p.requestId}`),
+        },
       });
     },
   });

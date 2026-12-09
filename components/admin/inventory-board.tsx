@@ -2,9 +2,9 @@
 
 import { useActionState, useMemo, useState } from "react";
 import Link from "next/link";
-import { setProductAllocationAction } from "@/app/inventory-actions";
+import { setProductAllocationAction, setStockHoldAction } from "@/app/inventory-actions";
 import type { ActionResult } from "@/app/actions";
-import { houseTotal, retailAlert } from "@/lib/inventory/allocation";
+import { houseTotal, offerChannel, retailAlert } from "@/lib/inventory/allocation";
 import { controlClass } from "@/lib/ui/form-classes";
 import { cn } from "@/lib/utils";
 
@@ -12,6 +12,7 @@ export type InventoryOffer = {
   id: string;
   title: string;
   status: string;
+  audience: string;
 };
 
 export type InventoryRow = {
@@ -48,6 +49,13 @@ function RowEditor({
   const [threshold, setThreshold] = useState(row.threshold);
   const total = houseTotal({ tracked, retail, offer, held });
   const alert = retailAlert(tracked ? retail : null, threshold);
+  const offerState = retailAlert(tracked ? offer : null, threshold);
+  const tone =
+    alert === "out" || offerState === "out"
+      ? "out"
+      : alert === "low" || offerState === "low"
+        ? "low"
+        : alert;
   const publishedOffer = row.offers.some((o) => o.status === "published");
 
   return (
@@ -80,7 +88,11 @@ function RowEditor({
                     className="inline-flex min-h-8 items-center rounded-full border border-[color:var(--rad-bd)] px-2 text-xs text-[color:var(--rad-tx2)]"
                   >
                     {o.title}
-                    <span className="ms-1 text-[color:var(--rad-tx3)]">{copy.offerStatus[o.status] ?? o.status}</span>
+                    <span className="ms-1 text-[color:var(--rad-tx3)]">
+                      {copy.audience[offerChannel(o.audience)]}
+                      {" · "}
+                      {copy.offerStatus[o.status] ?? o.status}
+                    </span>
                   </Link>
                 </li>
               ))}
@@ -92,13 +104,14 @@ function RowEditor({
         <p
           className={cn(
             "rounded-full px-2.5 py-1 text-xs",
-            alert === "out" && "bg-[color:var(--rad-danger,rgba(220,80,80,.16))] text-[color:var(--rad-tx)]",
-            alert === "low" && "bg-[rgba(224,160,48,.16)] text-[color:var(--rad-tx)]",
-            alert === "ok" && "text-[color:var(--rad-tx3)]",
-            alert === "untracked" && "text-[color:var(--rad-tx3)]"
+            tone === "out" && "bg-[color:var(--rad-danger,rgba(220,80,80,.16))] text-[color:var(--rad-tx)]",
+            tone === "low" && "bg-[rgba(224,160,48,.16)] text-[color:var(--rad-tx)]",
+            tone === "ok" && "text-[color:var(--rad-tx3)]",
+            tone === "untracked" && "text-[color:var(--rad-tx3)]"
           )}
         >
           {copy.alert[alert]}
+          {tracked ? <span className="mx-1">· {copy.offerAlert[offerState === "untracked" ? "ok" : offerState]}</span> : null}
         </p>
       </div>
 
@@ -208,43 +221,96 @@ type Copy = {
   rule: string;
   lowCount: string;
   outCount: string;
+  offerLowCount: string;
+  offerOutCount: string;
   status: Record<string, string>;
   offerStatus: Record<string, string>;
   alert: Record<"untracked" | "out" | "low" | "ok", string>;
+  offerAlert: Record<"out" | "low" | "ok", string>;
+  guideTitle: string;
+  guideRetail: string;
+  guideWholesale: string;
+  guideHeld: string;
+  guideHold: string;
+  holdLabel: string;
+  holdHint: string;
+  holdSave: string;
+  holdSaved: string;
+  audience: Record<"retail" | "wholesale" | "both", string>;
 };
+
+function HoldControl({
+  hours,
+  locale,
+  copy,
+}: {
+  hours: number;
+  locale: "ar" | "en";
+  copy: Copy;
+}) {
+  const [state, action, pending] = useActionState(setStockHoldAction, initial);
+  return (
+    <form action={action} className="mt-4 flex flex-wrap items-end gap-3">
+      <input type="hidden" name="locale" value={locale} />
+      <label className="block space-y-1">
+        <span className="text-sm text-[color:var(--rad-tx)]">{copy.holdLabel}</span>
+        <input
+          name="holdHours"
+          type="number"
+          min={0}
+          max={720}
+          step={1}
+          dir="ltr"
+          defaultValue={hours}
+          className={cn(controlClass, "min-h-11 w-28")}
+        />
+      </label>
+      <button type="submit" className="rad-btn rad-pri rad-sm min-h-11" disabled={pending}>
+        {pending ? copy.saving : copy.holdSave}
+      </button>
+      <p className="text-xs text-[color:var(--rad-tx3)]">{copy.holdHint}</p>
+      {state && !state.ok ? <p role="alert" className="text-sm text-[color:var(--rad-danger,#e07070)]">{state.error}</p> : null}
+      {state?.ok ? <p className="text-sm text-[color:var(--rad-tx2)]">{copy.holdSaved}</p> : null}
+    </form>
+  );
+}
 
 export function InventoryBoard({
   rows,
   locale,
+  holdHours,
 }: {
   rows: InventoryRow[];
   locale: "ar" | "en";
+  holdHours: number;
 }) {
   const copy: Copy =
     locale === "ar"
       ? {
           title: "المخزون",
-          lead: "المنتجات تُنشأ من الكتالوج. هنا تُوزَّع كميتها فقط.",
+          lead: "المخزون الشامل هو كل ما في البيت. من هنا يُخصَّص بين التجزئة وعروض الجملة، والباقي يبقى مجمّداً.",
           search: "ابحث بالاسم أو الموديل",
           track: "تتبّع مخزون هذه القطعة",
           retail: "التجزئة",
-          retailHint: "ما يظهر ويُطلب من المتجر.",
-          offer: "العرض",
-          offerHint: "محجوزة لعرض، ولا تُباع في المتجر.",
+          retailHint: "طلبات المتجر تسحب من هنا فقط.",
+          offer: "عروض الجملة",
+          offerHint: "طلبات الجملة تسحب من هنا، ولا تظهر في المتجر.",
           held: "مجمّد",
-          heldHint: "يبقى في البيت، بلا عرض وبلا بيع.",
+          heldHint: "يبقى ضمن المخزون الشامل، بلا بيع.",
           threshold: "تنبيه عند",
-          thresholdHint: "عندما تصل التجزئة إلى هذا العدد.",
-          total: "الإجمالي في البيت",
+          thresholdHint: "عندما تصل التجزئة أو عروض الجملة إلى هذا العدد.",
+          total: "المخزون الشامل",
           save: "حفظ التوزيع",
           saving: "جارٍ الحفظ…",
           saved: "تم حفظ التوزيع.",
           noOffer: "لا عرض مرتبط بعد.",
-          offerHidden: "كمية العرض مخفية عن المتجر إلى أن يُنشر عرض مرتبط.",
+          offerHidden: "لا عرض منشور مرتبط. الكمية تبقى لطلبات الجملة ولا تظهر في المتجر.",
           empty: "لا منتجات بعد. أضفها من صفحة المنتجات.",
-          rule: "طلب التجزئة وطلب الجملة يسحبان من كمية التجزئة. العرض والمجمد لا يظهران في المتجر.",
+          rule: "طلب المتجر يسحب من التجزئة فقط. طلب الجملة يسحب من عروض الجملة فقط. المجمّد لا يُباع.",
           lowCount: "تجزئة تقترب من النفاد",
           outCount: "تجزئة نفدت",
+          offerLowCount: "عروض جملة تقترب من النفاد",
+          offerOutCount: "عروض جملة نفدت",
           status: { draft: "مسودة", published: "منشور", archived: "مؤرشف" },
           offerStatus: { draft: "مسودة", published: "منشور", unpublished: "موقوف" },
           alert: {
@@ -253,30 +319,47 @@ export function InventoryBoard({
             low: "التجزئة قاربت النفاد",
             ok: "التجزئة متاحة",
           },
+          offerAlert: {
+            out: "نفدت عروض الجملة",
+            low: "عروض الجملة قاربت النفاد",
+            ok: "عروض الجملة متاحة",
+          },
+          guideTitle: "كيف يُوزَّع المخزون",
+          guideRetail: "عرض المتجر كميته تجزئة، وطلب الزبون يسحب منها.",
+          guideWholesale: "عرض التجار كميته جملة، وطلب التاجر يسحب منها.",
+          guideHeld: "المجمّد يبقى في المخزون الشامل ولا يُباع.",
+          guideHold: "الطلب غير المكتمل يعلّق قطعه حتى تنتهي المدة، ثم يُلغى وتعود القطع. البيع المكتمل يبقى. طلب الجملة بعد تأكيده لا يُلغى تلقائياً.",
+          holdLabel: "مدة التعليق بالساعات",
+          holdHint: "صفر يعني أن القطع تبقى معلقة حتى إتمام البيع أو الإلغاء يدوياً.",
+          holdSave: "حفظ المدة",
+          holdSaved: "حُفظت مدة التعليق.",
+          audience: { retail: "للمتجر · تجزئة", wholesale: "للتجار · جملة", both: "للطرفين · الخانتان" },
         }
       : {
           title: "Inventory",
-          lead: "Products are created in the catalog. This page only splits their quantity.",
+          lead: "The house total is everything you hold. Split it between retail and wholesale offers. The rest stays held.",
           search: "Search by name or model",
           track: "Track stock for this piece",
           retail: "Retail",
-          retailHint: "What the shop can show and sell.",
-          offer: "Offer",
-          offerHint: "Kept for an offer. Not sold in the shop.",
+          retailHint: "Shop orders take only this pile.",
+          offer: "Wholesale offers",
+          offerHint: "Wholesale orders take this pile. It stays off the shop.",
           held: "Held",
-          heldHint: "Stays in the house, neither shown nor sold.",
+          heldHint: "Stays inside the house total and is not sold.",
           threshold: "Warn at",
-          thresholdHint: "When retail reaches this number.",
-          total: "In the house",
+          thresholdHint: "When retail or wholesale offers reach this number.",
+          total: "House total",
           save: "Save split",
           saving: "Saving…",
           saved: "Split saved.",
           noOffer: "No linked offer yet.",
-          offerHidden: "The offer quantity stays hidden until a linked offer is published.",
+          offerHidden: "No published offer is linked. This quantity still serves wholesale orders and stays off the shop.",
           empty: "No products yet. Add them from the products page.",
-          rule: "Retail and wholesale orders draw from the retail quantity. Offer and held stock stay off the shop.",
+          rule: "Shop orders take retail only. Wholesale orders take the wholesale-offer pile only. Held stock is not sold.",
           lowCount: "Retail running low",
           outCount: "Retail sold out",
+          offerLowCount: "Wholesale offers running low",
+          offerOutCount: "Wholesale offers sold out",
           status: { draft: "Draft", published: "Published", archived: "Archived" },
           offerStatus: { draft: "Draft", published: "Published", unpublished: "Unpublished" },
           alert: {
@@ -285,6 +368,21 @@ export function InventoryBoard({
             low: "Retail is low",
             ok: "Retail is open",
           },
+          offerAlert: {
+            out: "Wholesale offers are out",
+            low: "Wholesale offers are low",
+            ok: "Wholesale offers are open",
+          },
+          guideTitle: "How stock is split",
+          guideRetail: "A shop offer takes its quantity from retail, and a customer order draws from there.",
+          guideWholesale: "A trader offer takes its quantity from wholesale, and a trader order draws from there.",
+          guideHeld: "Held units stay in the house total and are not sold.",
+          guideHold: "An unfinished order holds its pieces until the hour ends, then it is cancelled and the pieces return. A completed sale stays. A confirmed wholesale order is not cancelled on its own.",
+          holdLabel: "Hold, in hours",
+          holdHint: "Zero keeps the pieces held until the sale is completed or someone cancels the order.",
+          holdSave: "Save hold",
+          holdSaved: "Hold saved.",
+          audience: { retail: "Shop · retail", wholesale: "Traders · wholesale", both: "Both · two piles" },
         };
 
   const [q, setQ] = useState("");
@@ -297,6 +395,8 @@ export function InventoryBoard({
   }, [q, rows]);
   const low = rows.filter((r) => retailAlert(r.tracked ? r.retail : null, r.threshold) === "low").length;
   const out = rows.filter((r) => retailAlert(r.tracked ? r.retail : null, r.threshold) === "out").length;
+  const offerLow = rows.filter((r) => r.tracked && retailAlert(r.offer, r.threshold) === "low").length;
+  const offerOut = rows.filter((r) => r.tracked && retailAlert(r.offer, r.threshold) === "out").length;
 
   return (
     <section className="space-y-5 pb-8">
@@ -304,10 +404,20 @@ export function InventoryBoard({
         <h1>{copy.title}</h1>
         <p>{copy.lead}</p>
       </header>
+      <aside className="rad-card space-y-2 p-4 text-sm text-[color:var(--rad-tx2)]">
+        <h2 className="text-base font-semibold text-[color:var(--rad-tx)]">{copy.guideTitle}</h2>
+        <p>{copy.guideRetail}</p>
+        <p>{copy.guideWholesale}</p>
+        <p>{copy.guideHeld}</p>
+        <p>{copy.guideHold}</p>
+        <HoldControl hours={holdHours} locale={locale} copy={copy} />
+      </aside>
       <p className="text-sm text-[color:var(--rad-tx2)]">{copy.rule}</p>
       <div className="flex flex-wrap gap-2 text-sm">
         <span className="rad-card px-3 py-2">{copy.lowCount}: <bdi dir="ltr">{low}</bdi></span>
         <span className="rad-card px-3 py-2">{copy.outCount}: <bdi dir="ltr">{out}</bdi></span>
+        <span className="rad-card px-3 py-2">{copy.offerLowCount}: <bdi dir="ltr">{offerLow}</bdi></span>
+        <span className="rad-card px-3 py-2">{copy.offerOutCount}: <bdi dir="ltr">{offerOut}</bdi></span>
       </div>
       <input
         value={q}

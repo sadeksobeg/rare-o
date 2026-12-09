@@ -233,9 +233,13 @@ async function main() {
   })
     .png()
     .toBuffer();
-  const { checkAllocation, houseTotal, retailAlert } = await import("../lib/inventory/allocation");
+  const { checkAllocation, houseTotal, offerChannel, retailAlert, salePool } = await import("../lib/inventory/allocation");
+  const { clampHoldHours } = await import("../lib/inventory/hold");
   assert(checkAllocation({ tracked: true, retail: 10, offer: 70, held: 20, threshold: 3 }) === null, "split 10/70/20 is valid");
   assert(houseTotal({ tracked: true, retail: 10, offer: 70, held: 20 }) === 100, "house total is the three piles");
+  assert(salePool("retail") === "retail" && salePool("wholesale") === "offer", "wholesale sells the offer pile");
+  assert(offerChannel("public") === "retail" && offerChannel("trader") === "wholesale" && offerChannel("both") === "both", "offer audience chooses the pile");
+  assert(clampHoldHours(24) === 24 && clampHoldHours(0) === 0 && clampHoldHours(-1) === null && clampHoldHours(721) === null, "hold hours stay inside a month");
   assert(checkAllocation({ tracked: false, retail: 0, offer: 5, held: 0, threshold: 3 }) === "UNTRACKED_SPLIT", "untracked cannot keep a pile");
   assert(checkAllocation({ tracked: true, retail: 1.5, offer: 0, held: 0, threshold: 3 }) === "NOT_INTEGER", "fractions are refused");
   assert(retailAlert(2, 3) === "low", "retail near the warning");

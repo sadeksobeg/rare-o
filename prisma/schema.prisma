@@ -50,13 +50,13 @@ model Product {
   status            String                 @default("draft")
   /// available | unavailable — public retail flag ONLY (not inventory)
   availability      String                 @default("available")
-  /// Retail units the shop may sell. null = not tracked (unlimited). Reserved on a retail or wholesale request.
+  /// Retail units the shop may sell. null = not tracked (unlimited). Retail requests reserve from here.
   stockQuantity     Int?
-  /// Units reserved for a curated offer. Hidden from the shop and not sold there.
+  /// Units allocated to wholesale offers. Wholesale requests reserve from here. Hidden from the shop.
   stockOffer        Int                    @default(0)
-  /// Units frozen in the house. Hidden from the shop and not sold.
+  /// Units frozen inside the house total. Neither channel sells them.
   stockHeld         Int                    @default(0)
-  /// Admin gets a warning when the retail quantity falls to this number or below
+  /// Admin gets a warning when retail or the wholesale-offer pile falls to this number or below
   lowStockThreshold Int                    @default(3)
   /// Forward-looking flag for Week 3; no wholesale UI in Week 2
   wholesaleEligible Boolean                @default(false)
@@ -233,9 +233,14 @@ model RetailRequest {
   returnPolicySnapshot Json?
   createdAt            DateTime             @default(now())
   updatedAt            DateTime             @updatedAt
+  /// Units return at this moment if the sale is not completed. Null = hold until cancel.
+  stockHoldUntil       DateTime?
+  /// Set once reserved units are returned, so a later cancel cannot add them twice.
+  stockReleasedAt      DateTime?
 
   @@index([status])
   @@index([customerPhone])
+  @@index([stockHoldUntil])
 }
 
 /// Auditable handoff / status events for RetailRequest (not a chat log)
@@ -609,6 +614,10 @@ model WholesaleRequest {
   confirmedAt          DateTime?
   completedAt          DateTime?
   cancelledAt          DateTime?
+  /// Units return at this moment if the quotation is not confirmed. Null = hold until cancel.
+  stockHoldUntil       DateTime?
+  /// Set once reserved units are returned, so a later cancel cannot add them twice.
+  stockReleasedAt      DateTime?
   /// Trader-declared destination — country name or Syria governorate name
   destinationCountry   String?
   /// Zone/governorate code into lib/shipping/rates.ts
@@ -658,6 +667,15 @@ model WholesaleRequest {
   @@index([traderId])
   @@index([status])
   @@index([requestMode])
+  @@index([stockHoldUntil])
+}
+
+/// How long an open order may keep its pieces before they return.
+model StockPolicy {
+  id        String   @id @default("house")
+  /// Hours. 0 means the pieces stay reserved until the sale is completed or the order is cancelled.
+  holdHours Int      @default(24)
+  updatedAt DateTime @updatedAt
 }
 
 model WholesaleRequestLine {
@@ -670,6 +688,8 @@ model WholesaleRequestLine {
   productNameEn              String
   productSlugSnapshot        String
   quantity                   Int
+  /// Which pile this line reserved. retail = older requests, offer = wholesale, none = untracked.
+  stockPool                  String           @default("retail")
   /// Trader-proposed unit price when requestMode=propose_price; null for request_quote
   proposedUnitPrice          Decimal?
   /// Admin-quoted unit price when a quotation is provided

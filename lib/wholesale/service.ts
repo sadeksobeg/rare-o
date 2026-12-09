@@ -1,6 +1,7 @@
 import { refundOwed } from "@/lib/refunds";
 import { randomBytes, randomInt } from "node:crypto";
-import { releaseStock, reserveStock } from "@/lib/inventory/stock";
+import { giveBackWholesale, holdDeadline, releaseExpiredHolds } from "@/lib/inventory/hold";
+import { releaseOfferStock, reserveOfferStock } from "@/lib/inventory/stock";
 import { uiVisibleWholesaleWhere } from "@/lib/admin/ui-hidden";
 import { prisma } from "@/lib/db/prisma";
 import { publishInboxEvent } from "@/lib/whatsapp/messaging/inbox-events";
@@ -144,6 +145,7 @@ export async function listWholesaleEligibleProducts() {
       currency: true,
       retailPrice: true,
       stockQuantity: true,
+      stockOffer: true,
       category: { select: { nameEn: true, nameAr: true, slug: true } },
       images: {
         orderBy: { sortOrder: "asc" },
@@ -267,6 +269,11 @@ export async function createWholesaleRequest(input: CreateWholesaleRequestInput)
     shippingQuoteSnapshot = buildQuoteSnapshot(quoteResult, null);
   }
 
+  await releaseExpiredHolds();
+  const reservedStock = await reserveOfferStock(resolved.map((l) => ({ productId: l.productId, quantity: l.quantity })));
+  const stockHoldUntil = await holdDeadline();
+  const reservedIds = new Set(reservedStock.map((l) => l.productId));
+
   const createOnce = (reference: string) =>
     prisma.wholesaleRequest.create({
     data: {
@@ -275,6 +282,7 @@ export async function createWholesaleRequest(input: CreateWholesaleRequestInput)
       requestMode: input.requestMode,
       status,
       traderNotes: input.traderNotes?.trim() || "",
+      stockHoldUntil,
       destinationCountry: input.destinationCountry?.trim() || null,
       destinationCode: input.destinationCode?.trim() || null,
       destinationArea: input.destinationArea?.trim() || null,
@@ -296,6 +304,7 @@ export async function createWholesaleRequest(input: CreateWholesaleRequestInput)
           currency: l.currency,
           catalogRetailPriceSnapshot: l.catalogRetailPriceSnapshot,
           catalogCurrencySnapshot: l.catalogCurrencySnapshot,
+          stockPool: reservedIds.has(l.productId) ? "offer" : "none",
         })),
       },
       events: {
@@ -312,7 +321,6 @@ export async function createWholesaleRequest(input: CreateWholesaleRequestInput)
     include: { lines: true },
   });
 
-  const reservedStock = await reserveStock(resolved.map((l) => ({ productId: l.productId, quantity: l.quantity })));
   let lastErr: unknown;
   for (let attempt = 0; attempt < 5; attempt += 1) {
     try {
@@ -326,23 +334,19 @@ export async function createWholesaleRequest(input: CreateWholesaleRequestInput)
       return created;
     } catch (e) {
       if ((e as { code?: string }).code !== "P2002") {
-        await releaseStock(reservedStock);
+        await releaseOfferStock(reservedStock);
         throw e;
       }
       lastErr = e;
     }
   }
-  await releaseStock(reservedStock);
+  await releaseOfferStock(reservedStock);
   throw lastErr;
 }
 
 /** Cancelled / declined wholesale requests give their pieces back. */
 async function releaseWholesaleStock(requestId: string): Promise<void> {
-  const lines = await prisma.wholesaleRequestLine.findMany({
-    where: { requestId, productId: { not: null } },
-    select: { productId: true, quantity: true },
-  });
-  await releaseStock(lines.filter((l): l is { productId: string; quantity: number } => l.productId != null));
+  await giveBackWholesale(requestId);
 }
 
 export async function markWholesaleHandoffOpened(input: {

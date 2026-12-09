@@ -12,6 +12,7 @@ import {
 } from "@/lib/catalog/constants";
 import { getRequestDictionary } from "@/lib/i18n/server";
 import { formatNumber } from "@/lib/i18n/format";
+import { releaseExpiredHolds } from "@/lib/inventory/hold";
 import { href } from "@/lib/href";
 import { localizedName } from "@/lib/utils";
 import { storefrontMetadata, withDefaultOgImage } from "@/lib/seo";
@@ -94,6 +95,7 @@ export default async function CatalogPage({
     badges,
   };
 
+  await releaseExpiredHolds();
   const [products, total, totalAll, facets] = await Promise.all([
     listPublishedProducts({ ...filters, sort, limit }),
     countPublishedProducts(filters),

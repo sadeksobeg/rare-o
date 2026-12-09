@@ -62,10 +62,24 @@ export async function listAdminAlertPanelItems(limit = 8): Promise<{
   }
   for (const p of lowStock) {
     items.push({
-      id: `stock-${p.id}`,
-      href: `/admin/products/${p.id}`,
-      title: p.stockQuantity <= 0 ? `نفد المخزون: ${p.nameAr}` : `مخزون منخفض: ${p.nameAr}`,
-      body: p.stockQuantity <= 0 ? "المنتج غير متاح حالياً — أضف كمية جديدة" : `المتبقي ${p.stockQuantity} قطعة فقط`,
+      id: `stock-${p.pool}-${p.id}`,
+      href: "/admin/inventory",
+      title:
+        p.pool === "offer"
+          ? p.stockQuantity <= 0
+            ? `نفدت عروض الجملة: ${p.nameAr}`
+            : `عروض الجملة منخفضة: ${p.nameAr}`
+          : p.stockQuantity <= 0
+            ? `نفدت التجزئة: ${p.nameAr}`
+            : `التجزئة منخفضة: ${p.nameAr}`,
+      body:
+        p.pool === "offer"
+          ? p.stockQuantity <= 0
+            ? "لا كمية متبقية لطلبات الجملة"
+            : `المتبقي للجملة ${p.stockQuantity} قطعة فقط`
+          : p.stockQuantity <= 0
+            ? "المتجر لم يعد يعرض هذه القطعة — أضف كمية تجزئة"
+            : `المتبقي للتجزئة ${p.stockQuantity} قطعة فقط`,
       unread: true,
     });
   }

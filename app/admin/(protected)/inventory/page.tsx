@@ -1,9 +1,12 @@
 import { InventoryBoard } from "@/components/admin/inventory-board";
 import { prisma } from "@/lib/db/prisma";
+import { getHoldHours, releaseExpiredHolds } from "@/lib/inventory/hold";
 import { getRequestDictionary } from "@/lib/i18n/server";
 
 export default async function AdminInventoryPage() {
   const { locale } = await getRequestDictionary();
+  await releaseExpiredHolds();
+  const holdHours = await getHoldHours();
   const products = await prisma.product.findMany({
     orderBy: [{ status: "asc" }, { updatedAt: "desc" }],
     include: {
@@ -12,7 +15,7 @@ export default async function AdminInventoryPage() {
       curatedOffers: {
         orderBy: { updatedAt: "desc" },
         take: 4,
-        select: { id: true, titleAr: true, titleEn: true, status: true },
+        select: { id: true, titleAr: true, titleEn: true, status: true, audience: true },
       },
     },
   });
@@ -37,9 +40,10 @@ export default async function AdminInventoryPage() {
         id: o.id,
         title: (locale === "ar" ? o.titleAr || o.titleEn : o.titleEn || o.titleAr) || o.id,
         status: o.status,
+        audience: o.audience,
       })),
     };
   });
 
-  return <InventoryBoard rows={rows} locale={locale === "en" ? "en" : "ar"} />;
+  return <InventoryBoard rows={rows} locale={locale === "en" ? "en" : "ar"} holdHours={holdHours} />;
 }

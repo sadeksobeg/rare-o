@@ -5,6 +5,7 @@ import { ArrowUpLeft, ArrowUpRight } from "lucide-react";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import type { CatalogCardProduct } from "@/components/storefront/catalog/product-card";
+import { ModelMark } from "@/components/storefront/catalog/model-mark";
 import { ProductBadges } from "@/components/storefront/catalog/product-badges";
 import { QuickAddButton } from "@/components/storefront/catalog/quick-add-button";
 import { RoImage } from "@/components/ui/ro-image";
@@ -106,11 +107,7 @@ export function SalonGrid({
                 ) : (
                   <span className="ro-salon-card__soldout">{dict.product.unavailable}</span>
                 )}
-                {modelNumber ? (
-                  <span className="ro-salon-card__stamp" aria-hidden>
-                    <bdi dir="ltr">{modelNumber}</bdi>
-                  </span>
-                ) : null}
+                <ModelMark name={modelName} number={modelNumber} />
               </div>
 
               <div className="ro-salon-card__meta">
@@ -120,12 +117,6 @@ export function SalonGrid({
                     {name}
                   </Link>
                 </h3>
-                {modelName || modelNumber ? (
-                  <p className="ro-salon-card__model">
-                    {modelName ? <span>{modelName}</span> : null}
-                    {modelNumber ? <bdi dir="ltr" className="ro-salon-card__model-no">{modelNumber}</bdi> : null}
-                  </p>
-                ) : null}
                 <div className="ro-salon-card__row">
                   <p className="ro-salon-card__price">
                     {formatCurrency(price, p.currency, locale, dict.product.priceOnRequest)}

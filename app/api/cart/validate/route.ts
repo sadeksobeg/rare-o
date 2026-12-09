@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { normalizeShippingClass } from "@/lib/catalog/constants";
 import { prisma } from "@/lib/db/prisma";
+import { releaseExpiredHolds } from "@/lib/inventory/hold";
 
 type Body = {
   productIds?: unknown;
@@ -13,6 +14,7 @@ type Body = {
  * Used by cart + request pages to drop unavailable lines and clamp quantities.
  */
 export async function POST(req: Request) {
+  await releaseExpiredHolds();
   let body: Body;
   try {
     body = (await req.json()) as Body;

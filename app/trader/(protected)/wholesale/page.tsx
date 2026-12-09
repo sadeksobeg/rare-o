@@ -5,12 +5,14 @@ import { TraderPageHeader } from "@/components/trader/page-header";
 import { WholesaleRequestForm } from "@/components/trader/wholesale-request-form";
 import { requireTraderSession } from "@/lib/auth/trader-session";
 import { getRequestDictionary } from "@/lib/i18n/server";
+import { releaseExpiredHolds } from "@/lib/inventory/hold";
 import { listWholesaleEligibleProducts } from "@/lib/wholesale/service";
 
 export default async function TraderWholesaleCatalogPage() {
   await requireTraderSession();
   const { locale, dict } = await getRequestDictionary();
   const t = dict.trader;
+  await releaseExpiredHolds();
   const products = await listWholesaleEligibleProducts();
 
   return (
@@ -45,7 +47,7 @@ export default async function TraderWholesaleCatalogPage() {
             categoryNameEn: p.category?.nameEn ?? null,
             categoryNameAr: p.category?.nameAr ?? null,
             imagePath: p.images[0]?.path ?? null,
-            stock: p.stockQuantity,
+            stock: p.stockQuantity == null ? null : p.stockOffer,
           }))}
         />
       </div>

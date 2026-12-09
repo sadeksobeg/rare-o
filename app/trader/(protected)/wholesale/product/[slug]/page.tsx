@@ -22,8 +22,9 @@ export default async function TraderPiecePage({ params }: { params: Promise<{ sl
   const ar = locale === "ar";
   const piece = await buildPiece(product, locale, dict);
   const copy = pieceCopy(locale);
-  const stock = product.stockQuantity ?? null;
-  const out = product.availability !== "available" || stock === 0;
+  const tracked = product.stockQuantity != null;
+  const stock = tracked ? product.stockOffer : null;
+  const out = tracked && stock === 0;
   const label = ar ? "أضفها إلى طلب الجملة" : "Add to wholesale request";
   return (
     <PieceStage

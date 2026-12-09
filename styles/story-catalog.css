@@ -319,38 +319,34 @@
   font-size: clamp(1.25rem, 1.6vw, 1.55rem);
   line-height: 1.4;
 }
-.ro-salon-card__model {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.35rem 0.7rem;
-  margin-block-start: 0.35rem;
-  color: var(--sand-200);
-  font-size: 0.95rem;
-  line-height: 1.5;
-}
-.ro-salon-card__model-no {
-  color: var(--plum-300);
-  font-size: 0.78rem;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.08em;
-}
-.ro-salon-card__stamp {
-  position: absolute;
-  z-index: 2;
-  inset-block-end: 0.85rem;
-  inset-inline-start: 0.85rem;
-  border: 1px solid color-mix(in srgb, var(--sand-200) 40%, transparent);
+/* Model mark sits on the end corner. Sale badges stay on the start corner. */
+.ro-model-mark__name,
+.ro-model-mark__no {
+  display: inline-block;
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--ink-950) 78%, transparent);
-  color: var(--sand-100);
+  padding: 0.28rem 0.7rem;
   font-size: 0.72rem;
-  line-height: 1;
-  padding: 0.35rem 0.6rem;
+  line-height: 1.35;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.55);
 }
-.ro-salon-card__stamp bdi {
-  letter-spacing: 0.08em;
+.ro-model-mark__name {
+  border: 1px solid color-mix(in srgb, var(--sand-200) 35%, transparent);
+  background: color-mix(in srgb, var(--ink-950) 55%, transparent);
+  color: var(--sand-50);
+}
+.ro-model-mark__no {
+  border: 1px solid color-mix(in srgb, var(--sand-50) 55%, transparent);
+  background: linear-gradient(135deg, var(--plum-300), var(--plum-400));
+  color: var(--ink-950);
   font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  font-weight: 600;
 }
 .ro-salon-card__link {
   color: var(--sand-50);
