@@ -20,6 +20,7 @@ export type ShowcaseOffer = {
   summaryAr: string;
   summaryEn: string;
   imagePath: string | null;
+  plate?: boolean;
 };
 
 /** Offers as collectible editions: arched cards in a contained, staggered gallery. */
@@ -54,7 +55,7 @@ export function OffersShowcase({
           return (
             <li key={o.id} className="ro-edition" style={{ ["--i" as string]: String(i) }}>
               <Link href={href(`/offers/${o.slug}`, locale)} className="ro-edition__link group">
-                <div className="ro-edition__arch">
+                <div className={`ro-edition__arch${o.plate ? " is-plate" : ""}`}>
                   <RoImage
                     src={o.imagePath || PLATES[i % PLATES.length]}
                     alt=""

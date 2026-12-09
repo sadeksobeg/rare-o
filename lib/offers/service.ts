@@ -1,30 +1,45 @@
 import { prisma } from "@/lib/db/prisma";
+import { slugifyLatin } from "@/lib/catalog/slug";
 import type { PublicOfferStatus } from "@/lib/deals/constants";
+import type { OfferAudience, OfferFrame } from "@/lib/offers/gallery";
+import { offerSlugCandidate } from "@/lib/offers/slug";
 
 export type UpsertPublicOfferInput = {
-  slug: string;
+  /** Ignored on update. On create, a passed value is uniquified; otherwise the title is used. */
+  slug?: string;
   titleAr?: string;
   titleEn?: string;
   summaryAr?: string;
   summaryEn?: string;
   imagePath?: string | null;
+  imagePlate?: boolean;
+  gallery?: OfferFrame[];
+  audience?: OfferAudience;
   dealProposalId?: string | null;
   productId?: string | null;
   sortOrder?: number;
 };
 
-function slugify(raw: string): string {
-  return raw
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 80);
+const PUBLIC_AUDIENCE = ["public", "both"] as const;
+const TRADER_AUDIENCE = ["trader", "both"] as const;
+
+async function ensureUniqueOfferSlug(base: string): Promise<string> {
+  const root = slugifyLatin(base) || "offer";
+  for (let i = 0; i < 50; i++) {
+    const candidate = (i === 0 ? root : `${root}-${i + 1}`).slice(0, 80);
+    const clash = await prisma.publicCuratedOffer.findUnique({
+      where: { slug: candidate },
+      select: { id: true },
+    });
+    if (!clash) return candidate;
+  }
+  return `${root}-${Date.now().toString(36)}`.slice(0, 80);
 }
 
 export async function createPublicCuratedOffer(input: UpsertPublicOfferInput) {
-  const slug = slugify(input.slug);
-  if (!slug) throw new Error("INVALID_SLUG");
+  const requested = slugifyLatin(input.slug ?? "");
+  const fromTitle = offerSlugCandidate(input.titleAr ?? "", input.titleEn ?? "");
+  const slug = await ensureUniqueOfferSlug(requested || fromTitle);
 
   if (input.dealProposalId) {
     const deal = await prisma.dealProposal.findUnique({
@@ -47,6 +62,9 @@ export async function createPublicCuratedOffer(input: UpsertPublicOfferInput) {
       summaryAr: input.summaryAr?.trim() || "",
       summaryEn: input.summaryEn?.trim() || "",
       imagePath: input.imagePath?.trim() || null,
+      imagePlate: input.imagePlate === true,
+      gallery: input.gallery ?? [],
+      audience: input.audience ?? "both",
       dealProposalId: input.dealProposalId || null,
       productId: input.productId || null,
       sortOrder: input.sortOrder ?? 0,
@@ -59,13 +77,9 @@ export async function updatePublicCuratedOffer(
   id: string,
   input: UpsertPublicOfferInput
 ) {
-  const slug = slugify(input.slug);
-  if (!slug) throw new Error("INVALID_SLUG");
-
   return prisma.publicCuratedOffer.update({
     where: { id },
     data: {
-      slug,
       titleAr: input.titleAr?.trim() || "",
       titleEn: input.titleEn?.trim() || "",
       summaryAr: input.summaryAr?.trim() || "",
@@ -73,6 +87,9 @@ export async function updatePublicCuratedOffer(
       ...(input.imagePath !== undefined
         ? { imagePath: input.imagePath?.trim() || null }
         : {}),
+      ...(input.imagePlate !== undefined ? { imagePlate: input.imagePlate } : {}),
+      ...(input.gallery !== undefined ? { gallery: input.gallery } : {}),
+      ...(input.audience !== undefined ? { audience: input.audience } : {}),
       dealProposalId: input.dealProposalId || null,
       productId: input.productId || null,
       sortOrder: input.sortOrder ?? 0,
@@ -95,7 +112,8 @@ export async function setPublicOfferStatus(
     if (!offer) throw new Error("OFFER_NOT_FOUND");
     if (!offer.titleAr.trim()) throw new Error("PUBLISH_NEEDS_TITLE_AR");
     if (!offer.summaryAr.trim()) throw new Error("PUBLISH_NEEDS_SUMMARY_AR");
-    if (!offer.productId && !opts?.plateAck) {
+    const extraFrames = Array.isArray(offer.gallery) ? offer.gallery.length : 0;
+    if (!offer.productId && !offer.imagePath && extraFrames === 0 && !opts?.plateAck) {
       throw new Error("PUBLISH_NEEDS_PRODUCT_OR_PLATE");
     }
     // 3.7 — linked trader deal must be accepted before storefront publish.
@@ -141,6 +159,36 @@ export async function listPublishedPublicOffers() {
   return prisma.publicCuratedOffer.findMany({
     where: {
       status: "published",
+      audience: { in: [...PUBLIC_AUDIENCE] },
+      NOT: STOREFRONT_OFFER_EXCLUDE,
+    },
+    orderBy: [{ sortOrder: "asc" }, { publishedAt: "desc" }],
+    include: {
+      product: {
+        select: {
+          id: true,
+          slug: true,
+          nameAr: true,
+          nameEn: true,
+          currency: true,
+          retailPrice: true,
+          category: { select: { slug: true, nameAr: true, nameEn: true } },
+          images: {
+            orderBy: { sortOrder: "asc" },
+            take: 1,
+            select: { path: true },
+          },
+        },
+      },
+    },
+  });
+}
+
+export async function listPublishedTraderOffers() {
+  return prisma.publicCuratedOffer.findMany({
+    where: {
+      status: "published",
+      audience: { in: [...TRADER_AUDIENCE] },
       NOT: STOREFRONT_OFFER_EXCLUDE,
     },
     orderBy: [{ sortOrder: "asc" }, { publishedAt: "desc" }],
@@ -170,6 +218,7 @@ export async function getPublishedPublicOfferBySlug(slug: string) {
     where: {
       slug,
       status: "published",
+      audience: { in: [...PUBLIC_AUDIENCE] },
       NOT: STOREFRONT_OFFER_EXCLUDE,
     },
     include: {
@@ -184,11 +233,47 @@ export async function getPublishedPublicOfferBySlug(slug: string) {
           currency: true,
           retailPrice: true,
           category: { select: { slug: true, nameAr: true, nameEn: true } },
+          images: {
+            orderBy: { sortOrder: "asc" },
+            take: 1,
+            select: { path: true },
+          },
         },
       },
     },
   });
   return offer;
+}
+
+export async function getPublishedTraderOfferBySlug(slug: string) {
+  return prisma.publicCuratedOffer.findFirst({
+    where: {
+      slug,
+      status: "published",
+      audience: { in: [...TRADER_AUDIENCE] },
+      NOT: STOREFRONT_OFFER_EXCLUDE,
+    },
+    include: {
+      product: {
+        select: {
+          id: true,
+          slug: true,
+          nameAr: true,
+          nameEn: true,
+          descriptionAr: true,
+          descriptionEn: true,
+          currency: true,
+          retailPrice: true,
+          category: { select: { slug: true, nameAr: true, nameEn: true } },
+          images: {
+            orderBy: { sortOrder: "asc" },
+            take: 1,
+            select: { path: true },
+          },
+        },
+      },
+    },
+  });
 }
 
 export async function listPublicOffersForAdmin() {

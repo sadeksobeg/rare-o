@@ -10,19 +10,15 @@ export const BRAND_STAGE = {
 } as const;
 
 /**
- * Paint a transparent cut-out onto the RARE OUD brand stage and write WebP.
- * Returns the public `/uploads/…` path.
+ * Paint a transparent cut-out onto the ink and plum plate.
+ * Returns a WebP buffer. The caller writes it, or passes it to the watermark.
  */
-export async function composeBrandStage(input: {
-  cutout: Buffer;
-  productId: string;
-  stem: string;
-}): Promise<string> {
+export async function renderBrandStage(cutout: Buffer): Promise<Buffer> {
   const { width, height, pad } = BRAND_STAGE;
   const maxW = Math.round(width * (1 - pad * 2));
   const maxH = Math.round(height * (1 - pad * 2));
 
-  const subject = await sharp(input.cutout)
+  const subject = await sharp(cutout)
     .rotate()
     .resize({
       width: maxW,
@@ -51,10 +47,22 @@ export async function composeBrandStage(input: {
     </svg>`
   );
 
-  const out = await sharp(backdrop)
+  return sharp(backdrop)
     .composite([{ input: subject.data, left, top }])
     .webp({ quality: 82, effort: 4 })
     .toBuffer();
+}
+
+/**
+ * Paint a transparent cut-out onto the RARE OUD brand stage and write WebP.
+ * Returns the public `/uploads/…` path.
+ */
+export async function composeBrandStage(input: {
+  cutout: Buffer;
+  productId: string;
+  stem: string;
+}): Promise<string> {
+  const out = await renderBrandStage(input.cutout);
 
   const dir = path.join(process.cwd(), "public", "uploads", input.productId);
   await mkdir(dir, { recursive: true });

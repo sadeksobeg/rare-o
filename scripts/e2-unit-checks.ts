@@ -198,6 +198,41 @@ async function main() {
     "tier Lite weak device"
   );
 
+  const { offerSlugCandidate } = await import("../lib/offers/slug");
+  const { offerVisibleOn, parseOfferGallery } = await import("../lib/offers/gallery");
+  const { imageLooksCutout } = await import("../lib/offers/cutout");
+  const sharp = (await import("sharp")).default;
+
+  const fromAr = offerSlugCandidate("عرض شتوي", "");
+  assert(/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(fromAr) && fromAr !== "offer", "offer slug from Arabic title");
+  assert(offerSlugCandidate("", "Winter Oud") === "winter-oud", "offer slug from English title");
+  assert(offerSlugCandidate("", "") === "offer", "offer slug fallback");
+  assert(offerVisibleOn("trader", "trader") === true, "trader offer visible to traders");
+  assert(offerVisibleOn("trader", "public") === false, "trader offer hidden from customers");
+  assert(offerVisibleOn("both", "public") === true, "shared offer visible to customers");
+  assert(offerVisibleOn("public", "trader") === false, "customer offer hidden from traders");
+  assert(
+    parseOfferGallery([
+      { path: "/uploads/offers/a.webp", plate: true },
+      { path: "https://evil.example/a.webp", plate: true },
+      { path: "/uploads/offers/b.webp", plate: false },
+    ]).length === 2,
+    "gallery keeps upload paths only"
+  );
+
+  const clear = await sharp({
+    create: { width: 16, height: 16, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
+  })
+    .png()
+    .toBuffer();
+  const solid = await sharp({
+    create: { width: 16, height: 16, channels: 3, background: { r: 180, g: 40, b: 40 } },
+  })
+    .png()
+    .toBuffer();
+  assert(await imageLooksCutout(clear), "transparent picture is a cut-out");
+  assert(!(await imageLooksCutout(solid)), "opaque picture stays a photograph");
+
   console.log(`\ne2-unit-checks: ${passed} passed, ${failed} failed`);
   process.exit(failed > 0 ? 1 : 0);
 }

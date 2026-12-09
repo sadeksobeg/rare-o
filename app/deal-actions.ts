@@ -644,37 +644,69 @@ export async function adminUpsertPublicOfferAction(
 
   const id = String(formData.get("id") || "");
   let imagePath: string | null | undefined = undefined;
+  let imagePlate: boolean | undefined = undefined;
   const existingPath = String(formData.get("imagePath") || "").trim();
   const clearImage = formData.get("clearImage") === "1";
   const file = formData.get("imageFile");
+  const { storeOfferImage } = await import("@/lib/offers/media");
+  const imageError = (code: "TYPE" | "SIZE" | "GENERIC") =>
+    code === "SIZE"
+      ? "الصورة أكبر من 8 ميغابايت"
+      : code === "TYPE"
+        ? "صيغة الصورة غير مدعومة. استخدم JPG أو PNG أو WebP"
+        : "تعذّر رفع الصورة";
+
   if (clearImage) {
     imagePath = null;
+    imagePlate = false;
   } else if (file instanceof File && file.size > 0) {
-    const { storeOfferCoverImage } = await import("@/lib/offers/media");
-    const stored = await storeOfferCoverImage(file);
-    if (!stored.ok) {
-      return {
-        ok: false,
-        error:
-          stored.error === "SIZE"
-            ? "Image too large"
-            : stored.error === "TYPE"
-              ? "Unsupported image type"
-              : "Image upload failed",
-      };
-    }
+    const stored = await storeOfferImage(file);
+    if (!stored.ok) return { ok: false, error: imageError(stored.error) };
     imagePath = stored.path;
+    imagePlate = stored.plate;
   } else if (existingPath) {
     imagePath = existingPath;
   }
 
+  const existing = id
+    ? await prisma.publicCuratedOffer.findUnique({
+        where: { id },
+        select: { gallery: true, imagePlate: true },
+      })
+    : null;
+  if (id && !existing) return { ok: false, error: "العرض غير موجود" };
+
+  const { parseOfferGallery } = await import("@/lib/offers/gallery");
+  const removed = new Set(
+    formData
+      .getAll("removeGallery")
+      .map((value) => String(value))
+  );
+  const gallery = parseOfferGallery(existing?.gallery).filter(
+    (frame) => !removed.has(frame.path)
+  );
+  if (imagePlate === undefined && existing) {
+    imagePlate = existing.imagePlate;
+  }
+  const extras = formData
+    .getAll("galleryFiles")
+    .filter((item): item is File => item instanceof File && item.size > 0)
+    .slice(0, 6);
+  for (const extra of extras) {
+    if (gallery.length >= 6) break;
+    const stored = await storeOfferImage(extra);
+    if (!stored.ok) return { ok: false, error: imageError(stored.error) };
+    gallery.push({ path: stored.path, plate: stored.plate });
+  }
+
   const parsed = publicOfferUpsertSchema.safeParse({
     id: id || undefined,
-    slug: formData.get("slug"),
     titleAr: formData.get("titleAr") || "",
     titleEn: formData.get("titleEn") || "",
     summaryAr: formData.get("summaryAr") || "",
     summaryEn: formData.get("summaryEn") || "",
+    audience: formData.get("audience") || "both",
+    imagePlate: imagePlate ?? false,
     imagePath: imagePath ?? null,
     dealProposalId: formData.get("dealProposalId") || null,
     productId: formData.get("productId") || null,
@@ -689,17 +721,27 @@ export async function adminUpsertPublicOfferAction(
 
   try {
     if (id) {
-      await updatePublicCuratedOffer(id, parsed.data);
+      const offer = await updatePublicCuratedOffer(id, {
+        ...parsed.data,
+        gallery,
+      });
       revalidatePath("/admin/offers");
       revalidatePath(`/admin/offers/${id}`);
       revalidatePath("/offers");
+      revalidatePath(`/offers/${offer.slug}`);
+      revalidatePath("/trader/offers");
+      revalidatePath(`/trader/offers/${offer.slug}`);
       revalidatePath("/");
       revalidateHomepageAndCatalogTags();
       return { ok: true };
     }
-    const offer = await createPublicCuratedOffer(parsed.data);
+    const offer = await createPublicCuratedOffer({
+      ...parsed.data,
+      gallery,
+    });
     revalidatePath("/admin/offers");
     revalidatePath("/offers");
+    revalidatePath("/trader/offers");
     revalidatePath("/");
     revalidateHomepageAndCatalogTags();
     redirect(`/admin/offers/${offer.id}`);

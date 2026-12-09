@@ -5,7 +5,8 @@ import { TraderPageHeader } from "@/components/trader/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { requireTraderSession } from "@/lib/auth/trader-session";
 import { prisma } from "@/lib/db/prisma";
-import { listPublishedPublicOffers } from "@/lib/offers/service";
+import { listPublishedTraderOffers } from "@/lib/offers/service";
+import { offerFrames } from "@/lib/offers/gallery";
 import {
   parseInterestSlugs,
   rankOffersByInterest,
@@ -17,7 +18,7 @@ export default async function TraderOffersPage() {
   const { locale, dict } = await getRequestDictionary();
   const t = dict.trader;
   const [offers, trader] = await Promise.all([
-    listPublishedPublicOffers(),
+    listPublishedTraderOffers(),
     prisma.traderAccount.findUnique({
       where: { id: session.sub },
       select: { interestCategorySlugs: true },
@@ -62,7 +63,9 @@ export default async function TraderOffersPage() {
                 ? o.product.nameAr || o.product.nameEn
                 : o.product.nameEn || o.product.nameAr
               : null;
-            const imagePath = o.imagePath || o.product?.images?.[0]?.path || null;
+            const frame = offerFrames(o)[0] ?? null;
+            const imagePath = frame?.path ?? null;
+            const plate = frame?.plate === true;
             const dealHref = `/trader/deals/new?title=${encodeURIComponent(
               (title || o.slug).slice(0, 200)
             )}`;
@@ -73,7 +76,7 @@ export default async function TraderOffersPage() {
               >
                 {/* Padding-bottom 75% locks 4:3 even when abspos img has a tall intrinsic size. */}
                 <div
-                  className="relative w-full overflow-hidden bg-[color:var(--rad-surface3)]"
+                  className={`relative w-full overflow-hidden ${plate ? "ro-brand-stage" : "bg-[color:var(--rad-surface3)]"}`}
                   data-offer-media
                   style={{ height: 0, paddingBottom: "75%" }}
                 >
@@ -82,7 +85,7 @@ export default async function TraderOffersPage() {
                     <img
                       src={imagePath}
                       alt=""
-                      className="absolute inset-0 size-full object-contain object-center"
+                      className={`absolute inset-0 size-full object-center ${plate ? "object-contain p-4" : "object-cover"}`}
                     />
                   ) : (
                     <div className="absolute inset-0 flex items-center justify-center bg-[color:var(--rad-surface2)] text-xs text-[color:var(--rad-tx3)]">

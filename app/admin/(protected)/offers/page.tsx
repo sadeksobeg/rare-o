@@ -53,6 +53,19 @@ export default async function AdminOffersPage({
       slug: o.slug,
       statusLabel: chip.label,
       pillTone: statusToneToPill(chip.tone),
+      audienceLabel:
+        o.audience === "trader"
+          ? ar
+            ? "التجّار"
+            : "Traders"
+          : o.audience === "public"
+            ? ar
+              ? "العملاء"
+              : "Customers"
+            : ar
+              ? "الجميع"
+              : "Everyone",
+      sortOrder: o.sortOrder,
       dealRef: o.dealProposal?.reference ?? null,
       updatedLabel: formatAdminDate(o.updatedAt, locale),
     };
@@ -84,6 +97,8 @@ export default async function AdminOffersPage({
           : "Search title or reference…",
         colTitle: ar ? "العنوان" : "Title",
         colStatus: a.colStatus,
+        colAudience: ar ? "الجمهور" : "Audience",
+        colOrder: ar ? "الترتيب" : "Order",
         colDeal: ar ? "الصفقة" : "Deal",
         colUpdated: ar ? "آخر تحديث" : "Updated",
         colActions: ar ? "إجراءات" : "Actions",

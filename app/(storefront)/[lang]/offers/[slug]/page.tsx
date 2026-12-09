@@ -3,6 +3,8 @@ import { ArrowRight } from "lucide-react";
 import { PageBody, PageStage } from "@/components/storefront/page-stage";
 import { Reveal } from "@/components/storefront/motion/reveal";
 import { ButtonLink } from "@/components/ui/button";
+import { OfferGallery } from "@/components/offers/offer-gallery";
+import { offerFrames } from "@/lib/offers/gallery";
 import { getPublishedPublicOfferBySlug } from "@/lib/offers/service";
 import { getRequestDictionary } from "@/lib/i18n/server";
 import { notFound } from "next/navigation";
@@ -62,6 +64,7 @@ export default async function PublicOfferDetailPage({
     locale === "ar"
       ? offer.summaryAr || offer.summaryEn
       : offer.summaryEn || offer.summaryAr;
+  const frames = offerFrames(offer);
 
   return (
     <article className="space-y-8 md:space-y-10">
@@ -86,6 +89,13 @@ export default async function PublicOfferDetailPage({
 
       <Reveal>
         <PageBody className="mx-auto max-w-3xl space-y-10">
+          {frames.length > 0 ? (
+            <OfferGallery
+              frames={frames}
+              title={title || offer.slug}
+              frameClassName="max-h-[42rem]"
+            />
+          ) : null}
           {summary ? (
             <div className="whitespace-pre-wrap text-base leading-relaxed text-ro-text-2 md:text-lg">
               {summary}

@@ -3,6 +3,7 @@ import { Card, DetailBack, DetailHeader } from "@/components/ui-kit";
 import { uiVisibleDealWhere } from "@/lib/admin/ui-hidden";
 import { prisma } from "@/lib/db/prisma";
 import { getRequestDictionary } from "@/lib/i18n/server";
+import { parseOfferGallery } from "@/lib/offers/gallery";
 import { statusToneToPill } from "@/lib/ui/pill-tone";
 import { getStatusChipProps } from "@/lib/ui/status-labels";
 import { notFound } from "next/navigation";
@@ -64,6 +65,9 @@ export default async function AdminOfferDetailPage({
               summaryAr: offer.summaryAr,
               summaryEn: offer.summaryEn,
               imagePath: offer.imagePath,
+              imagePlate: offer.imagePlate,
+              gallery: parseOfferGallery(offer.gallery),
+              audience: offer.audience,
               dealProposalId: offer.dealProposalId,
               productId: offer.productId,
               sortOrder: offer.sortOrder,
