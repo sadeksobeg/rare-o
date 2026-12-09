@@ -7,6 +7,7 @@ import {
 import { imageTone, type ImageTone } from "@/lib/catalog/image-tone";
 import { slotMeta } from "@/lib/catalog/media-slots";
 import { oudParams, type OudParams } from "@/lib/catalog/oud-geometry";
+import { omitOudAnatomy } from "@/lib/catalog/oud-anatomy";
 import { collectOudSpecItems, parseOudSpecs, type OudSpecItem } from "@/lib/catalog/oud-specs";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
@@ -80,6 +81,8 @@ type Row = {
   specsTextEn: string;
   oudSpecs: unknown;
   mediaPresentation?: string | null;
+  showOudAnatomy?: boolean | null;
+  shippingClass?: string | null;
   category: { nameAr: string; nameEn: string; slug: string } | null;
   images: {
     path: string;
@@ -112,14 +115,21 @@ export async function buildPiece(row: Row, locale: Locale, dict: Dictionary): Pr
   const ar = locale === "ar";
   const name = localizedName(locale, row.nameAr, row.nameEn) || row.slug;
   const copy = dict.product.oudSpecs;
-  const specs = collectOudSpecItems(
-    parseOudSpecs(row.oudSpecs),
-    locale,
-    copy.mm,
-    copy.standardNeckYes,
-    copy.standardNeckNo,
-    { fixed: copy.bridgeMountFixed, floating: copy.bridgeMountFloating }
-  ).map((s) => ({ ...s, label: copy[s.key] }));
+  const omit = omitOudAnatomy({
+    showOudAnatomy: row.showOudAnatomy,
+    shippingClass: row.shippingClass,
+    category: row.category,
+  });
+  const specs = omit
+    ? []
+    : collectOudSpecItems(
+        parseOudSpecs(row.oudSpecs),
+        locale,
+        copy.mm,
+        copy.standardNeckYes,
+        copy.standardNeckNo,
+        { fixed: copy.bridgeMountFixed, floating: copy.bridgeMountFloating }
+      ).map((s) => ({ ...s, label: copy[s.key] }));
   const modelName = localizedName(locale, row.modelNameAr ?? "", row.modelNameEn ?? "");
   const modelNumber = (row.modelNumber ?? "").trim();
   const presentation = piecePresentationFromProduct(row.mediaPresentation);
@@ -153,7 +163,7 @@ export async function buildPiece(row: Row, locale: Locale, dict: Dictionary): Pr
     })
   );
   const pick = (a: string, e: string) => meaningful(ar ? a : e) || meaningful(ar ? e : a);
-  const oud = specs.length ? oudParams(row.oudSpecs) : null;
+  const oud = omit || specs.length === 0 ? null : oudParams(row.oudSpecs);
   if (oud && (modelName || modelNumber)) {
     oud.mark = { name: modelName, number: modelNumber };
   }
@@ -165,16 +175,18 @@ export async function buildPiece(row: Row, locale: Locale, dict: Dictionary): Pr
     modelNumber,
     category: row.category ? localizedName(locale, row.category.nameAr, row.category.nameEn) : "",
     categorySlug: row.category?.slug ?? null,
-    isOud: Boolean(row.category?.slug.includes("oud")) || specs.length > 0,
+    isOud: omit ? false : Boolean(row.category?.slug.includes("oud")) || specs.length > 0,
     presentation,
     views,
     video: row.images.find((i) => i.kind === "video")?.path ?? null,
     audio: row.images.find((i) => i.kind === "audio")?.path ?? null,
     description: pick(row.descriptionAr, row.descriptionEn),
-    extras: pick(row.specsTextAr, row.specsTextEn)
-      .split(/\r?\n|•/)
-      .map((l) => meaningful(l.replace(/^[-–*]\s*/, "")))
-      .filter((l, i, all) => l && all.indexOf(l) === i),
+    extras: omit
+      ? []
+      : pick(row.specsTextAr, row.specsTextEn)
+          .split(/\r?\n|•/)
+          .map((l) => meaningful(l.replace(/^[-–*]\s*/, "")))
+          .filter((l, i, all) => l && all.indexOf(l) === i),
     specs,
     oud,
   };

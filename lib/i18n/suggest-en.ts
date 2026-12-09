@@ -2,9 +2,8 @@ import { transliterateArabic } from "@/lib/catalog/slug";
 
 /**
  * Draft Arabic → English suggestion for catalog admin fields.
- * Tries MyMemory, then Google gtx (unofficial), then a local glossary /
- * transliteration draft. Result is always a draft — admin must review
- * (storefront copy should be real translations).
+ * Real translation only (Google, then MyMemory). Never a letter-by-letter
+ * romanization — that is for slugs, not product copy. Admin still reviews.
  */
 export async function suggestEnglishFromArabic(
   text: string
@@ -13,14 +12,11 @@ export async function suggestEnglishFromArabic(
   if (!q) return { ok: false, error: "EMPTY" };
   if (q.length > 4500) return { ok: false, error: "TOO_LONG" };
 
-  const fromMemory = await tryMyMemory(q, "ar|en");
-  if (fromMemory) return { ok: true, text: fromMemory };
+  const translated = await translateLong(q, "ar", "en", "ar|en");
+  if (translated) return { ok: true, text: translated };
 
-  const fromGtx = await tryGoogleGtx(q, "ar", "en");
-  if (fromGtx) return { ok: true, text: fromGtx };
-
-  const local = localDraftEnglish(q);
-  if (local) return { ok: true, text: local };
+  const known = exactGlossary(q, "ar-en");
+  if (known) return { ok: true, text: known };
 
   return { ok: false, error: "UPSTREAM" };
 }
@@ -33,11 +29,11 @@ export async function suggestArabicFromEnglish(
   if (!q) return { ok: false, error: "EMPTY" };
   if (q.length > 4500) return { ok: false, error: "TOO_LONG" };
 
-  const fromMemory = await tryMyMemory(q, "en|ar");
-  if (fromMemory) return { ok: true, text: fromMemory };
+  const translated = await translateLong(q, "en", "ar", "en|ar");
+  if (translated) return { ok: true, text: translated };
 
-  const fromGtx = await tryGoogleGtx(q, "en", "ar");
-  if (fromGtx) return { ok: true, text: fromGtx };
+  const known = exactGlossary(q, "en-ar");
+  if (known) return { ok: true, text: known };
 
   return { ok: false, error: "UPSTREAM" };
 }
@@ -100,49 +96,64 @@ const GLOSSARY: [string, string][] = [
   ["عود", "oud"],
 ];
 
-function localDraftEnglish(q: string): string | null {
-  let remaining = q;
-  const parts: string[] = [];
+function exactGlossary(q: string, dir: SuggestDir): string | null {
+  const key = q.trim();
+  if (!key || key.length > 80) return null;
+  if (dir === "ar-en") return GLOSSARY.find(([ar]) => ar === key)?.[1] ?? null;
+  return GLOSSARY.find(([, en]) => en.toLowerCase() === key.toLowerCase())?.[0] ?? null;
+}
 
-  // Phrase / word greedy replace (longest glossary entries first)
-  const sorted = [...GLOSSARY].sort((a, b) => b[0].length - a[0].length);
-  while (remaining.trim()) {
-    let matched = false;
-    const trimmed = remaining.trimStart();
-    const leadingWs = remaining.length - trimmed.length;
-    if (leadingWs) {
-      parts.push(remaining.slice(0, leadingWs));
-      remaining = trimmed;
-    }
-    for (const [ar, en] of sorted) {
-      if (remaining.startsWith(ar)) {
-        parts.push(en);
-        remaining = remaining.slice(ar.length);
-        matched = true;
-        break;
-      }
-    }
-    if (matched) continue;
-    // Take one Arabic / Latin token
-    const m = remaining.match(/^[\u0600-\u06FFA-Za-z0-9]+|^./u);
-    if (!m) break;
-    const token = m[0];
-    if (/[\u0600-\u06FF]/.test(token)) {
-      const latin = transliterateArabic(token).replace(/-/g, "");
-      parts.push(latin || token);
-    } else {
-      parts.push(token);
-    }
-    remaining = remaining.slice(token.length);
+/** True when the "translation" is a warning or the source spelled in Latin letters. */
+export function translationIsUsable(source: string, translated: string): boolean {
+  const t = translated.trim();
+  if (!t || t === source.trim()) return false;
+  if (/MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID LANGUAGE PAIR|USAGE LIMITS/i.test(t)) {
+    return false;
   }
+  const roman = transliterateArabic(source).replace(/-/g, "").toLowerCase();
+  const got = t.toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (roman.length >= 12 && got === roman) return false;
+  return true;
+}
 
-  const joined = parts.join("").replace(/\s+/g, " ").trim();
-  if (!joined) return null;
-  // Title-case words for a readable draft name
-  return joined
-    .split(" ")
-    .map((w) => (w ? w.charAt(0).toUpperCase() + w.slice(1) : w))
-    .join(" ");
+function splitForTranslation(text: string, size: number): string[] {
+  const out: string[] = [];
+  for (const block of text.split(/\n+/)) {
+    let rest = block.trim();
+    while (rest.length > size) {
+      let cut = rest.lastIndexOf(" ", size);
+      if (cut < Math.floor(size * 0.4)) cut = size;
+      out.push(rest.slice(0, cut).trim());
+      rest = rest.slice(cut).trim();
+    }
+    if (rest) out.push(rest);
+  }
+  return out;
+}
+
+async function translateLong(
+  text: string,
+  sl: string,
+  tl: string,
+  langpair: string
+): Promise<string | null> {
+  const parts = splitForTranslation(text, 420);
+  const done: string[] = [];
+  for (const part of parts) {
+    const google = await tryGoogle(part, sl, tl);
+    if (google && translationIsUsable(part, google)) {
+      done.push(google);
+      continue;
+    }
+    const memory = await tryMyMemory(part, langpair);
+    if (memory && translationIsUsable(part, memory)) {
+      done.push(memory);
+      continue;
+    }
+    return null;
+  }
+  const joined = done.join(" ").replace(/[ \t]+/g, " ").trim();
+  return joined || null;
 }
 
 async function tryMyMemory(q: string, langpair: string): Promise<string | null> {
@@ -163,24 +174,41 @@ async function tryMyMemory(q: string, langpair: string): Promise<string | null> 
     };
     const translated = data.responseData?.translatedText?.trim() ?? "";
     if (!translated || data.responseStatus !== 200) return null;
-    if (translated === q) return null;
+    if (!translationIsUsable(q, translated)) return null;
     return translated;
   } catch {
     return null;
   }
 }
 
-async function tryGoogleGtx(q: string, sl: string, tl: string): Promise<string | null> {
+/** `gtx` is rate-limited (429). These public clients still return a translation. */
+const GOOGLE_CLIENTS = ["dict-chrome-ex", "at"] as const;
+
+async function tryGoogle(q: string, sl: string, tl: string): Promise<string | null> {
+  for (const client of GOOGLE_CLIENTS) {
+    const translated = await tryGoogleClient(q, sl, tl, client);
+    if (translated) return translated;
+  }
+  return null;
+}
+
+async function tryGoogleClient(
+  q: string,
+  sl: string,
+  tl: string,
+  client: string
+): Promise<string | null> {
   const url = new URL("https://translate.googleapis.com/translate_a/single");
-  url.searchParams.set("client", "gtx");
+  url.searchParams.set("client", client);
   url.searchParams.set("sl", sl);
   url.searchParams.set("tl", tl);
   url.searchParams.set("dt", "t");
-  url.searchParams.set("q", q.slice(0, 900));
+  url.searchParams.set("q", q);
   try {
     const res = await fetch(url.toString(), {
       method: "GET",
-      signal: AbortSignal.timeout(8000),
+      headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0" },
+      signal: AbortSignal.timeout(12000),
       cache: "no-store",
     });
     if (!res.ok) return null;
@@ -190,7 +218,7 @@ async function tryGoogleGtx(q: string, sl: string, tl: string): Promise<string |
       .map((row) => (Array.isArray(row) && typeof row[0] === "string" ? row[0] : ""))
       .join("");
     const translated = parts.trim();
-    if (!translated || translated === q) return null;
+    if (!translationIsUsable(q, translated)) return null;
     return translated;
   } catch {
     return null;

@@ -2,6 +2,9 @@
  * Closure E2 — lightweight unit-style checks (no test framework).
  * Run: npm run test:e2-unit
  */
+import { omitOudAnatomy } from "../lib/catalog/oud-anatomy";
+import { transliterateArabic } from "../lib/catalog/slug";
+import { translationIsUsable } from "../lib/i18n/suggest-en";
 import {
   collectOudSpecItems,
   oudSpecsFromFormData,
@@ -100,6 +103,34 @@ async function main() {
   const fromForm = oudSpecsFromFormData(fd);
   assert(fromForm?.wood?.back?.ar === "جوز", "oudSpecsFromFormData wood");
   assert(fromForm?.measures?.faceWidthMm === 350, "oudSpecsFromFormData measure");
+  const oudCat = { slug: "oud-vip", nameAr: "عود توقيع", nameEn: "VIP oud" };
+  const accessoryCat = { slug: "accessories", nameAr: "إكسسوارات", nameEn: "Accessories" };
+  const rishaCat = { slug: "risha", nameAr: "ريشة", nameEn: "Risha" };
+  const rashaCat = { slug: "custom-pick", nameAr: "رشة جلد", nameEn: "Leather pick" };
+  assert(!omitOudAnatomy({ showOudAnatomy: null, category: oudCat, shippingClass: "oud" }), "oud keeps anatomy");
+  assert(omitOudAnatomy({ showOudAnatomy: null, category: accessoryCat, shippingClass: "oud" }), "accessory category hides anatomy");
+  assert(omitOudAnatomy({ showOudAnatomy: null, category: rishaCat, shippingClass: "other" }), "risha hides anatomy");
+  assert(omitOudAnatomy({ showOudAnatomy: null, category: rashaCat, shippingClass: "other" }), "رشة hides anatomy");
+  assert(!omitOudAnatomy({ showOudAnatomy: null, category: oudCat, shippingClass: "accessory" }), "oud category is not hidden by accessory shipping");
+  assert(omitOudAnatomy({ showOudAnatomy: false, category: oudCat, shippingClass: "oud" }), "admin can hide anatomy on any piece");
+  assert(!omitOudAnatomy({ showOudAnatomy: true, category: accessoryCat, shippingClass: "accessory" }), "admin can keep anatomy");
+  const arabicSentence = "قطعة مصنوعة في الورشة من خشب الجوز للمقتني";
+  assert(translationIsUsable("عود", "oud"), "short translation is kept");
+  assert(
+    !translationIsUsable("نص", "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS"),
+    "quota warning is rejected"
+  );
+  assert(
+    !translationIsUsable(arabicSentence, transliterateArabic(arabicSentence).replace(/-/g, " ")),
+    "letter-by-letter romanization is rejected"
+  );
+  assert(
+    translationIsUsable(
+      arabicSentence,
+      "A piece made in the workshop from walnut wood for the collector."
+    ),
+    "real sentence translation is kept"
+  );
 
   assert(surfaceFromPathname("/catalog") === "storefront", "surface storefront");
   assert(surfaceFromPathname("/admin/deals") === "admin", "surface admin");
