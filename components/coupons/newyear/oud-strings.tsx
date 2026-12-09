@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 import { pluck, prepareSound, setSoundEnabled, useSoundEnabled } from "@/components/storefront/story/oud-sound";
 
@@ -45,7 +45,8 @@ export function OudStrings({ lang, alt }: { lang: "ar" | "en"; alt: string }) {
   const lineRefs = useRef<Array<SVGGElement | null>>([]);
   const last = useRef<{ x: number; y: number } | null>(null);
   const touched = useRef(false);
-  const [note, setNote] = useState<{ i: number; n: number } | null>(null);
+  const ringsRef = useRef<HTMLSpanElement>(null);
+  const lastRing = useRef(0);
 
   const hit = useCallback((i: number, velocity: number, audible = true) => {
     const g = lineRefs.current[i];
@@ -54,10 +55,16 @@ export function OudStrings({ lang, alt }: { lang: "ar" | "en"; alt: string }) {
       void g.getBoundingClientRect();
       g.classList.add("is-hit");
     }
-    if (audible) {
-      pluck(NOTES[i].hz, velocity);
-      setNote((p) => ({ i, n: (p?.n ?? 0) + 1 }));
+    // A ring of light leaves the rosette, like the sound leaving the bowl.
+    const now = performance.now();
+    if (ringsRef.current && now - lastRing.current > 90) {
+      lastRing.current = now;
+      const ring = document.createElement("i");
+      ring.style.setProperty("--s", String(0.7 + velocity * 0.9));
+      ringsRef.current.appendChild(ring);
+      window.setTimeout(() => ring.remove(), 1700);
     }
+    if (audible) pluck(NOTES[i].hz, velocity);
   }, []);
 
   // A quiet visual strum so the strings announce themselves (no sound).
@@ -130,6 +137,10 @@ export function OudStrings({ lang, alt }: { lang: "ar" | "en"; alt: string }) {
     <div className="ny-oud-frame">
       {/* eslint-disable-next-line @next/next/no-img-element -- lab hero, a static brand photograph */}
       <img src="/brand/lab/oud-cut2.webp" alt={alt} width={VB.w} height={VB.h} fetchPriority="high" />
+      <span className="ny-sheen" aria-hidden />
+      {/* eslint-disable-next-line @next/next/no-img-element -- the oud's reflection on the stage floor */}
+      <img className="ny-reflect" src="/brand/lab/oud-cut2.webp" alt="" aria-hidden />
+      <span className="ny-rings" ref={ringsRef} aria-hidden />
       <svg
         ref={svgRef}
         viewBox={`0 0 ${VB.w} ${VB.h}`}
@@ -168,17 +179,7 @@ export function OudStrings({ lang, alt }: { lang: "ar" | "en"; alt: string }) {
           {sound ? <Volume2 size={16} strokeWidth={1.5} aria-hidden /> : <VolumeX size={16} strokeWidth={1.5} aria-hidden />}
           {sound ? (lang === "ar" ? "صوت العود يعمل" : "Oud sound on") : lang === "ar" ? "شغّل صوت العود" : "Turn on the oud"}
         </button>
-        <span className="ny-hint" aria-live="polite">
-          {note ? (
-            <span key={note.n} className="ny-notename">
-              {lang === "ar" ? NOTES[note.i].ar : NOTES[note.i].en}
-            </span>
-          ) : lang === "ar" ? (
-            "مرّر إصبعك على الأوتار واعزف"
-          ) : (
-            "Sweep across the strings to play"
-          )}
-        </span>
+        <span className="ny-hint">{lang === "ar" ? "مرّر إصبعك على الأوتار واعزف" : "Sweep across the strings to play"}</span>
       </div>
     </div>
   );
@@ -199,4 +200,90 @@ export function playPrize(rarity: "common" | "rare" | "epic" | "legendary") {
 export function knock() {
   prepareSound();
   pluck(65.41, 0.9);
+}
+
+/** Gold dust rising through the spotlight, and a gentle 3D tilt that follows the pointer. */
+export function StageLife() {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = ref.current;
+    const ctx = canvas?.getContext("2d");
+    const stage = canvas?.parentElement;
+    if (!canvas || !ctx || !stage) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const gold = getComputedStyle(stage).getPropertyValue("--amber-400").trim() || "rgb(196 165 116)";
+    const cream = getComputedStyle(stage).getPropertyValue("--sand-200").trim() || "rgb(244 231 216)";
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    let w = 0;
+    let h = 0;
+    const size = () => {
+      w = stage.clientWidth;
+      h = stage.clientHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    size();
+    const motes = Array.from({ length: 46 }, () => ({ x: Math.random(), y: Math.random(), r: Math.random() * 1.8 + 0.4, v: Math.random() * 0.0009 + 0.0003, p: Math.random() * 6.28, c: Math.random() < 0.7 ? gold : cream }));
+    let raf = 0;
+    let visible = true;
+    const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
+    io.observe(stage);
+    const draw = (t: number) => {
+      raf = requestAnimationFrame(draw);
+      if (!visible) return;
+      ctx.clearRect(0, 0, w, h);
+      for (const m of motes) {
+        if (!reduce) {
+          m.y -= m.v;
+          if (m.y < -0.02) {
+            m.y = 1.02;
+            m.x = 0.25 + Math.random() * 0.5;
+          }
+        }
+        const x = (m.x + Math.sin(t / 1400 + m.p) * 0.012) * w;
+        const y = m.y * h;
+        const fade = Math.min(1, m.y * 3) * Math.min(1, (1 - m.y) * 4);
+        ctx.globalAlpha = 0.75 * fade * (0.6 + 0.4 * Math.sin(t / 500 + m.p));
+        ctx.fillStyle = m.c;
+        ctx.beginPath();
+        ctx.arc(x, y, m.r, 0, 6.28);
+        ctx.fill();
+      }
+    };
+    raf = requestAnimationFrame(draw);
+    window.addEventListener("resize", size);
+
+    // Tilt: only for a mouse, never for touch or reduced motion.
+    const fine = window.matchMedia("(pointer: fine)").matches && !reduce;
+    let tx = 0;
+    let ty = 0;
+    let cx = 0;
+    let cy = 0;
+    let tiltRaf = 0;
+    const onMove = (e: PointerEvent) => {
+      const r = stage.getBoundingClientRect();
+      tx = ((e.clientX - r.left) / r.width - 0.5) * 2;
+      ty = ((e.clientY - r.top) / r.height - 0.5) * 2;
+    };
+    const tilt = () => {
+      tiltRaf = requestAnimationFrame(tilt);
+      cx += (tx - cx) * 0.06;
+      cy += (ty - cy) * 0.06;
+      stage.style.setProperty("--tx", cx.toFixed(3));
+      stage.style.setProperty("--ty", cy.toFixed(3));
+    };
+    if (fine) {
+      window.addEventListener("pointermove", onMove);
+      tiltRaf = requestAnimationFrame(tilt);
+    }
+    return () => {
+      cancelAnimationFrame(raf);
+      cancelAnimationFrame(tiltRaf);
+      io.disconnect();
+      window.removeEventListener("resize", size);
+      window.removeEventListener("pointermove", onMove);
+    };
+  }, []);
+  return <canvas ref={ref} className="ny-dust" aria-hidden />;
 }

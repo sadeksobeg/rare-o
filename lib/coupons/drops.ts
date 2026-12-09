@@ -82,6 +82,8 @@ export type ChestResult =
         type: string;
         value: number;
         maxDiscount: number | null;
+        minSubtotal: number | null;
+        excludeSale: boolean;
         currency: string;
         endsAt: Date | null;
         template: string;
@@ -109,6 +111,8 @@ async function describe(claim: { prizeId: string; codeId: string }, again: boole
       type: c.type,
       value: Number(c.value),
       maxDiscount: c.maxDiscount == null ? null : Number(c.maxDiscount),
+      minSubtotal: c.minSubtotal == null ? null : Number(c.minSubtotal),
+      excludeSale: c.excludeSale,
       currency: c.currency,
       endsAt: c.endsAt,
       template: c.template,

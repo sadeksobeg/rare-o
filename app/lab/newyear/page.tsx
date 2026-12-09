@@ -1,8 +1,9 @@
 import "@/styles/newyear-lab.css";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Gift, Sparkles } from "lucide-react";
-import { OudStrings } from "@/components/coupons/newyear/oud-strings";
+import { Crown, Gem, Gift, Percent, Sparkles, Truck } from "lucide-react";
+import { OudStrings, StageLife } from "@/components/coupons/newyear/oud-strings";
+import { Halo } from "@/components/coupons/newyear/halo";
 import { CouponCard, artFromCampaign } from "@/components/coupons/coupon-art";
 import { ChestStage, type StageCopy } from "@/components/coupons/newyear/chest-stage";
 import { CopyCode } from "@/components/coupons/newyear/copy-code";
@@ -45,7 +46,8 @@ const T = {
     timelineTitle: "أربع ليالٍ، أربعة أوتار",
     timelineSub: "كل الأوقات بتوقيت دمشق.",
     state: { live: "مفتوح الآن", upcoming: "قريباً", ended: "انتهى", soldout: "نفدت الخزائن" },
-    oddsTitle: "النِّسب، بلا أسرار",
+    oddsTitle: "ما تخبّئه الخزائن",
+    marquee: ["خصم حتى 20%", "شحن مجاني", "هدية 100$", "أربع ليالٍ فقط", "خزنة لكل رقم هاتف"],
     oddsSub: "احتمال كل هدية في الليلة الحالية، وما تبقّى منها لحظة تحميل الصفحة.",
     left: "تبقّى",
     ticketTitle: "تذكرة السنة الجديدة",
@@ -80,7 +82,17 @@ const T = {
       ended: "انتهت خزائن هذا الموسم. شكراً لأنك عزفت معنا.",
       soldout: "نفدت خزائن هذه الليلة. انتظر الليلة التالية.",
       units: ["يوم", "ساعة", "دقيقة", "ثانية"],
-      rarity: { common: "قرار", rare: "جواب", epic: "طرب", legendary: "سلطنة" },
+      rarity: { common: "هدية", rare: "نادرة", epic: "ثمينة", legendary: "أسطورية" },
+      chests: ["خزنة الشمسية", "خزنة الصدف", "خزنة الأرز"],
+      teaser: "قد تخبّئ حتى 100$",
+      valueTitle: "هديتك على أعوادنا",
+      valueSub: "هكذا يصبح السعر بعد هديتك، على قطعٍ من مجموعتنا.",
+      after: "وفّرت",
+      freeShip: "+ شحن مجاني",
+      minNote: "تنطبق على الطلبات من {min}",
+      saleNote: "مخفّضة أصلاً — لا تُجمع مع الهدية",
+      shop: "اختر عودك الآن",
+      validUntil: "صالحة حتى",
       errors: {
         NO_DROP: "هذه الليلة غير موجودة.",
         NOT_LIVE: "الخزائن غير مفتوحة الآن.",
@@ -117,7 +129,8 @@ const T = {
     timelineTitle: "Four nights, four strings",
     timelineSub: "All times are Damascus time.",
     state: { live: "Open now", upcoming: "Soon", ended: "Ended", soldout: "Sold out" },
-    oddsTitle: "The odds, openly",
+    oddsTitle: "What the chests hide",
+    marquee: ["Up to 20% off", "Free shipping", "A $100 gift", "Four nights only", "One chest per phone"],
     oddsSub: "The chance of each gift tonight, and what was left when the page loaded.",
     left: "left",
     ticketTitle: "The New Year ticket",
@@ -152,7 +165,17 @@ const T = {
       ended: "This season's cases are over. Thank you for playing with us.",
       soldout: "Tonight's cases are gone. Wait for the next night.",
       units: ["days", "hours", "minutes", "seconds"],
-      rarity: { common: "Qarar", rare: "Jawab", epic: "Tarab", legendary: "Saltana" },
+      rarity: { common: "Gift", rare: "Rare", epic: "Precious", legendary: "Legendary" },
+      chests: ["The rosette chest", "The pearl chest", "The cedar chest"],
+      teaser: "May hide up to $100",
+      valueTitle: "Your gift on our ouds",
+      valueSub: "This is the price after your gift, on pieces from our collection.",
+      after: "You save",
+      freeShip: "+ free shipping",
+      minNote: "Applies to requests from {min}",
+      saleNote: "Already on sale — not combined",
+      shop: "Choose your oud now",
+      validUntil: "Valid until",
       errors: {
         NO_DROP: "This night does not exist.",
         NOT_LIVE: "The cases are not open right now.",
@@ -183,9 +206,17 @@ export default async function NewYearLabPage({ searchParams }: { searchParams: P
       where: { status: "published", retailPrice: { not: null }, category: { slug: { startsWith: "oud" } } },
       orderBy: [{ retailPrice: "desc" }],
       take: 4,
-      select: { id: true, slug: true, nameAr: true, nameEn: true, retailPrice: true, currency: true, category: { select: { slug: true } }, images: { where: { kind: "image" }, orderBy: { sortOrder: "asc" }, take: 1, select: { path: true } } },
+      select: { id: true, slug: true, nameAr: true, nameEn: true, retailPrice: true, compareAtPrice: true, currency: true, category: { select: { slug: true } }, images: { where: { kind: "image" }, orderBy: { sortOrder: "asc" }, take: 1, select: { path: true } } },
     }),
   ]);
+  const stageProducts = products.map((p) => ({
+    slug: p.slug,
+    name: lang === "ar" ? p.nameAr : p.nameEn || p.nameAr,
+    price: Number(p.retailPrice),
+    compareAt: p.compareAtPrice == null ? null : Number(p.compareAtPrice),
+    currency: p.currency ?? "USD",
+    image: editorialImageForProduct({ path: p.images[0]?.path, categorySlug: p.category?.slug, seed: p.slug }) ?? null,
+  }));
   const current = drops.find((d) => d.state === "live") ?? drops.find((d) => d.state === "upcoming") ?? null;
   const origin = "https://rareoud.com";
   const ticketArt =
@@ -226,10 +257,27 @@ export default async function NewYearLabPage({ searchParams }: { searchParams: P
           </div>
           <figure className="ny-oud">
             <span className="ny-spot" aria-hidden />
+            <Halo />
+            <StageLife />
             <span className="ny-bigyear ny-num" aria-hidden dir="ltr"><span>20</span><span>27</span></span>
             <OudStrings lang={lang} alt={t.oudAlt} />
           </figure>
         </header>
+
+        <div className="ny-marquee" aria-hidden>
+          <div>
+            {[0, 1, 2].map((k) => (
+              <span key={k}>
+                {t.marquee.map((x) => (
+                  <span key={x}>
+                    <b>{x}</b>
+                    <i>✦</i>
+                  </span>
+                ))}
+              </span>
+            ))}
+          </div>
+        </div>
 
         <section id="chests" className="ny-section">
           <h2 className="ny-h2 ny-display">{t.chestsTitle}</h2>
@@ -238,6 +286,8 @@ export default async function NewYearLabPage({ searchParams }: { searchParams: P
             lang={lang}
             origin={origin}
             copy={t.stage}
+            products={stageProducts}
+            shopHref={`/${lang}/catalog`}
             drop={
               current
                 ? {
@@ -293,24 +343,29 @@ export default async function NewYearLabPage({ searchParams }: { searchParams: P
 
         {current ? (
           <section className="ny-section !pt-0">
-            <div className="ny-glass mx-auto max-w-3xl p-6 sm:p-10">
+            <div>
               <h2 className="ny-h2 ny-display">{t.oddsTitle}</h2>
               <p className="ny-sub">{t.oddsSub}</p>
-              <div className="ny-odds mt-8">
-                {current.odds.map((o) => (
-                  <div key={o.rarity} className={`ny-odd r-${o.rarity}`}>
-                    <span className="font-semibold">
-                      {t.stage.rarity[o.rarity]} · <span className="text-[color:var(--plum-200)]">{lang === "ar" ? o.labelAr : o.labelEn}</span>
-                    </span>
-                    <span className="ny-bar" aria-hidden>
-                      <i style={{ "--p": Math.max(0.02, o.percent / 100) } as React.CSSProperties} />
-                    </span>
-                    <span className="ny-num text-lg" dir="ltr">{o.percent}%</span>
-                    <span className="col-span-3 -mt-2 text-xs text-[color:var(--plum-200)]">
-                      {t.left} <bdi dir="ltr">{o.remaining}</bdi>
-                    </span>
-                  </div>
-                ))}
+              <div className="ny-loot">
+                {current.odds.map((o) => {
+                  const Icon = { common: Percent, rare: Truck, epic: Gem, legendary: Crown }[o.rarity];
+                  return (
+                    <div key={o.rarity} className={`ny-loot-card r-${o.rarity}`}>
+                      <span className="ny-loot-gem" aria-hidden>
+                        <Icon size={26} strokeWidth={1.5} />
+                      </span>
+                      <span className="ny-rarity">{t.stage.rarity[o.rarity]}</span>
+                      <b className="ny-display">{lang === "ar" ? o.labelAr : o.labelEn}</b>
+                      <span className="ny-loot-odds ny-num" dir="ltr">{o.percent}%</span>
+                      <span className="ny-bar" aria-hidden>
+                        <i style={{ "--p": Math.max(0.03, o.percent / 100) } as React.CSSProperties} />
+                      </span>
+                      <small>
+                        {t.left} <bdi dir="ltr">{o.remaining}</bdi>
+                      </small>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </section>

@@ -19,6 +19,8 @@ export type ChestOutcome =
         type: string;
         value: number;
         maxDiscount: number | null;
+        minSubtotal: number | null;
+        excludeSale: boolean;
         currency: string;
         endsAt: string | null;
         template: string;
