@@ -25,6 +25,8 @@ export type InventoryRow = {
   tracked: boolean;
   retail: number;
   offer: number;
+  /** Trader orders take the offer pile (true) or, as before the split, retail (false). */
+  fromOffer: boolean;
   held: number;
   threshold: number;
   offers: InventoryOffer[];
@@ -49,7 +51,9 @@ function RowEditor({
   const [threshold, setThreshold] = useState(row.threshold);
   const total = houseTotal({ tracked, retail, offer, held });
   const alert = retailAlert(tracked ? retail : null, threshold);
-  const offerState = retailAlert(tracked ? offer : null, threshold);
+  // Saved mode, or the mode a save would set once the offer quantity is edited.
+  const fromOffer = tracked && (offer !== row.offer ? offer > 0 : row.fromOffer);
+  const offerState = retailAlert(fromOffer ? offer : null, threshold);
   const tone =
     alert === "out" || offerState === "out"
       ? "out"
@@ -111,7 +115,7 @@ function RowEditor({
           )}
         >
           {copy.alert[alert]}
-          {tracked ? <span className="mx-1">· {copy.offerAlert[offerState === "untracked" ? "ok" : offerState]}</span> : null}
+          {fromOffer ? <span className="mx-1">· {copy.offerAlert[offerState === "untracked" ? "ok" : offerState]}</span> : null}
         </p>
       </div>
 
@@ -150,6 +154,9 @@ function RowEditor({
           {pending ? copy.saving : copy.save}
         </button>
       </div>
+      {tracked && !fromOffer ? (
+        <p className="text-xs text-[color:var(--rad-tx2)]">{copy.offerLegacy}</p>
+      ) : null}
       {tracked && offer > 0 && !publishedOffer ? (
         <p className="text-xs text-[color:var(--rad-tx2)]">{copy.offerHidden}</p>
       ) : null}
@@ -217,6 +224,7 @@ type Copy = {
   saved: string;
   noOffer: string;
   offerHidden: string;
+  offerLegacy: string;
   empty: string;
   rule: string;
   lowCount: string;
@@ -294,7 +302,7 @@ export function InventoryBoard({
           retail: "التجزئة",
           retailHint: "طلبات المتجر تسحب من هنا فقط.",
           offer: "عروض الجملة",
-          offerHint: "طلبات الجملة تسحب من هنا، ولا تظهر في المتجر.",
+          offerHint: "عند تخصيص كمية هنا تسحب طلبات الجملة منها، ولا تظهر في المتجر.",
           held: "مجمّد",
           heldHint: "يبقى ضمن المخزون الشامل، بلا بيع.",
           threshold: "تنبيه عند",
@@ -305,8 +313,9 @@ export function InventoryBoard({
           saved: "تم حفظ التوزيع.",
           noOffer: "لا عرض مرتبط بعد.",
           offerHidden: "لا عرض منشور مرتبط. الكمية تبقى لطلبات الجملة ولا تظهر في المتجر.",
+          offerLegacy: "لا كمية مخصصة لعروض الجملة، فطلبات التجار تسحب من التجزئة كما كانت. خصّص كمية هنا ليصبح للجملة مخزونها المستقل.",
           empty: "لا منتجات بعد. أضفها من صفحة المنتجات.",
-          rule: "طلب المتجر يسحب من التجزئة فقط. طلب الجملة يسحب من عروض الجملة فقط. المجمّد لا يُباع.",
+          rule: "طلب المتجر يسحب من التجزئة فقط. طلب الجملة يسحب من عروض الجملة إذا خُصّصت لها كمية، وإلا من التجزئة كما كان. المجمّد لا يُباع.",
           lowCount: "تجزئة تقترب من النفاد",
           outCount: "تجزئة نفدت",
           offerLowCount: "عروض جملة تقترب من النفاد",
@@ -326,7 +335,7 @@ export function InventoryBoard({
           },
           guideTitle: "كيف يُوزَّع المخزون",
           guideRetail: "عرض المتجر كميته تجزئة، وطلب الزبون يسحب منها.",
-          guideWholesale: "عرض التجار كميته جملة، وطلب التاجر يسحب منها.",
+          guideWholesale: "عرض التجار كميته جملة، وطلب التاجر يسحب منها. القطعة التي لم تُخصَّص لها كمية جملة يبقى التاجر يطلبها من التجزئة كما كان.",
           guideHeld: "المجمّد يبقى في المخزون الشامل ولا يُباع.",
           guideHold: "الطلب غير المكتمل يعلّق قطعه حتى تنتهي المدة، ثم يُلغى وتعود القطع. البيع المكتمل أو المؤكَّد دفعه يبقى. طلب الجملة بعد تأكيده لا يُلغى تلقائياً.",
           holdLabel: "مدة التعليق بالساعات",
@@ -343,7 +352,7 @@ export function InventoryBoard({
           retail: "Retail",
           retailHint: "Shop orders take only this pile.",
           offer: "Wholesale offers",
-          offerHint: "Wholesale orders take this pile. It stays off the shop.",
+          offerHint: "Once set, wholesale orders take this pile. It stays off the shop.",
           held: "Held",
           heldHint: "Stays inside the house total and is not sold.",
           threshold: "Warn at",
@@ -354,8 +363,9 @@ export function InventoryBoard({
           saved: "Split saved.",
           noOffer: "No linked offer yet.",
           offerHidden: "No published offer is linked. This quantity still serves wholesale orders and stays off the shop.",
+          offerLegacy: "No wholesale quantity is set, so trader orders take retail, as before. Set one here to give wholesale its own stock.",
           empty: "No products yet. Add them from the products page.",
-          rule: "Shop orders take retail only. Wholesale orders take the wholesale-offer pile only. Held stock is not sold.",
+          rule: "Shop orders take retail only. Wholesale orders take the wholesale-offer pile once it is set, and retail until then, as before. Held stock is not sold.",
           lowCount: "Retail running low",
           outCount: "Retail sold out",
           offerLowCount: "Wholesale offers running low",
@@ -375,7 +385,7 @@ export function InventoryBoard({
           },
           guideTitle: "How stock is split",
           guideRetail: "A shop offer takes its quantity from retail, and a customer order draws from there.",
-          guideWholesale: "A trader offer takes its quantity from wholesale, and a trader order draws from there.",
+          guideWholesale: "A trader offer takes its quantity from wholesale, and a trader order draws from there. A piece with no wholesale quantity set still sells to traders from retail, as before.",
           guideHeld: "Held units stay in the house total and are not sold.",
           guideHold: "An unfinished order holds its pieces until the hour ends, then it is cancelled and the pieces return. A completed or paid sale stays. A confirmed wholesale order is not cancelled on its own.",
           holdLabel: "Hold, in hours",
@@ -395,8 +405,8 @@ export function InventoryBoard({
   }, [q, rows]);
   const low = rows.filter((r) => retailAlert(r.tracked ? r.retail : null, r.threshold) === "low").length;
   const out = rows.filter((r) => retailAlert(r.tracked ? r.retail : null, r.threshold) === "out").length;
-  const offerLow = rows.filter((r) => r.tracked && retailAlert(r.offer, r.threshold) === "low").length;
-  const offerOut = rows.filter((r) => r.tracked && retailAlert(r.offer, r.threshold) === "out").length;
+  const offerLow = rows.filter((r) => r.tracked && r.fromOffer && retailAlert(r.offer, r.threshold) === "low").length;
+  const offerOut = rows.filter((r) => r.tracked && r.fromOffer && retailAlert(r.offer, r.threshold) === "out").length;
 
   return (
     <section className="space-y-5 pb-8">

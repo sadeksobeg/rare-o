@@ -22,9 +22,11 @@ export default async function TraderPiecePage({ params }: { params: Promise<{ sl
   const ar = locale === "ar";
   const piece = await buildPiece(product, locale, dict);
   const copy = pieceCopy(locale);
-  const tracked = product.stockQuantity != null;
-  const stock = tracked ? product.stockOffer : null;
-  const out = tracked && stock === 0;
+  // A piece with its own wholesale-offer quantity is judged on that pile alone.
+  // Any other piece keeps the earlier rule: the retail quantity and the shop flag.
+  const fromOffer = product.stockQuantity != null && product.wholesaleFromOffer;
+  const stock = fromOffer ? product.stockOffer : (product.stockQuantity ?? null);
+  const out = fromOffer ? stock === 0 : product.availability !== "available" || stock === 0;
   const label = ar ? "أضفها إلى طلب الجملة" : "Add to wholesale request";
   return (
     <PieceStage

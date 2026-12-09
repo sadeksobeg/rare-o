@@ -1,7 +1,8 @@
 /**
  * Per-product stock. `stockQuantity = null` means "not tracked" (unlimited, the previous behaviour).
  * The house total is retail + wholesale-offer + held. Retail requests take `stockQuantity`.
- * Wholesale requests take `stockOffer`. Held is never sold.
+ * Wholesale requests take `stockOffer` when `wholesaleFromOffer` is on, otherwise `stockQuantity`.
+ * Held is never sold.
  * Each reservation is a single conditional UPDATE so two buyers can never take the same last unit.
  */
 import { prisma } from "@/lib/db/prisma";
@@ -147,6 +148,7 @@ export async function listLowStockProducts(limit = 20) {
       nameEn: true,
       stockQuantity: true,
       stockOffer: true,
+      wholesaleFromOffer: true,
       lowStockThreshold: true,
     },
     take: 200,
@@ -172,7 +174,8 @@ export async function listLowStockProducts(limit = 20) {
           pool: "retail",
         });
       }
-      if (r.stockOffer <= r.lowStockThreshold) {
+      // The offer pile only warns once the admin has put it to use for wholesale.
+      if (r.wholesaleFromOffer && r.stockOffer <= r.lowStockThreshold) {
         alerts.push({
           id: r.id,
           nameAr: r.nameAr,

@@ -19,7 +19,7 @@ export async function getHoldHours(): Promise<number> {
   const row = await prisma.stockPolicy.upsert({
     where: { id: POLICY_ID },
     update: {},
-    create: { id: POLICY_ID, holdHours: 24 },
+    create: { id: POLICY_ID, holdHours: 0 },
     select: { holdHours: true },
   });
   return row.holdHours;

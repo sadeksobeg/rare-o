@@ -54,6 +54,9 @@ model Product {
   stockQuantity     Int?
   /// Units allocated to wholesale offers. Wholesale requests reserve from here. Hidden from the shop.
   stockOffer        Int                    @default(0)
+  /// true once the admin saves a wholesale-offer quantity above 0. Until then, wholesale
+  /// requests keep taking the retail pile, as they did before the piles were split.
+  wholesaleFromOffer Boolean               @default(false)
   /// Units frozen inside the house total. Neither channel sells them.
   stockHeld         Int                    @default(0)
   /// Admin gets a warning when retail or the wholesale-offer pile falls to this number or below
@@ -674,7 +677,7 @@ model WholesaleRequest {
 model StockPolicy {
   id        String   @id @default("house")
   /// Hours. 0 means the pieces stay reserved until the sale is completed or the order is cancelled.
-  holdHours Int      @default(24)
+  holdHours Int      @default(0)
   updatedAt DateTime @updatedAt
 }
 

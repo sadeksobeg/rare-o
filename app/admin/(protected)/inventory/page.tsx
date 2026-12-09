@@ -34,6 +34,7 @@ export default async function AdminInventoryPage() {
       tracked: p.stockQuantity != null,
       retail: p.stockQuantity ?? 0,
       offer: p.stockOffer,
+      fromOffer: p.stockQuantity != null && p.wholesaleFromOffer,
       held: p.stockHeld,
       threshold: p.lowStockThreshold,
       offers: p.curatedOffers.map((o) => ({

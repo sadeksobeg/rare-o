@@ -1,7 +1,7 @@
 import { refundOwed } from "@/lib/refunds";
 import { randomBytes, randomInt } from "node:crypto";
 import { giveBackWholesale, holdDeadline, releaseExpiredHolds } from "@/lib/inventory/hold";
-import { releaseOfferStock, reserveOfferStock } from "@/lib/inventory/stock";
+import { releaseOfferStock, releaseStock, reserveOfferStock, reserveStock } from "@/lib/inventory/stock";
 import { uiVisibleWholesaleWhere } from "@/lib/admin/ui-hidden";
 import { prisma } from "@/lib/db/prisma";
 import { publishInboxEvent } from "@/lib/whatsapp/messaging/inbox-events";
@@ -146,6 +146,7 @@ export async function listWholesaleEligibleProducts() {
       retailPrice: true,
       stockQuantity: true,
       stockOffer: true,
+      wholesaleFromOffer: true,
       category: { select: { nameEn: true, nameAr: true, slug: true } },
       images: {
         orderBy: { sortOrder: "asc" },
@@ -270,9 +271,29 @@ export async function createWholesaleRequest(input: CreateWholesaleRequestInput)
   }
 
   await releaseExpiredHolds();
-  const reservedStock = await reserveOfferStock(resolved.map((l) => ({ productId: l.productId, quantity: l.quantity })));
+  // A piece the admin gave a wholesale-offer quantity sells from that pile.
+  // Every other piece keeps the earlier rule and sells from retail.
+  const modes = await prisma.product.findMany({
+    where: { id: { in: resolved.map((l) => l.productId) } },
+    select: { id: true, wholesaleFromOffer: true },
+  });
+  const offerIds = new Set(modes.filter((m) => m.wholesaleFromOffer).map((m) => m.id));
+  const asStock = (l: (typeof resolved)[number]) => ({ productId: l.productId, quantity: l.quantity });
+  const reservedOffer = await reserveOfferStock(resolved.filter((l) => offerIds.has(l.productId)).map(asStock));
+  let reservedRetail: Awaited<ReturnType<typeof reserveStock>>;
+  try {
+    reservedRetail = await reserveStock(resolved.filter((l) => !offerIds.has(l.productId)).map(asStock));
+  } catch (e) {
+    await releaseOfferStock(reservedOffer);
+    throw e;
+  }
+  const releaseReserved = async () => {
+    await releaseOfferStock(reservedOffer);
+    await releaseStock(reservedRetail);
+  };
   const stockHoldUntil = await holdDeadline();
-  const reservedIds = new Set(reservedStock.map((l) => l.productId));
+  const offerTaken = new Set(reservedOffer.map((l) => l.productId));
+  const retailTaken = new Set(reservedRetail.map((l) => l.productId));
 
   const createOnce = (reference: string) =>
     prisma.wholesaleRequest.create({
@@ -304,7 +325,7 @@ export async function createWholesaleRequest(input: CreateWholesaleRequestInput)
           currency: l.currency,
           catalogRetailPriceSnapshot: l.catalogRetailPriceSnapshot,
           catalogCurrencySnapshot: l.catalogCurrencySnapshot,
-          stockPool: reservedIds.has(l.productId) ? "offer" : "none",
+          stockPool: offerTaken.has(l.productId) ? "offer" : retailTaken.has(l.productId) ? "retail" : "none",
         })),
       },
       events: {
@@ -334,13 +355,13 @@ export async function createWholesaleRequest(input: CreateWholesaleRequestInput)
       return created;
     } catch (e) {
       if ((e as { code?: string }).code !== "P2002") {
-        await releaseOfferStock(reservedStock);
+        await releaseReserved();
         throw e;
       }
       lastErr = e;
     }
   }
-  await releaseOfferStock(reservedStock);
+  await releaseReserved();
   throw lastErr;
 }
 
