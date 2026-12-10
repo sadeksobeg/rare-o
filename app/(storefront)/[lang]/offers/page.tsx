@@ -4,7 +4,7 @@ import { OffersShowcase } from "@/components/storefront/pages/offers-showcase";
 import { storyCopy } from "@/lib/storefront/story-copy";
 import { EmptyState } from "@/components/ui/empty-state";
 import { listPublishedPublicOffers } from "@/lib/offers/service";
-import { offerFrames } from "@/lib/offers/gallery";
+import { offerCardData } from "@/lib/offers/present";
 import { getRequestDictionary } from "@/lib/i18n/server";
 import { storefrontMetadata } from "@/lib/seo";
 import { href } from "@/lib/href";
@@ -53,19 +53,7 @@ export default async function PublicOffersPage() {
                 ? "قطع منتقاة بعناية، يُستكمل طلب كل منها معك مباشرة على واتساب."
                 : "Carefully selected pieces; each request is completed with you directly on WhatsApp.",
           }}
-          offers={offers.map((o) => {
-            const frame = offerFrames(o)[0];
-            return {
-              id: o.id,
-              slug: o.slug,
-              titleAr: o.titleAr,
-              titleEn: o.titleEn,
-              summaryAr: o.summaryAr,
-              summaryEn: o.summaryEn,
-              imagePath: frame?.path ?? null,
-              plate: frame?.plate === true,
-            };
-          })}
+          offers={offers.map((o) => ({ ...offerCardData(o, locale), slug: o.slug }))}
         />
       )}
     </div>

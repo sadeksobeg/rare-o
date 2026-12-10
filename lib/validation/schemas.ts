@@ -1,3 +1,4 @@
+import { OFFER_TEMPLATES } from "@/lib/offers/templates";
 import {
   FULL_NAME_MESSAGE,
   PHONE_MESSAGE,
@@ -450,6 +451,17 @@ export const publicOfferUpsertSchema = z.object({
   dealProposalId: z.string().trim().min(1).optional().nullable(),
   productId: z.string().trim().min(1).optional().nullable(),
   sortOrder: z.coerce.number().int().min(0).max(9999).optional().default(0),
+  template: z.enum(OFFER_TEMPLATES).optional().default("edition"),
+  /** ISO moments from the admin form; empty = no limit. */
+  startsAt: z.string().trim().max(40).optional().default(""),
+  endsAt: z.string().trim().max(40).optional().default(""),
+  badgeAr: z.string().max(60).optional().default(""),
+  badgeEn: z.string().max(60).optional().default(""),
+  highlightsAr: z.string().max(800).optional().default(""),
+  highlightsEn: z.string().max(800).optional().default(""),
+  imageAltAr: z.string().max(200).optional().default(""),
+  imageAltEn: z.string().max(200).optional().default(""),
+  countdown: z.boolean().optional().default(false),
 });
 
 export const publicOfferStatusSchema = z.object({

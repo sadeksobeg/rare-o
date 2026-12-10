@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useMotion } from "@/components/motion";
 import { cn } from "@/lib/utils";
 import type { OfferFrame } from "@/lib/offers/gallery";
+import type { Locale } from "@/lib/i18n/config";
 
 /**
  * One offer, several frames. A cut-out sits on the house plate.
@@ -12,10 +13,13 @@ import type { OfferFrame } from "@/lib/offers/gallery";
 export function OfferGallery({
   frames,
   title,
+  locale = "ar",
   frameClassName,
 }: {
   frames: OfferFrame[];
+  /** Describes the cover for screen readers; other frames add their number. */
   title: string;
+  locale?: Locale;
   frameClassName?: string;
 }) {
   const { lite } = useMotion();
@@ -53,7 +57,13 @@ export function OfferGallery({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={current.path}
-          alt={title}
+          alt={
+            safe === 0
+              ? title
+              : locale === "ar"
+                ? `${title} — صورة ${safe + 1} من ${frames.length}`
+                : `${title} — picture ${safe + 1} of ${frames.length}`
+          }
           className={cn(
             "absolute inset-0 size-full transition-opacity duration-200 ease-out motion-reduce:transition-none",
             visible ? "opacity-100" : "opacity-0",
@@ -62,16 +72,22 @@ export function OfferGallery({
         />
       </div>
       {frames.length > 1 ? (
-        <div className="flex flex-wrap gap-2" role="list">
+        <ul
+          className="flex flex-wrap gap-2"
+          aria-label={locale === "ar" ? "صور العرض" : "Offer pictures"}
+        >
           {frames.map((frame, i) => {
             const selected = i === index;
             return (
+              <li key={frame.path}>
               <button
-                key={frame.path}
                 type="button"
-                role="listitem"
-                aria-current={selected ? "true" : undefined}
-                aria-label={`${i + 1}`}
+                aria-pressed={selected}
+                aria-label={
+                  locale === "ar"
+                    ? `اعرض الصورة ${i + 1} من ${frames.length}`
+                    : `Show picture ${i + 1} of ${frames.length}`
+                }
                 onClick={() => choose(i)}
                 className={cn(
                   "relative size-11 overflow-hidden rounded-[10px] border transition-[border-color,transform,opacity] duration-200 ease-out motion-reduce:transition-none motion-reduce:active:scale-100",
@@ -92,9 +108,10 @@ export function OfferGallery({
                   )}
                 />
               </button>
+              </li>
             );
           })}
-        </div>
+        </ul>
       ) : null}
     </div>
   );

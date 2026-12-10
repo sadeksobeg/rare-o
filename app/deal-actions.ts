@@ -632,31 +632,113 @@ export async function adminNegotiateAction(
   }
 }
 
+/** Error codes the offer form turns into words (lib/offers/admin-copy.ts). */
+const OFFER_ERROR_CODES = new Set([
+  "OFFER_NOT_FOUND",
+  "OFFER_WINDOW_ORDER",
+  "OFFER_WINDOW_INVALID",
+  "OFFER_INVALID",
+  "OFFER_IMAGE_TYPE",
+  "OFFER_IMAGE_SIZE",
+  "OFFER_IMAGE_GENERIC",
+  "OFFER_SLUG_TAKEN",
+  "OFFER_SAVE_FAILED",
+  "OFFER_STATUS_FAILED",
+  "DEAL_NOT_FOUND",
+  "PRODUCT_NOT_FOUND",
+  "PUBLISH_NEEDS_TITLE_AR",
+  "PUBLISH_NEEDS_SUMMARY_AR",
+  "PUBLISH_NEEDS_PRODUCT_OR_PLATE",
+  "PUBLISH_NEEDS_ACCEPTED_DEAL",
+  "PUBLISH_ENDED",
+]);
+
+function offerErrorCode(e: unknown, fallback: string): string {
+  const msg = e instanceof Error ? e.message : "";
+  if (OFFER_ERROR_CODES.has(msg)) return msg;
+  if (msg.includes("Unique constraint")) return "OFFER_SLUG_TAKEN";
+  return fallback;
+}
+
+function revalidateOfferSurfaces(id?: string, slug?: string) {
+  revalidatePath("/admin/offers");
+  if (id) revalidatePath(`/admin/offers/${id}`);
+  revalidatePath("/offers");
+  revalidatePath("/trader/offers");
+  if (slug) {
+    revalidatePath(`/offers/${slug}`);
+    revalidatePath(`/trader/offers/${slug}`);
+  }
+  revalidatePath("/");
+  revalidateHomepageAndCatalogTags();
+}
+
 export async function adminUpsertPublicOfferAction(
   _prev: ActionResult | null,
   formData: FormData
 ): Promise<ActionResult> {
+  let session;
   try {
-    await requireAdminSession();
+    session = await requireAdminSession();
   } catch (e) {
     return handleAdminSessionError(e);
   }
 
   const id = String(formData.get("id") || "");
-  let imagePath: string | null | undefined = undefined;
-  let imagePlate: boolean | undefined = undefined;
-  const existingPath = String(formData.get("imagePath") || "").trim();
-  const clearImage = formData.get("clearImage") === "1";
-  const file = formData.get("imageFile");
-  const { storeOfferImage } = await import("@/lib/offers/media");
-  const imageError = (code: "TYPE" | "SIZE" | "GENERIC") =>
-    code === "SIZE"
-      ? "الصورة أكبر من 8 ميغابايت"
-      : code === "TYPE"
-        ? "صيغة الصورة غير مدعومة. استخدم JPG أو PNG أو WebP"
-        : "تعذّر رفع الصورة";
+  const { parseOfferMoment } = await import("@/lib/offers/window");
 
-  if (clearImage) {
+  // Check the words first, so a refused save leaves no picture behind on disk.
+  const parsed = publicOfferUpsertSchema.safeParse({
+    id: id || undefined,
+    titleAr: formData.get("titleAr") || "",
+    titleEn: formData.get("titleEn") || "",
+    summaryAr: formData.get("summaryAr") || "",
+    summaryEn: formData.get("summaryEn") || "",
+    audience: formData.get("audience") || "both",
+    imagePath: String(formData.get("imagePath") || "").trim() || null,
+    dealProposalId: formData.get("dealProposalId") || null,
+    productId: formData.get("productId") || null,
+    sortOrder: formData.get("sortOrder") || 0,
+    template: formData.get("template") || "edition",
+    startsAt: formData.get("startsAt") || "",
+    endsAt: formData.get("endsAt") || "",
+    badgeAr: formData.get("badgeAr") || "",
+    badgeEn: formData.get("badgeEn") || "",
+    highlightsAr: formData.get("highlightsAr") || "",
+    highlightsEn: formData.get("highlightsEn") || "",
+    imageAltAr: formData.get("imageAltAr") || "",
+    imageAltEn: formData.get("imageAltEn") || "",
+    countdown: formData.get("countdown") === "1",
+  });
+  if (!parsed.success) return { ok: false, error: "OFFER_INVALID" };
+
+  const startsAt = parseOfferMoment(parsed.data.startsAt);
+  const endsAt = parseOfferMoment(parsed.data.endsAt);
+  if ((parsed.data.startsAt && !startsAt) || (parsed.data.endsAt && !endsAt)) {
+    return { ok: false, error: "OFFER_WINDOW_INVALID" };
+  }
+  if (startsAt && endsAt && endsAt.getTime() <= startsAt.getTime()) {
+    return { ok: false, error: "OFFER_WINDOW_ORDER" };
+  }
+
+  const existing = id
+    ? await prisma.publicCuratedOffer.findUnique({
+        where: { id },
+        select: { gallery: true, imagePlate: true, imagePath: true },
+      })
+    : null;
+  if (id && !existing) return { ok: false, error: "OFFER_NOT_FOUND" };
+
+  const { storeOfferImage } = await import("@/lib/offers/media");
+  const { parseOfferGallery } = await import("@/lib/offers/gallery");
+  const imageError = (code: "TYPE" | "SIZE" | "GENERIC") => `OFFER_IMAGE_${code}`;
+
+  let imagePath: string | null = parsed.data.imagePath ?? null;
+  let imagePlate = existing?.imagePlate ?? false;
+  // The hidden field may only keep the stored cover, never point at another file.
+  if (imagePath && imagePath !== existing?.imagePath) imagePath = null;
+  const file = formData.get("imageFile");
+  if (formData.get("clearImage") === "1") {
     imagePath = null;
     imagePlate = false;
   } else if (file instanceof File && file.size > 0) {
@@ -664,30 +746,12 @@ export async function adminUpsertPublicOfferAction(
     if (!stored.ok) return { ok: false, error: imageError(stored.error) };
     imagePath = stored.path;
     imagePlate = stored.plate;
-  } else if (existingPath) {
-    imagePath = existingPath;
   }
 
-  const existing = id
-    ? await prisma.publicCuratedOffer.findUnique({
-        where: { id },
-        select: { gallery: true, imagePlate: true },
-      })
-    : null;
-  if (id && !existing) return { ok: false, error: "العرض غير موجود" };
-
-  const { parseOfferGallery } = await import("@/lib/offers/gallery");
-  const removed = new Set(
-    formData
-      .getAll("removeGallery")
-      .map((value) => String(value))
-  );
+  const removed = new Set(formData.getAll("removeGallery").map((value) => String(value)));
   const gallery = parseOfferGallery(existing?.gallery).filter(
     (frame) => !removed.has(frame.path)
   );
-  if (imagePlate === undefined && existing) {
-    imagePlate = existing.imagePlate;
-  }
   const extras = formData
     .getAll("galleryFiles")
     .filter((item): item is File => item instanceof File && item.size > 0)
@@ -699,67 +763,67 @@ export async function adminUpsertPublicOfferAction(
     gallery.push({ path: stored.path, plate: stored.plate });
   }
 
-  const parsed = publicOfferUpsertSchema.safeParse({
-    id: id || undefined,
-    titleAr: formData.get("titleAr") || "",
-    titleEn: formData.get("titleEn") || "",
-    summaryAr: formData.get("summaryAr") || "",
-    summaryEn: formData.get("summaryEn") || "",
-    audience: formData.get("audience") || "both",
-    imagePlate: imagePlate ?? false,
-    imagePath: imagePath ?? null,
-    dealProposalId: formData.get("dealProposalId") || null,
-    productId: formData.get("productId") || null,
-    sortOrder: formData.get("sortOrder") || 0,
-  });
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "Invalid offer",
-    };
-  }
+  const input = {
+    titleAr: parsed.data.titleAr,
+    titleEn: parsed.data.titleEn,
+    summaryAr: parsed.data.summaryAr,
+    summaryEn: parsed.data.summaryEn,
+    audience: parsed.data.audience,
+    imagePath,
+    imagePlate,
+    gallery,
+    dealProposalId: parsed.data.dealProposalId ?? null,
+    productId: parsed.data.productId ?? null,
+    sortOrder: parsed.data.sortOrder,
+    template: parsed.data.template,
+    startsAt,
+    endsAt,
+    badgeAr: parsed.data.badgeAr,
+    badgeEn: parsed.data.badgeEn,
+    highlightsAr: parsed.data.highlightsAr,
+    highlightsEn: parsed.data.highlightsEn,
+    imageAltAr: parsed.data.imageAltAr,
+    imageAltEn: parsed.data.imageAltEn,
+    countdown: parsed.data.countdown,
+  };
 
+  const { writeAdminAudit } = await import("@/lib/auth/admin-audit");
+  let createdId: string;
   try {
     if (id) {
-      const offer = await updatePublicCuratedOffer(id, {
-        ...parsed.data,
-        gallery,
+      const offer = await updatePublicCuratedOffer(id, input);
+      await writeAdminAudit({
+        adminId: session.sub,
+        action: "offer.update",
+        targetType: "offer",
+        targetId: id,
+        meta: { template: offer.template, startsAt, endsAt, status: offer.status },
       });
-      revalidatePath("/admin/offers");
-      revalidatePath(`/admin/offers/${id}`);
-      revalidatePath("/offers");
-      revalidatePath(`/offers/${offer.slug}`);
-      revalidatePath("/trader/offers");
-      revalidatePath(`/trader/offers/${offer.slug}`);
-      revalidatePath("/");
-      revalidateHomepageAndCatalogTags();
+      revalidateOfferSurfaces(id, offer.slug);
       return { ok: true };
     }
-    const offer = await createPublicCuratedOffer({
-      ...parsed.data,
-      gallery,
+    const offer = await createPublicCuratedOffer(input);
+    await writeAdminAudit({
+      adminId: session.sub,
+      action: "offer.create",
+      targetType: "offer",
+      targetId: offer.id,
+      meta: { template: offer.template, slug: offer.slug },
     });
-    revalidatePath("/admin/offers");
-    revalidatePath("/offers");
-    revalidatePath("/trader/offers");
-    revalidatePath("/");
-    revalidateHomepageAndCatalogTags();
-    redirect(`/admin/offers/${offer.id}`);
+    revalidateOfferSurfaces();
+    createdId = offer.id;
   } catch (e) {
-    if (typeof e === "object" && e && "digest" in e) throw e;
-    const msg = e instanceof Error ? e.message : "Save failed";
-    if (msg.includes("Unique constraint")) {
-      return { ok: false, error: "Slug already exists" };
-    }
-    return { ok: false, error: msg };
+    return { ok: false, error: offerErrorCode(e, "OFFER_SAVE_FAILED") };
   }
+  redirect(`/admin/offers/${createdId}`);
 }
 
 export async function adminSetPublicOfferStatusAction(
   formData: FormData
 ): Promise<ActionResult> {
+  let session;
   try {
-    await requireAdminSession();
+    session = await requireAdminSession();
   } catch (e) {
     return handleAdminSessionError(e);
   }
@@ -769,33 +833,28 @@ export async function adminSetPublicOfferStatusAction(
     status: formData.get("status"),
   });
   if (!parsed.success) {
-    return { ok: false, error: "Invalid status" };
+    return { ok: false, error: "OFFER_INVALID" };
   }
 
   const plateAck =
     formData.get("plateAck") === "on" || formData.get("plateAck") === "true";
 
   try {
-    await setPublicOfferStatus(parsed.data.id, parsed.data.status, {
+    const offer = await setPublicOfferStatus(parsed.data.id, parsed.data.status, {
       plateAck,
     });
-    revalidatePath("/admin/offers");
-    revalidatePath(`/admin/offers/${parsed.data.id}`);
-    revalidatePath("/offers");
-    revalidatePath("/trader/offers");
-    revalidatePath("/");
-    revalidateHomepageAndCatalogTags();
+    const { writeAdminAudit } = await import("@/lib/auth/admin-audit");
+    await writeAdminAudit({
+      adminId: session.sub,
+      action: "offer.status",
+      targetType: "offer",
+      targetId: parsed.data.id,
+      meta: { status: parsed.data.status },
+    });
+    revalidateOfferSurfaces(parsed.data.id, offer.slug);
     return { ok: true };
   } catch (e) {
-    const msg = e instanceof Error ? e.message : "Status update failed";
-    if (msg === "PUBLISH_NEEDS_ACCEPTED_DEAL") {
-      return {
-        ok: false,
-        error:
-          "Publish blocked — linked deal must be accepted before this offer can go live on the storefront.",
-      };
-    }
-    return { ok: false, error: msg };
+    return { ok: false, error: offerErrorCode(e, "OFFER_STATUS_FAILED") };
   }
 }
 

@@ -4,8 +4,8 @@ import { uiVisibleDealWhere } from "@/lib/admin/ui-hidden";
 import { prisma } from "@/lib/db/prisma";
 import { getRequestDictionary } from "@/lib/i18n/server";
 import { parseOfferGallery } from "@/lib/offers/gallery";
-import { statusToneToPill } from "@/lib/ui/pill-tone";
-import { getStatusChipProps } from "@/lib/ui/status-labels";
+import { liveStateTone, offerAdminCopy } from "@/lib/offers/admin-copy";
+import { offerLiveState } from "@/lib/offers/window";
 import { notFound } from "next/navigation";
 
 export default async function AdminOfferDetailPage({
@@ -30,15 +30,28 @@ export default async function AdminOfferDetailPage({
     prisma.product.findMany({
       where: { status: "published" },
       orderBy: { nameEn: "asc" },
-      select: { id: true, slug: true, nameEn: true, nameAr: true },
+      select: {
+        id: true,
+        slug: true,
+        nameEn: true,
+        nameAr: true,
+        images: { orderBy: { sortOrder: "asc" }, take: 1, select: { path: true } },
+      },
     }),
   ]);
+  const productOptions = products.map((p) => ({
+    id: p.id,
+    slug: p.slug,
+    nameEn: p.nameEn,
+    nameAr: p.nameAr,
+    image: p.images[0]?.path ?? null,
+  }));
 
   const title =
     (locale === "ar"
       ? offer.titleAr || offer.titleEn
       : offer.titleEn || offer.titleAr) || offer.slug;
-  const chip = getStatusChipProps(dict, "offer", offer.status);
+  const live = offerLiveState(offer);
 
   return (
     <section data-admin-offer-detail="" className="space-y-5 pb-8">
@@ -46,8 +59,8 @@ export default async function AdminOfferDetailPage({
       <DetailHeader
         reference={title}
         mono={false}
-        status={chip.label}
-        statusTone={statusToneToPill(chip.tone)}
+        status={offerAdminCopy(locale).states[live]}
+        statusTone={liveStateTone(live)}
         meta={
           <bdi dir="ltr" className="rad-mono">
             {offer.slug}
@@ -72,9 +85,19 @@ export default async function AdminOfferDetailPage({
               productId: offer.productId,
               sortOrder: offer.sortOrder,
               status: offer.status,
+              template: offer.template,
+              startsAt: offer.startsAt?.toISOString() ?? null,
+              endsAt: offer.endsAt?.toISOString() ?? null,
+              badgeAr: offer.badgeAr,
+              badgeEn: offer.badgeEn,
+              highlightsAr: offer.highlightsAr,
+              highlightsEn: offer.highlightsEn,
+              imageAltAr: offer.imageAltAr,
+              imageAltEn: offer.imageAltEn,
+              countdown: offer.countdown,
             }}
             deals={deals}
-            products={products}
+            products={productOptions}
             labels={dict.adminUi}
             locale={locale}
           />

@@ -28,6 +28,10 @@ export type OffersListRow = {
   sortOrder: number;
   dealRef: string | null;
   updatedLabel: string;
+  thumb: string | null;
+  thumbPlate: boolean;
+  templateLabel: string;
+  windowLabel: string;
 };
 
 export type OffersListTab = {
@@ -75,6 +79,7 @@ export function OffersListView({
     colOrder: string;
     colDeal: string;
     colUpdated: string;
+    colWindow: string;
     colActions: string;
     emptyTitle: string;
     emptyBody: string;
@@ -124,11 +129,32 @@ export function OffersListView({
       header: labels.colTitle,
       mobileSlot: "who",
       cell: (r) => (
-        <div className="rad-who">
-          <b>{r.title}</b>
-          <span className="rad-dim rad-mono" style={{ display: "block" }}>
-            <bdi dir="ltr">{r.slug}</bdi>
-          </span>
+        <div className="flex min-w-0 items-center gap-3">
+          {r.thumb ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={r.thumb}
+              alt=""
+              className={
+                r.thumbPlate
+                  ? "ro-brand-stage size-11 shrink-0 rounded-[10px] object-contain p-0.5"
+                  : "size-11 shrink-0 rounded-[10px] object-cover"
+              }
+            />
+          ) : (
+            <span
+              aria-hidden
+              className="flex size-11 shrink-0 items-center justify-center rounded-[10px] bg-[color:var(--rad-surface3)] text-[color:var(--rad-tx3)]"
+            >
+              <Percent width={18} height={18} strokeWidth={1.5} />
+            </span>
+          )}
+          <div className="rad-who min-w-0">
+            <b>{r.title}</b>
+            <span className="rad-dim" style={{ display: "block" }}>
+              {r.templateLabel} · <bdi dir="ltr" className="rad-mono">{r.slug}</bdi>
+            </span>
+          </div>
         </div>
       ),
     },
@@ -144,6 +170,12 @@ export function OffersListView({
           </span>
         </div>
       ),
+    },
+    {
+      id: "window",
+      header: labels.colWindow,
+      hideOnMobile: true,
+      cell: (r) => <span className="rad-dim text-xs">{r.windowLabel}</span>,
     },
     {
       id: "order",
