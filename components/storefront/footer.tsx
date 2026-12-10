@@ -58,6 +58,7 @@ export function StorefrontFooter({
                   ["/catalog", dict.nav.catalog],
                   ["/offers", dict.nav.offers],
                   ["/shipping", dict.nav.shipping],
+                  ["/returns", dict.returns.title],
                   ["/contact", dict.nav.contact],
                   ["/privacy", dict.privacy.title],
                 ] as const
