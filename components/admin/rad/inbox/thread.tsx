@@ -868,6 +868,9 @@ export function RadThread({
                   tags: conversation.tags,
                   linkType: conversation.link.linkType,
                   isTrader: Boolean(conversation.crm?.trader),
+                  texts: conversation.messages
+                    .filter((m) => m.direction === "inbound")
+                    .map((m) => m.body),
                 });
                 const label = inboxChatKindLabel(kind, locale === "ar");
                 return label ? (

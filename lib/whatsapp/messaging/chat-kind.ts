@@ -31,8 +31,13 @@ export function inboxChatKind(input: {
   tags: readonly string[];
   linkType: string;
   isTrader: boolean;
+  /** Message text the desk already holds (preview / thread); catches a return before it is tagged. */
+  texts?: readonly (string | null | undefined)[];
 }): InboxChatKind {
   if (input.tags.includes(RETURNS_SYSTEM_TAG)) return "returns";
+  if (!input.isTrader && input.texts?.some((t) => (t ?? "").includes(RETURNS_MESSAGE_MARKER))) {
+    return "returns";
+  }
   switch (input.linkType) {
     case "retail_request":
       return "retail";

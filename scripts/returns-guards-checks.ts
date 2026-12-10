@@ -107,6 +107,10 @@ function main() {
     "returns"
   );
   assert.equal(inboxChatKind({ tags: [], linkType: "retail_request", isTrader: false }), "retail");
+  assert.equal(
+    inboxChatKind({ tags: [], linkType: "retail_request", isTrader: false, texts: [waText] }),
+    "returns"
+  );
   assert.equal(inboxChatKind({ tags: [], linkType: "none", isTrader: true }), "trader");
   assert.equal(inboxChatKind({ tags: [], linkType: "none", isTrader: false }), "general");
   assert.ok(!stripHandoffMarkerLine(waText).includes("[RAREOUD-RETURNS]"));

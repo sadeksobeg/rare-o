@@ -332,6 +332,7 @@ async function listInboxConversationsImpl(
           tags: r.tags,
           linkType: r.linkType,
           isTrader: Boolean(r.traderId),
+          texts: [derivedPreview],
         }),
         onPlatform: Boolean(r.traderId) || r.waChatId.endsWith("@platform.local"),
         onWhatsApp: !r.waChatId.endsWith("@platform.local"),
