@@ -7,6 +7,7 @@ import {
   roundUsd,
   windowBoundsFromDelivery,
 } from "@/lib/returns/policy";
+import { RETURN_CLOSED_FOR_DUPLICATE } from "@/lib/returns/status-flow";
 import { newReturnTrackToken } from "@/lib/returns/track-token";
 import type {
   ReturnClaimKind,
@@ -157,7 +158,8 @@ export async function adminCreateReturnFromRetail(
     }
   | {
       ok: false;
-      error: "NOT_FOUND" | "PRODUCT_NOT_ON_ORDER" | "GENERIC";
+      error: "NOT_FOUND" | "PRODUCT_NOT_ON_ORDER" | "DUPLICATE_OPEN" | "GENERIC";
+      existingReference?: string;
     }
 > {
   const retail = await prisma.retailRequest.findUnique({
@@ -171,6 +173,20 @@ export async function adminCreateReturnFromRetail(
 
   const line = retail.lines.find((l) => l.productId === input.productId);
   if (!line) return { ok: false, error: "PRODUCT_NOT_ON_ORDER" };
+
+  // One live file per order line: a second claim on the same piece waits
+  // until the first is rejected or cancelled.
+  const open = await prisma.returnRequest.findFirst({
+    where: {
+      retailRequestId: retail.id,
+      productId: input.productId,
+      status: { notIn: [...RETURN_CLOSED_FOR_DUPLICATE] },
+    },
+    select: { reference: true },
+  });
+  if (open) {
+    return { ok: false, error: "DUPLICATE_OPEN", existingReference: open.reference };
+  }
 
   const product = await prisma.product.findFirst({
     where: { id: input.productId },

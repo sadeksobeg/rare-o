@@ -15,6 +15,11 @@ import {
   isTerminalReturnStatus,
   slaWarnRatioFromPercent,
 } from "@/lib/returns/sla";
+import {
+  canMoveReturnStatus,
+  maxRefundUsd,
+  RETURN_REFUNDABLE_STATUSES,
+} from "@/lib/returns/status-flow";
 import { findReturnReplyTemplate } from "@/lib/returns/templates";
 import {
   RETURN_REQUEST_STATUSES,
@@ -297,7 +302,13 @@ export async function getReturnRequest(id: string) {
         },
       },
       retailRequest: {
-        select: { id: true, reference: true, customerPhone: true },
+        select: {
+          id: true,
+          reference: true,
+          customerPhone: true,
+          shippingCostAmount: true,
+          shippingCostCurrency: true,
+        },
       },
       events: { orderBy: { createdAt: "desc" }, take: 50 },
     },
@@ -384,7 +395,7 @@ export async function updateReturnRequestStatus(input: {
   actorLabel?: string;
 }): Promise<
   | { ok: true; before: { status: string }; after: { status: string }; reference: string }
-  | { ok: false; error: "NOT_FOUND" | "INVALID_STATUS" }
+  | { ok: false; error: "NOT_FOUND" | "INVALID_STATUS" | "INVALID_TRANSITION" }
 > {
   if (!RETURN_REQUEST_STATUSES.includes(input.status as ReturnRequestStatus)) {
     return { ok: false, error: "INVALID_STATUS" };
@@ -395,6 +406,24 @@ export async function updateReturnRequestStatus(input: {
       select: { status: true, reference: true },
     });
     if (!before) return { ok: false, error: "NOT_FOUND" };
+    if (before.status === input.status) {
+      // Same status: only the internal note changes — no status event.
+      if (input.adminNote != null) {
+        await prisma.returnRequest.update({
+          where: { id: input.id },
+          data: { adminNote: input.adminNote },
+        });
+      }
+      return {
+        ok: true,
+        before: { status: before.status },
+        after: { status: before.status },
+        reference: before.reference,
+      };
+    }
+    if (!canMoveReturnStatus(before.status, input.status)) {
+      return { ok: false, error: "INVALID_TRANSITION" };
+    }
     const after = { status: input.status };
     await prisma.returnRequest.update({
       where: { id: input.id },
@@ -489,9 +518,13 @@ export async function recordReturnRefund(input: {
       claimKind: string;
       status: string;
     }
-  | { ok: false; error: "NOT_FOUND" | "INVALID" }
+  | {
+      ok: false;
+      error: "NOT_FOUND" | "INVALID" | "OVER_PAID" | "NOT_REFUNDABLE";
+      maxUsd?: number;
+    }
 > {
-  if (!Number.isFinite(input.amount) || input.amount < 0) {
+  if (!Number.isFinite(input.amount) || input.amount <= 0) {
     return { ok: false, error: "INVALID" };
   }
   if (Number.isNaN(input.refundedAt.getTime())) return { ok: false, error: "INVALID" };
@@ -505,9 +538,30 @@ export async function recordReturnRefund(input: {
         status: true,
         refundAmount: true,
         refundedAt: true,
+        paidUsd: true,
+        retailRequest: {
+          select: { shippingCostAmount: true, shippingCostCurrency: true },
+        },
       },
     });
     if (!beforeRow) return { ok: false, error: "NOT_FOUND" };
+    if (!RETURN_REFUNDABLE_STATUSES.includes(beforeRow.status as ReturnRequestStatus)) {
+      return { ok: false, error: "NOT_REFUNDABLE" };
+    }
+    const shipping = beforeRow.retailRequest;
+    const cap = maxRefundUsd({
+      paidUsd: Number(beforeRow.paidUsd),
+      claimKind: beforeRow.claimKind,
+      outboundShippingUsd:
+        shipping?.shippingCostAmount != null &&
+        (shipping.shippingCostCurrency || "USD").toUpperCase() === "USD"
+          ? Number(shipping.shippingCostAmount)
+          : null,
+    });
+    if (input.amount > cap + 0.004) {
+      return { ok: false, error: "OVER_PAID", maxUsd: cap };
+    }
+    const moveToRefunded = beforeRow.status !== "REFUNDED";
     const before = {
       refundAmount:
         beforeRow.refundAmount != null ? Number(beforeRow.refundAmount) : null,
@@ -525,8 +579,25 @@ export async function recordReturnRefund(input: {
         refundedByAdminId: input.actorAdminId || null,
         refundedByName: input.actorLabel || "",
         refundNote: (input.note || "").trim(),
+        ...(moveToRefunded ? { status: "REFUNDED" } : {}),
       },
     });
+    if (moveToRefunded) {
+      await appendEvent({
+        requestId: input.id,
+        kind: "STATUS",
+        note: `status ${beforeRow.status} → REFUNDED`,
+        actorAdminId: input.actorAdminId,
+        actorLabel: input.actorLabel,
+        payload: {
+          from: beforeRow.status,
+          to: "REFUNDED",
+          before: { status: beforeRow.status },
+          after: { status: "REFUNDED" },
+          via: "refund_recorded",
+        },
+      });
+    }
     await appendEvent({
       requestId: input.id,
       kind: "REFUND",

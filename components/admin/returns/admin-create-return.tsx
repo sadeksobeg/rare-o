@@ -133,7 +133,18 @@ export function AdminCreateReturnPanel({ locale }: { locale: string }) {
               start(async () => {
                 const res = await adminCreateReturnFromRetailAction(fd);
                 if (!res.ok) {
-                  setError(res.error);
+                  if (res.error.startsWith("DUPLICATE_OPEN")) {
+                    const ref = res.error.split(":")[1] || "";
+                    setError(
+                      ar
+                        ? `يوجد ملف إرجاع مفتوح لهذه القطعة على الطلب نفسه (${ref}). أكمله أو أغلقه أولاً.`
+                        : `An open return already exists for this piece on this order (${ref}). Finish or close it first.`
+                    );
+                  } else if (res.error === "PRODUCT_NOT_ON_ORDER") {
+                    setError(ar ? "هذه القطعة ليست على الطلب." : "This piece is not on the order.");
+                  } else {
+                    setError(ar ? "تعذّر إنشاء الملف. حاول مجدداً." : "Could not create the file. Try again.");
+                  }
                   return;
                 }
                 router.push(`/admin/returns/${res.id}`);

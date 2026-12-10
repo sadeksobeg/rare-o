@@ -12,7 +12,10 @@ import {
 } from "@/lib/returns/admin-labels";
 import type { EligibilityStrip } from "@/lib/returns/eligibility";
 import { RETURN_REPLY_TEMPLATES } from "@/lib/returns/templates";
-import { RETURN_REQUEST_STATUSES } from "@/lib/returns/types";
+import {
+  allowedNextReturnStatuses,
+  canMoveReturnStatus,
+} from "@/lib/returns/status-flow";
 import { cn } from "@/lib/utils";
 
 export function OrderMatchCard({
@@ -190,7 +193,7 @@ export function QuickDecisionPanel({
                 d.tone === "ghost" && "rad-ghost",
                 currentStatus === d.status && "ring-1 ring-[color:var(--rad-ac)]"
               )}
-              disabled={currentStatus === d.status}
+              disabled={!canMoveReturnStatus(currentStatus, d.status)}
             >
               {ar ? d.ar : d.en}
             </button>
@@ -213,7 +216,7 @@ export function QuickDecisionPanel({
             defaultValue={currentStatus}
             className="rad-slc w-full"
           >
-            {RETURN_REQUEST_STATUSES.map((s) => (
+            {[currentStatus, ...allowedNextReturnStatuses(currentStatus)].map((s) => (
               <option key={s} value={s}>
                 {returnStatusLabel(s, ar)}
               </option>
@@ -232,8 +235,15 @@ export function QuickDecisionPanel({
             className="w-full rounded-md border border-[color:var(--rad-bd)] bg-transparent px-3 py-2 text-sm"
           />
         </div>
+        {allowedNextReturnStatuses(currentStatus).length === 0 ? (
+          <p className="text-xs text-[color:var(--rad-tx2)]" role="status">
+            {ar
+              ? "الملف مغلق — يمكن تعديل الملاحظة فقط."
+              : "This file is closed — only the note can change."}
+          </p>
+        ) : null}
         <button type="submit" className="rad-btn rad-pri rad-sm min-h-11">
-          {ar ? "حفظ الحالة" : "Save status"}
+          {ar ? "حفظ" : "Save"}
         </button>
       </form>
     </section>

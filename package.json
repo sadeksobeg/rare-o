@@ -60,6 +60,7 @@
     "test:returns-phase-c": "node node_modules/tsx/dist/cli.mjs scripts/returns-phase-c-checks.ts",
     "test:returns-phase-d": "node node_modules/tsx/dist/cli.mjs scripts/returns-phase-d-checks.ts",
     "test:returns-wa-first": "node node_modules/tsx/dist/cli.mjs scripts/returns-wa-first-checks.ts",
+    "test:returns-guards": "node node_modules/tsx/dist/cli.mjs scripts/returns-guards-checks.ts",
     "test:whatsapp-media-store": "node node_modules/tsx/dist/cli.mjs scripts/whatsapp-media-store-checks.ts",
     "test:whatsapp-jid": "node node_modules/tsx/dist/cli.mjs scripts/whatsapp-jid-checks.ts",
     "test:whatsapp-phase-a": "node node_modules/tsx/dist/cli.mjs scripts/whatsapp-phase-a-checks.ts",
