@@ -15,6 +15,7 @@ import { PageStage } from "@/components/storefront/page-stage";
 import { ReturnsWaHandoffForm } from "@/components/storefront/returns/returns-wa-handoff";
 import { StickyCtaBar } from "@/components/storefront/sticky-cta-bar";
 import { href } from "@/lib/href";
+import { arDays, arUnit, defectDaysFromCopy, payerLabel } from "@/lib/returns/copy-helpers";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import type { pickReturnCopy } from "@/lib/returns/policy";
@@ -33,43 +34,8 @@ function tierRange(tier: ReturnTierView, locale: Locale): string {
     : `$${tier.minUsd}–$${tier.maxUsd}`;
 }
 
-/** Arabic day count: يوم واحد، يومان، 3–10 أيام، 11+ يوماً. */
-function arDays(n: number): string {
-  if (n === 1) return "يوم واحد";
-  if (n === 2) return "يومان";
-  if (n >= 3 && n <= 10) return `${n} أيام`;
-  return `${n} يوماً`;
-}
-
-/** Unit word only, for a big numeral set apart from its unit. */
-function arUnit(n: number): string {
-  if (n === 1) return "يوم";
-  if (n === 2) return "يومان";
-  if (n >= 3 && n <= 10) return "أيام";
-  return "يوماً";
-}
-
 function days(n: number, ar: boolean): string {
   return ar ? arDays(n) : `${n} day${n === 1 ? "" : "s"}`;
-}
-
-function payerLabel(payer: ReturnShippingPayer, ar: boolean): string {
-  switch (payer) {
-    case "merchant":
-      return ar ? "علينا" : "On us";
-    case "shared":
-      return ar ? "مناصفة بيننا" : "Shared between us";
-    default:
-      return ar ? "عليك، بشحن مؤمَّن" : "On you, insured";
-  }
-}
-
-/** First "N days" in the published defect text, so the summary never drifts from it. */
-function defectDaysFromCopy(text: string): number | null {
-  const m = text.match(/(\d{1,2})\s*(?:أيام|يوماً|يوم|days?)/);
-  if (!m) return null;
-  const n = Number(m[1]);
-  return Number.isFinite(n) && n > 0 ? n : null;
 }
 
 export function ReturnsV2View({

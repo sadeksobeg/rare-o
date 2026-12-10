@@ -794,7 +794,7 @@ html:not([data-motion="full"]) .ro-journey__dot {
   background: color-mix(in srgb, var(--ink-950) 55%, transparent);
 }
 .ro-returns-v2__card-title {
-  font-family: var(--font-display, inherit);
+  font-family: var(--ro-font-display, inherit);
   font-size: clamp(1.25rem, 2.4vw, 1.55rem);
   color: var(--sand-50);
   margin: 0 0 0.4rem;
@@ -1622,4 +1622,224 @@ html:not([data-motion="full"]) .ro-journey__dot {
   color: color-mix(in srgb, var(--sand-200) 75%, transparent);
   font-size: 0.85rem;
   text-align: center;
+}
+
+/* ── Piece page: Returns & exchanges panel (ro-pp) ─────────────────────── */
+.ro-pp {
+  padding-block: clamp(2.5rem, 6vw, 4.5rem);
+}
+.ro-pp__in {
+  gap: clamp(1.5rem, 3vw, 2.25rem);
+}
+.ro-pp__head {
+  display: grid;
+  gap: 1.5rem;
+  align-items: end;
+  padding-block-end: clamp(1.25rem, 3vw, 2rem);
+  border-block-end: 1px solid color-mix(in srgb, var(--sand-200) 12%, transparent);
+}
+@media (min-width: 860px) {
+  .ro-pp__head {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 3rem;
+  }
+}
+.ro-pp__titles {
+  display: grid;
+  gap: 0.7rem;
+  max-inline-size: 40rem;
+}
+.ro-pp__eyebrow {
+  margin: 0;
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--plum-200);
+}
+.ro-pp__title {
+  margin: 0;
+  font-family: var(--ro-font-display, inherit);
+  font-size: clamp(1.7rem, 3.6vw, 2.5rem);
+  line-height: 1.2;
+  font-weight: 500;
+  color: var(--sand-50);
+  text-wrap: balance;
+}
+.ro-pp__lead {
+  margin: 0;
+  font-size: 1.02rem;
+  line-height: 1.8;
+  color: color-mix(in srgb, var(--sand-100) 82%, transparent);
+}
+.ro-pp__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+}
+.ro-pp__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.ro-pp__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-block-size: 44px;
+  color: var(--sand-100);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--sand-200) 40%, transparent);
+  text-underline-offset: 0.3em;
+}
+.ro-pp__link:hover {
+  text-decoration-color: currentColor;
+}
+.ro-pp__cta:focus-visible,
+.ro-pp__link:focus-visible,
+.ro-pp__terms summary:focus-visible {
+  outline: 2px solid var(--plum-200);
+  outline-offset: 3px;
+}
+
+.ro-pp__facts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+@media (min-width: 720px) {
+  .ro-pp__facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+}
+.ro-pp__fact {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.85rem;
+  row-gap: 0.2rem;
+  align-content: start;
+  padding: 1.25rem 1.2rem;
+  border: 1px solid color-mix(in srgb, var(--sand-200) 12%, transparent);
+  background: color-mix(in srgb, var(--ink-900) 62%, transparent);
+}
+.ro-pp__fact--always {
+  border-color: color-mix(in srgb, var(--plum-300) 42%, transparent);
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--plum-700) 30%, transparent), transparent 70%),
+    color-mix(in srgb, var(--ink-900) 62%, transparent);
+}
+.ro-pp__icon {
+  grid-row: span 3;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  margin-block-start: 0.1rem;
+  color: var(--plum-200);
+}
+.ro-pp__fact--off .ro-pp__icon {
+  color: color-mix(in srgb, var(--sand-200) 55%, transparent);
+}
+.ro-pp__fact-title {
+  margin: 0;
+  font-size: 0.85rem;
+  color: color-mix(in srgb, var(--sand-200) 78%, transparent);
+}
+.ro-pp__fact-value {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--sand-50);
+}
+.ro-pp__fact--off .ro-pp__fact-value {
+  color: color-mix(in srgb, var(--sand-100) 80%, transparent);
+}
+.ro-pp__fact-note {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: color-mix(in srgb, var(--sand-100) 72%, transparent);
+}
+
+.ro-pp__form:not([hidden]) {
+  display: grid;
+  gap: 0.6rem;
+  padding: clamp(1.1rem, 3vw, 1.6rem);
+  border: 1px solid color-mix(in srgb, var(--plum-300) 35%, transparent);
+  background: color-mix(in srgb, var(--ink-900) 75%, transparent);
+}
+.ro-pp__form-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--sand-50);
+}
+.ro-pp__form-lead {
+  margin: 0;
+  color: color-mix(in srgb, var(--sand-100) 78%, transparent);
+  line-height: 1.7;
+}
+
+.ro-pp__terms {
+  border-block: 1px solid color-mix(in srgb, var(--sand-200) 12%, transparent);
+}
+.ro-pp__terms summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-block-size: 52px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--sand-100);
+  font-size: 1rem;
+}
+.ro-pp__terms summary::-webkit-details-marker {
+  display: none;
+}
+.ro-pp__terms summary svg {
+  flex: none;
+  color: var(--plum-200);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ro-pp__terms summary svg {
+    transition: transform 200ms ease;
+  }
+}
+.ro-pp__terms[open] summary svg {
+  transform: rotate(180deg);
+}
+.ro-pp__dl {
+  margin: 0;
+  padding-block: 0.25rem 1rem;
+  display: grid;
+}
+.ro-pp__dl > div {
+  display: grid;
+  gap: 0.3rem;
+  padding-block: 0.9rem;
+  border-block-start: 1px solid color-mix(in srgb, var(--sand-200) 8%, transparent);
+}
+@media (min-width: 720px) {
+  .ro-pp__dl > div {
+    grid-template-columns: 14rem minmax(0, 1fr);
+    gap: 2rem;
+  }
+}
+.ro-pp__dl dt {
+  font-weight: 600;
+  color: var(--sand-50);
+}
+.ro-pp__dl dd {
+  margin: 0;
+  line-height: 1.8;
+  color: color-mix(in srgb, var(--sand-100) 80%, transparent);
+}
+.ro-pp__fine {
+  margin: 0 0 0.9rem;
+  font-size: 0.88rem;
+  line-height: 1.7;
+  color: color-mix(in srgb, var(--sand-200) 70%, transparent);
 }
