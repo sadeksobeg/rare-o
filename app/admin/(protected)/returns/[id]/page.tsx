@@ -17,11 +17,12 @@ import {
 } from "@/components/admin/returns/request-detail-panels";
 import { ReturnTrackShareTools } from "@/components/admin/returns/track-share-tools";
 import { SlaBadge } from "@/components/admin/returns/sla-badge";
-import { Pill } from "@/components/ui-kit";
+import { DetailBack, DetailGrid, DetailHeader } from "@/components/ui-kit";
 import { requireAdminSession } from "@/lib/auth/admin-session";
 import { getRequestDictionary } from "@/lib/i18n/server";
 import {
   returnClaimLabel,
+  returnNextAction,
   returnStatusHint,
   returnStatusLabel,
   returnStatusTone,
@@ -91,159 +92,103 @@ export default async function AdminReturnRequestDetailPage({
   const canRefundHere =
     refundStatusOk && canDecideOrRefundAmount(role, paidUsd, refundLimit);
 
-  return (
-    <div className="space-y-6 max-w-4xl" data-returns-detail data-returns-workbench>
-      <p>
-        <Link
-          href="/admin/returns"
-          prefetch={false}
-          className="text-sm text-[color:var(--rad-tx2)] underline-offset-2 hover:underline"
-        >
-          {ar ? "← كل الطلبات" : "← All requests"}
-        </Link>
-      </p>
+  const next = returnNextAction(row.status, ar);
+  const closed = row.status === "COMPLETED" || row.status === "CANCELLED";
 
-      <header className="space-y-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-lg font-medium">
-            <bdi dir="ltr">{row.reference}</bdi>
-          </h2>
-          <Pill tone={returnStatusTone(row.status)}>
-            {returnStatusLabel(row.status, ar)}
-          </Pill>
-          <SlaBadge
-            createdAt={row.createdAt}
-            responseSlaDays={bundle.copy.responseSlaDays}
-            status={row.status}
-            ar={ar}
-          />
-        </div>
-        <p className="text-sm text-[color:var(--rad-tx2)]">
-          {name} · <bdi dir="ltr">${paidUsd}</bdi> ·{" "}
-          {returnClaimLabel(row.claimKind, ar)}
-        </p>
-        <p className="text-xs text-[color:var(--rad-tx2)]">
+  return (
+    <div className="space-y-5" data-returns-detail data-returns-workbench>
+      <DetailBack href="/admin/returns">{ar ? "كل ملفات الإرجاع" : "All return files"}</DetailBack>
+
+      <DetailHeader
+        reference={row.reference}
+        status={returnStatusLabel(row.status, ar)}
+        statusTone={returnStatusTone(row.status)}
+        meta={
+          <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span>{name}</span>
+            <span aria-hidden>·</span>
+            <bdi dir="ltr">${paidUsd}</bdi>
+            <span aria-hidden>·</span>
+            <span>{returnClaimLabel(row.claimKind, ar)}</span>
+            <span aria-hidden>·</span>
+            <span>{row.customerName}</span>
+            <SlaBadge
+              createdAt={row.createdAt}
+              responseSlaDays={bundle.copy.responseSlaDays}
+              status={row.status}
+              ar={ar}
+            />
+          </span>
+        }
+      />
+
+      <section
+        className="rad-card rt-next p-4"
+        data-closed={closed ? "true" : undefined}
+        aria-labelledby="rt-next-h"
+      >
+        <p className="text-xs text-[color:var(--rad-tx2)]">{ar ? "الخطوة التالية" : "Next step"}</p>
+        <h2 id="rt-next-h" className="mt-1 text-lg font-semibold text-[color:var(--rad-tx)]">
+          {next}
+        </h2>
+        <p className="mt-1 text-sm leading-relaxed text-[color:var(--rad-tx2)]">
           {returnStatusHint(row.status, ar)}
         </p>
-        <TimelineBar ar={ar} status={row.status} />
-      </header>
+        <div className="mt-4">
+          <TimelineBar ar={ar} status={row.status} />
+        </div>
+      </section>
 
-      {/* 1. Order match first */}
-      <OrderMatchCard
-        ar={ar}
-        orderReference={row.orderReference}
-        retailRequestId={row.retailRequest?.id}
-        retailReference={row.retailRequest?.reference}
-        deliveryStatus={row.deliveryStatus}
-        paidUsd={paidUsd}
-        customerName={row.customerName}
-        customerPhone={row.customerPhone}
-        windowStartsAt={row.windowStartsAt}
-        windowEndsAt={row.windowEndsAt}
-        reason={row.reason}
-        detail={row.detail}
-      />
-
-      <EligibilityStripPanel ar={ar} strip={strip} />
-
-      {/* Phase 1 tools — keep visible and clear */}
-      <ReturnTrackShareTools
-        returnId={row.id}
-        locale={locale}
-        customerPhone={row.customerPhone}
-      />
-
-      {/* 2. Quick decisions */}
-      <QuickDecisionPanel
-        ar={ar}
-        requestId={row.id}
-        currentStatus={row.status}
-        adminNote={row.adminNote}
-      />
-
-      {/* 3. Photo gallery */}
-      <PhotoGallery ar={ar} photos={photos} />
-
-      {/* 4. Real activity timeline */}
-      <ActivityTimeline ar={ar} events={row.events} />
-
-      <ReplyTemplatesPanel ar={ar} requestId={row.id} locale={locale} />
-
-      {/* 5. Secondary: assignee + refund + delivery override + policy */}
-      <section
-        className="space-y-4 border-t border-[color:var(--rad-bd)] pt-6"
-        aria-labelledby="returns-secondary-heading"
-      >
-        <h2
-          id="returns-secondary-heading"
-          className="text-sm font-medium text-[color:var(--rad-tx2)]"
-        >
-          {ar ? "ثانوي — تعيين واسترداد وتسليم" : "Secondary — assignee, refund, delivery"}
-        </h2>
-
-        <AssigneePanel
-          ar={ar}
-          requestId={row.id}
-          currentAssigneeId={row.assigneeAdminId}
-          currentAssigneeName={row.assigneeName}
-          admins={admins}
-        />
-
-        <PolicySnapshotPanel
-          ar={ar}
-          snapshot={row.policySnapshot}
-          windowDays={row.windowDays}
-        />
-
-        <form
-          action={overrideReturnDeliveryFormAction}
-          className="space-y-3 rounded-lg border border-[color:var(--rad-bd)] p-4"
-        >
-          <h3 className="text-sm font-medium">
-            {ar ? "تعديل يدوي لتاريخ التسليم" : "Manual delivery date"}
-          </h3>
-          <input type="hidden" name="id" value={row.id} />
-          <div className="rad-fx">
-            <label className="rad-lb" htmlFor="deliveredAt">
-              {ar ? "تاريخ التسليم" : "Delivered at"}
-            </label>
-            <input
-              id="deliveredAt"
-              name="deliveredAt"
-              type="datetime-local"
-              required
-              className="rad-inp w-full"
-              defaultValue={
-                row.windowStartsAt
-                  ? row.windowStartsAt.toISOString().slice(0, 16)
-                  : ""
-              }
+      <DetailGrid
+        main={
+          <>
+            <QuickDecisionPanel
+              ar={ar}
+              requestId={row.id}
+              currentStatus={row.status}
+              adminNote={row.adminNote}
             />
-          </div>
-          <div className="rad-fx">
-            <label className="rad-lb" htmlFor="delivery-reason">
-              {ar ? "سبب التعديل" : "Reason"}
-            </label>
-            <textarea
-              id="delivery-reason"
-              name="reason"
-              required
-              minLength={3}
-              rows={2}
-              className="w-full rounded-md border border-[color:var(--rad-bd)] bg-transparent px-3 py-2 text-sm"
+            <ReplyTemplatesPanel ar={ar} requestId={row.id} locale={locale} />
+            <PhotoGallery ar={ar} photos={photos} />
+            <ActivityTimeline ar={ar} events={row.events} />
+          </>
+        }
+        rail={
+          <>
+            <OrderMatchCard
+              ar={ar}
+              orderReference={row.orderReference}
+              retailRequestId={row.retailRequest?.id}
+              retailReference={row.retailRequest?.reference}
+              deliveryStatus={row.deliveryStatus}
+              paidUsd={paidUsd}
+              customerName={row.customerName}
+              customerPhone={row.customerPhone}
+              windowStartsAt={row.windowStartsAt}
+              windowEndsAt={row.windowEndsAt}
+              reason={row.reason}
+              detail={row.detail}
             />
-          </div>
-          <button type="submit" className="rad-btn rad-sec rad-sm min-h-11">
-            {ar ? "حفظ تاريخ التسليم" : "Save delivery date"}
-          </button>
-        </form>
-
+            <ReturnTrackShareTools
+              returnId={row.id}
+              locale={locale}
+              customerPhone={row.customerPhone}
+            />
+            <EligibilityStripPanel ar={ar} strip={strip} />
+            <AssigneePanel
+              ar={ar}
+              requestId={row.id}
+              currentAssigneeId={row.assigneeAdminId}
+              currentAssigneeName={row.assigneeName}
+              admins={admins}
+            />
         <form
           action={recordReturnRefundFormAction}
-          className="space-y-3 rounded-lg border border-[color:var(--rad-bd)] p-4"
+          className="rad-card space-y-3 p-4"
+          aria-labelledby="rt-refund"
         >
-          <h3 className="text-sm font-medium">
-            {ar ? "تسجيل استرداد يدوي" : "Record manual refund"}
+          <h3 id="rt-refund" className="text-sm font-medium">
+            {ar ? "تسجيل استرداد" : "Record a refund"}
           </h3>
           {row.refundAmount != null ? (
             <p className="text-xs text-[color:var(--rad-tx2)]">
@@ -341,7 +286,59 @@ export default async function AdminReturnRequestDetailPage({
             {ar ? "حفظ الاسترداد" : "Save refund"}
           </button>
         </form>
-      </section>
+        <details className="rad-card p-4">
+          <summary className="cursor-pointer text-sm font-medium min-h-11 flex items-center">
+            {ar ? "تعديل تاريخ التسليم يدوياً" : "Correct the delivery date"}
+          </summary>
+        <form
+          action={overrideReturnDeliveryFormAction}
+          className="space-y-3 pt-3"
+        >
+          <input type="hidden" name="id" value={row.id} />
+          <div className="rad-fx">
+            <label className="rad-lb" htmlFor="deliveredAt">
+              {ar ? "تاريخ التسليم" : "Delivered at"}
+            </label>
+            <input
+              id="deliveredAt"
+              name="deliveredAt"
+              type="datetime-local"
+              required
+              className="rad-inp w-full"
+              defaultValue={
+                row.windowStartsAt
+                  ? row.windowStartsAt.toISOString().slice(0, 16)
+                  : ""
+              }
+            />
+          </div>
+          <div className="rad-fx">
+            <label className="rad-lb" htmlFor="delivery-reason">
+              {ar ? "سبب التعديل" : "Reason"}
+            </label>
+            <textarea
+              id="delivery-reason"
+              name="reason"
+              required
+              minLength={3}
+              rows={2}
+              className="w-full rounded-md border border-[color:var(--rad-bd)] bg-transparent px-3 py-2 text-sm"
+            />
+          </div>
+          <button type="submit" className="rad-btn rad-sec rad-sm min-h-11">
+            {ar ? "حفظ تاريخ التسليم" : "Save delivery date"}
+          </button>
+        </form>
+
+        </details>
+            <PolicySnapshotPanel
+              ar={ar}
+              snapshot={row.policySnapshot}
+              windowDays={row.windowDays}
+            />
+          </>
+        }
+      />
     </div>
   );
 }

@@ -8,13 +8,20 @@ import {
   searchRetailForReturnAction,
 } from "@/app/returns-actions";
 import type { AdminRetailMatchView } from "@/lib/returns/admin-create";
-import { returnClaimLabel } from "@/lib/returns/admin-labels";
+import { returnClaimLabel, returnDeliveryLabel } from "@/lib/returns/admin-labels";
 import { RETURN_CLAIM_KINDS } from "@/lib/returns/types";
 import { Field, Select } from "@/components/ui-kit/field";
 import { TextField } from "@/components/ui/text-field";
 import { formErrorClass } from "@/lib/ui/form-classes";
 
-export function AdminCreateReturnPanel({ locale }: { locale: string }) {
+export function AdminCreateReturnPanel({
+  locale,
+  bare = false,
+}: {
+  locale: string;
+  /** Inside a modal: no card frame or heading of its own. */
+  bare?: boolean;
+}) {
   const ar = locale === "ar";
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -23,20 +30,28 @@ export function AdminCreateReturnPanel({ locale }: { locale: string }) {
 
   return (
     <section
-      className="rad-card space-y-4 p-4"
-      aria-labelledby="admin-create-return"
+      className={bare ? "space-y-4" : "rad-card space-y-4 p-4"}
+      aria-labelledby={bare ? undefined : "admin-create-return"}
       data-returns-admin-create
     >
-      <header className="space-y-1">
-        <h3 id="admin-create-return" className="text-base font-medium">
-          {ar ? "إنشاء طلب إرجاع من طلب تجزئة" : "Create return from retail order"}
-        </h3>
-        <p className="text-xs text-[color:var(--rad-tx2)]">
+      {bare ? (
+        <p className="text-sm leading-relaxed text-[color:var(--rad-tx2)]">
           {ar
-            ? "ابحث برقم الطلب، اختر السطر، وأنشئ ReturnRequest مع رمز تتبع سري."
-            : "Search by order reference, pick a line, create a ReturnRequest with a secret track token."}
+            ? "حين تصلك رسالة إرجاع على واتساب، اكتب رقم الطلب الذي فيها (RO-…). اختر القطعة ونوع المشكلة، فيُفتح ملف برابط تتبّع خاص ترسله للعميل."
+            : "When a return message reaches WhatsApp, type its order number (RO-…). Pick the piece and the problem; a file opens with a private track link to send the customer."}
         </p>
-      </header>
+      ) : (
+        <header className="space-y-1">
+          <h3 id="admin-create-return" className="text-base font-medium">
+            {ar ? "فتح ملف إرجاع" : "Open a return file"}
+          </h3>
+          <p className="text-xs text-[color:var(--rad-tx2)]">
+            {ar
+              ? "اكتب رقم الطلب من رسالة العميل، ثم اختر القطعة ونوع المشكلة."
+              : "Type the order number from the customer's message, then pick the piece and the problem."}
+          </p>
+        </header>
+      )}
 
       <form
         className="flex flex-wrap items-end gap-3"
@@ -111,7 +126,7 @@ export function AdminCreateReturnPanel({ locale }: { locale: string }) {
                 {ar ? "التسليم" : "Delivery"}
               </dt>
               <dd>
-                <bdi dir="ltr">{match.deliveryStatus}</bdi>
+                {returnDeliveryLabel(match.deliveryStatus, ar)}
                 {match.deliveredAt ? (
                   <>
                     {" · "}
@@ -152,7 +167,7 @@ export function AdminCreateReturnPanel({ locale }: { locale: string }) {
               });
             }}
           >
-            <Field label={ar ? "سطر المنتج" : "Product line"}>
+            <Field label={ar ? "القطعة" : "Piece"}>
               <Select name="productId" required defaultValue={match.lines[0]?.productId}>
                 {match.lines.map((line) => (
                   <option key={line.productId} value={line.productId}>
@@ -167,7 +182,7 @@ export function AdminCreateReturnPanel({ locale }: { locale: string }) {
                 ))}
               </Select>
             </Field>
-            <Field label={ar ? "نوع المطالبة" : "Claim kind"}>
+            <Field label={ar ? "نوع المشكلة" : "Problem"}>
               <Select name="claimKind" defaultValue="DEFECT" required>
                 {RETURN_CLAIM_KINDS.map((c) => (
                   <option key={c} value={c}>
@@ -178,14 +193,14 @@ export function AdminCreateReturnPanel({ locale }: { locale: string }) {
             </Field>
             <TextField
               name="reason"
-              label={ar ? "السبب" : "Reason"}
+              label={ar ? "السبب كما ذكره العميل" : "Reason, in the customer's words"}
               dense
               required
-              defaultValue={ar ? "إنشاء من الإدارة" : "Admin-created"}
+              defaultValue=""
             />
             <TextField
               name="detail"
-              label={ar ? "تفاصيل" : "Detail"}
+              label={ar ? "تفاصيل (اختياري)" : "Details (optional)"}
               dense
               defaultValue=""
             />
@@ -195,7 +210,7 @@ export function AdminCreateReturnPanel({ locale }: { locale: string }) {
                 className="rad-btn rad-pri rad-sm min-h-11"
                 disabled={pending}
               >
-                {ar ? "إنشاء طلب الإرجاع" : "Create return request"}
+                {ar ? "فتح الملف" : "Open the file"}
               </button>
             </div>
           </form>
