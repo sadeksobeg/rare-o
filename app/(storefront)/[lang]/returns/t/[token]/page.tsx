@@ -66,6 +66,8 @@ export default async function ReturnTrackByTokenPage({
   if (!result.ok) notFound();
   const view = result.view;
   const name = ar ? view.productNameAr : view.productNameEn;
+  // Status changes already show on the journey; keep only those with a known target.
+  const messages = view.messages.filter((m) => m.kind !== "STATUS" || m.statusTo);
   const outcome = journeyOutcomeLabel(view.journey.outcome, ar);
   const closedBad =
     view.journey.outcome === "REJECTED" || view.journey.outcome === "CANCELLED";
@@ -167,18 +169,25 @@ export default async function ReturnTrackByTokenPage({
         ) : null}
       </section>
 
-      {view.messages.length ? (
+      {messages.length ? (
         <section className="ro-rt-track__card" aria-labelledby="messages-heading">
           <h2 id="messages-heading" className="ro-rt-h3 ro-rt-track__h">
             {ar ? "الرسائل" : "Messages"}
           </h2>
           <ul className="ro-rt-track__msgs">
-            {view.messages.map((m) => (
+            {messages.map((m) => (
               <li
                 key={m.id}
                 className={`ro-rt-track__msg${m.fromSupport ? " is-support" : ""}`}
               >
-                <p className="whitespace-pre-wrap">{m.body}</p>
+                {m.kind === "STATUS" && m.statusTo ? (
+                  <p>
+                    {ar ? "تغيّرت حالة طلبك إلى: " : "Your request is now: "}
+                    <strong>{returnStatusLabel(m.statusTo, ar)}</strong>
+                  </p>
+                ) : (
+                  <p className="whitespace-pre-wrap">{m.body}</p>
+                )}
                 <p className="ro-rt-track__meta">
                   {m.fromSupport ? (ar ? "الفريق" : "The team") : ar ? "أنت" : "You"}
                   {" · "}
