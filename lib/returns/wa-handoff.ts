@@ -38,23 +38,33 @@ function intentLabel(intent: ReturnsWaIntent, ar: boolean): string {
   }
 }
 
-/** Pure message builder — no DB / no eligibility. */
+/** Pure message builder — no DB / no eligibility. Reads like a customer wrote it. */
 export function buildReturnsWaHandoffMessage(
   input: ReturnsWaHandoffInput
 ): string {
   const ar = input.locale === "ar";
+  // Tag + intent code on one line: staff search the tag, the code sorts the case.
   const lines: string[] = [
-    RETURNS_WA_TAG,
+    `${RETURNS_WA_TAG} #${input.intent}`,
     ar
-      ? `نوع الطلب: ${intentLabel(input.intent, true)}`
-      : `Intent: ${intentLabel(input.intent, false)}`,
-    ar ? `Intent code: ${input.intent}` : `Intent code: ${input.intent}`,
+      ? `مرحباً، أودّ المساعدة بخصوص: ${intentLabel(input.intent, true)}.`
+      : `Hello, I need help with: ${intentLabel(input.intent, false)}.`,
   ];
 
   const orderRef = input.orderReference?.trim();
   if (orderRef) {
+    lines.push(ar ? `رقم الطلب: ${orderRef}` : `Order number: ${orderRef}`);
+  }
+  const product = input.productName?.trim();
+  const slug = input.productSlug?.trim();
+  if (product || slug) {
+    const link = slug
+      ? `${siteBaseUrl()}${ar ? "" : "/en"}/product/${encodeURIComponent(slug)}`
+      : "";
     lines.push(
-      ar ? `رقم الطلب (إن وُجد): ${orderRef}` : `Order ref (if any): ${orderRef}`
+      [ar ? `القطعة: ${product || slug}` : `Piece: ${product || slug}`, link]
+        .filter(Boolean)
+        .join("\n")
     );
   }
   const name = input.customerName?.trim();
@@ -65,24 +75,17 @@ export function buildReturnsWaHandoffMessage(
   if (phone) {
     lines.push(ar ? `الهاتف: ${phone}` : `Phone: ${phone}`);
   }
-  const product = input.productName?.trim();
-  if (product) {
-    lines.push(ar ? `القطعة: ${product}` : `Piece: ${product}`);
-  }
-  const slug = input.productSlug?.trim();
-  if (slug) {
-    lines.push(`Slug: ${slug}`);
-  }
   const note = input.note?.trim();
   if (note) {
-    lines.push(ar ? `ملاحظة: ${note}` : `Note: ${note}`);
+    lines.push(ar ? `التفاصيل: ${note}` : `Details: ${note}`);
   }
-
-  lines.push(
-    ar
-      ? "أرسلت هذه الرسالة من صفحة العناية — يدوياً عبر واتساب."
-      : "Sent from the aftercare page — manual WhatsApp handoff."
-  );
+  if (input.intent === "DEFECT" || input.intent === "NOT_AS_DESCRIBED") {
+    lines.push(
+      ar
+        ? "سأرسل صوراً واضحة للقطعة والتغليف في هذه المحادثة."
+        : "I will send clear photos of the piece and packaging in this chat."
+    );
+  }
 
   return lines.join("\n");
 }

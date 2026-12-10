@@ -21,6 +21,23 @@ export type CustomerJourneyState = {
   currentStep: CustomerJourneyStep;
   /** 0–4 */
   currentIndex: number;
+  /** How the file ended (or null while open) — names the last step honestly. */
+  outcome: CustomerJourneyOutcome | null;
+};
+
+export type CustomerJourneyOutcome =
+  | "REFUNDED"
+  | "REPLACEMENT"
+  | "REJECTED"
+  | "CANCELLED"
+  | "COMPLETED";
+
+const STATUS_TO_OUTCOME: Record<string, CustomerJourneyOutcome> = {
+  REFUNDED: "REFUNDED",
+  REPLACEMENT_PENDING: "REPLACEMENT",
+  REJECTED: "REJECTED",
+  CANCELLED: "CANCELLED",
+  COMPLETED: "COMPLETED",
 };
 
 const STATUS_TO_INDEX: Record<string, number> = {
@@ -29,7 +46,7 @@ const STATUS_TO_INDEX: Record<string, number> = {
   UNDER_REVIEW: 1,
   APPROVED: 2,
   AWAITING_ITEM: 2,
-  REPLACEMENT_PENDING: 3,
+  REPLACEMENT_PENDING: 4,
   REFUNDED: 4,
   REJECTED: 4,
   COMPLETED: 4,
@@ -52,7 +69,24 @@ export function buildCustomerJourney(status: string): CustomerJourneyState {
     steps,
     currentStep: CUSTOMER_JOURNEY_STEPS[currentIndex]!,
     currentIndex,
+    outcome: STATUS_TO_OUTCOME[status] ?? null,
   };
+}
+
+/** Last step label once the file has an outcome (else the generic label). */
+export function journeyOutcomeLabel(
+  outcome: CustomerJourneyOutcome | null,
+  ar: boolean
+): string | null {
+  if (!outcome) return null;
+  const map: Record<CustomerJourneyOutcome, { ar: string; en: string }> = {
+    REFUNDED: { ar: "تم الاسترداد", en: "Refunded" },
+    REPLACEMENT: { ar: "استبدال قيد التجهيز", en: "Replacement on its way" },
+    REJECTED: { ar: "لم يُقبل الطلب", en: "Not accepted" },
+    CANCELLED: { ar: "أُلغي الطلب", en: "Cancelled" },
+    COMPLETED: { ar: "أُغلق الملف", en: "Closed" },
+  };
+  return ar ? map[outcome].ar : map[outcome].en;
 }
 
 export function journeyStepLabel(
@@ -60,11 +94,11 @@ export function journeyStepLabel(
   ar: boolean
 ): string {
   const map: Record<CustomerJourneyStep, { ar: string; en: string }> = {
-    REQUESTED: { ar: "تم الطلب", en: "Requested" },
-    REVIEW: { ar: "مراجعة", en: "Review" },
-    SHIP: { ar: "شحن", en: "Ship" },
-    INSPECT: { ar: "فحص", en: "Inspect" },
-    RESOLVE: { ar: "استرداد / إغلاق", en: "Refund / close" },
+    REQUESTED: { ar: "استلمنا طلبك", en: "Request received" },
+    REVIEW: { ar: "المراجعة", en: "Review" },
+    SHIP: { ar: "شحن القطعة إلينا", en: "Ship the piece to us" },
+    INSPECT: { ar: "الفحص", en: "Inspection" },
+    RESOLVE: { ar: "الحل", en: "Resolution" },
   };
   return ar ? map[step].ar : map[step].en;
 }
