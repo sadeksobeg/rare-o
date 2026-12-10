@@ -1,0 +1,765 @@
+/*
+ * Offer templates: six looks for a curated offer, from the house palette only.
+ * Cards (.ro-otc--*) live in the /offers gallery and the admin preview.
+ * Pages (.ro-offer-page--*) dress the body of /offers/[slug].
+ * Colours come from tokens.css; no hex here.
+ */
+
+/* ---------- gallery layout ---------- */
+.ro-showcase__grid > li.is-wide {
+  grid-column: 1 / -1;
+}
+@media (min-width: 900px) {
+  .ro-showcase:not(.is-single) .ro-showcase__grid > li:not(.is-wide):nth-child(even) {
+    margin-block-start: 6rem;
+  }
+}
+
+/* ---------- shared pieces ---------- */
+.ro-otc {
+  position: relative;
+  container: offer / inline-size;
+}
+.ro-otc__link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 1.4rem;
+}
+.ro-otc__link:focus-visible {
+  outline: 2px solid var(--plum-300);
+  outline-offset: 6px;
+}
+.ro-otc__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  line-height: 1.4;
+}
+:lang(ar) .ro-otc__badge {
+  letter-spacing: 0.02em;
+  font-size: 0.95rem;
+}
+.ro-otc__badge::before {
+  content: "";
+  inline-size: 1.6rem;
+  block-size: 1px;
+  background: currentColor;
+}
+.ro-otc__until {
+  display: block;
+  margin-block-start: 0.8rem;
+  font-size: 0.9rem;
+  opacity: 0.92;
+}
+.ro-otc__points {
+  margin-block-start: 1.2rem;
+  display: grid;
+  gap: 0.55rem;
+}
+.ro-otc__points li {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  line-height: 1.7;
+}
+.ro-otc__points:not(.is-numbered) li::before {
+  content: "";
+  flex: none;
+  inline-size: 0.42rem;
+  block-size: 0.42rem;
+  transform: translateY(-0.15rem) rotate(45deg);
+  background: currentColor;
+  opacity: 0.7;
+}
+.ro-otc__points.is-numbered li {
+  padding-block: 0.7rem;
+  border-block-end: 1px solid color-mix(in srgb, var(--ink-950) 12%, transparent);
+}
+.ro-otc__pn {
+  font-family: var(--ro-font-display);
+  font-size: 1.35rem;
+  color: var(--plum-600);
+  min-inline-size: 2.2rem;
+}
+.ro-otc__cta {
+  margin-block-start: 1.4rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block-end: 0.3rem;
+  border-block-end: 1px solid currentColor;
+  font-size: 0.95rem;
+}
+.ro-otc__title {
+  font-family: var(--ro-font-display);
+  line-height: 1.25;
+}
+.ro-otc__media {
+  position: relative;
+  overflow: hidden;
+}
+.ro-otc__img {
+  transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ro-otc__link:hover .ro-otc__img.object-cover {
+  transform: scale(1.04);
+}
+.ro-otc__img.object-contain {
+  padding: 8%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ro-otc:not(.ro-edition) {
+    animation: ro-story-fade 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--i, 0) * 120ms);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ro-otc__img {
+    transition: none;
+  }
+  .ro-otc__link:hover .ro-otc__img.object-cover {
+    transform: none;
+  }
+}
+
+/* edition: the existing arch, plus a ribbon at its crown */
+.ro-otc--edition .ro-otc__badge {
+  position: absolute;
+  inset-block-start: 14%;
+  inset-inline: 0;
+  justify-content: center;
+  color: var(--sand-200);
+  z-index: 1;
+}
+.ro-otc--edition .ro-otc__badge::before {
+  display: none;
+}
+.ro-otc--edition .ro-otc__until {
+  color: var(--plum-600);
+}
+
+/* ---------- nocturne: wide ink panel, amber line ---------- */
+.ro-otc--nocturne .ro-otc__link {
+  display: grid;
+  gap: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 60% 70% at 0% 0%, color-mix(in srgb, var(--plum-600) 38%, transparent), transparent 70%),
+    var(--ink-950);
+  color: var(--sand-200);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--amber-400) 28%, transparent),
+    0 60px 100px -60px color-mix(in srgb, var(--plum-700) 80%, black);
+}
+.ro-otc--nocturne .ro-otc__media {
+  aspect-ratio: 16 / 11;
+  background: var(--ink-900);
+}
+.ro-otc--nocturne .ro-otc__words {
+  position: relative;
+  padding: clamp(1.75rem, 4vw, 3.5rem);
+  border-block-start: 1px solid color-mix(in srgb, var(--amber-400) 45%, transparent);
+}
+.ro-otc--nocturne .ro-otc__badge,
+.ro-otc--nocturne .ro-otc__cta {
+  color: var(--amber-400);
+}
+.ro-otc--nocturne .ro-otc__title {
+  margin-block-start: 1rem;
+  font-size: clamp(2.1rem, 4.2vw, 3.6rem);
+  color: var(--sand-50);
+}
+.ro-otc--nocturne .ro-otc__sum {
+  margin-block-start: 1rem;
+  max-inline-size: 48ch;
+  line-height: 1.85;
+  color: var(--sand-300);
+}
+.ro-otc--nocturne .ro-otc__points {
+  color: var(--sand-200);
+}
+.ro-otc--nocturne .ro-otc__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 1.5rem;
+}
+.ro-otc--nocturne .ro-otc__until {
+  color: var(--sand-300);
+}
+@container offer (min-width: 760px) {
+  .ro-otc--nocturne .ro-otc__link {
+    grid-template-columns: 1.05fr 1fr;
+  }
+  .ro-otc--nocturne .ro-otc__media {
+    aspect-ratio: auto;
+    min-block-size: 30rem;
+  }
+  .ro-otc--nocturne .ro-otc__words {
+    align-self: center;
+    border-block-start: 0;
+    border-inline-start: 1px solid color-mix(in srgb, var(--amber-400) 45%, transparent);
+  }
+}
+
+/* ---------- maqam: sand paper, double plum frame, star corners ---------- */
+.ro-otc--maqam .ro-otc__link {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: clamp(2rem, 4vw, 3rem) clamp(1.5rem, 3vw, 2.5rem);
+  background:
+    radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--plum-300) 14%, transparent), transparent 60%),
+    var(--sand-50);
+  color: var(--ink-950);
+  border: 1px solid var(--plum-600);
+  outline: 1px solid color-mix(in srgb, var(--plum-600) 45%, transparent);
+  outline-offset: -10px;
+  border-radius: 0.4rem;
+}
+.ro-otc--maqam .ro-otc__link:focus-visible {
+  outline: 2px solid var(--plum-600);
+  outline-offset: 4px;
+}
+.ro-otc__star {
+  position: absolute;
+  inline-size: 1.4rem;
+  block-size: 1.4rem;
+  color: var(--plum-600);
+}
+.ro-otc__star::before,
+.ro-otc__star::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid currentColor;
+  background: var(--sand-50);
+}
+.ro-otc__star::after {
+  transform: rotate(45deg);
+}
+.ro-otc__star.is-a {
+  inset-block-start: -0.7rem;
+  inset-inline-start: -0.7rem;
+}
+.ro-otc__star.is-b {
+  inset-block-end: -0.7rem;
+  inset-inline-end: -0.7rem;
+}
+.ro-otc--maqam .ro-otc__badge {
+  color: var(--plum-600);
+}
+.ro-otc--maqam .ro-otc__badge::after {
+  content: "";
+  inline-size: 1.6rem;
+  block-size: 1px;
+  background: currentColor;
+}
+.ro-otc--maqam .ro-otc__medallion {
+  position: relative;
+  margin-block: 1.4rem 1.2rem;
+  inline-size: min(78%, 18rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 40%, color-mix(in srgb, var(--plum-600) 45%, transparent), transparent 70%),
+    var(--ink-900);
+  box-shadow:
+    0 0 0 6px var(--sand-50),
+    0 0 0 7px color-mix(in srgb, var(--plum-600) 55%, transparent),
+    0 40px 60px -40px color-mix(in srgb, var(--plum-700) 70%, black);
+}
+.ro-otc--maqam .ro-otc__title {
+  font-size: clamp(1.8rem, 2.8vw, 2.5rem);
+  color: var(--plum-900);
+}
+.ro-otc--maqam .ro-otc__sum {
+  margin-block-start: 0.7rem;
+  max-inline-size: 38ch;
+  line-height: 1.85;
+  color: var(--ink-700);
+}
+.ro-otc--maqam .ro-otc__until {
+  color: var(--plum-600);
+}
+.ro-otc--maqam .ro-otc__cta {
+  color: var(--plum-600);
+}
+
+/* ---------- occasion: festive plum, ribbon, sparks ---------- */
+.ro-otc--occasion .ro-otc__link {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 50% 60% at 100% 100%, color-mix(in srgb, var(--amber-400) 22%, transparent), transparent 70%),
+    linear-gradient(135deg, var(--plum-900) 0%, var(--plum-600) 55%, var(--ink-950) 100%);
+  color: var(--sand-50);
+  box-shadow: 0 60px 100px -60px color-mix(in srgb, var(--plum-700) 90%, black);
+}
+.ro-otc__sparks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle, color-mix(in srgb, var(--sand-50) 70%, transparent) 1px, transparent 1.6px),
+    radial-gradient(circle, color-mix(in srgb, var(--amber-400) 60%, transparent) 1px, transparent 1.8px);
+  background-size: 46px 46px, 73px 73px;
+  background-position: 0 0, 20px 31px;
+  opacity: 0.35;
+  mask-image: linear-gradient(90deg, black, transparent 70%);
+}
+:dir(rtl) .ro-otc__sparks {
+  mask-image: linear-gradient(-90deg, black, transparent 70%);
+}
+.ro-otc--occasion .ro-otc__words {
+  position: relative;
+  padding: clamp(1.75rem, 4vw, 3.5rem);
+}
+.ro-otc--occasion .ro-otc__badge {
+  padding: 0.45rem 0.95rem;
+  border-radius: 999px;
+  background: var(--sand-50);
+  color: var(--plum-900);
+  font-weight: 600;
+}
+.ro-otc--occasion .ro-otc__badge::before {
+  inline-size: 0.45rem;
+  block-size: 0.45rem;
+  border-radius: 50%;
+  background: var(--amber-400);
+}
+.ro-otc--occasion .ro-otc__title {
+  margin-block-start: 1.1rem;
+  font-size: clamp(2.1rem, 4.2vw, 3.6rem);
+  color: var(--sand-50);
+}
+.ro-otc--occasion .ro-otc__sum {
+  margin-block-start: 1rem;
+  max-inline-size: 46ch;
+  line-height: 1.85;
+  color: var(--sand-200);
+}
+.ro-otc--occasion .ro-otc__points {
+  color: var(--sand-100);
+}
+.ro-otc--occasion .ro-otc__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 1.5rem;
+}
+.ro-otc--occasion .ro-otc__until {
+  padding: 0.3rem 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--sand-50) 45%, transparent);
+  border-radius: 999px;
+  color: var(--sand-50);
+}
+.ro-otc--occasion .ro-otc__cta {
+  color: var(--sand-50);
+}
+.ro-otc--occasion .ro-otc__media {
+  position: relative;
+  margin: 0 clamp(1.25rem, 3vw, 2.5rem) clamp(1.25rem, 3vw, 2.5rem);
+  aspect-ratio: 4 / 5;
+  max-block-size: 30rem;
+  border-radius: 999px 999px 1.2rem 1.2rem;
+  background: var(--ink-900);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--sand-50) 30%, transparent);
+}
+@container offer (min-width: 760px) {
+  .ro-otc--occasion .ro-otc__link {
+    grid-template-columns: 1.3fr 1fr;
+    align-items: center;
+  }
+  .ro-otc--occasion .ro-otc__media {
+    margin-block: 2.5rem;
+  }
+}
+
+/* ---------- atelier: picture beside numbered points ---------- */
+.ro-otc--atelier .ro-otc__link {
+  display: grid;
+  gap: 2rem;
+  padding-block: 1rem;
+  color: var(--ink-950);
+}
+.ro-otc--atelier .ro-otc__media {
+  aspect-ratio: 4 / 5;
+  max-block-size: 34rem;
+  border-radius: 0.3rem;
+  background: var(--ink-900);
+  box-shadow:
+    1rem 1rem 0 -1px var(--sand-100),
+    1rem 1rem 0 0 color-mix(in srgb, var(--plum-600) 40%, transparent);
+}
+:dir(rtl) .ro-otc--atelier .ro-otc__media {
+  box-shadow:
+    -1rem 1rem 0 -1px var(--sand-100),
+    -1rem 1rem 0 0 color-mix(in srgb, var(--plum-600) 40%, transparent);
+}
+.ro-otc--atelier .ro-otc__badge {
+  color: var(--plum-600);
+}
+.ro-otc--atelier .ro-otc__title {
+  margin-block-start: 0.9rem;
+  font-size: clamp(2rem, 3.6vw, 3.1rem);
+}
+.ro-otc--atelier .ro-otc__sum {
+  margin-block-start: 0.9rem;
+  max-inline-size: 46ch;
+  line-height: 1.85;
+  color: var(--ink-700);
+}
+.ro-otc--atelier .ro-otc__points {
+  color: var(--ink-800);
+}
+.ro-otc--atelier .ro-otc__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 1.5rem;
+}
+.ro-otc--atelier .ro-otc__cta,
+.ro-otc--atelier .ro-otc__until {
+  color: var(--plum-600);
+}
+@container offer (min-width: 760px) {
+  .ro-otc--atelier .ro-otc__link {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: 4rem;
+    align-items: center;
+  }
+}
+
+/* ---------- solo: one piece, a large stamp ---------- */
+.ro-otc--solo .ro-otc__link {
+  overflow: hidden;
+  background: var(--ink-950);
+  color: var(--sand-200);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--sand-200) 14%, transparent),
+    0 50px 90px -50px color-mix(in srgb, var(--plum-700) 70%, black);
+}
+.ro-otc--solo .ro-otc__media {
+  aspect-ratio: 4 / 4.4;
+  background:
+    radial-gradient(ellipse 58% 48% at 50% 40%, color-mix(in srgb, var(--plum-600) 48%, transparent), transparent 68%),
+    linear-gradient(165deg, var(--ink-900) 0%, var(--ink-950) 100%);
+}
+.ro-otc__stamp {
+  position: absolute;
+  inset-block-start: 1rem;
+  inset-inline-end: 1rem;
+  inline-size: 6.4rem;
+  color: var(--amber-400);
+}
+.ro-otc__stamp svg {
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+.ro-otc__stamp circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+}
+.ro-otc__stamp text {
+  fill: currentColor;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+}
+.ro-otc__stamp text.is-one {
+  font-family: var(--ro-font-display);
+  font-size: 30px;
+  letter-spacing: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ro-otc__stamp textPath {
+    transform-origin: 60px 60px;
+  }
+  .ro-otc__stamp svg > text:not(.is-one) {
+    transform-origin: 60px 60px;
+    animation: ro-seal-turn 30s linear infinite;
+  }
+}
+.ro-otc--solo .ro-otc__words {
+  padding: 1.6rem 1.6rem 1.8rem;
+}
+.ro-otc--solo .ro-otc__badge,
+.ro-otc--solo .ro-otc__cta {
+  color: var(--amber-400);
+}
+.ro-otc--solo .ro-otc__title {
+  margin-block-start: 0.8rem;
+  font-size: clamp(1.8rem, 2.8vw, 2.5rem);
+  color: var(--sand-50);
+}
+.ro-otc--solo .ro-otc__sum {
+  margin-block-start: 0.7rem;
+  line-height: 1.8;
+  color: var(--sand-300);
+}
+.ro-otc--solo .ro-otc__until {
+  color: var(--sand-300);
+}
+
+/* ---------- offer page body, per template ---------- */
+.ro-offer-page {
+  display: grid;
+  gap: 2rem;
+  max-inline-size: 1180px;
+  margin-inline: auto;
+  padding: clamp(1.25rem, 3vw, 3rem);
+  border-radius: 1.4rem;
+}
+@media (min-width: 900px) {
+  .ro-offer-page {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 3.5rem;
+    align-items: start;
+  }
+  .ro-offer-page__words {
+    position: sticky;
+    top: 7rem;
+  }
+}
+.ro-offer-page__words > * + * {
+  margin-block-start: 1rem;
+}
+.ro-offer-page__summary {
+  white-space: pre-wrap;
+  line-height: 1.9;
+  font-size: 1.05rem;
+}
+.ro-offer-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding-block-start: 0.75rem;
+}
+.ro-offer-page__product {
+  padding-block-start: 1.2rem;
+  border-block-start: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+}
+.ro-offer-page__product p:first-child {
+  font-size: 0.8rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+:lang(ar) .ro-offer-page__product p:first-child {
+  letter-spacing: 0.02em;
+  font-size: 0.95rem;
+}
+.ro-offer-page__product p + p {
+  margin-block-start: 0.4rem;
+  font-family: var(--ro-font-display);
+  font-size: 1.6rem;
+}
+.ro-offer-clock {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.9rem;
+  padding: 0.7rem 1rem;
+  border-radius: 0.8rem;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+}
+.ro-offer-clock b {
+  font-family: var(--ro-font-display);
+  font-size: 1.6rem;
+  font-weight: 500;
+}
+.ro-offer-clock small {
+  font-size: 0.85rem;
+  opacity: 0.9;
+}
+
+/* light pages: edition, maqam, atelier */
+.ro-offer-page--edition,
+.ro-offer-page--atelier {
+  background: var(--sand-50);
+  color: var(--ink-950);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink-950) 8%, transparent);
+}
+.ro-offer-page--maqam {
+  background: var(--sand-50);
+  color: var(--ink-950);
+  border: 1px solid var(--plum-600);
+  outline: 1px solid color-mix(in srgb, var(--plum-600) 45%, transparent);
+  outline-offset: -10px;
+}
+.ro-offer-page--edition .ro-otc__badge,
+.ro-offer-page--maqam .ro-otc__badge,
+.ro-offer-page--atelier .ro-otc__badge,
+.ro-offer-page--edition .ro-offer-clock,
+.ro-offer-page--maqam .ro-offer-clock,
+.ro-offer-page--atelier .ro-offer-clock {
+  color: var(--plum-600);
+}
+.ro-offer-page--edition .ro-offer-page__summary,
+.ro-offer-page--maqam .ro-offer-page__summary,
+.ro-offer-page--atelier .ro-offer-page__summary {
+  color: var(--ink-700);
+}
+/* dark pages: nocturne, solo */
+.ro-offer-page--nocturne,
+.ro-offer-page--solo {
+  background:
+    radial-gradient(ellipse 60% 70% at 0% 0%, color-mix(in srgb, var(--plum-600) 34%, transparent), transparent 70%),
+    var(--ink-950);
+  color: var(--sand-200);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--amber-400) 26%, transparent);
+}
+.ro-offer-page--nocturne .ro-otc__badge,
+.ro-offer-page--solo .ro-otc__badge,
+.ro-offer-page--nocturne .ro-offer-clock,
+.ro-offer-page--solo .ro-offer-clock {
+  color: var(--amber-400);
+}
+.ro-offer-page--nocturne .ro-offer-page__summary,
+.ro-offer-page--solo .ro-offer-page__summary {
+  color: var(--sand-300);
+}
+/* festive page: occasion */
+.ro-offer-page--occasion {
+  background:
+    radial-gradient(ellipse 50% 60% at 100% 100%, color-mix(in srgb, var(--amber-400) 20%, transparent), transparent 70%),
+    linear-gradient(135deg, var(--plum-900) 0%, var(--plum-600) 60%, var(--ink-950) 100%);
+  color: var(--sand-50);
+}
+.ro-offer-page--occasion .ro-otc__badge {
+  padding: 0.45rem 0.95rem;
+  border-radius: 999px;
+  background: var(--sand-50);
+  color: var(--plum-900);
+  font-weight: 600;
+}
+.ro-offer-page--occasion .ro-otc__badge::before {
+  display: none;
+}
+.ro-offer-page--occasion .ro-offer-page__summary {
+  color: var(--sand-200);
+}
+.ro-offer-page--occasion .ro-offer-clock {
+  color: var(--sand-50);
+}
+
+/* ---------- admin picker swatches ---------- */
+.ro-tpl-swatch {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  align-items: center;
+  aspect-ratio: 16 / 10;
+  padding: 8px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.ro-tpl-swatch i {
+  display: block;
+  border-radius: 3px;
+}
+.ro-tpl-swatch .is-pic {
+  block-size: 100%;
+  min-block-size: 2.2rem;
+}
+.ro-tpl-swatch .is-lines {
+  display: grid;
+  gap: 4px;
+}
+.ro-tpl-swatch .is-lines i {
+  block-size: 4px;
+  background: currentColor;
+  opacity: 0.8;
+}
+.ro-tpl-swatch .is-lines i:first-child {
+  block-size: 7px;
+  inline-size: 80%;
+  opacity: 1;
+}
+.ro-tpl-swatch .is-lines i:last-child {
+  inline-size: 55%;
+}
+.ro-tpl-swatch--edition {
+  grid-template-columns: 1fr;
+  justify-items: center;
+  background: var(--sand-50);
+  color: var(--ink-700);
+}
+.ro-tpl-swatch--edition .is-pic {
+  inline-size: 44%;
+  border-radius: 999px 999px 3px 3px;
+  background: linear-gradient(165deg, var(--plum-600), var(--ink-950));
+}
+.ro-tpl-swatch--edition .is-lines {
+  display: none;
+}
+.ro-tpl-swatch--nocturne {
+  background: var(--ink-950);
+  color: var(--sand-200);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--amber-400) 50%, transparent);
+}
+.ro-tpl-swatch--nocturne .is-pic {
+  background: linear-gradient(165deg, var(--plum-600), var(--ink-900));
+}
+.ro-tpl-swatch--nocturne .is-lines i:first-child {
+  background: var(--amber-400);
+}
+.ro-tpl-swatch--maqam {
+  grid-template-columns: 1fr;
+  justify-items: center;
+  background: var(--sand-50);
+  color: var(--plum-600);
+  box-shadow: inset 0 0 0 1px var(--plum-600), inset 0 0 0 4px var(--sand-50), inset 0 0 0 5px color-mix(in srgb, var(--plum-600) 50%, transparent);
+}
+.ro-tpl-swatch--maqam .is-pic {
+  inline-size: 2.4rem;
+  min-block-size: 0;
+  block-size: 2.4rem;
+  border-radius: 50%;
+  background: linear-gradient(165deg, var(--plum-600), var(--ink-950));
+}
+.ro-tpl-swatch--maqam .is-lines {
+  display: none;
+}
+.ro-tpl-swatch--occasion {
+  background: linear-gradient(135deg, var(--plum-900), var(--plum-600) 60%, var(--ink-950));
+  color: var(--sand-50);
+}
+.ro-tpl-swatch--occasion .is-pic {
+  order: 2;
+  border-radius: 999px 999px 3px 3px;
+  background: var(--ink-900);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--sand-50) 40%, transparent);
+}
+.ro-tpl-swatch--atelier {
+  background: var(--sand-100);
+  color: var(--ink-800);
+}
+.ro-tpl-swatch--atelier .is-pic {
+  background: linear-gradient(165deg, var(--plum-600), var(--ink-950));
+  box-shadow: 4px 4px 0 0 color-mix(in srgb, var(--plum-600) 40%, transparent);
+}
+.ro-tpl-swatch--solo {
+  grid-template-columns: 1fr;
+  background: var(--ink-950);
+  color: var(--amber-400);
+}
+.ro-tpl-swatch--solo .is-pic {
+  background:
+    radial-gradient(circle at 78% 26%, transparent 9px, currentColor 9.5px, currentColor 10.5px, transparent 11px),
+    radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--plum-600) 60%, transparent), var(--ink-900) 70%);
+}
+.ro-tpl-swatch--solo .is-lines {
+  display: none;
+}

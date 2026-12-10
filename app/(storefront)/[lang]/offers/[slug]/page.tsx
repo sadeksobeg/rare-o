@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { PageBody, PageStage } from "@/components/storefront/page-stage";
+import { PageStage } from "@/components/storefront/page-stage";
 import { Reveal } from "@/components/storefront/motion/reveal";
 import { ButtonLink } from "@/components/ui/button";
 import { OfferGallery } from "@/components/offers/offer-gallery";
+import { OfferCountdown } from "@/components/offers/offer-countdown";
 import { offerFrames } from "@/lib/offers/gallery";
+import { offerCardData } from "@/lib/offers/present";
 import { getPublishedPublicOfferBySlug } from "@/lib/offers/service";
 import { getRequestDictionary } from "@/lib/i18n/server";
 import { notFound } from "next/navigation";
@@ -65,19 +67,18 @@ export default async function PublicOfferDetailPage({
       ? offer.summaryAr || offer.summaryEn
       : offer.summaryEn || offer.summaryAr;
   const frames = offerFrames(offer);
+  const card = offerCardData(offer, locale);
+  const dark = card.template === "nocturne" || card.template === "solo" || card.template === "occasion";
+  const coverAlt = card.imageAlt || title || offer.slug;
+  const lede =
+    card.badge ||
+    (locale === "ar"
+      ? "عرض من البيت. اسأل عنه على واتساب، والرد من فريقنا مباشرة."
+      : "An offer from the house. Ask about it on WhatsApp; our team replies directly.");
 
   return (
-    <article className="space-y-8 md:space-y-10">
-      <PageStage
-        locale={locale}
-        mark="offer"
-        title={title || dict.offers.title}
-        body={
-          locale === "ar"
-            ? "تفاصيل العرض هنا. السؤال يُرسل على واتساب بهدوء."
-            : "The offer detail sits here. The question is sent on WhatsApp, quietly."
-        }
-      >
+    <article className="space-y-8 md:space-y-10" data-offer-template={card.template}>
+      <PageStage locale={locale} mark="offer" title={title || dict.offers.title} body={lede}>
         <Link
           href={href("/offers", locale)}
           className="inline-flex items-center gap-2 text-sm text-[var(--ro-sand-100)]"
@@ -88,55 +89,87 @@ export default async function PublicOfferDetailPage({
       </PageStage>
 
       <Reveal>
-        <PageBody className="mx-auto max-w-3xl space-y-10">
-          {frames.length > 0 ? (
-            <OfferGallery
-              frames={frames}
-              title={title || offer.slug}
-              frameClassName="max-h-[42rem]"
-            />
-          ) : null}
-          {summary ? (
-            <div className="whitespace-pre-wrap text-base leading-relaxed text-ro-text-2 md:text-lg">
-              {summary}
+        <div className="px-4 pb-12 md:px-6">
+          <section
+            className={`ro-offer-page ro-offer-page--${card.template}`}
+            aria-label={title || dict.offers.title}
+          >
+            <div>
+              {frames.length > 0 ? (
+                <OfferGallery
+                  frames={frames}
+                  title={coverAlt}
+                  locale={locale}
+                  frameClassName="max-h-[42rem]"
+                />
+              ) : null}
             </div>
-          ) : null}
-          <div className="flex flex-wrap gap-3">
-            <ButtonLink
-              href={href(
-                `/request?offer=${encodeURIComponent(offer.slug)}`,
-                locale
-              )}
-              variant="primary"
-            >
-              {dict.offers.askAbout}
-            </ButtonLink>
-            {offer.product ? (
-              <ButtonLink
-                href={href(`/product/${offer.product.slug}`, locale)}
-                variant="secondary"
-              >
-                {dict.home.viewProduct}
-              </ButtonLink>
-            ) : (
-              <ButtonLink href={href("/catalog", locale)} variant="secondary">
-                {dict.nav.catalog}
-              </ButtonLink>
-            )}
-          </div>
-          {offer.product ? (
-            <div className="border border-ro-line bg-ro-paper p-6 md:p-8">
-              <p className="ro-type-overline text-ro-plum">
-                {dict.offers.relatedProduct}
-              </p>
-              <p className="mt-3 font-display text-2xl tracking-wide">
-                {locale === "ar"
-                  ? offer.product.nameAr || offer.product.nameEn
-                  : offer.product.nameEn || offer.product.nameAr}
-              </p>
+            <div className="ro-offer-page__words">
+              {card.badge ? <p className="ro-otc__badge">{card.badge}</p> : null}
+              {offer.countdown && offer.endsAt && card.untilLabel ? (
+                <OfferCountdown
+                  endsAt={offer.endsAt.toISOString()}
+                  locale={locale}
+                  untilLabel={card.untilLabel}
+                />
+              ) : card.untilLabel ? (
+                <p className="ro-offer-clock">
+                  <small>{card.untilLabel}</small>
+                </p>
+              ) : null}
+              {summary ? <div className="ro-offer-page__summary">{summary}</div> : null}
+              {card.highlights.length > 0 ? (
+                <ul
+                  className={`ro-otc__points${card.template === "atelier" ? " is-numbered" : ""}`}
+                >
+                  {card.highlights.map((item, i) => (
+                    <li key={`${i}-${item}`}>
+                      {card.template === "atelier" ? (
+                        <span className="ro-otc__pn" aria-hidden>
+                          <bdi dir="ltr">{String(i + 1).padStart(2, "0")}</bdi>
+                        </span>
+                      ) : null}
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              <div className="ro-offer-page__actions">
+                <ButtonLink
+                  href={href(`/request?offer=${encodeURIComponent(offer.slug)}`, locale)}
+                  variant={dark ? "inverse-primary" : "primary"}
+                >
+                  {dict.offers.askAbout}
+                </ButtonLink>
+                {offer.product ? (
+                  <ButtonLink
+                    href={href(`/product/${offer.product.slug}`, locale)}
+                    variant={dark ? "inverse-secondary" : "secondary"}
+                  >
+                    {dict.home.viewProduct}
+                  </ButtonLink>
+                ) : (
+                  <ButtonLink
+                    href={href("/catalog", locale)}
+                    variant={dark ? "inverse-secondary" : "secondary"}
+                  >
+                    {dict.nav.catalog}
+                  </ButtonLink>
+                )}
+              </div>
+              {offer.product ? (
+                <div className="ro-offer-page__product">
+                  <p>{dict.offers.relatedProduct}</p>
+                  <p>
+                    {locale === "ar"
+                      ? offer.product.nameAr || offer.product.nameEn
+                      : offer.product.nameEn || offer.product.nameAr}
+                  </p>
+                </div>
+              ) : null}
             </div>
-          ) : null}
-        </PageBody>
+          </section>
+        </div>
       </Reveal>
     </article>
   );
