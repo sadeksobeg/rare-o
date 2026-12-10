@@ -109,7 +109,8 @@
     "pilot:contrast-audit": "node scripts/pilot-r2-contrast-audit.mjs",
     "pilot:dev-language-scan": "node scripts/pilot-r2-dev-language-scan.mjs",
     "pilot:keyboard-nav": "node scripts/pilot-r2-keyboard-nav.mjs",
-    "pilot:lighthouse": "node scripts/pilot-r2-lighthouse.mjs"
+    "pilot:lighthouse": "node scripts/pilot-r2-lighthouse.mjs",
+    "test:coupons": "node node_modules/tsx/dist/cli.mjs scripts/coupon-checks.ts"
   },
   "dependencies": {
     "@prisma/client": "6.19.3",

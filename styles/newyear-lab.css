@@ -1,0 +1,1536 @@
+/* New Year 2027 — hidden lab page. Scoped to [data-lab="newyear"]; colours from tokens only.
+   Motion: transform/opacity only; prefers-reduced-motion turns the show into still frames. */
+
+[data-lab="newyear"] {
+  --ny-gold: var(--amber-400);
+  --ny-ink: var(--ink-950);
+  --ny-glow: var(--plum-500);
+  --ny-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  min-height: 100vh;
+  overflow-x: clip;
+  color: var(--sand-50);
+  background:
+    radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--plum-800) 90%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--ink-950) 0%, var(--plum-900) 46%, var(--ink-950) 100%);
+  font-family: var(--font-plex-ar), var(--font-source), sans-serif;
+}
+[data-lab="newyear"][dir="ltr"] {
+  font-family: var(--font-source), sans-serif;
+}
+[data-lab="newyear"] .ny-display {
+  font-family: var(--font-amiri), serif;
+  font-weight: 400;
+}
+[data-lab="newyear"][dir="ltr"] .ny-display {
+  font-family: var(--font-cormorant), serif;
+  font-weight: 600;
+}
+[data-lab="newyear"] .ny-num {
+  font-family: var(--font-cormorant), serif;
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* Sky ------------------------------------------------------------------ */
+[data-lab="newyear"] .ny-sky {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+[data-lab="newyear"] .ny-aurora {
+  position: absolute;
+  width: 70vmax;
+  height: 70vmax;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.38;
+  will-change: transform;
+}
+[data-lab="newyear"] .ny-aurora.a1 {
+  top: -30vmax;
+  inset-inline-start: -20vmax;
+  background: radial-gradient(circle, var(--plum-500), transparent 65%);
+  animation: ny-drift 26s var(--ny-ease) infinite alternate;
+}
+[data-lab="newyear"] .ny-aurora.a2 {
+  top: 10vmax;
+  inset-inline-end: -30vmax;
+  background: radial-gradient(circle, var(--plum-700), transparent 65%);
+  animation: ny-drift 32s var(--ny-ease) infinite alternate-reverse;
+}
+@keyframes ny-drift {
+  to {
+    transform: translate3d(8vmax, 6vmax, 0) scale(1.12);
+  }
+}
+[data-lab="newyear"] .ny-content {
+  position: relative;
+  z-index: 1;
+}
+
+/* Hero: the oud on stage --------------------------------------------- */
+[data-lab="newyear"] .ny-hero {
+  min-height: calc(100svh - 34px);
+  max-width: 1320px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(12px, 3vw, 48px);
+  padding: 24px clamp(20px, 4vw, 56px);
+}
+[data-lab="newyear"] .ny-hero-copy {
+  position: relative;
+  z-index: 2;
+  animation: ny-up 1.1s var(--ny-ease) 0.2s both;
+}
+@keyframes ny-up {
+  from { opacity: 0; transform: translateY(28px); }
+  to { opacity: 1; transform: none; }
+}
+[data-lab="newyear"] .ny-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.32em;
+  color: var(--ny-gold);
+}
+[data-lab="newyear"] .ny-eyebrow::after {
+  content: "";
+  width: 64px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--ny-gold), transparent);
+}
+[data-lab="newyear"][dir="rtl"] .ny-eyebrow::after {
+  background: linear-gradient(270deg, var(--ny-gold), transparent);
+}
+[data-lab="newyear"] .ny-title {
+  display: grid;
+  margin-top: 22px;
+  font-size: clamp(48px, 6.6vw, 104px);
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+[data-lab="newyear"] .ny-title-gold {
+  color: transparent;
+  background: linear-gradient(100deg, var(--sand-200) 0%, var(--ny-gold) 38%, var(--sand-500) 62%, var(--sand-200) 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: ny-sheen 7s ease-in-out infinite;
+}
+@keyframes ny-sheen {
+  0%, 100% { background-position: 0% 0; }
+  50% { background-position: 100% 0; }
+}
+[data-lab="newyear"] .ny-lead {
+  max-width: 46ch;
+  margin-top: 20px;
+  color: var(--plum-100);
+  font-size: clamp(15px, 1.3vw, 18px);
+  line-height: 1.95;
+}
+[data-lab="newyear"] .ny-hero .ny-count {
+  justify-content: flex-start;
+}
+[data-lab="newyear"] .ny-hero .ny-tile {
+  min-width: clamp(64px, 6.6vw, 92px);
+}
+[data-lab="newyear"] .ny-hero .ny-tile b {
+  font-size: clamp(30px, 3.6vw, 50px);
+}
+
+[data-lab="newyear"] .ny-oud {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  min-height: min(88svh, 920px);
+  padding-bottom: 84px;
+}
+[data-lab="newyear"] .ny-spot {
+  position: absolute;
+  inset: -8% 4% 0;
+  z-index: -2;
+  background:
+    radial-gradient(42% 46% at 50% 46%, color-mix(in srgb, var(--ny-gold) 34%, transparent), transparent 72%),
+    radial-gradient(70% 70% at 50% 60%, color-mix(in srgb, var(--plum-600) 55%, transparent), transparent 75%);
+  animation: ny-breathe 7s ease-in-out infinite;
+}
+[data-lab="newyear"] .ny-spot::before {
+  content: "";
+  position: absolute;
+  inset: -12% 18% 30%;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--sand-200) 26%, transparent), transparent 85%);
+  clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
+  filter: blur(18px);
+  opacity: 0.7;
+}
+@keyframes ny-breathe {
+  0%, 100% { opacity: 0.85; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.04); }
+}
+[data-lab="newyear"] .ny-bigyear > span {
+  color: transparent;
+  background: inherit;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+[data-lab="newyear"] .ny-bigyear {
+  position: absolute;
+  top: 60%;
+  left: 50%;
+  z-index: -1;
+  width: 108%;
+  display: flex;
+  justify-content: space-between;
+  transform: translate(-50%, -50%);
+  font-size: clamp(120px, 15vw, 270px);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  font-variant-numeric: lining-nums;
+  color: transparent;
+  background: linear-gradient(180deg, var(--sand-200) 0%, var(--ny-gold) 45%, color-mix(in srgb, var(--sand-500) 60%, transparent) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: ny-year-in 1.8s var(--ny-ease) both;
+}
+@keyframes ny-year-in {
+  from { opacity: 0; transform: translate(-50%, -42%) scale(0.9); }
+  to { opacity: 1; transform: translate(-50%, -50%); }
+}
+[data-lab="newyear"] .ny-oud-frame {
+  position: relative;
+  width: min(100%, calc((min(88svh, 920px) - 84px) * 0.78));
+  aspect-ratio: 819 / 1024;
+}
+[data-lab="newyear"] .ny-oud-frame > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 40px color-mix(in srgb, var(--ny-gold) 35%, transparent)) drop-shadow(0 50px 60px var(--ink-950));
+  animation: ny-oud-in 1.6s var(--ny-ease) both;
+}
+@keyframes ny-oud-in {
+  from { opacity: 0; transform: translateY(30px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+[data-lab="newyear"] .ny-strings {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+  cursor: pointer;
+}
+[data-lab="newyear"] .ny-str {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+[data-lab="newyear"] .ny-str line {
+  opacity: 0;
+  filter: drop-shadow(0 0 3px var(--ny-gold));
+}
+[data-lab="newyear"] .ny-str.is-hit {
+  animation: ny-vib 0.9s linear var(--d, 0s);
+}
+[data-lab="newyear"] .ny-str.is-hit line {
+  animation: ny-glow 1.5s ease-out;
+}
+@keyframes ny-vib {
+  0% { transform: translateX(0); }
+  8% { transform: translateX(3px); }
+  16% { transform: translateX(-2.6px); }
+  24% { transform: translateX(2.2px); }
+  32% { transform: translateX(-1.8px); }
+  42% { transform: translateX(1.3px); }
+  54% { transform: translateX(-0.9px); }
+  68% { transform: translateX(0.5px); }
+  100% { transform: translateX(0); }
+}
+@keyframes ny-glow {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+[data-lab="newyear"] .ny-oud-ui {
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  margin-top: -2%;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+[data-lab="newyear"] .ny-sound {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sand-50);
+  background: color-mix(in srgb, var(--ink-950) 62%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ny-gold) 55%, transparent);
+  backdrop-filter: blur(10px);
+  transition: transform 0.2s var(--ny-ease);
+}
+[data-lab="newyear"] .ny-sound:hover {
+  transform: translateY(-2px);
+}
+[data-lab="newyear"] .ny-sound.is-on {
+  color: var(--ink-950);
+  background: var(--ny-gold);
+}
+[data-lab="newyear"] .ny-hint {
+  min-height: 28px;
+  font-size: 13px;
+  color: var(--plum-200);
+}
+[data-lab="newyear"] .ny-notename {
+  display: inline-block;
+  font-family: var(--font-amiri), var(--font-cormorant), serif;
+  font-size: 22px;
+  line-height: 1.2;
+  color: var(--ny-gold);
+  animation: ny-up 0.5s var(--ny-ease) both;
+}
+@media (max-width: 900px) {
+  [data-lab="newyear"] .ny-hero {
+    grid-template-columns: 1fr;
+    min-height: 0;
+    text-align: center;
+    padding-top: 8px;
+  }
+  [data-lab="newyear"] .ny-oud {
+    order: -1;
+    min-height: 0;
+    padding-bottom: 76px;
+  }
+  [data-lab="newyear"] .ny-oud-frame {
+    width: min(64vw, 400px);
+  }
+  [data-lab="newyear"] .ny-bigyear {
+    width: 112%;
+    font-size: clamp(72px, 21vw, 180px);
+  }
+  [data-lab="newyear"] .ny-eyebrow,
+  [data-lab="newyear"] .ny-hero .ny-count {
+    justify-content: center;
+  }
+  [data-lab="newyear"] .ny-eyebrow::after {
+    display: none;
+  }
+  [data-lab="newyear"] .ny-lead {
+    margin-inline: auto;
+  }
+  [data-lab="newyear"] .ny-title {
+    margin-top: 12px;
+  }
+}
+
+/* Countdown ------------------------------------------------------------ */
+[data-lab="newyear"] .ny-count {
+  display: flex;
+  justify-content: center;
+  gap: clamp(8px, 1.6vw, 18px);
+  margin-top: 36px;
+}
+[data-lab="newyear"] .ny-tile {
+  position: relative;
+  min-width: clamp(68px, 9vw, 112px);
+  padding: 14px 10px 10px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--sand-50) 9%, transparent), color-mix(in srgb, var(--sand-50) 3%, transparent));
+  border: 1px solid color-mix(in srgb, var(--sand-50) 14%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--sand-50) 18%, transparent), 0 20px 40px -20px var(--ink-950);
+  backdrop-filter: blur(8px);
+}
+[data-lab="newyear"] .ny-tile b {
+  display: block;
+  font-size: clamp(34px, 5vw, 64px);
+  line-height: 1;
+  color: var(--sand-50);
+}
+[data-lab="newyear"] .ny-tile > span {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--plum-200);
+}
+[data-lab="newyear"] .ny-tick {
+  display: inline-block;
+  animation: ny-tick 0.45s var(--ny-ease);
+}
+@keyframes ny-tick {
+  from { opacity: 0.2; transform: translateY(-30%); }
+  to { opacity: 1; transform: none; }
+}
+
+[data-lab="newyear"] .ny-cta {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  margin-top: 36px;
+  padding: 0 26px;
+  border-radius: 99px;
+  font-weight: 600;
+  color: var(--ink-950);
+  background: linear-gradient(135deg, var(--sand-200), var(--ny-gold));
+  box-shadow: 0 14px 40px -12px color-mix(in srgb, var(--ny-gold) 70%, transparent);
+  transition: transform 0.2s var(--ny-ease);
+}
+[data-lab="newyear"] .ny-cta:hover {
+  transform: translateY(-2px);
+}
+[data-lab="newyear"] .ny-cta:focus-visible,
+[data-lab="newyear"] button:focus-visible,
+[data-lab="newyear"] a:focus-visible,
+[data-lab="newyear"] input:focus-visible {
+  outline: 2px solid var(--plum-200);
+  outline-offset: 3px;
+}
+
+/* Sections ------------------------------------------------------------- */
+[data-lab="newyear"] .ny-section {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 96px 20px;
+}
+[data-lab="newyear"] .ny-h2 {
+  font-size: clamp(30px, 3.6vw, 48px);
+  text-align: center;
+  line-height: 1.3;
+}
+[data-lab="newyear"] .ny-sub {
+  text-align: center;
+  color: var(--plum-200);
+  margin: 10px auto 0;
+  max-width: 60ch;
+  line-height: 1.8;
+}
+[data-lab="newyear"] .ny-glass {
+  border-radius: 28px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--sand-50) 7%, transparent), color-mix(in srgb, var(--sand-50) 2%, transparent));
+  border: 1px solid color-mix(in srgb, var(--sand-50) 12%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--sand-50) 12%, transparent), 0 40px 80px -40px var(--ink-950);
+}
+
+/* Chest stage ---------------------------------------------------------- */
+[data-lab="newyear"] .ny-stage {
+  position: relative;
+  margin-top: 44px;
+  padding: 36px 20px 40px;
+  overflow: hidden;
+}
+[data-lab="newyear"] .ny-stage::before {
+  content: "";
+  position: absolute;
+  inset: -20% 15% auto;
+  height: 90%;
+  background: radial-gradient(50% 60% at 50% 0%, color-mix(in srgb, var(--plum-300) 40%, transparent), transparent 70%);
+  pointer-events: none;
+}
+[data-lab="newyear"] .ny-phone {
+  display: flex;
+  gap: 8px;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 6px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--ink-950) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sand-50) 18%, transparent);
+}
+[data-lab="newyear"] .ny-phone input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0 18px;
+  background: transparent;
+  color: var(--sand-50);
+  font-size: 16px;
+  border-radius: 99px;
+}
+[data-lab="newyear"] .ny-phone input::placeholder {
+  color: var(--ink-400);
+}
+[data-lab="newyear"] .ny-phone button {
+  height: 46px;
+  padding: 0 22px;
+  border-radius: 99px;
+  font-weight: 600;
+  color: var(--ink-950);
+  background: linear-gradient(135deg, var(--sand-200), var(--ny-gold));
+}
+[data-lab="newyear"] .ny-chests {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(8px, 3vw, 40px);
+  max-width: 860px;
+  margin: 44px auto 0;
+}
+[data-lab="newyear"] .ny-chest {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 8px;
+  border-radius: 22px;
+  cursor: pointer;
+  transition: transform 0.35s var(--ny-ease), opacity 0.4s var(--ny-ease);
+}
+[data-lab="newyear"] .ny-chest:disabled {
+  cursor: default;
+}
+[data-lab="newyear"] .ny-chest svg {
+  width: 100%;
+  max-width: 240px;
+  overflow: visible;
+}
+[data-lab="newyear"] .ny-chest .ny-float {
+  animation: ny-float 4.2s ease-in-out infinite;
+}
+[data-lab="newyear"] .ny-chest:nth-child(2) .ny-float { animation-delay: -1.4s; }
+[data-lab="newyear"] .ny-chest:nth-child(3) .ny-float { animation-delay: -2.8s; }
+@keyframes ny-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+[data-lab="newyear"] .ny-chests.is-ready .ny-chest:not(:disabled):hover {
+  transform: translateY(-8px) scale(1.03);
+}
+[data-lab="newyear"] .ny-chest .ny-seam {
+  animation: ny-pulse 2.4s ease-in-out infinite;
+}
+@keyframes ny-pulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+[data-lab="newyear"] .ny-chest .ny-lid {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition: transform 0.9s var(--ny-ease);
+}
+[data-lab="newyear"] .ny-chests.is-busy .ny-chest:not(.is-picked) {
+  opacity: 0.25;
+  transform: scale(0.94);
+}
+[data-lab="newyear"] .ny-chest.is-shaking .ny-body {
+  animation: ny-shake 0.5s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+@keyframes ny-shake {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(-3deg) translateY(-2px); }
+  40% { transform: rotate(3deg); }
+  60% { transform: rotate(-2deg) translateY(-1px); }
+  80% { transform: rotate(2deg); }
+}
+[data-lab="newyear"] .ny-chest.is-open .ny-lid {
+  transform: translateY(-46%) rotate(-14deg);
+}
+[data-lab="newyear"] .ny-chest .ny-beams {
+  opacity: 0;
+  transform: scale(0.4);
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition: opacity 0.6s var(--ny-ease), transform 1.2s var(--ny-ease);
+}
+[data-lab="newyear"] .ny-chest.is-open .ny-beams {
+  opacity: 1;
+  transform: scale(1);
+}
+[data-lab="newyear"] .ny-label {
+  font-size: 13px;
+  color: var(--plum-200);
+}
+
+/* Burst particles */
+[data-lab="newyear"] .ny-burst {
+  position: absolute;
+  inset-inline-start: 50%;
+  top: 40%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+[data-lab="newyear"] .ny-burst i {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--r-main, var(--ny-gold));
+  opacity: 0;
+  animation: ny-burst 1.3s var(--ny-ease) forwards;
+}
+@keyframes ny-burst {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0) scale(1); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(260deg) scale(0.4); }
+}
+
+/* Treasure chests (components/coupons/newyear/treasure-chest.tsx) ------ */
+[data-lab="newyear"] .ch-shamsiya {
+  --ch-a: var(--plum-600);
+  --ch-b: var(--plum-900);
+  --ch-trim: var(--amber-400);
+  --ch-trim-deep: var(--sand-500);
+  --ch-gem: var(--plum-300);
+  --ch-pearl: var(--sand-100);
+}
+[data-lab="newyear"] .ch-pearl {
+  --ch-a: var(--ink-600);
+  --ch-b: var(--ink-950);
+  --ch-trim: var(--sand-300);
+  --ch-trim-deep: var(--ink-400);
+  --ch-gem: var(--plum-200);
+  --ch-pearl: var(--sand-100);
+}
+[data-lab="newyear"] .ch-cedar {
+  --ch-a: var(--sand-500);
+  --ch-b: color-mix(in srgb, var(--sand-500) 28%, var(--ink-900));
+  --ch-trim: var(--amber-400);
+  --ch-trim-deep: color-mix(in srgb, var(--sand-500) 60%, var(--ink-900));
+  --ch-gem: var(--amber-400);
+  --ch-pearl: var(--sand-200);
+}
+[data-lab="newyear"] .ch {
+  position: relative;
+  display: block;
+  width: min(100%, 300px);
+  aspect-ratio: 300 / 270;
+  perspective: 900px;
+  animation: ny-float 4.4s ease-in-out infinite;
+}
+[data-lab="newyear"] .ny-chest:nth-child(2) .ch { animation-delay: -1.5s; }
+[data-lab="newyear"] .ny-chest:nth-child(3) .ch { animation-delay: -3s; }
+[data-lab="newyear"] .ny-chest .ch svg {
+  max-width: none;
+}
+[data-lab="newyear"] .ch-body {
+  position: absolute;
+  left: 0;
+  top: 37.04%;
+  width: 100%;
+  height: 62.96%;
+  overflow: visible;
+}
+[data-lab="newyear"] .ch-lid {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 42.96%;
+  transform-origin: 50% 100%;
+  transition: transform 1s var(--ny-ease);
+}
+[data-lab="newyear"] .ch-lid-front {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 -6px 18px color-mix(in srgb, var(--ink-950) 60%, transparent));
+}
+[data-lab="newyear"] .ch-lid-back {
+  display: none;
+}
+[data-lab="newyear"] .ch-sheen {
+  transform: skewX(-20deg);
+  animation: ch-sheen 6s ease-in-out infinite;
+}
+[data-lab="newyear"] .ny-chest:nth-child(2) .ch-sheen { animation-delay: 2s; }
+[data-lab="newyear"] .ny-chest:nth-child(3) .ch-sheen { animation-delay: 4s; }
+@keyframes ch-sheen {
+  0% { transform: translateX(0) skewX(-20deg); opacity: 0; }
+  8% { opacity: 0.22; }
+  30% { transform: translateX(540px) skewX(-20deg); opacity: 0; }
+  100% { transform: translateX(540px) skewX(-20deg); opacity: 0; }
+}
+[data-lab="newyear"] .ch-light {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 130%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) scale(0.5);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--r-glow, var(--sand-200)) 85%, transparent), color-mix(in srgb, var(--r-main, var(--ny-gold)) 35%, transparent) 45%, transparent);
+  opacity: 0;
+  transition: opacity 0.6s var(--ny-ease), transform 1.2s var(--ny-ease);
+  pointer-events: none;
+}
+[data-lab="newyear"] .ch-light::before {
+  content: "";
+  position: absolute;
+  left: 30%;
+  right: 30%;
+  bottom: 50%;
+  height: 120%;
+  background: linear-gradient(0deg, color-mix(in srgb, var(--sand-50) 80%, transparent), transparent);
+  clip-path: polygon(30% 100%, 70% 100%, 100% 0, 0 0);
+  filter: blur(6px);
+}
+[data-lab="newyear"] .ch-rays {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 260%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--r-glow, var(--sand-200)) 45%, transparent) 0deg 4deg, transparent 4deg 15deg);
+  -webkit-mask-image: radial-gradient(closest-side, black, transparent);
+  mask-image: radial-gradient(closest-side, black, transparent);
+  opacity: 0;
+  scale: 0.3;
+  transition: opacity 0.8s var(--ny-ease), scale 1.6s var(--ny-ease);
+  pointer-events: none;
+  z-index: -1;
+}
+[data-lab="newyear"] .ny-chests.is-ready .ny-chest:not(:disabled):hover .ch-lid,
+[data-lab="newyear"] .ny-chests.is-ready .ny-chest:not(:disabled):focus-visible .ch-lid {
+  transform: translateY(-7%) rotate(-2.5deg);
+}
+[data-lab="newyear"] .ny-chests.is-ready .ny-chest:not(:disabled):hover .ch-light {
+  opacity: 0.45;
+  transform: translate(-50%, -50%) scale(0.6);
+}
+[data-lab="newyear"] .ny-chest.is-shaking .ch {
+  animation: ny-shake 0.42s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+[data-lab="newyear"] .ny-chest.is-shaking .ch-light {
+  opacity: 0.6;
+  transform: translate(-50%, -50%) scale(0.55);
+}
+[data-lab="newyear"] .ny-chest.is-open .ch {
+  animation: none;
+  transform: scale(1.08);
+  transition: transform 0.8s var(--ny-ease);
+}
+[data-lab="newyear"] .ny-chest.is-open .ch-lid {
+  transform: translateY(-58%) rotateX(36deg) rotate(-10deg);
+}
+[data-lab="newyear"][dir="rtl"] .ny-chest.is-open .ch-lid {
+  transform: translateY(-58%) rotateX(36deg) rotate(10deg);
+}
+[data-lab="newyear"] .ny-chest.is-open .ch-light {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+[data-lab="newyear"] .ny-chest.is-open .ch-rays {
+  opacity: 1;
+  scale: 1;
+  animation: ny-spin 26s linear infinite;
+}
+@keyframes ny-spin {
+  to { rotate: 360deg; }
+}
+[data-lab="newyear"] .ny-chest-name {
+  font-size: clamp(16px, 2vw, 22px);
+  color: var(--sand-50);
+}
+[data-lab="newyear"] .ny-chest-tease {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-950);
+  background: linear-gradient(135deg, var(--sand-200), var(--ny-gold));
+  box-shadow: 0 8px 24px -10px var(--ny-gold);
+}
+@media (max-width: 640px) {
+  [data-lab="newyear"] .ny-chests {
+    gap: 4px;
+  }
+  [data-lab="newyear"] .ny-chest-tease {
+    height: auto;
+    padding: 3px 8px;
+    font-size: 10px;
+    text-align: center;
+  }
+}
+
+/* Stage, reveal and value -------------------------------------------- */
+[data-lab="newyear"] .ny-stage {
+  background:
+    radial-gradient(60% 50% at 50% 72%, color-mix(in srgb, var(--ny-gold) 14%, transparent), transparent 70%),
+    radial-gradient(90% 60% at 50% 0%, color-mix(in srgb, var(--plum-600) 40%, transparent), transparent 70%);
+  border-radius: 36px;
+  border: 1px solid color-mix(in srgb, var(--sand-50) 10%, transparent);
+}
+[data-lab="newyear"] .ny-stage-head {
+  text-align: center;
+}
+[data-lab="newyear"] .ny-stage-head h3 {
+  font-size: clamp(30px, 3.4vw, 44px);
+}
+[data-lab="newyear"] .ny-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 6px 14px;
+  border-radius: 99px;
+  font-size: 13px;
+  color: var(--sand-100);
+  background: color-mix(in srgb, var(--ink-950) 50%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ny-gold) 35%, transparent);
+}
+[data-lab="newyear"] .ny-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ny-gold);
+  box-shadow: 0 0 0 0 var(--ny-gold);
+  animation: ny-ping 1.6s ease-out infinite;
+}
+@keyframes ny-ping {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ny-gold) 70%, transparent); }
+  100% { box-shadow: 0 0 0 10px transparent; }
+}
+[data-lab="newyear"] .ny-pick {
+  margin-top: 24px;
+  text-align: center;
+  font-size: 17px;
+  color: var(--sand-200);
+  animation: ny-pulse 2.2s ease-in-out infinite;
+}
+[data-lab="newyear"] .ny-burst i.is-star {
+  width: 12px;
+  height: 12px;
+  border-radius: 0;
+  background: var(--sand-50);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+[data-lab="newyear"] .ny-prize-title {
+  margin-top: 12px;
+  font-size: clamp(36px, 5vw, 60px);
+  line-height: 1.2;
+}
+[data-lab="newyear"] .ny-prize-card {
+  animation: ny-card-rise 1.1s var(--ny-ease) 0.15s both;
+}
+@keyframes ny-card-rise {
+  from { opacity: 0; transform: translateY(90px) scale(0.6) rotateX(40deg); }
+  to { opacity: 1; transform: none; }
+}
+[data-lab="newyear"] .ny-reveal-cta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin-top: 26px;
+}
+[data-lab="newyear"] .ny-reveal-cta .ny-cta {
+  margin-top: 0;
+}
+[data-lab="newyear"] .ny-value {
+  margin-top: 30px;
+  padding-top: 26px;
+  border-top: 1px solid color-mix(in srgb, var(--sand-50) 12%, transparent);
+}
+[data-lab="newyear"] .ny-value h5 {
+  font-size: clamp(24px, 3vw, 32px);
+}
+[data-lab="newyear"] .ny-value > p {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--plum-200);
+}
+[data-lab="newyear"] .ny-value ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+[data-lab="newyear"] .ny-value a {
+  display: grid;
+  gap: 6px;
+  padding: 10px 10px 14px;
+  border-radius: 18px;
+  text-align: center;
+  background: color-mix(in srgb, var(--sand-50) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sand-50) 12%, transparent);
+  transition: transform 0.3s var(--ny-ease), border-color 0.3s;
+}
+[data-lab="newyear"] .ny-value a:hover {
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--ny-gold) 60%, transparent);
+}
+[data-lab="newyear"] .ny-value-img {
+  display: block;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--ink-900);
+}
+[data-lab="newyear"] .ny-value-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+[data-lab="newyear"] .ny-value b {
+  font-size: 14px;
+  font-weight: 600;
+}
+[data-lab="newyear"] .ny-value-price {
+  display: grid;
+  gap: 2px;
+}
+[data-lab="newyear"] .ny-value-price s {
+  font-size: 14px;
+  color: var(--ink-300);
+}
+[data-lab="newyear"] .ny-value-price em {
+  font-style: normal;
+  font-size: 22px;
+  color: var(--ny-gold);
+}
+[data-lab="newyear"] .ny-value-price small {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--plum-100);
+}
+@media (max-width: 640px) {
+  [data-lab="newyear"] .ny-value ul {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 62%;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 6px;
+  }
+  [data-lab="newyear"] .ny-value li {
+    scroll-snap-align: center;
+  }
+}
+
+/* Offer band ----------------------------------------------------------- */
+[data-lab="newyear"] .ny-marquee {
+  position: relative;
+  z-index: 2;
+  overflow: hidden;
+  margin: 24px -2vw 0;
+  padding: 14px 0;
+  transform: rotate(-2deg);
+  color: var(--ink-950);
+  background: linear-gradient(90deg, var(--ny-gold), var(--sand-200) 50%, var(--ny-gold));
+  box-shadow: 0 20px 60px -20px color-mix(in srgb, var(--ny-gold) 60%, transparent);
+}
+[data-lab="newyear"] .ny-marquee > div {
+  display: flex;
+  width: max-content;
+  direction: ltr;
+  animation: ny-marquee 36s linear infinite;
+}
+[data-lab="newyear"] .ny-marquee > div > span {
+  display: inline-flex;
+  align-items: center;
+}
+[data-lab="newyear"] .ny-marquee b {
+  font-size: clamp(16px, 1.8vw, 22px);
+  font-weight: 700;
+  white-space: nowrap;
+}
+[data-lab="newyear"] .ny-marquee i {
+  margin: 0 26px;
+  font-style: normal;
+  opacity: 0.6;
+}
+@keyframes ny-marquee {
+  to { transform: translateX(-33.333%); }
+}
+
+/* Prize table ---------------------------------------------------------- */
+[data-lab="newyear"] .ny-loot {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 44px;
+}
+[data-lab="newyear"] .ny-loot-card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 28px 18px 22px;
+  border-radius: 26px;
+  text-align: center;
+  overflow: hidden;
+  background:
+    radial-gradient(90% 60% at 50% 0%, color-mix(in srgb, var(--r-main) 30%, transparent), transparent 70%),
+    color-mix(in srgb, var(--ink-950) 62%, transparent);
+  border: 1px solid color-mix(in srgb, var(--r-main) 45%, transparent);
+  box-shadow: 0 30px 70px -40px var(--r-deep);
+}
+[data-lab="newyear"] .ny-loot-card.r-legendary::before {
+  content: "";
+  position: absolute;
+  inset: -50%;
+  z-index: -1;
+  background: conic-gradient(from 0deg, transparent, var(--ny-gold), transparent 30%);
+  animation: ny-spin 5s linear infinite;
+}
+[data-lab="newyear"] .ny-loot-card.r-legendary::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  z-index: -1;
+  border-radius: 24px;
+  background: radial-gradient(90% 60% at 50% 0%, color-mix(in srgb, var(--ny-gold) 30%, transparent), transparent 70%), var(--ink-950);
+}
+[data-lab="newyear"] .ny-loot-card.r-legendary {
+  isolation: isolate;
+  border-color: transparent;
+}
+[data-lab="newyear"] .ny-loot-gem {
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  color: var(--ink-950);
+  background: radial-gradient(circle at 35% 30%, var(--sand-50), var(--r-glow) 35%, var(--r-deep) 100%);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--r-main) 15%, transparent), 0 0 34px var(--r-main);
+  animation: ny-float 4s ease-in-out infinite;
+}
+[data-lab="newyear"] .ny-loot-card b {
+  font-size: 24px;
+  font-weight: 400;
+}
+[data-lab="newyear"] .ny-loot-odds {
+  font-size: 40px;
+  line-height: 1;
+  color: var(--r-glow);
+}
+[data-lab="newyear"] .ny-loot-card .ny-bar {
+  width: 100%;
+}
+[data-lab="newyear"] .ny-loot-card small {
+  font-size: 12px;
+  color: var(--plum-200);
+}
+@media (max-width: 860px) {
+  [data-lab="newyear"] .ny-loot {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  [data-lab="newyear"] .ny-loot-odds {
+    font-size: 30px;
+  }
+}
+
+/* Hero life: halo, reflection, sheen, rings, dust, tilt ---------------- */
+[data-lab="newyear"] .ny-halo {
+  position: absolute;
+  top: 48%;
+  left: 50%;
+  z-index: -1;
+  width: min(118%, 82svh);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  opacity: 0.55;
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--ny-gold) 50%, transparent));
+  -webkit-mask-image: radial-gradient(closest-side, black 70%, transparent);
+  mask-image: radial-gradient(closest-side, black 70%, transparent);
+  animation: ny-spin 120s linear infinite, ny-up 2s var(--ny-ease) both;
+}
+[data-lab="newyear"] .ny-oud-frame > img.ny-reflect {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  height: 100%;
+  transform: scaleY(-1);
+  opacity: 0.18;
+  filter: blur(2px);
+  -webkit-mask-image: linear-gradient(0deg, transparent 72%, black);
+  mask-image: linear-gradient(0deg, transparent 72%, black);
+  animation: none;
+  pointer-events: none;
+}
+[data-lab="newyear"] .ny-oud-frame {
+  transform: perspective(1400px) rotateY(calc(var(--tx, 0) * 8deg)) rotateX(calc(var(--ty, 0) * -5deg));
+}
+[data-lab="newyear"] .ny-bigyear {
+  translate: calc(var(--tx, 0) * -22px) calc(var(--ty, 0) * -12px);
+}
+[data-lab="newyear"] .ny-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  -webkit-mask-image: url("/brand/lab/oud-cut2.webp");
+  mask-image: url("/brand/lab/oud-cut2.webp");
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  background: linear-gradient(105deg, transparent 38%, color-mix(in srgb, var(--sand-50) 38%, transparent) 48%, transparent 58%);
+  background-size: 260% 100%;
+  animation: ny-sweep 7s ease-in-out infinite;
+}
+@keyframes ny-sweep {
+  0%, 30% { background-position: 120% 0; }
+  70%, 100% { background-position: -40% 0; }
+}
+[data-lab="newyear"] .ny-rings {
+  position: absolute;
+  left: 51%;
+  top: 53%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+[data-lab="newyear"] .ny-rings i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: clamp(70px, 12vw, 150px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 2px solid var(--ny-gold);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--ny-gold) 60%, transparent), inset 0 0 18px color-mix(in srgb, var(--ny-gold) 40%, transparent);
+  animation: ny-ring 1.6s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+@keyframes ny-ring {
+  from { opacity: 0.95; transform: scale(0.3); }
+  to { opacity: 0; transform: scale(calc(2.6 * var(--s, 1))); }
+}
+[data-lab="newyear"] .ny-dust {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* Rarity --------------------------------------------------------------- */
+[data-lab="newyear"] .r-common { --r-main: var(--sand-300); --r-deep: var(--sand-500); --r-glow: var(--sand-200); }
+[data-lab="newyear"] .r-rare { --r-main: var(--plum-300); --r-deep: var(--plum-500); --r-glow: var(--plum-200); }
+[data-lab="newyear"] .r-epic { --r-main: var(--plum-400); --r-deep: var(--plum-700); --r-glow: var(--plum-300); }
+[data-lab="newyear"] .r-legendary { --r-main: var(--amber-400); --r-deep: var(--sand-500); --r-glow: var(--sand-200); }
+
+[data-lab="newyear"] .ny-reveal {
+  position: relative;
+  max-width: 640px;
+  margin: 28px auto 0;
+  padding: 28px 22px 26px;
+  text-align: center;
+  border-radius: 28px;
+  background:
+    radial-gradient(80% 70% at 50% 0%, color-mix(in srgb, var(--r-main) 30%, transparent), transparent 70%),
+    color-mix(in srgb, var(--ink-950) 70%, transparent);
+  border: 1px solid color-mix(in srgb, var(--r-main) 55%, transparent);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--r-main) 8%, transparent), 0 40px 120px -30px color-mix(in srgb, var(--r-deep) 80%, transparent);
+  animation: ny-reveal 0.9s var(--ny-ease) both;
+}
+@keyframes ny-reveal {
+  from { opacity: 0; transform: translateY(40px) scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+[data-lab="newyear"] .ny-rarity {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-950);
+  background: var(--r-main);
+}
+[data-lab="newyear"] .ny-reveal svg {
+  width: 100%;
+  margin-top: 18px;
+  filter: drop-shadow(0 24px 40px color-mix(in srgb, var(--ink-950) 80%, transparent));
+}
+[data-lab="newyear"] .ny-codebox {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 6px 6px 6px 18px;
+  border-radius: 14px;
+  border: 1px dashed color-mix(in srgb, var(--r-main) 70%, transparent);
+}
+[dir="rtl"] [data-lab="newyear"] .ny-codebox,
+[data-lab="newyear"][dir="rtl"] .ny-codebox {
+  padding: 6px 18px 6px 6px;
+}
+[data-lab="newyear"] .ny-codebox code {
+  font-family: var(--font-source), monospace;
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: 0.14em;
+}
+[data-lab="newyear"] .ny-btn {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 16px;
+  border-radius: 11px;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--ink-950);
+  background: var(--sand-100);
+  transition: transform 0.15s var(--ny-ease);
+}
+[data-lab="newyear"] .ny-btn:active {
+  transform: scale(0.97);
+}
+[data-lab="newyear"] .ny-btn.is-ghost {
+  background: transparent;
+  color: var(--sand-50);
+  border: 1px solid color-mix(in srgb, var(--sand-50) 25%, transparent);
+}
+[data-lab="newyear"] .ny-note {
+  margin-top: 16px;
+  font-size: 13px;
+  color: var(--plum-200);
+  text-align: center;
+}
+[data-lab="newyear"] .ny-err {
+  margin: 16px auto 0;
+  max-width: 480px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  text-align: center;
+  font-size: 14px;
+  background: color-mix(in srgb, var(--plum-700) 60%, transparent);
+  border: 1px solid color-mix(in srgb, var(--plum-300) 40%, transparent);
+}
+
+/* Nights: four strings ------------------------------------------------ */
+[data-lab="newyear"] .ny-nights {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 48px;
+}
+[data-lab="newyear"] .ny-nights::before {
+  content: "";
+  position: absolute;
+  top: 25px;
+  inset-inline: 6%;
+  height: 6px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, var(--ink-700), var(--ink-950));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--sand-50) 12%, transparent);
+}
+[data-lab="newyear"] .ny-night {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+[data-lab="newyear"] .ny-night .ny-node {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  font-size: 18px;
+  color: var(--ny-gold);
+  background: radial-gradient(circle at 35% 30%, var(--ink-600), var(--ink-950) 70%);
+  border: 1px solid color-mix(in srgb, var(--ny-gold) 55%, transparent);
+  box-shadow: 0 10px 24px -8px var(--ink-950);
+}
+[data-lab="newyear"] .ny-night-string {
+  width: 2px;
+  height: 64px;
+  background: linear-gradient(180deg, var(--ny-gold), color-mix(in srgb, var(--sand-200) 40%, transparent));
+  opacity: 0.55;
+}
+[data-lab="newyear"] .ny-night-card {
+  width: 100%;
+  padding: 20px 14px 18px;
+}
+[data-lab="newyear"] .ny-night.is-live .ny-node {
+  color: var(--ink-950);
+  background: radial-gradient(circle at 35% 30%, var(--sand-200), var(--ny-gold) 70%);
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--ny-gold) 16%, transparent), 0 0 44px var(--ny-gold);
+}
+[data-lab="newyear"] .ny-night.is-live .ny-night-string {
+  opacity: 1;
+  box-shadow: 0 0 14px var(--ny-gold);
+  animation: ny-vib 1.1s linear infinite;
+}
+[data-lab="newyear"] .ny-night.is-live .ny-night-card {
+  border-color: color-mix(in srgb, var(--ny-gold) 60%, transparent);
+  box-shadow: 0 30px 80px -30px color-mix(in srgb, var(--ny-gold) 45%, transparent);
+}
+[data-lab="newyear"] .ny-night.is-ended {
+  opacity: 0.5;
+}
+@media (max-width: 860px) {
+  [data-lab="newyear"] .ny-nights {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 28px;
+  }
+  [data-lab="newyear"] .ny-nights::before {
+    display: none;
+  }
+}
+[data-lab="newyear"] .ny-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  margin-top: 10px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--sand-50) 10%, transparent);
+  color: var(--plum-100);
+}
+[data-lab="newyear"] .ny-night.is-live .ny-chip {
+  background: var(--ny-gold);
+  color: var(--ink-950);
+}
+
+/* Craft: the parts of the oud ---------------------------------------- */
+[data-lab="newyear"] .ny-craft {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 44px;
+}
+[data-lab="newyear"] .ny-craft figure {
+  position: relative;
+  margin: 0;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 24px;
+  border: 1px solid color-mix(in srgb, var(--sand-50) 10%, transparent);
+  background: var(--ink-900);
+}
+[data-lab="newyear"] .ny-craft figure:nth-child(even) {
+  transform: translateY(36px);
+}
+[data-lab="newyear"] .ny-craft img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 1.4s var(--ny-ease);
+}
+[data-lab="newyear"] .ny-craft figure:hover img {
+  transform: scale(1.07);
+}
+[data-lab="newyear"] .ny-craft figcaption {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  gap: 4px;
+  padding: 72px 18px 18px;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--ink-950) 92%, transparent) 70%);
+}
+[data-lab="newyear"] .ny-craft b {
+  font-size: 26px;
+  font-weight: 400;
+  color: var(--sand-50);
+}
+[data-lab="newyear"] .ny-craft span {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--plum-100);
+}
+@media (max-width: 860px) {
+  [data-lab="newyear"] .ny-craft {
+    grid-template-columns: 1fr 1fr;
+  }
+  [data-lab="newyear"] .ny-craft figure:nth-child(even) {
+    transform: translateY(24px);
+  }
+}
+
+/* Odds ----------------------------------------------------------------- */
+[data-lab="newyear"] .ny-odds {
+  display: grid;
+  gap: 14px;
+}
+[data-lab="newyear"] .ny-odd {
+  display: grid;
+  grid-template-columns: 120px 1fr 70px;
+  align-items: center;
+  gap: 14px;
+  font-size: 14px;
+}
+[data-lab="newyear"] .ny-bar {
+  height: 10px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--sand-50) 8%, transparent);
+  overflow: hidden;
+}
+[data-lab="newyear"] .ny-bar i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--r-deep), var(--r-main));
+  transform-origin: inline-start;
+  transform: scaleX(var(--p));
+}
+[dir="rtl"] [data-lab="newyear"] .ny-bar i,
+[data-lab="newyear"][dir="rtl"] .ny-bar i {
+  transform-origin: right;
+}
+[data-lab="newyear"][dir="ltr"] .ny-bar i {
+  transform-origin: left;
+}
+
+/* Ticket, products, FAQ ------------------------------------------------- */
+[data-lab="newyear"] .ny-ticket svg {
+  width: 100%;
+  filter: drop-shadow(0 40px 60px color-mix(in srgb, var(--ink-950) 90%, transparent));
+}
+[data-lab="newyear"] .ny-products {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 40px;
+}
+@media (max-width: 860px) {
+  [data-lab="newyear"] .ny-products {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+[data-lab="newyear"] .ny-product {
+  overflow: hidden;
+  transition: transform 0.3s var(--ny-ease);
+}
+[data-lab="newyear"] .ny-product:hover {
+  transform: translateY(-4px);
+}
+[data-lab="newyear"] .ny-product .ny-img {
+  aspect-ratio: 4 / 5;
+  background: var(--ink-900);
+  overflow: hidden;
+}
+[data-lab="newyear"] .ny-product img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s var(--ny-ease);
+}
+[data-lab="newyear"] .ny-product:hover img {
+  transform: scale(1.05);
+}
+[data-lab="newyear"] details.ny-faq {
+  padding: 18px 22px;
+  border-bottom: 1px solid color-mix(in srgb, var(--sand-50) 10%, transparent);
+}
+[data-lab="newyear"] details.ny-faq summary {
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+[data-lab="newyear"] details.ny-faq summary::after {
+  content: "+";
+  color: var(--ny-gold);
+  font-size: 20px;
+  line-height: 1;
+  transition: transform 0.25s var(--ny-ease);
+}
+[data-lab="newyear"] details.ny-faq[open] summary::after {
+  transform: rotate(45deg);
+}
+[data-lab="newyear"] details.ny-faq p {
+  margin-top: 10px;
+  color: var(--plum-100);
+  line-height: 1.9;
+  font-size: 15px;
+}
+[data-lab="newyear"] .ny-ribbon {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-950);
+  background: var(--ny-gold);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lab="newyear"] *,
+  [data-lab="newyear"] *::before,
+  [data-lab="newyear"] *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+  [data-lab="newyear"] .ny-aurora,
+  [data-lab="newyear"] .ch,
+  [data-lab="newyear"] .ch-sheen,
+  [data-lab="newyear"] .ny-sheen,
+  [data-lab="newyear"] .ny-halo,
+  [data-lab="newyear"] .ny-marquee > div,
+  [data-lab="newyear"] .ny-loot-gem,
+  [data-lab="newyear"] .ny-spot,
+  [data-lab="newyear"] .ny-title-gold,
+  [data-lab="newyear"] .ny-night-string,
+  [data-lab="newyear"] .ny-sparkle,
+  [data-lab="newyear"] .ny-float,
+  [data-lab="newyear"] .ny-seam {
+    animation: none !important;
+  }
+  [data-lab="newyear"] .ny-sparkle {
+    opacity: 0.6;
+  }
+}
+
+/* Small screens: the code stays on one line. */
+[data-lab="newyear"] .ny-codebox code {
+  white-space: nowrap;
+}
+@media (max-width: 520px) {
+  [data-lab="newyear"] .ny-codebox,
+  [data-lab="newyear"][dir="rtl"] .ny-codebox {
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+  }
+  [data-lab="newyear"] .ny-codebox code {
+    font-size: 17px;
+    letter-spacing: 0.1em;
+  }
+  [data-lab="newyear"] .ny-reveal {
+    padding: 24px 14px 22px;
+  }
+  [data-lab="newyear"] .ny-reveal-cta .ny-cta {
+    width: 100%;
+    justify-content: center;
+  }
+}

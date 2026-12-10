@@ -971,10 +971,16 @@ export async function createRetailRequestAction(
     lines,
     status: "ready_for_handoff",
     idempotencyKey: formData.get("idempotencyKey") || undefined,
+    couponCode: String(formData.get("couponCode") ?? "").trim() || undefined,
   });
 
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid request" };
+  }
+  // Coupons stay in the lab until launch: a code from anyone else is ignored.
+  if (parsed.data.couponCode) {
+    const { hasLabAccess, isCouponsLaunched } = await import("@/lib/coupons/lab");
+    if (!(await isCouponsLaunched()) && !(await hasLabAccess())) parsed.data.couponCode = undefined;
   }
 
   const { headers } = await import("next/headers");

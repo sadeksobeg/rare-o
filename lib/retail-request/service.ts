@@ -21,6 +21,13 @@ import {
   type RetailRequestStatus,
 } from "@/lib/retail-request/constants";
 import type { HandoffPayload } from "@/lib/retail-request/types";
+import {
+  attachReservation,
+  confirmRedemption,
+  releaseRedemption,
+  reserveCoupon,
+  type Reservation,
+} from "@/lib/coupons/service";
 
 export type { HandoffPayload } from "@/lib/retail-request/types";
 
@@ -160,6 +167,30 @@ export async function createRetailRequestFromCart(
     resolvedLines.map((l) => ({ productId: l.productId, quantity: l.quantity }))
   );
 
+  // One coupon per request, taken atomically; given back if the request is not created.
+  let coupon: Reservation | null = null;
+  if (input.couponCode) {
+    try {
+      const r = await reserveCoupon({
+        code: input.couponCode,
+        phone: input.customerPhone,
+        lines: resolvedLines.map((l) => ({ productId: l.productId, quantity: l.quantity })),
+        shippingCost: shippingCostAmount,
+      });
+      if (!r.ok) throw new Error(`COUPON_${r.result.code}`);
+      coupon = r.reservation;
+    } catch (e) {
+      await releaseStock(reservedStock);
+      throw e;
+    }
+  }
+  const undoCoupon = async () => {
+    if (!coupon) return;
+    await releaseRedemption({ id: coupon.redemptionId }, "request not created").catch(() => {});
+    coupon = null;
+  };
+  const discount = coupon ? Math.min(coupon.discount, coupon.freeShipping ? coupon.discount : subtotal) : 0;
+
   // Same person ordering again later → same Customer record (matched on the
   // phone's last 9 digits), so the history, the WhatsApp chat and the CRM
   // suggestions all point at ONE customer instead of a new duplicate per order.
@@ -247,6 +278,14 @@ export async function createRetailRequestFromCart(
           ? { amount: shippingCostAmount, currency: shippingCostCurrency }
           : null,
       packagingCharge: null,
+      coupon: coupon
+        ? {
+            code: coupon.code,
+            discount,
+            freeShipping: coupon.freeShipping,
+            total: Math.round((subtotal - (coupon.freeShipping ? 0 : discount)) * 100) / 100,
+          }
+        : null,
       createdAt: createdAt.toISOString(),
     };
 
@@ -301,6 +340,10 @@ export async function createRetailRequestFromCart(
           whatsappShippingOptIn: Boolean(input.whatsappShippingOptIn),
           subtotal,
           currency,
+          couponCode: coupon?.code ?? null,
+          couponCampaignId: coupon?.campaignId ?? null,
+          discountAmount: coupon ? discount : null,
+          couponFreeShipping: coupon?.freeShipping ?? false,
           handoffPayloadJson: JSON.stringify(handoffPayload),
           handoffMessageText,
           whatsAppDeepLink,
@@ -362,6 +405,7 @@ export async function createRetailRequestFromCart(
               .catch(() => {});
           }
           await releaseStock(reservedStock);
+          await undoCoupon();
           request = winner;
           break;
         }
@@ -371,6 +415,7 @@ export async function createRetailRequestFromCart(
         continue; // draw a new reference and retry
       }
       await releaseStock(reservedStock);
+      await undoCoupon();
       if (customerWasCreated) {
         await prisma.customer
           .delete({ where: { id: customerId } })
@@ -378,6 +423,10 @@ export async function createRetailRequestFromCart(
       }
       throw e;
     }
+  }
+
+  if (coupon && request && request.couponCode === coupon.code) {
+    await attachReservation(coupon.redemptionId, request.id);
   }
 
   if (!request) {
@@ -503,7 +552,11 @@ export async function transitionRetailRequestStatus(input: {
   });
   if (moved.count !== 1) throw new Error("INVALID_TRANSITION");
 
-  if (input.toStatus === "cancelled") await giveBackRetail(request.id);
+  if (input.toStatus === "cancelled") {
+    await giveBackRetail(request.id);
+    await releaseRedemption({ retailRequestId: request.id }, "request cancelled");
+  }
+  if (input.toStatus === "completed") await confirmRedemption(request.id);
 
   return prisma.retailRequest.update({
     where: { id: request.id },

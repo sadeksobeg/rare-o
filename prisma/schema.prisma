@@ -23,73 +23,73 @@ model Category {
 }
 
 model Product {
-  id                String                 @id @default(cuid())
-  slug              String                 @unique
-  nameAr            String                 @default("")
-  nameEn            String                 @default("")
+  id                     String                 @id @default(cuid())
+  slug                   String                 @unique
+  nameAr                 String                 @default("")
+  nameEn                 String                 @default("")
   /// Model line name shown on the oud face and catalog card (e.g. فارابي)
-  modelNameAr       String                 @default("")
-  modelNameEn       String                 @default("")
+  modelNameAr            String                 @default("")
+  modelNameEn            String                 @default("")
   /// Latin model code on the oud and card (e.g. FR-01)
-  modelNumber       String                 @default("")
-  descriptionAr     String                 @default("")
-  descriptionEn     String                 @default("")
-  specsTextAr       String                 @default("")
-  specsTextEn       String                 @default("")
+  modelNumber            String                 @default("")
+  descriptionAr          String                 @default("")
+  descriptionEn          String                 @default("")
+  specsTextAr            String                 @default("")
+  specsTextEn            String                 @default("")
   /// Optional structured oud wood / measure / finish details (admin-filled)
-  oudSpecs          Json?
-  categoryId        String
-  category          Category               @relation(fields: [categoryId], references: [id])
+  oudSpecs               Json?
+  categoryId             String
+  category               Category               @relation(fields: [categoryId], references: [id])
   /// Nullable with currency as a pair (D28b): both set or both null = price on request
-  retailPrice       Decimal?
+  retailPrice            Decimal?
   /// Optional prior / compare-at price; badge only when > retailPrice (admin-set, never invented)
-  compareAtPrice    Decimal?
+  compareAtPrice         Decimal?
   /// Nullable with retailPrice (D28b)
-  currency          String?
+  currency               String?
   /// draft | published | archived
-  status            String                 @default("draft")
+  status                 String                 @default("draft")
   /// available | unavailable — public retail flag ONLY (not inventory)
-  availability      String                 @default("available")
+  availability           String                 @default("available")
   /// Retail units the shop may sell. null = not tracked (unlimited). Retail requests reserve from here.
-  stockQuantity     Int?
+  stockQuantity          Int?
   /// Units allocated to wholesale offers. Wholesale requests reserve from here. Hidden from the shop.
-  stockOffer        Int                    @default(0)
+  stockOffer             Int                    @default(0)
   /// true once the admin saves a wholesale-offer quantity above 0. Until then, wholesale
   /// requests keep taking the retail pile, as they did before the piles were split.
-  wholesaleFromOffer Boolean               @default(false)
+  wholesaleFromOffer     Boolean                @default(false)
   /// Units frozen inside the house total. Neither channel sells them.
-  stockHeld         Int                    @default(0)
+  stockHeld              Int                    @default(0)
   /// Admin gets a warning when retail or the wholesale-offer pile falls to this number or below
-  lowStockThreshold Int                    @default(3)
+  lowStockThreshold      Int                    @default(3)
   /// Forward-looking flag for Week 3; no wholesale UI in Week 2
-  wholesaleEligible Boolean                @default(false)
+  wholesaleEligible      Boolean                @default(false)
   /// Admin storefront badges (independent toggles)
-  badgeNew          Boolean                @default(false)
-  badgeFeatured     Boolean                @default(false)
-  badgeSale         Boolean                @default(false)
+  badgeNew               Boolean                @default(false)
+  badgeFeatured          Boolean                @default(false)
+  badgeSale              Boolean                @default(false)
   /// Shipping — optional; falls back to oud-box heuristic when null
-  weightKg          Decimal?
-  lengthCm          Decimal?
-  widthCm           Decimal?
-  heightCm          Decimal?
+  weightKg               Decimal?
+  lengthCm               Decimal?
+  widthCm                Decimal?
+  heightCm               Decimal?
   /// wood | oil_liquid | perfume | accessory | other
-  shippingClass     String                 @default("other")
+  shippingClass          String                 @default("other")
   /// Storefront photo presentation: "" (default crop) | brand_stage (ink+plum plate for cut-outs) | depth_field
-  mediaPresentation String                 @default("")
+  mediaPresentation      String                 @default("")
   /// null = automatic (accessory / risha categories hide oud anatomy). true/false = admin choice. Never backfilled.
-  showOudAnatomy    Boolean?
+  showOudAnatomy         Boolean?
   /// When true: no consumer change-of-mind window (special / made-to-order). Defect cover still shown.
-  returnsExcluded   Boolean                @default(false)
+  returnsExcluded        Boolean                @default(false)
   /// Optional override for change-of-mind days (null = use price tiers). Ignored when returnsExcluded.
   returnCustomWindowDays Int?
-  images            ProductImage[]
-  requestLines      RetailRequestLine[]
-  dealProposals     DealProposal[]
-  curatedOffers     PublicCuratedOffer[]
-  wholesaleLines    WholesaleRequestLine[]
-  returnRequests    ReturnRequest[]
-  createdAt         DateTime               @default(now())
-  updatedAt         DateTime               @updatedAt
+  images                 ProductImage[]
+  requestLines           RetailRequestLine[]
+  dealProposals          DealProposal[]
+  curatedOffers          PublicCuratedOffer[]
+  wholesaleLines         WholesaleRequestLine[]
+  returnRequests         ReturnRequest[]
+  createdAt              DateTime               @default(now())
+  updatedAt              DateTime               @updatedAt
 }
 
 /// Admin-managed homepage / storefront flyer bands (no fake content when unpublished)
@@ -130,33 +130,33 @@ model PromoBand {
 }
 
 model ProductImage {
-  id        String  @id @default(cuid())
-  productId String
-  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-  path      String
-  altAr     String  @default("")
-  altEn     String  @default("")
-  sortOrder Int     @default(0)
+  id         String  @id @default(cuid())
+  productId  String
+  product    Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  path       String
+  altAr      String  @default("")
+  altEn      String  @default("")
+  sortOrder  Int     @default(0)
   /// image | video | audio
-  kind      String  @default("image")
+  kind       String  @default("image")
   /// Named studio slot: hero|back|side|detail|full|video|audio (empty = legacy)
-  slot      String  @default("")
+  slot       String  @default("")
   /// Cover / ellipse centre (0–100). Used by cards, thumbs, and depth-field mask.
-  focalX    Float   @default(50)
-  focalY    Float   @default(50)
+  focalX     Float   @default(50)
+  focalY     Float   @default(50)
   /// Brand-stage / contain zoom as % of fit (40–200). 100 = natural contain.
-  stageScale Float  @default(100)
+  stageScale Float   @default(100)
   /// Depth-field ellipse radii as % of frame (width / height).
-  focusRx   Float   @default(42)
-  focusRy   Float   @default(55)
+  focusRx    Float   @default(42)
+  focusRy    Float   @default(55)
   /// Ellipse rotation in degrees.
-  focusRot  Float   @default(0)
+  focusRot   Float   @default(0)
   /// Soft edge of the ellipse mask (0–40).
-  feather   Float   @default(18)
+  feather    Float   @default(18)
   /// Optional brand-stage cutout (unused after rembg pilot failure).
-  stagePath String?
+  stagePath  String?
   /// Low-res blurred backdrop for depth_field presentation (same photo, no new subject pixels).
-  blurPath  String?
+  blurPath   String?
 
   @@index([productId, slot])
 }
@@ -176,70 +176,77 @@ model Customer {
 }
 
 model RetailRequest {
-  id                   String               @id @default(cuid())
-  reference            String               @unique
-  locale               String
+  id                    String               @id @default(cuid())
+  reference             String               @unique
+  locale                String
   /// draft | ready_for_handoff | handoff_opened | in_follow_up | completed | cancelled
-  status               String               @default("draft")
-  customerName         String
-  customerPhone        String
-  customerNotes        String               @default("")
-  destinationCountry   String
+  status                String               @default("draft")
+  customerName          String
+  customerPhone         String
+  customerNotes         String               @default("")
+  destinationCountry    String
   /// ISO-ish code into lib/shipping/rates.ts zones, or a Syria governorate
   /// code — null for requests placed before the shipping calculator shipped
-  destinationCode      String?
+  destinationCode       String?
   /// Neighbourhood the customer writes when the destination is a Syrian governorate
-  destinationArea      String?
-  shippingMethodCode   String?
-  shippingMethodLabel  String?
+  destinationArea       String?
+  shippingMethodCode    String?
+  shippingMethodLabel   String?
   /// Calculator estimate, not a charge — platform has no payment gateway
-  shippingCostAmount   Decimal?
-  shippingCostCurrency String?
-  shippingWeightKg     Decimal?
+  shippingCostAmount    Decimal?
+  shippingCostCurrency  String?
+  shippingWeightKg      Decimal?
   /// Immutable quote breakdown + rateId (shipping engine)
   shippingQuoteSnapshot Json?
-  whatsappShippingOptIn Boolean             @default(false)
-  subtotal             Decimal
-  currency             String
-  handoffPayloadJson   String
+  whatsappShippingOptIn Boolean              @default(false)
+  subtotal              Decimal
+  currency              String
+  handoffPayloadJson    String
   /// Stored/generated WhatsApp prefilled message text (Week 3 wa.me handoff)
-  handoffMessageText   String?
+  handoffMessageText    String?
   /// Built wa.me deep link — no WhatsApp Business API
-  whatsAppDeepLink     String?
+  whatsAppDeepLink      String?
   /// Client-generated UUID — makes storefront submit idempotent
-  idempotencyKey       String?              @unique
-  handoffPreparedAt    DateTime?
-  handoffOpenedAt      DateTime?
+  idempotencyKey        String?              @unique
+  handoffPreparedAt     DateTime?
+  handoffOpenedAt       DateTime?
   /// Unguessable key of the customer-facing order page (/order/<token>); lazily created for old rows.
-  publicToken          String?              @unique
+  publicToken           String?              @unique
   /// confirmed | changes_requested — the customer's answer to the confirmation message
-  customerResponse     String?
-  customerResponseNote String?
-  customerRespondedAt  DateTime?
+  customerResponse      String?
+  customerResponseNote  String?
+  customerRespondedAt   DateTime?
   /// prepaid | cod (cash on delivery) — set by the team once agreed with the customer
-  paymentMode          String?
-  paymentConfirmedAt   DateTime?
+  paymentMode           String?
+  paymentConfirmedAt    DateTime?
   /// Money received on a request that then ended: refund owed / given back
-  refundDueAt               DateTime?
-  refundedAt                DateTime?
-  refundNote                String               @default("")
+  refundDueAt           DateTime?
+  refundedAt            DateTime?
+  refundNote            String               @default("")
   /// Expected delivery window in days, copied from the chosen shipping method (editable)
-  etaMinDays           Int?
-  etaMaxDays           Int?
-  customerId           String?
-  customer             Customer?            @relation(fields: [customerId], references: [id])
-  lines                RetailRequestLine[]
-  handoffEvents        RetailHandoffEvent[]
-  shipments            Shipment[]
-  returnRequests       ReturnRequest[]
+  etaMinDays            Int?
+  etaMaxDays            Int?
+  customerId            String?
+  customer              Customer?            @relation(fields: [customerId], references: [id])
+  lines                 RetailRequestLine[]
+  handoffEvents         RetailHandoffEvent[]
+  shipments             Shipment[]
+  returnRequests        ReturnRequest[]
   /// Immutable return-policy snapshot at purchase (tiers/copy/SLA) — JSON
-  returnPolicySnapshot Json?
-  createdAt            DateTime             @default(now())
-  updatedAt            DateTime             @updatedAt
+  returnPolicySnapshot  Json?
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
   /// Units return at this moment if the sale is not completed. Null = hold until cancel.
-  stockHoldUntil       DateTime?
+  stockHoldUntil        DateTime?
   /// Set once reserved units are returned, so a later cancel cannot add them twice.
-  stockReleasedAt      DateTime?
+  stockReleasedAt       DateTime?
+  /// Coupon applied to this request (lab only until the coupons launch). One per request.
+  couponCode            String?
+  couponCampaignId      String?
+  /// Discount granted by the coupon, in the request currency. subtotal stays the pre-discount sum.
+  discountAmount        Decimal?
+  /// The coupon covers shipping; the team settles the amount if no quote was chosen.
+  couponFreeShipping    Boolean              @default(false)
 
   @@index([status])
   @@index([customerPhone])
@@ -362,12 +369,12 @@ model StaffPayment {
 
 /// Internal team channel between admins and staff (one shared thread).
 model StaffMessage {
-  id         String   @id @default(cuid())
-  authorId   String
-  body       String
+  id        String   @id @default(cuid())
+  authorId  String
+  body      String
   /// note | issue | done — lets support flag what needs the owner's eyes
-  kind       String   @default("note")
-  createdAt  DateTime @default(now())
+  kind      String   @default("note")
+  createdAt DateTime @default(now())
 
   @@index([createdAt])
 }
@@ -380,20 +387,20 @@ model StaffChannelRead {
 
 /// Support-authored copy for `/admin/support-plan` (singleton).
 model SupportPlanContent {
-  id                  String   @id @default("default")
-  pageTitleAr         String   @default("")
-  pageTitleEn         String   @default("")
-  pageLeadAr          String   @default("")
-  pageLeadEn          String   @default("")
-  heroNoteAr          String   @default("")
-  heroNoteEn          String   @default("")
-  coversTitleAr       String   @default("")
-  coversTitleEn       String   @default("")
+  id                 String   @id @default("default")
+  pageTitleAr        String   @default("")
+  pageTitleEn        String   @default("")
+  pageLeadAr         String   @default("")
+  pageLeadEn         String   @default("")
+  heroNoteAr         String   @default("")
+  heroNoteEn         String   @default("")
+  coversTitleAr      String   @default("")
+  coversTitleEn      String   @default("")
   /// JSON array of { arTitle, enTitle, arBody, enBody }
-  featuresJson        String   @default("[]")
-  showMembershipCard  Boolean  @default(true)
-  showMonthStats      Boolean  @default(true)
-  updatedAt           DateTime @updatedAt
+  featuresJson       String   @default("[]")
+  showMembershipCard Boolean  @default(true)
+  showMonthStats     Boolean  @default(true)
+  updatedAt          DateTime @updatedAt
 }
 
 /// Support-authored marquee/bar shown atop every admin page (singleton).
@@ -616,73 +623,73 @@ model PublicCuratedOffer {
 
 /// Wholesale trader ordering — separate from RetailRequest and DealProposal
 model WholesaleRequest {
-  id                   String                  @id @default(cuid())
-  reference            String                  @unique
-  traderId             String
-  trader               TraderAccount           @relation(fields: [traderId], references: [id], onDelete: Restrict)
+  id                        String                  @id @default(cuid())
+  reference                 String                  @unique
+  traderId                  String
+  trader                    TraderAccount           @relation(fields: [traderId], references: [id], onDelete: Restrict)
   /// request_quote | propose_price
-  requestMode          String
+  requestMode               String
   /// submitted | under_review | quote_provided | confirmed | completed | cancelled
-  status               String                  @default("submitted")
-  traderNotes          String                  @default("")
+  status                    String                  @default("submitted")
+  traderNotes               String                  @default("")
   /// Admin quotation response (simple Week 3 workflow)
-  quoteMessage         String?
-  quoteCurrency        String?
-  quotedAt             DateTime?
-  quotedByAdminId      String?
-  traderResponseNote   String?
-  confirmedAt          DateTime?
-  completedAt          DateTime?
-  cancelledAt          DateTime?
+  quoteMessage              String?
+  quoteCurrency             String?
+  quotedAt                  DateTime?
+  quotedByAdminId           String?
+  traderResponseNote        String?
+  confirmedAt               DateTime?
+  completedAt               DateTime?
+  cancelledAt               DateTime?
   /// Units return at this moment if the quotation is not confirmed. Null = hold until cancel.
-  stockHoldUntil       DateTime?
+  stockHoldUntil            DateTime?
   /// Set once reserved units are returned, so a later cancel cannot add them twice.
-  stockReleasedAt      DateTime?
+  stockReleasedAt           DateTime?
   /// Trader-declared destination — country name or Syria governorate name
-  destinationCountry   String?
+  destinationCountry        String?
   /// Zone/governorate code into lib/shipping/rates.ts
-  destinationCode      String?
+  destinationCode           String?
   /// Neighbourhood inside a Syrian governorate
-  destinationArea      String?
-  shippingMethodCode   String?
-  shippingMethodLabel  String?
+  destinationArea           String?
+  shippingMethodCode        String?
+  shippingMethodLabel       String?
   /// Calculator estimate, not a charge — platform has no payment gateway
-  shippingCostAmount   Decimal?
-  shippingCostCurrency String?
-  shippingWeightKg     Decimal?
-  shippingQuoteSnapshot Json?
+  shippingCostAmount        Decimal?
+  shippingCostCurrency      String?
+  shippingWeightKg          Decimal?
+  shippingQuoteSnapshot     Json?
   /// Stored/generated WhatsApp prefilled message text, built once the
   /// request reaches "confirmed" (trader accepted a quote, or admin
   /// confirmed a propose_price request)
-  handoffMessageText   String?
+  handoffMessageText        String?
   /// Built wa.me deep link — no WhatsApp Business API
-  whatsAppDeepLink     String?
-  handoffPreparedAt    DateTime?
-  handoffOpenedAt      DateTime?
+  whatsAppDeepLink          String?
+  handoffPreparedAt         DateTime?
+  handoffOpenedAt           DateTime?
   /// D37b / Appendix S 8.3 — shipping fulfillment (nullable until set)
-  carrier              String?
-  trackingReference    String?
-  shippedAt            DateTime?
+  carrier                   String?
+  trackingReference         String?
+  shippedAt                 DateTime?
   /// Phased fulfilment after "confirmed": trader final confirmation → invoice/payment → shipping → complete
-  traderConfirmedAt    DateTime?
+  traderConfirmedAt         DateTime?
   /// platform | whatsapp — how the trader chose to confirm
-  traderConfirmedVia   String?
+  traderConfirmedVia        String?
   /// Unguessable token for the printable invoice link (set when the invoice is first issued)
-  invoiceToken         String?                 @unique
-  invoiceIssuedAt      DateTime?
-  paymentConfirmedAt   DateTime?
+  invoiceToken              String?                 @unique
+  invoiceIssuedAt           DateTime?
+  paymentConfirmedAt        DateTime?
   paymentConfirmedByAdminId String?
   /// Money received on a request that then ended: refund owed / given back
   refundDueAt               DateTime?
   refundedAt                DateTime?
-  refundNote                String               @default("")
+  refundNote                String                  @default("")
   /// The trader says the goods arrived (admin still completes the request)
-  receivedAt           DateTime?
-  lines                WholesaleRequestLine[]
-  events               WholesaleRequestEvent[]
-  shipments            Shipment[]
-  createdAt            DateTime                @default(now())
-  updatedAt            DateTime                @updatedAt
+  receivedAt                DateTime?
+  lines                     WholesaleRequestLine[]
+  events                    WholesaleRequestEvent[]
+  shipments                 Shipment[]
+  createdAt                 DateTime                @default(now())
+  updatedAt                 DateTime                @updatedAt
 
   @@index([traderId])
   @@index([status])
@@ -742,34 +749,34 @@ model WholesaleRequestEvent {
 /// WhatsApp communication domain — human admin desk (Baileys linked device).
 /// Optional CRM FKs + one primary business-request link (not a merge).
 model WhatsAppConversation {
-  id                 String              @id @default(cuid())
+  id                 String                     @id @default(cuid())
   /// Stable WhatsApp chat JID (one-to-one). Unique conversation identity.
-  waChatId           String              @unique
+  waChatId           String                     @unique
   remoteJid          String
   participantE164    String?
   displayName        String?
   lastMessageAt      DateTime?
-  lastMessagePreview String              @default("")
-  unreadCount        Int                 @default(0)
+  lastMessagePreview String                     @default("")
+  unreadCount        Int                        @default(0)
   /// Unread-for-trader counter — mirrors unreadCount (unread-for-admin) for
   /// outbound platform-channel messages the trader hasn't opened yet.
-  traderUnreadCount  Int                 @default(0)
+  traderUnreadCount  Int                        @default(0)
   /// none | retail_request | deal_proposal | wholesale_request | brokerage_request
-  linkType           String              @default("none")
+  linkType           String                     @default("none")
   /// Domain record id when linked; null when linkType=none
   linkId             String?
   linkedAt           DateTime?
   linkedByAdminId    String?
   /// Optional CRM party (owner confirms; may be suggested from phone)
   customerId         String?
-  customer           Customer?           @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  customer           Customer?                  @relation(fields: [customerId], references: [id], onDelete: SetNull)
   traderId           String?
-  trader             TraderAccount?      @relation(fields: [traderId], references: [id], onDelete: SetNull)
+  trader             TraderAccount?             @relation(fields: [traderId], references: [id], onDelete: SetNull)
   messages           WhatsAppMessage[]
   linkAudits         WhatsAppLinkAudit[]
   notes              WhatsAppConversationNote[]
   /// Free-form labels an admin attaches to the conversation (round 3 inbox).
-  tags               String[]            @default([])
+  tags               String[]                   @default([])
   /// Desk archive (list filter) — not a WhatsApp-side archive.
   archivedAt         DateTime?
   /// Desk mute until; null = unmuted. Does not call WhatsApp mute API.
@@ -779,8 +786,8 @@ model WhatsAppConversation {
   blockedByAdminId   String?
   drafts             WhatsAppComposerDraft[]
   phoneReveals       WhatsAppPhoneRevealAudit[]
-  createdAt          DateTime            @default(now())
-  updatedAt          DateTime            @updatedAt
+  createdAt          DateTime                   @default(now())
+  updatedAt          DateTime                   @updatedAt
 
   @@index([lastMessageAt])
   @@index([participantE164])
@@ -913,41 +920,41 @@ model WhatsAppOutboundSafetyState {
 /// Singleton connection health mirror for admin UI (Phase C). No secrets.
 model WhatsAppConnectionHealth {
   /// Always "default" — single worker health row
-  id               String    @id @default("default")
+  id                       String    @id @default("default")
   /// CONNECTED | CONNECTING | DISCONNECTED | AUTHENTICATION_REQUIRED | ERROR
-  state            String    @default("DISCONNECTED")
-  detailSafe       String?
-  lastConnectedAt  DateTime?
+  state                    String    @default("DISCONNECTED")
+  detailSafe               String?
+  lastConnectedAt          DateTime?
   /// Liveness ping the worker writes on an interval while CONNECTED — distinct
   /// from updatedAt, which only moves on an actual state transition and can
   /// otherwise sit unchanged for a healthy, long-running connection. Admin UI
   /// uses staleness of this field (not updatedAt) to catch a worker that died
   /// without a clean disconnect event leaving a stale "CONNECTED" row behind.
-  lastHeartbeatAt  DateTime?
-  updatedAt        DateTime  @updatedAt
+  lastHeartbeatAt          DateTime?
+  updatedAt                DateTime  @updatedAt
   /// Admin pairing — E.164 digits of the phone being linked (no +)
-  pairingPhone     String?
+  pairingPhone             String?
   /// E.164 digits of the WhatsApp account that is (or was last) connected —
   /// set by the worker on connect; the wa.me handoff target for customers.
-  connectedPhone   String?
+  connectedPhone           String?
   /// Ephemeral pairing code for admin display only — cleared once connected
-  pairingCode      String?
+  pairingCode              String?
   /// Optional QR data URL for admin display only — cleared once connected
-  qrDataUrl        String?
+  qrDataUrl                String?
   /// none | pair | qr | reconnect | logout — consumed by the worker
-  linkCommand      String?   @default("none")
-  pairingExpiresAt DateTime?
+  linkCommand              String?   @default("none")
+  pairingExpiresAt         DateTime?
   /// Runtime outbound kill (W1) — ANDed with WHATSAPP_OUTBOUND_ENABLED env.
   /// Flip from admin UI without restarting web/worker processes.
-  outboundKillSwitch Boolean @default(false)
+  outboundKillSwitch       Boolean   @default(false)
   /// When the kill switch was last engaged (null when clear / never set).
-  outboundKillSwitchAt DateTime?
+  outboundKillSwitchAt     DateTime?
   /// Admin email/name who engaged or cleared (never a phone).
-  outboundKillSwitchBy String?
+  outboundKillSwitchBy     String?
   /// Short operator reason for the emergency stop (optional).
   outboundKillSwitchReason String?
   /// Configurable global outbound enqueue cap (messages / rolling minute).
-  outboundGlobalRatePerMin Int @default(20)
+  outboundGlobalRatePerMin Int       @default(20)
 }
 
 /// Durable inbox realtime log for SSE resume (Last-Event-ID) + LISTEN/NOTIFY.
@@ -999,42 +1006,42 @@ model WhatsAppConversationNote {
 
 /// Fourth commercial domain — trader asks RARE OUD to inspect/source goods (VISION §7).
 model BrokerageRequest {
-  id                        String               @id @default(cuid())
-  reference                 String               @unique
+  id                        String                  @id @default(cuid())
+  reference                 String                  @unique
   traderId                  String
-  trader                    TraderAccount        @relation(fields: [traderId], references: [id], onDelete: Restrict)
+  trader                    TraderAccount           @relation(fields: [traderId], references: [id], onDelete: Restrict)
   /// SUBMITTED | NEEDS_INFO | AWAITING_PAYMENT | PAYMENT_CONFIRMED | ACCEPTED | INSPECTION_SCHEDULED | INSPECTED | QUOTE_SENT | APPROVED | PURCHASED | SHIPPED | DELIVERED | CLOSED | DECLINED | REJECTED | CANCELLED
-  status                    String               @default("SUBMITTED")
+  status                    String                  @default("SUBMITTED")
   descriptionAr             String
-  descriptionEn             String               @default("")
+  descriptionEn             String                  @default("")
   /// Legacy free-text category — kept for old rows; new UI writes modelNumber
-  categoryAr                String               @default("")
-  categoryEn                String               @default("")
+  categoryAr                String                  @default("")
+  categoryEn                String                  @default("")
   /// Model / SKU (owner 2026-11-03 — replaces category on create)
-  modelNumber               String               @default("")
+  modelNumber               String                  @default("")
   /// Trader-stated goods price amount (payment-first; no admin quote gate)
   statedPriceUsd            Int?
   /// USD | SYP — pairs with statedPriceUsd
-  statedPriceCurrency       String               @default("USD")
-  quantity                  Int                  @default(1)
-  cityAr                    String               @default("")
-  cityEn                    String               @default("")
-  placeNameAr               String               @default("")
-  placeNameEn               String               @default("")
-  sellerContact             String               @default("")
-  sourceUrl                 String               @default("")
+  statedPriceCurrency       String                  @default("USD")
+  quantity                  Int                     @default(1)
+  cityAr                    String                  @default("")
+  cityEn                    String                  @default("")
+  placeNameAr               String                  @default("")
+  placeNameEn               String                  @default("")
+  sellerContact             String                  @default("")
+  sourceUrl                 String                  @default("")
   budgetMinUsd              Int?
   budgetMaxUsd              Int?
-  timelineNotes             String               @default("")
-  traderNotes               String               @default("")
+  timelineNotes             String                  @default("")
+  traderNotes               String                  @default("")
   /// JSON string array of public image paths (trader request photos)
-  photoPaths                String               @default("[]")
-  adminDeclineReason        String               @default("")
+  photoPaths                String                  @default("[]")
+  adminDeclineReason        String                  @default("")
   inspectionAt              DateTime?
-  inspectionAssignee        String               @default("")
-  inspectionLocation        String               @default("")
-  carrier                   String               @default("")
-  trackingRef               String               @default("")
+  inspectionAssignee        String                  @default("")
+  inspectionLocation        String                  @default("")
+  carrier                   String                  @default("")
+  trackingRef               String                  @default("")
   shippedAt                 DateTime?
   deliveredAt               DateTime?
   /// WhatsApp payment handoff (additive)
@@ -1045,7 +1052,7 @@ model BrokerageRequest {
   paymentConfirmedAt        DateTime?
   paymentConfirmedByAdminId String?
   /// Payment is the LAST stage (after the piece is purchased): invoice link + trader payment notice
-  invoiceToken              String?              @unique
+  invoiceToken              String?                 @unique
   invoiceIssuedAt           DateTime?
   paymentClaimedAt          DateTime?
   /// platform | whatsapp
@@ -1054,7 +1061,7 @@ model BrokerageRequest {
   /// Money received on a request that then ended: refund owed / given back
   refundDueAt               DateTime?
   refundedAt                DateTime?
-  refundNote                String               @default("")
+  refundNote                String                  @default("")
   /// The trader accepts the inspection result before the purchase goes ahead
   inspectionApprovedAt      DateTime?
   /// platform | whatsapp
@@ -1065,8 +1072,8 @@ model BrokerageRequest {
   events                    BrokerageEvent[]
   photoRequests             BrokeragePhotoRequest[]
   shipments                 Shipment[]
-  createdAt                 DateTime             @default(now())
-  updatedAt                 DateTime             @updatedAt
+  createdAt                 DateTime                @default(now())
+  updatedAt                 DateTime                @updatedAt
 
   @@index([traderId, createdAt])
   @@index([status, createdAt])
@@ -1124,81 +1131,81 @@ model BrokerageEvent {
 /// ========== Shipping domain (additive, shipping/s1) ==========
 
 model ShippingCountry {
-  id              String   @id @default(cuid())
-  code            String   @unique
-  nameAr          String
-  nameEn          String   @default("")
-  region          String   @default("other")
-  active          Boolean  @default(true)
-  note            String   @default("")
-  inquiryEnabled  Boolean  @default(true)
-  sortOrder       Int      @default(0)
-  rates           ShippingRate[]
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id             String         @id @default(cuid())
+  code           String         @unique
+  nameAr         String
+  nameEn         String         @default("")
+  region         String         @default("other")
+  active         Boolean        @default(true)
+  note           String         @default("")
+  inquiryEnabled Boolean        @default(true)
+  sortOrder      Int            @default(0)
+  rates          ShippingRate[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
 }
 
 model ShippingMethod {
-  id                   String   @id @default(cuid())
-  code                 String   @unique
-  labelAr              String
-  labelEn              String   @default("")
-  mode                 String   @default("LAND")
-  speed                String?
-  security             String?
-  consolidation        Boolean  @default(false)
-  consolidationNote    String   @default("")
-  carrierLabel         String   @default("")
-  trackingUrlTemplate  String?
-  etaMinDays           Int?
-  etaMaxDays           Int?
-  icon                 String?
-  description          String   @default("")
-  allowedClasses       String[] @default([])
-  active               Boolean  @default(true)
-  sortOrder            Int      @default(0)
+  id                  String         @id @default(cuid())
+  code                String         @unique
+  labelAr             String
+  labelEn             String         @default("")
+  mode                String         @default("LAND")
+  speed               String?
+  security            String?
+  consolidation       Boolean        @default(false)
+  consolidationNote   String         @default("")
+  carrierLabel        String         @default("")
+  trackingUrlTemplate String?
+  etaMinDays          Int?
+  etaMaxDays          Int?
+  icon                String?
+  description         String         @default("")
+  allowedClasses      String[]       @default([])
+  active              Boolean        @default(true)
+  sortOrder           Int            @default(0)
   /// LEGACY | NOTEBOOK | ADMIN
-  source               String   @default("ADMIN")
-  rates                ShippingRate[]
-  createdAt            DateTime @default(now())
-  updatedAt            DateTime @updatedAt
+  source              String         @default("ADMIN")
+  rates               ShippingRate[]
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
 }
 
 model ShippingRate {
-  id                     String    @id @default(cuid())
-  countryCode            String
-  country                ShippingCountry @relation(fields: [countryCode], references: [code], onDelete: Restrict)
-  methodId               String
-  method                 ShippingMethod @relation(fields: [methodId], references: [id], onDelete: Restrict)
+  id                    String                @id @default(cuid())
+  countryCode           String
+  country               ShippingCountry       @relation(fields: [countryCode], references: [code], onDelete: Restrict)
+  methodId              String
+  method                ShippingMethod        @relation(fields: [methodId], references: [id], onDelete: Restrict)
   /// PER_PARCEL | PER_KG | TIERED_PER_KG | TIERED_PER_PARCEL
-  basis                  String
-  amount                 Decimal   @db.Decimal(12, 2)
-  currency               String    @default("USD")
-  altAmounts             Json?
-  tiers                  Json?
-  firstKgAmount          Decimal?  @db.Decimal(12, 2)
-  additionalKgAmount     Decimal?  @db.Decimal(12, 2)
-  minCharge              Decimal?  @db.Decimal(12, 2)
-  maxWeightKg            Decimal?  @db.Decimal(12, 2)
-  minChargeableWeightKg  Decimal?  @db.Decimal(12, 2)
-  handlingFee            Decimal?  @db.Decimal(12, 2)
-  freeShippingOver       Decimal?  @db.Decimal(12, 2)
+  basis                 String
+  amount                Decimal               @db.Decimal(12, 2)
+  currency              String                @default("USD")
+  altAmounts            Json?
+  tiers                 Json?
+  firstKgAmount         Decimal?              @db.Decimal(12, 2)
+  additionalKgAmount    Decimal?              @db.Decimal(12, 2)
+  minCharge             Decimal?              @db.Decimal(12, 2)
+  maxWeightKg           Decimal?              @db.Decimal(12, 2)
+  minChargeableWeightKg Decimal?              @db.Decimal(12, 2)
+  handlingFee           Decimal?              @db.Decimal(12, 2)
+  freeShippingOver      Decimal?              @db.Decimal(12, 2)
   /// CUSTOMER | TRADER | BOTH
-  audience               String    @default("BOTH")
-  validFrom              DateTime?
-  validTo                DateTime?
-  active                 Boolean   @default(true)
-  verified               Boolean   @default(false)
-  verifiedAt             DateTime?
-  verifiedBy             String?
+  audience              String                @default("BOTH")
+  validFrom             DateTime?
+  validTo               DateTime?
+  active                Boolean               @default(true)
+  verified              Boolean               @default(false)
+  verifiedAt            DateTime?
+  verifiedBy            String?
   /// LEGACY | NOTEBOOK | ADMIN
-  source                 String    @default("ADMIN")
-  packageLabel           String?
-  note                   String    @default("")
-  needsConfirmNote       String?
-  history                ShippingRateHistory[]
-  createdAt              DateTime  @default(now())
-  updatedAt              DateTime  @updatedAt
+  source                String                @default("ADMIN")
+  packageLabel          String?
+  note                  String                @default("")
+  needsConfirmNote      String?
+  history               ShippingRateHistory[]
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
 
   @@unique([countryCode, methodId, basis, source])
   @@index([countryCode, active, verified])
@@ -1206,14 +1213,14 @@ model ShippingRate {
 }
 
 model ShippingRateHistory {
-  id        String   @id @default(cuid())
-  rateId    String
-  rate      ShippingRate @relation(fields: [rateId], references: [id], onDelete: Cascade)
-  action    String
-  before    Json?
-  after     Json?
-  actor     String
-  at        DateTime @default(now())
+  id     String       @id @default(cuid())
+  rateId String
+  rate   ShippingRate @relation(fields: [rateId], references: [id], onDelete: Cascade)
+  action String
+  before Json?
+  after  Json?
+  actor  String
+  at     DateTime     @default(now())
 
   @@index([rateId, at])
 }
@@ -1254,39 +1261,39 @@ model ShippingInquiry {
 }
 
 model Shipment {
-  id                  String   @id @default(cuid())
-  retailRequestId     String?
-  retailRequest       RetailRequest? @relation(fields: [retailRequestId], references: [id], onDelete: SetNull)
-  wholesaleRequestId  String?
-  wholesaleRequest    WholesaleRequest? @relation(fields: [wholesaleRequestId], references: [id], onDelete: SetNull)
-  brokerageRequestId  String?
-  brokerageRequest    BrokerageRequest? @relation(fields: [brokerageRequestId], references: [id], onDelete: SetNull)
+  id                 String            @id @default(cuid())
+  retailRequestId    String?
+  retailRequest      RetailRequest?    @relation(fields: [retailRequestId], references: [id], onDelete: SetNull)
+  wholesaleRequestId String?
+  wholesaleRequest   WholesaleRequest? @relation(fields: [wholesaleRequestId], references: [id], onDelete: SetNull)
+  brokerageRequestId String?
+  brokerageRequest   BrokerageRequest? @relation(fields: [brokerageRequestId], references: [id], onDelete: SetNull)
   /// Reserved - no Shipment for deals in v1
-  dealId              String?
+  dealId             String?
   /// CONFIRMED | PACKED | HANDED_OVER | IN_TRANSIT | ARRIVED | DELIVERED | FAILED | RETURNED | CANCELLED
-  status              String   @default("CONFIRMED")
-  methodCode          String   @default("")
-  methodLabel         String   @default("")
-  quoteSnapshot       Json?
-  destCountry         String   @default("")
-  destCity            String   @default("")
-  destAddress         String   @default("")
-  recipientName       String   @default("")
-  recipientPhone      String   @default("")
-  trackingNumber      String?
-  carrierLabel        String   @default("")
-  parcels             Json?
-  declaredValue       Decimal? @db.Decimal(12, 2)
-  priceCharged        Decimal  @default(0) @db.Decimal(12, 2)
-  currency            String   @default("USD")
-  actualCost          Decimal? @db.Decimal(12, 2)
-  publicToken         String   @unique
-  createdBy           String   @default("")
-  shippedAt           DateTime?
-  deliveredAt         DateTime?
-  events              ShipmentEvent[]
-  createdAt           DateTime @default(now())
-  updatedAt           DateTime @updatedAt
+  status             String            @default("CONFIRMED")
+  methodCode         String            @default("")
+  methodLabel        String            @default("")
+  quoteSnapshot      Json?
+  destCountry        String            @default("")
+  destCity           String            @default("")
+  destAddress        String            @default("")
+  recipientName      String            @default("")
+  recipientPhone     String            @default("")
+  trackingNumber     String?
+  carrierLabel       String            @default("")
+  parcels            Json?
+  declaredValue      Decimal?          @db.Decimal(12, 2)
+  priceCharged       Decimal           @default(0) @db.Decimal(12, 2)
+  currency           String            @default("USD")
+  actualCost         Decimal?          @db.Decimal(12, 2)
+  publicToken        String            @unique
+  createdBy          String            @default("")
+  shippedAt          DateTime?
+  deliveredAt        DateTime?
+  events             ShipmentEvent[]
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
 
   @@index([status, createdAt])
   @@index([retailRequestId])
@@ -1309,17 +1316,17 @@ model ShipmentEvent {
 }
 
 model TraderSavedAddress {
-  id        String   @id @default(cuid())
-  traderId  String
-  trader    TraderAccount @relation(fields: [traderId], references: [id], onDelete: Cascade)
-  label     String   @default("")
+  id          String        @id @default(cuid())
+  traderId    String
+  trader      TraderAccount @relation(fields: [traderId], references: [id], onDelete: Cascade)
+  label       String        @default("")
   countryCode String
-  city      String   @default("")
-  address   String   @default("")
-  phone     String   @default("")
-  isDefault Boolean  @default(false)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  city        String        @default("")
+  address     String        @default("")
+  phone       String        @default("")
+  isDefault   Boolean       @default(false)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
 
   @@index([traderId])
 }
@@ -1365,70 +1372,70 @@ model InvoiceDocument {
 /// Global return-policy copy (singleton id = "default").
 /// Live columns = published (storefront). draftPayload / previousPayload = Phase B Control Center.
 model ReturnPolicyConfig {
-  id                 String   @id @default("default")
+  id                  String    @id @default("default")
   /// Off until owner reviews copy — storefront hides panel when false.
-  enabled            Boolean  @default(false)
+  enabled             Boolean   @default(false)
   /// Show care-seal / policy panel on PDP when enabled.
-  showOnPdp          Boolean  @default(true)
-  photosEnabled      Boolean  @default(true)
-  maxPhotos          Int      @default(4)
-  inspectSlaDays     Int      @default(3)
-  refundSlaDays      Int      @default(14)
+  showOnPdp           Boolean   @default(true)
+  photosEnabled       Boolean   @default(true)
+  maxPhotos           Int       @default(4)
+  inspectSlaDays      Int       @default(3)
+  refundSlaDays       Int       @default(14)
   /// Progress threshold (1–99) that triggers the SLA warn badge. Default 80.
-  slaWarnPercent     Int      @default(80)
-  alertBadgeEnabled  Boolean  @default(true)
+  slaWarnPercent      Int       @default(80)
+  alertBadgeEnabled   Boolean   @default(true)
   /// Soft flag only — real email delivery is Phase D.
-  alertEmailEnabled  Boolean  @default(false)
+  alertEmailEnabled   Boolean   @default(false)
   /// Full draft snapshot (copy + tiers + switches). Buyer never sees this until publish.
-  draftPayload       Json?
+  draftPayload        Json?
   /// Last published snapshot before the current live publish (restore target).
-  previousPayload    Json?
-  draftUpdatedAt     DateTime?
-  publishedAt        DateTime?
-  introAr            String   @default("مدة «تغيير الرأي» تعتمد على قيمة القطعة بالدولار. التالف أو غير المطابق للوصف يُقبل دائماً ضمن شروط الفحص.")
-  introEn            String   @default("The change-of-mind window depends on the piece’s USD price. Damage or items not as described are always considered under inspection terms.")
-  defectCoverAr      String   @default("القطعة التالفة عند الاستلام أو غير المطابقة للوصف تُقبل دائماً بعد الفحص — بغض النظر عن السعر.")
-  defectCoverEn      String   @default("A piece damaged on delivery or not as described is always considered after inspection — regardless of price.")
-  changeOfMindAr     String   @default("نافذة «تغيير الرأي» اختيارية وتتدرّج حسب السعر المدفوع؛ تحت 100$ لا تتوفر هذه النافذة.")
-  changeOfMindEn     String   @default("The optional change-of-mind window follows the paid USD amount; under $100 that window is not offered.")
-  remedyAr           String   @default("عند ثبوت الحق نستبدل القطعة بقطعة بديلة مطابقة — دون استرداد إلكتروني عبر البوابة.")
-  remedyEn           String   @default("When a right is confirmed, we replace the piece with a matching alternative — no electronic gateway refund.")
-  misuseAr           String   @default("لا يشمل سوء الاستخدام أو سوء الحفظ، مثل التعرض لحرارة مباشرة أو رطوبة عالية.")
-  misuseEn           String   @default("Misuse or poor storage is not covered — for example direct heat or high humidity.")
-  expertAr           String   @default("في حال الشك يعود القرار لخبرائنا بعد فحص القطعة.")
-  expertEn           String   @default("If there is doubt, our experts decide after inspecting the piece.")
-  forceMajeureAr     String   @default("لا تغطي السياسة الكوارث والأحداث الطبيعية والحروب.")
-  forceMajeureEn     String   @default("Disasters, natural events, and wars are not covered.")
-  conditionAr        String   @default("لتغيير الرأي: يُشترط الحالة الأصلية دون استعمال ظاهر، مع فحص عند الاستلام. أي تلف ناتج عن الاستعمال قد يُرفض أو يُخصم من قيمة الاستبدال.")
-  conditionEn        String   @default("For change-of-mind: original unused condition is required, with inspection on receipt. Use damage may be refused or deducted from the replacement value.")
-  packagingAr        String   @default("يُفضَّل التغليف الأصلي أو تغليف آمن مماثل يحمي آلة هشة، مع تأمين شحن مناسب.")
-  packagingEn        String   @default("Original or equivalent safe packing for a fragile instrument is required, with adequate shipping insurance.")
-  accessoriesAr      String   @default("يجب إرجاع كل الملحقات المرفقة مع القطعة.")
-  accessoriesEn      String   @default("All accessories supplied with the piece must be returned.")
+  previousPayload     Json?
+  draftUpdatedAt      DateTime?
+  publishedAt         DateTime?
+  introAr             String    @default("مدة «تغيير الرأي» تعتمد على قيمة القطعة بالدولار. التالف أو غير المطابق للوصف يُقبل دائماً ضمن شروط الفحص.")
+  introEn             String    @default("The change-of-mind window depends on the piece’s USD price. Damage or items not as described are always considered under inspection terms.")
+  defectCoverAr       String    @default("القطعة التالفة عند الاستلام أو غير المطابقة للوصف تُقبل دائماً بعد الفحص — بغض النظر عن السعر.")
+  defectCoverEn       String    @default("A piece damaged on delivery or not as described is always considered after inspection — regardless of price.")
+  changeOfMindAr      String    @default("نافذة «تغيير الرأي» اختيارية وتتدرّج حسب السعر المدفوع؛ تحت 100$ لا تتوفر هذه النافذة.")
+  changeOfMindEn      String    @default("The optional change-of-mind window follows the paid USD amount; under $100 that window is not offered.")
+  remedyAr            String    @default("عند ثبوت الحق نستبدل القطعة بقطعة بديلة مطابقة — دون استرداد إلكتروني عبر البوابة.")
+  remedyEn            String    @default("When a right is confirmed, we replace the piece with a matching alternative — no electronic gateway refund.")
+  misuseAr            String    @default("لا يشمل سوء الاستخدام أو سوء الحفظ، مثل التعرض لحرارة مباشرة أو رطوبة عالية.")
+  misuseEn            String    @default("Misuse or poor storage is not covered — for example direct heat or high humidity.")
+  expertAr            String    @default("في حال الشك يعود القرار لخبرائنا بعد فحص القطعة.")
+  expertEn            String    @default("If there is doubt, our experts decide after inspecting the piece.")
+  forceMajeureAr      String    @default("لا تغطي السياسة الكوارث والأحداث الطبيعية والحروب.")
+  forceMajeureEn      String    @default("Disasters, natural events, and wars are not covered.")
+  conditionAr         String    @default("لتغيير الرأي: يُشترط الحالة الأصلية دون استعمال ظاهر، مع فحص عند الاستلام. أي تلف ناتج عن الاستعمال قد يُرفض أو يُخصم من قيمة الاستبدال.")
+  conditionEn         String    @default("For change-of-mind: original unused condition is required, with inspection on receipt. Use damage may be refused or deducted from the replacement value.")
+  packagingAr         String    @default("يُفضَّل التغليف الأصلي أو تغليف آمن مماثل يحمي آلة هشة، مع تأمين شحن مناسب.")
+  packagingEn         String    @default("Original or equivalent safe packing for a fragile instrument is required, with adequate shipping insurance.")
+  accessoriesAr       String    @default("يجب إرجاع كل الملحقات المرفقة مع القطعة.")
+  accessoriesEn       String    @default("All accessories supplied with the piece must be returned.")
   /// customer | merchant | shared
-  returnShippingPayer String  @default("customer")
-  returnShippingAr   String   @default("يتحمل المشتري شحن الإرجاع مع تأمين كافٍ ما لم يتّفق خلاف ذلك كتابةً.")
-  returnShippingEn   String   @default("The buyer bears return shipping with adequate insurance unless otherwise agreed in writing.")
-  responseSlaDays    Int      @default(3)
-  responseSlaAr      String   @default("نرد على طلب الإرجاع خلال مهلة العمل المذكورة في السياسة.")
-  responseSlaEn      String   @default("We respond to return requests within the stated business-day SLA.")
-  noteAr             String   @default("تُحسب نافذة تغيير الرأي من تاريخ تأكيد التسليم. يلزم رقم طلب التجزئة مع رقم الهاتف المسجّل.")
-  noteEn             String   @default("The change-of-mind window starts on confirmed delivery. A retail order number and the registered phone are required.")
-  updatedAt          DateTime @updatedAt
+  returnShippingPayer String    @default("customer")
+  returnShippingAr    String    @default("يتحمل المشتري شحن الإرجاع مع تأمين كافٍ ما لم يتّفق خلاف ذلك كتابةً.")
+  returnShippingEn    String    @default("The buyer bears return shipping with adequate insurance unless otherwise agreed in writing.")
+  responseSlaDays     Int       @default(3)
+  responseSlaAr       String    @default("نرد على طلب الإرجاع خلال مهلة العمل المذكورة في السياسة.")
+  responseSlaEn       String    @default("We respond to return requests within the stated business-day SLA.")
+  noteAr              String    @default("تُحسب نافذة تغيير الرأي من تاريخ تأكيد التسليم. يلزم رقم طلب التجزئة مع رقم الهاتف المسجّل.")
+  noteEn              String    @default("The change-of-mind window starts on confirmed delivery. A retail order number and the registered phone are required.")
+  updatedAt           DateTime  @updatedAt
 }
 
 /// Price bands (USD paid) → change-of-mind window in days. windowDays = 0 = no change-of-mind (defect cover still shown).
 model ReturnPolicyTier {
-  id          String   @id @default(cuid())
-  minUsd      Decimal  @db.Decimal(12, 2)
-  maxUsd      Decimal? @db.Decimal(12, 2)
-  windowDays  Int
-  sortOrder   Int      @default(0)
-  active      Boolean  @default(true)
-  labelAr     String   @default("")
-  labelEn     String   @default("")
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id         String   @id @default(cuid())
+  minUsd     Decimal  @db.Decimal(12, 2)
+  maxUsd     Decimal? @db.Decimal(12, 2)
+  windowDays Int
+  sortOrder  Int      @default(0)
+  active     Boolean  @default(true)
+  labelAr    String   @default("")
+  labelEn    String   @default("")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   @@index([active, sortOrder])
 }
@@ -1454,59 +1461,59 @@ model ReturnReplyTemplate {
 
 /// Customer return request (replacement workflow — not payment-gateway refunds).
 model ReturnRequest {
-  id               String         @id @default(cuid())
-  reference        String         @unique
-  productId        String
-  product          Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
-  retailRequestId  String?
-  retailRequest    RetailRequest? @relation(fields: [retailRequestId], references: [id], onDelete: SetNull)
+  id                 String               @id @default(cuid())
+  reference          String               @unique
+  productId          String
+  product            Product              @relation(fields: [productId], references: [id], onDelete: Cascade)
+  retailRequestId    String?
+  retailRequest      RetailRequest?       @relation(fields: [retailRequestId], references: [id], onDelete: SetNull)
   /// Retail order reference typed by the customer (required)
-  orderReference   String         @default("")
-  customerName     String
-  customerPhone    String
-  customerEmail    String         @default("")
+  orderReference     String               @default("")
+  customerName       String
+  customerPhone      String
+  customerEmail      String               @default("")
   /// CHANGE_OF_MIND | DEFECT | NOT_AS_DESCRIBED
-  claimKind        String         @default("CHANGE_OF_MIND")
-  reason           String         @default("")
-  detail           String         @default("")
+  claimKind          String               @default("CHANGE_OF_MIND")
+  reason             String               @default("")
+  detail             String               @default("")
   /// JSON string array of media paths
-  photoPaths       Json           @default("[]")
+  photoPaths         Json                 @default("[]")
   /// Catalog list price at claim time (informational)
-  catalogPriceUsd  Decimal        @db.Decimal(12, 2)
+  catalogPriceUsd    Decimal              @db.Decimal(12, 2)
   /// Amount actually charged for the line(s) — from order line snapshot (coupons not live yet)
-  paidUsd          Decimal        @db.Decimal(12, 2)
+  paidUsd            Decimal              @db.Decimal(12, 2)
   /// Alias kept for admin list compatibility (= paidUsd)
-  priceUsd         Decimal        @db.Decimal(12, 2)
-  windowDays       Int
-  tierId           String?
-  policySnapshot   Json?
-  windowStartsAt   DateTime?
-  windowEndsAt     DateTime?
+  priceUsd           Decimal              @db.Decimal(12, 2)
+  windowDays         Int
+  tierId             String?
+  policySnapshot     Json?
+  windowStartsAt     DateTime?
+  windowEndsAt       DateTime?
   /// NOT_SHIPPED | IN_TRANSIT | DELIVERED | UNKNOWN
-  deliveryStatus   String         @default("UNKNOWN")
-  conditionOk      Boolean        @default(false)
-  packagingOk      Boolean        @default(false)
-  accessoriesOk    Boolean        @default(false)
+  deliveryStatus     String               @default("UNKNOWN")
+  conditionOk        Boolean              @default(false)
+  packagingOk        Boolean              @default(false)
+  accessoriesOk      Boolean              @default(false)
   /// Manual offline refund ledger (no payment gateway)
-  refundAmount     Decimal?       @db.Decimal(12, 2)
-  refundedAt       DateTime?
-  refundedByAdminId String?
-  refundedByName   String         @default("")
-  refundNote       String         @default("")
+  refundAmount       Decimal?             @db.Decimal(12, 2)
+  refundedAt         DateTime?
+  refundedByAdminId  String?
+  refundedByName     String               @default("")
+  refundNote         String               @default("")
   /// PENDING | AWAITING_INFO | UNDER_REVIEW | APPROVED | AWAITING_ITEM | REPLACEMENT_PENDING | REFUNDED | REJECTED | COMPLETED | CANCELLED
-  status           String         @default("PENDING")
+  status             String               @default("PENDING")
   /// Soft assignee for the admin work queue (Phase A).
-  assigneeAdminId  String?
-  assigneeName     String         @default("")
-  adminNote        String         @default("")
-  locale           String         @default("ar")
+  assigneeAdminId    String?
+  assigneeName       String               @default("")
+  adminNote          String               @default("")
+  locale             String               @default("ar")
   handoffMessageText String?
-  whatsAppDeepLink String?
+  whatsAppDeepLink   String?
   /// Unguessable customer track URL key (/returns/t/<token>). Manual WA only.
-  publicToken      String?        @unique
-  events           ReturnRequestEvent[]
-  createdAt        DateTime       @default(now())
-  updatedAt        DateTime       @updatedAt
+  publicToken        String?              @unique
+  events             ReturnRequestEvent[]
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
 
   @@index([status, createdAt])
   @@index([productId])
@@ -1517,16 +1524,16 @@ model ReturnRequest {
 
 /// Audit trail for return requests (status, delivery override, refund).
 model ReturnRequestEvent {
-  id            String        @id @default(cuid())
-  requestId     String
-  request       ReturnRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  id           String        @id @default(cuid())
+  requestId    String
+  request      ReturnRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
   /// STATUS | DELIVERY_OVERRIDE | REFUND | NOTE
-  kind          String
-  note          String        @default("")
-  actorAdminId  String?
-  actorLabel    String        @default("")
-  payload       Json?
-  createdAt     DateTime      @default(now())
+  kind         String
+  note         String        @default("")
+  actorAdminId String?
+  actorLabel   String        @default("")
+  payload      Json?
+  createdAt    DateTime      @default(now())
 
   @@index([requestId, createdAt])
 }
@@ -1555,71 +1562,262 @@ model AppErrorLog {
 
 /// Private workshop commission dossier — secret link, not storefront catalog.
 model AtelierPresentation {
-  id             String    @id @default(cuid())
-  publicToken    String    @unique
+  id                         String    @id @default(cuid())
+  publicToken                String    @unique
   /// draft | live | archived
-  status         String    @default("draft")
+  status                     String    @default("draft")
   /// Legacy single name — kept in sync with clientNameAr when possible
-  clientName     String    @default("")
-  clientTitleAr  String    @default("")
-  clientTitleEn  String    @default("")
-  clientNameAr   String    @default("")
-  clientNameEn   String    @default("")
-  orderReference String    @default("")
-  approvedAt     DateTime?
-  deliveryEtaAt  DateTime?
-  craftsmanNameAr String   @default("")
-  craftsmanNameEn String   @default("")
-  modelNameAr    String    @default("")
-  modelNameEn    String    @default("")
-  modelNumber    String    @default("")
-  headlineAr     String    @default("")
-  headlineEn     String    @default("")
-  leadAr         String    @default("")
-  leadEn         String    @default("")
-  workshopNoteAr String    @default("")
-  workshopNoteEn String    @default("")
+  clientName                 String    @default("")
+  clientTitleAr              String    @default("")
+  clientTitleEn              String    @default("")
+  clientNameAr               String    @default("")
+  clientNameEn               String    @default("")
+  orderReference             String    @default("")
+  approvedAt                 DateTime?
+  deliveryEtaAt              DateTime?
+  craftsmanNameAr            String    @default("")
+  craftsmanNameEn            String    @default("")
+  modelNameAr                String    @default("")
+  modelNameEn                String    @default("")
+  modelNumber                String    @default("")
+  headlineAr                 String    @default("")
+  headlineEn                 String    @default("")
+  leadAr                     String    @default("")
+  leadEn                     String    @default("")
+  workshopNoteAr             String    @default("")
+  workshopNoteEn             String    @default("")
   /// JSON string[] of short bilingual request lines {ar,en}[]
-  requestedItemsJson String @default("[]")
+  requestedItemsJson         String    @default("[]")
   /// Journey stages JSON — see lib/atelier/types.ts
-  journeyJson    String    @default("[]")
+  journeyJson                String    @default("[]")
   /// Part card notes JSON keyed by part id
-  partNotesJson  String    @default("{}")
+  partNotesJson              String    @default("{}")
   /// Extra gallery paths (not hero) — string[]
-  galleryJson    String    @default("[]")
-  agreementAr    String    @default("")
-  agreementEn    String    @default("")
-  paymentTermsAr String    @default("")
-  paymentTermsEn String    @default("")
-  deliveryTermsAr String   @default("")
-  deliveryTermsEn String   @default("")
-  sealTextAr     String    @default("")
-  sealTextEn     String    @default("")
-  thanksAr       String    @default("")
-  thanksEn       String    @default("")
-  priceUsd       Int       @default(0)
-  currency       String    @default("USD")
+  galleryJson                String    @default("[]")
+  agreementAr                String    @default("")
+  agreementEn                String    @default("")
+  paymentTermsAr             String    @default("")
+  paymentTermsEn             String    @default("")
+  deliveryTermsAr            String    @default("")
+  deliveryTermsEn            String    @default("")
+  sealTextAr                 String    @default("")
+  sealTextEn                 String    @default("")
+  thanksAr                   String    @default("")
+  thanksEn                   String    @default("")
+  priceUsd                   Int       @default(0)
+  currency                   String    @default("USD")
   /// Same shape as Product.oudSpecs
-  oudSpecs       Json?
-  specsVersion   Int       @default(1)
-  faceWoodPending Boolean  @default(true)
-  returnsExcluded Boolean  @default(true)
-  heroImagePath  String    @default("")
-  sideImagePath  String    @default("")
+  oudSpecs                   Json?
+  specsVersion               Int       @default(1)
+  faceWoodPending            Boolean   @default(true)
+  returnsExcluded            Boolean   @default(true)
+  heroImagePath              String    @default("")
+  sideImagePath              String    @default("")
   /// Empty = platform WhatsApp business number
-  whatsappE164   String    @default("")
-  linkExpiresAt  DateTime?
-  revokedAt      DateTime?
-  firstViewedAt  DateTime?
-  lastViewedAt   DateTime?
-  viewCount      Int       @default(0)
-  clientAcceptedAt DateTime?
-  clientAcceptedName String @default("")
+  whatsappE164               String    @default("")
+  linkExpiresAt              DateTime?
+  revokedAt                  DateTime?
+  firstViewedAt              DateTime?
+  lastViewedAt               DateTime?
+  viewCount                  Int       @default(0)
+  clientAcceptedAt           DateTime?
+  clientAcceptedName         String    @default("")
   clientAcceptedSpecsVersion Int?
-  publishedAt    DateTime?
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  publishedAt                DateTime?
+  createdAt                  DateTime  @default(now())
+  updatedAt                  DateTime  @updatedAt
 
   @@index([status])
   @@index([orderReference])
+}
+
+/// ───────────────────────── Coupons (lab — hidden until launch) ─────────────────────────
+/// A campaign holds the rules; codes carry the usage. See docs/coupons/STUDY.md.
+model CouponCampaign {
+  id            String             @id @default(cuid())
+  name          String
+  /// welcome | newyear | vip | support | shipping | seasonal | drop
+  category      String             @default("seasonal")
+  /// percent | fixed | free_shipping
+  type          String             @default("percent")
+  value         Decimal            @default(0)
+  /// Upper bound of the money taken off (percent coupons)
+  maxDiscount   Decimal?
+  currency      String             @default("USD")
+  /// Minimum value of the eligible pieces
+  minSubtotal   Decimal?
+  /// all | categories | products
+  scope         String             @default("all")
+  scopeIds      String[]           @default([])
+  excludeSale   Boolean            @default(true)
+  /// everyone | assigned (only phones in CouponAssignment)
+  eligibility   String             @default("everyone")
+  /// null = unlimited, across every customer
+  usageLimit    Int?
+  perPhoneLimit Int                @default(1)
+  usedCount     Int                @default(0)
+  startsAt      DateTime?
+  endsAt        DateTime?
+  /// draft | pending | active | paused | rejected | archived
+  status        String             @default("draft")
+  /// ticket | mihrab | rosette | band | seal
+  template      String             @default("ticket")
+  /// night | ivory | plum
+  theme         String             @default("night")
+  headlineAr    String             @default("")
+  headlineEn    String             @default("")
+  sublineAr     String             @default("")
+  sublineEn     String             @default("")
+  internalNote  String             @default("")
+  rejectReason  String             @default("")
+  /// Shown on the lab offers page
+  listed        Boolean            @default(false)
+  createdById   String?
+  approvedById  String?
+  approvedAt    DateTime?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  codes         CouponCode[]
+  assignments   CouponAssignment[]
+  redemptions   CouponRedemption[]
+  events        CouponEvent[]
+  prizes        DropPrize[]
+
+  @@index([status, category])
+}
+
+model CouponCode {
+  id          String             @id @default(cuid())
+  campaignId  String
+  campaign    CouponCampaign     @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  /// Upper-case, unique across all campaigns
+  code        String             @unique
+  serial      Int                @default(0)
+  /// Locked to one phone (last 9 digits) when set
+  phoneKey    String?
+  /// null = as many as the campaign allows
+  maxUses     Int?
+  usedCount   Int                @default(0)
+  revokedAt   DateTime?
+  createdAt   DateTime           @default(now())
+  redemptions CouponRedemption[]
+
+  @@index([campaignId])
+  @@index([phoneKey])
+}
+
+model CouponAssignment {
+  id           String         @id @default(cuid())
+  campaignId   String
+  campaign     CouponCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  /// Last 9 digits — the same key the CRM uses to recognise a customer
+  phoneKey     String
+  phoneDisplay String
+  customerId   String?
+  codeId       String?
+  /// manual | bulk | drop
+  source       String         @default("manual")
+  note         String         @default("")
+  createdById  String?
+  revokedAt    DateTime?
+  createdAt    DateTime       @default(now())
+
+  @@unique([campaignId, phoneKey])
+  @@index([phoneKey])
+}
+
+model CouponRedemption {
+  id              String         @id @default(cuid())
+  campaignId      String
+  campaign        CouponCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  codeId          String
+  code            CouponCode     @relation(fields: [codeId], references: [id], onDelete: Cascade)
+  retailRequestId String?        @unique
+  phoneKey        String
+  discountAmount  Decimal
+  currency        String
+  /// Per-line share of the discount, for returns: [{ productId, amount }]
+  allocation      Json?
+  /// held | confirmed | released
+  status          String         @default("held")
+  createdAt       DateTime       @default(now())
+  confirmedAt     DateTime?
+  releasedAt      DateTime?
+
+  @@index([campaignId, status])
+  @@index([phoneKey])
+}
+
+model CouponEvent {
+  id           String         @id @default(cuid())
+  campaignId   String
+  campaign     CouponCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  /// created | edited | submitted | approved | rejected | paused | resumed | archived | codes | assigned | unassigned | redeemed | confirmed | released
+  type         String
+  actorAdminId String?
+  note         String         @default("")
+  data         Json?
+  createdAt    DateTime       @default(now())
+
+  @@index([campaignId, createdAt])
+}
+
+/// One row: whether coupons have left the lab.
+model CouponSettings {
+  id        String   @id @default("house")
+  launched  Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+}
+
+/// New Year chests: a timed drop with weighted prizes and one opening per phone.
+model DropCampaign {
+  id        String      @id @default(cuid())
+  slug      String      @unique
+  titleAr   String
+  titleEn   String
+  storyAr   String      @default("")
+  storyEn   String      @default("")
+  startsAt  DateTime
+  endsAt    DateTime
+  /// draft | live | archived
+  status    String      @default("draft")
+  sortOrder Int         @default(0)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  prizes    DropPrize[]
+  claims    DropClaim[]
+}
+
+model DropPrize {
+  id         String         @id @default(cuid())
+  dropId     String
+  drop       DropCampaign   @relation(fields: [dropId], references: [id], onDelete: Cascade)
+  campaignId String
+  campaign   CouponCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  /// common | rare | epic | legendary
+  rarity     String         @default("common")
+  labelAr    String
+  labelEn    String
+  weight     Int            @default(1)
+  stock      Int            @default(0)
+  claimed    Int            @default(0)
+  sortOrder  Int            @default(0)
+  claims     DropClaim[]
+
+  @@index([dropId])
+}
+
+model DropClaim {
+  id        String       @id @default(cuid())
+  dropId    String
+  drop      DropCampaign @relation(fields: [dropId], references: [id], onDelete: Cascade)
+  prizeId   String
+  prize     DropPrize    @relation(fields: [prizeId], references: [id], onDelete: Cascade)
+  phoneKey  String
+  codeId    String
+  ipHash    String       @default("")
+  createdAt DateTime     @default(now())
+
+  @@unique([dropId, phoneKey])
+  @@index([phoneKey])
 }

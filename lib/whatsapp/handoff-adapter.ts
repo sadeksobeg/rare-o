@@ -48,6 +48,23 @@ export function buildHandoffMessageText(payload: HandoffPayload): string {
       : `Shipping estimate: ${payload.shippingCharge.amount} ${payload.shippingCharge.currency}`
     : null;
 
+  const c = payload.coupon;
+  const couponLines = c
+    ? isAr
+      ? [
+          c.freeShipping
+            ? `الكوبون: ${c.code} — شحن مجاني${c.discount ? ` (${c.discount} ${payload.currency})` : ""}`
+            : `الكوبون: ${c.code} (−${c.discount} ${payload.currency})`,
+          `الإجمالي بعد الخصم: ${c.total} ${payload.currency}`,
+        ]
+      : [
+          c.freeShipping
+            ? `Coupon: ${c.code} — free shipping${c.discount ? ` (${c.discount} ${payload.currency})` : ""}`
+            : `Coupon: ${c.code} (−${c.discount} ${payload.currency})`,
+          `Total after discount: ${c.total} ${payload.currency}`,
+        ]
+    : [];
+
   const notes = payload.customer.notes?.trim()
     ? payload.customer.notes.trim()
     : isAr
@@ -64,6 +81,7 @@ export function buildHandoffMessageText(payload: HandoffPayload): string {
       `تفضيل الشحن: ${shipping}`,
       ...(shippingCost ? [shippingCost] : []),
       `المجموع الفرعي: ${payload.subtotal} ${payload.currency}`,
+      ...couponLines,
       "البنود:",
       lineBlock,
       `ملاحظات: ${notes}`,
@@ -81,6 +99,7 @@ export function buildHandoffMessageText(payload: HandoffPayload): string {
     `Shipping preference: ${shipping}`,
     ...(shippingCost ? [shippingCost] : []),
     `Subtotal: ${payload.subtotal} ${payload.currency}`,
+    ...couponLines,
     "Lines:",
     lineBlock,
     `Notes: ${notes}`,

@@ -108,6 +108,9 @@ export async function releaseExpiredHolds(now = new Date()): Promise<number> {
     });
     if (moved.count !== 1) continue;
     await giveBackRetail(row.id);
+    // A coupon held by the request goes back to the customer (no-op when none).
+    const { releaseRedemption } = await import("@/lib/coupons/service");
+    await releaseRedemption({ retailRequestId: row.id }, "hold expired").catch(() => {});
     await prisma.retailHandoffEvent.create({
       data: {
         requestId: row.id,
