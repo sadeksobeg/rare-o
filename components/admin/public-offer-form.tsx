@@ -228,7 +228,7 @@ export function PublicOfferForm({
       dir={previewLocale === "ar" ? "rtl" : "ltr"}
       className={cn(
         "rounded-[12px] bg-[color:var(--sand-100)] text-[color:var(--ink-950)]",
-        wide ? "p-6 md:p-10" : "p-4"
+        wide ? "w-full p-6 md:p-10" : "p-4"
       )}
       data-offer-preview={wide ? "wide" : "narrow"}
     >
@@ -819,9 +819,9 @@ export function PublicOfferForm({
         open={bigPreview}
         onClose={() => setBigPreview(false)}
         title={copy.preview}
-        className="!max-w-[min(1100px,96vw)]"
+        className="!w-[min(1100px,96vw)] !max-w-[96vw]"
       >
-        <div className="max-h-[75vh] overflow-auto">{renderPreview(true)}</div>
+        <div className="w-full max-h-[75vh] overflow-y-auto overflow-x-hidden">{renderPreview(true)}</div>
       </Modal>
     </div>
   );
