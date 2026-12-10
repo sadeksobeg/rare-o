@@ -362,6 +362,7 @@ export const config = {
     "/contact",
     "/shipping",
     "/returns",
+    "/returns/:path*",
     "/privacy",
     "/terms",
     "/cookies",
