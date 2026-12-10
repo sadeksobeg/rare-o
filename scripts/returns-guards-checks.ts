@@ -3,6 +3,12 @@
  * Status flow (no reopen after close, no refund on a rejected file),
  * refund ceiling, and the customer-facing WhatsApp message wording.
  */
+import {
+  RETURNS_MESSAGE_MARKER,
+  inboxChatKind,
+  stripHandoffMarkerLine,
+  systemTagsForInboundText,
+} from "../lib/whatsapp/messaging/chat-kind";
 import assert from "node:assert/strict";
 
 import {
@@ -81,6 +87,29 @@ function main() {
   assert.equal(refunded.outcome, "REFUNDED");
   const repl = buildCustomerJourney("REPLACEMENT_PENDING");
   assert.equal(repl.currentStep, "RESOLVE");
+
+  // Inbox: a return message labels its chat as a return, over the retail link.
+  assert.equal(RETURNS_MESSAGE_MARKER, RETURNS_WA_TAG);
+  const waText = buildReturnsWaHandoffMessage({
+    locale: "ar",
+    intent: "DEFECT",
+    orderReference: "RO-2026-ABC123",
+    customerName: "",
+    customerPhone: "",
+    productName: "عود",
+    productSlug: "",
+    note: "",
+  });
+  assert.deepEqual(systemTagsForInboundText(waText), ["returns"]);
+  assert.deepEqual(systemTagsForInboundText("مرحباً، أريد طلب RO-2026-ABC123"), []);
+  assert.equal(
+    inboxChatKind({ tags: ["returns"], linkType: "retail_request", isTrader: false }),
+    "returns"
+  );
+  assert.equal(inboxChatKind({ tags: [], linkType: "retail_request", isTrader: false }), "retail");
+  assert.equal(inboxChatKind({ tags: [], linkType: "none", isTrader: true }), "trader");
+  assert.equal(inboxChatKind({ tags: [], linkType: "none", isTrader: false }), "general");
+  assert.ok(!stripHandoffMarkerLine(waText).includes("[RAREOUD-RETURNS]"));
 
   console.log("returns-guards-checks: OK");
 }

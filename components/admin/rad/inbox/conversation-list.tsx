@@ -20,8 +20,9 @@ import {
   setInboxSoundMuted,
 } from "@/components/admin/rad/inbox/inbox-sound";
 import { cn } from "@/lib/utils";
+import { inboxChatKindLabel, stripHandoffMarkerLine } from "@/lib/whatsapp/messaging/chat-kind";
 
-type FilterKey = "all" | "un" | "lk" | "nl";
+type FilterKey = "all" | "un" | "rt" | "lk" | "nl";
 type ChannelKey = "all" | "platform" | "whatsapp";
 
 export function RadConversationList({
@@ -63,6 +64,7 @@ export function RadConversationList({
   const filters: { key: FilterKey; label: string; count: number }[] = [
     { key: "all", label: ib.filterAll, count: scoped.length },
     { key: "un", label: ib.filterUnread, count: scoped.filter((r) => r.hasUnread).length },
+    { key: "rt", label: ar ? "إرجاع" : "Returns", count: scoped.filter((r) => r.kind === "returns").length },
     { key: "lk", label: ib.filterLinked, count: scoped.filter((r) => r.link.linked).length },
     { key: "nl", label: ib.filterUnlinked, count: scoped.filter((r) => !r.link.linked).length },
   ];
@@ -76,6 +78,7 @@ export function RadConversationList({
     );
     return sorted.filter((r) => {
       if (filter === "un" && !r.hasUnread) return false;
+      if (filter === "rt" && r.kind !== "returns") return false;
       if (filter === "lk" && !r.link.linked) return false;
       if (filter === "nl" && r.link.linked) return false;
       if (needle) {
@@ -183,7 +186,10 @@ export function RadConversationList({
         ) : (
           filtered.map((r, i) => {
             const title = r.name || r.participantE164 || r.displayLabel;
-            const previewRaw = humanizeInboxPreview(r.lastMessagePreview, previewLabels);
+            const previewRaw = stripHandoffMarkerLine(
+              humanizeInboxPreview(r.lastMessagePreview, previewLabels)
+            );
+            const kindLabel = inboxChatKindLabel(r.kind, ar);
             const hasPreview =
               Boolean(r.lastMessagePreview?.trim()) &&
               previewRaw !== previewLabels.empty;
@@ -209,6 +215,11 @@ export function RadConversationList({
                 <div className="rad-cb">
                   <div className="rad-cr">
                     <b>{r.name ? title : <bdi dir="ltr">{title}</bdi>}</b>
+                    {kindLabel ? (
+                      <span className="rad-ckind" data-kind={r.kind}>
+                        {kindLabel}
+                      </span>
+                    ) : null}
                     {timeLabel ? (
                       <time dateTime={r.lastMessageAt ?? undefined}>{timeLabel}</time>
                     ) : null}

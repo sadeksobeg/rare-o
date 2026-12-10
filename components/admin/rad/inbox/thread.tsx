@@ -85,6 +85,7 @@ import {
 import { adminRerouteToPlatformAction } from "@/app/trader-contact-actions";
 import { TraderContactBar } from "@/components/admin/rad/inbox/trader-contact-bar";
 import { cn } from "@/lib/utils";
+import { inboxChatKind, inboxChatKindLabel } from "@/lib/whatsapp/messaging/chat-kind";
 
 type Mode = "reply" | "note";
 
@@ -862,6 +863,19 @@ export function RadThread({
           <div className="rad-tt">
             <b>
               {conversation.name ? title : <bdi dir="ltr">{title}</bdi>}
+              {(() => {
+                const kind = inboxChatKind({
+                  tags: conversation.tags,
+                  linkType: conversation.link.linkType,
+                  isTrader: Boolean(conversation.crm?.trader),
+                });
+                const label = inboxChatKindLabel(kind, locale === "ar");
+                return label ? (
+                  <span className="rad-ckind ms-2 align-middle" data-kind={kind}>
+                    {label}
+                  </span>
+                ) : null;
+              })()}
             </b>
             <div className="rad-th-meta">
               {maskedPhone ? (

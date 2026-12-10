@@ -23,6 +23,7 @@ export function RadTagsSection({
   inbox: Dictionary["inbox"];
 }) {
   function tagLabel(slug: string): string {
+    if (slug === "returns") return inbox.returnsChip;
     const key = SYSTEM_TAG_LABELS[slug];
     if (!key) return slug;
     const label = inbox[key];
