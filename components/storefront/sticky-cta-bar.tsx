@@ -10,9 +10,12 @@ import { cn } from "@/lib/utils";
 export function StickyCtaBar({
   watchId,
   children,
+  tone = "canvas",
 }: {
   watchId: string;
   children: React.ReactNode;
+  /** "dark" sits on the dark story pages (returns) instead of the light canvas. */
+  tone?: "canvas" | "dark";
 }) {
   const [inlineVisible, setInlineVisible] = useState(false);
 
@@ -30,7 +33,8 @@ export function StickyCtaBar({
   return (
     <div
       className={cn(
-        "fixed inset-x-0 bottom-0 z-40 border-t border-ro-border bg-ro-canvas/95 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] backdrop-blur transition-transform duration-[var(--ro-dur-fast)] md:hidden",
+        "fixed inset-x-0 bottom-0 z-40 border-t px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] backdrop-blur transition-transform duration-[var(--ro-dur-fast)] md:hidden",
+        tone === "dark" ? "ro-sticky-dark" : "border-ro-border bg-ro-canvas/95",
         inlineVisible && "translate-y-full"
       )}
       inert={inlineVisible || undefined}

@@ -30,7 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-/** WA-first Phase 1: policy + process + WhatsApp CTA only (no public verify). */
+/** Returns & exchanges: summary, covers, steps, terms, WhatsApp start (no public verify). */
 export default async function ReturnsPage() {
   const { locale, dict } = await getRequestDictionary();
   const bundle = await loadReturnPolicyBundle();
@@ -43,6 +43,7 @@ export default async function ReturnsPage() {
       text={text}
       tiers={bundle.tiers}
       responseSlaDays={bundle.copy.responseSlaDays}
+      shippingPayer={bundle.copy.returnShippingPayer}
       enabled={bundle.enabled}
     />
   );

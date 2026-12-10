@@ -960,7 +960,15 @@ export async function adminCreateReturnFromRetailAction(
     actorAdminId: session.sub,
     actorLabel: session.email || session.sub,
   });
-  if (!result.ok) return { ok: false, error: result.error };
+  if (!result.ok) {
+    return {
+      ok: false,
+      error:
+        result.error === "DUPLICATE_OPEN" && result.existingReference
+          ? `DUPLICATE_OPEN:${result.existingReference}`
+          : result.error,
+    };
+  }
 
   await writeAdminAudit({
     adminId: session.sub,

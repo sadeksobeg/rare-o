@@ -36,6 +36,10 @@ import {
   canDecideOrRefundAmount,
   supportRefundLimitUsd,
 } from "@/lib/returns/permissions";
+import {
+  maxRefundUsd,
+  RETURN_REFUNDABLE_STATUSES,
+} from "@/lib/returns/status-flow";
 import { getAdminRole } from "@/lib/staff/roles";
 
 export const dynamic = "force-dynamic";
@@ -71,7 +75,21 @@ export default async function AdminReturnRequestDetailPage({
     windowEndsAt: row.windowEndsAt,
     policySnapshot: row.policySnapshot,
   });
-  const canRefundHere = canDecideOrRefundAmount(role, paidUsd, refundLimit);
+  const refundStatusOk = (RETURN_REFUNDABLE_STATUSES as readonly string[]).includes(
+    row.status
+  );
+  const shipping = row.retailRequest;
+  const refundCapUsd = maxRefundUsd({
+    paidUsd,
+    claimKind: row.claimKind,
+    outboundShippingUsd:
+      shipping?.shippingCostAmount != null &&
+      (shipping.shippingCostCurrency || "USD").toUpperCase() === "USD"
+        ? Number(shipping.shippingCostAmount)
+        : null,
+  });
+  const canRefundHere =
+    refundStatusOk && canDecideOrRefundAmount(role, paidUsd, refundLimit);
 
   return (
     <div className="space-y-6 max-w-4xl" data-returns-detail data-returns-workbench>
@@ -241,7 +259,21 @@ export default async function AdminReturnRequestDetailPage({
               {row.refundNote ? ` — ${row.refundNote}` : null}
             </p>
           ) : null}
-          {!canRefundHere ? (
+          <p className="text-xs text-[color:var(--rad-tx2)]">
+            {ar ? "الحد الأقصى للاسترداد:" : "Refund ceiling:"}{" "}
+            <bdi dir="ltr">${refundCapUsd}</bdi>
+            {ar
+              ? " — المدفوع على القطعة، ويُضاف الشحن الأصلي في التلف/عدم المطابقة. تسجيل الاسترداد ينقل الملف إلى «مُسترد»."
+              : " — paid for the piece, plus original shipping for defect / not as described. Recording moves the file to Refunded."}
+          </p>
+          {!refundStatusOk ? (
+            <p className="text-xs text-[color:var(--rad-tx2)]" role="status">
+              {ar
+                ? "الاسترداد متاح بعد الموافقة فقط."
+                : "Refunds open only after approval."}
+            </p>
+          ) : null}
+          {refundStatusOk && !canRefundHere ? (
             <p
               className="text-xs text-[color:var(--rad-warn,#fbbf24)]"
               role="status"
@@ -261,7 +293,8 @@ export default async function AdminReturnRequestDetailPage({
               name="amount"
               type="number"
               step="0.01"
-              min="0"
+              min="0.01"
+              max={refundCapUsd}
               required
               disabled={!canRefundHere}
               className="rad-inp w-full"

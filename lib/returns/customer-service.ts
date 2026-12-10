@@ -48,6 +48,8 @@ export type CustomerMessageView = {
   id: string;
   kind: "TEMPLATE" | "CUSTOMER" | "STATUS";
   body: string;
+  /** For STATUS rows: the status moved to — the page names it in its own language. */
+  statusTo?: string;
   at: string;
   fromSupport: boolean;
 };
@@ -104,14 +106,16 @@ function mapCustomerMessages(
           : e.kind === "TEMPLATE"
             ? ("TEMPLATE" as const)
             : ("STATUS" as const);
-      let body = e.note;
-      if (kind === "STATUS") {
-        body = e.note;
-      }
+      // STATUS notes are internal ("status A → B"); never show that text.
+      const payload = (e.payload ?? {}) as { to?: unknown };
+      const statusTo =
+        kind === "STATUS" && typeof payload.to === "string" ? payload.to : undefined;
+      const body = kind === "STATUS" ? "" : e.note;
       return {
         id: e.id,
         kind,
         body,
+        ...(statusTo ? { statusTo } : {}),
         at: e.createdAt.toISOString(),
         fromSupport: kind !== "CUSTOMER",
       };
