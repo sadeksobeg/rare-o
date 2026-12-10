@@ -123,8 +123,8 @@ export function nextStepHint(
         : "The team is reviewing the evidence. Status updates when review finishes.";
     case "APPROVED":
       return ar
-        ? "قُبل طلبك. يرجى شحن القطعة وفق تعليمات الشحن وإرسال رقم التتبع."
-        : "Approved. Please ship the piece per the shipping instructions and send the tracking number.";
+        ? "قُبل طلبك. اشحن القطعة وفق التعليمات التي أرسلناها، ثم أرسل لنا رقم تتبع الشحنة عبر واتساب."
+        : "Approved. Ship the piece using the instructions we sent, then send us the tracking number on WhatsApp.";
     case "AWAITING_ITEM":
       return ar
         ? `نفحص القطعة خلال ${inspectSlaDays} أيام عمل من وصولها، ثم نرد.`
