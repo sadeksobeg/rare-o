@@ -18,9 +18,22 @@ export default async function AdminNewOfferPage() {
     prisma.product.findMany({
       where: { status: "published" },
       orderBy: { nameEn: "asc" },
-      select: { id: true, slug: true, nameEn: true, nameAr: true },
+      select: {
+        id: true,
+        slug: true,
+        nameEn: true,
+        nameAr: true,
+        images: { orderBy: { sortOrder: "asc" }, take: 1, select: { path: true } },
+      },
     }),
   ]);
+  const productOptions = products.map((p) => ({
+    id: p.id,
+    slug: p.slug,
+    nameEn: p.nameEn,
+    nameAr: p.nameAr,
+    image: p.images[0]?.path ?? null,
+  }));
 
   return (
     <section data-admin-offer-new="" className="space-y-5 pb-8">
@@ -30,7 +43,7 @@ export default async function AdminNewOfferPage() {
         <div className="px-4 py-5 sm:px-5 sm:py-6">
           <PublicOfferForm
             deals={deals}
-            products={products}
+            products={productOptions}
             labels={dict.adminUi}
             locale={locale}
           />
