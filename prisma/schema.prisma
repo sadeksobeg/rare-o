@@ -589,12 +589,29 @@ model PublicCuratedOffer {
   product        Product?      @relation(fields: [productId], references: [id], onDelete: SetNull)
   sortOrder      Int           @default(0)
   publishedAt    DateTime?
+  /// Look of the card and page: edition (default, the arch) | nocturne | maqam | occasion | atelier | solo
+  template       String        @default("edition")
+  /// Optional window. A published offer shows only between these moments.
+  startsAt       DateTime?
+  endsAt         DateTime?
+  /// Short ribbon such as "لفترة محدودة". Empty = none.
+  badgeAr        String        @default("")
+  badgeEn        String        @default("")
+  /// Up to five short points, one per line.
+  highlightsAr   String        @default("")
+  highlightsEn   String        @default("")
+  /// Words that describe the cover picture for screen readers.
+  imageAltAr     String        @default("")
+  imageAltEn     String        @default("")
+  /// Show a countdown to endsAt on the offer page.
+  countdown      Boolean       @default(false)
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
   @@index([status])
   @@index([audience, status])
   @@index([dealProposalId])
+  @@index([status, startsAt, endsAt])
 }
 
 /// Wholesale trader ordering — separate from RetailRequest and DealProposal
