@@ -1,0 +1,123 @@
+import type { Locale } from "@/lib/i18n/config";
+import type { OfferLiveState } from "@/lib/offers/window";
+
+/** Words of the offer editor and list that the shared dictionary does not hold. */
+export function offerAdminCopy(locale: Locale) {
+  const ar = locale === "ar";
+  return {
+    // sections
+    secLook: ar ? "القالب" : "Template",
+    secLookHelp: ar
+      ? "اختر شكلاً جاهزاً بهوية البيت. يتغيّر شكل البطاقة وصفحة العرض في المتجر معاً."
+      : "Pick a ready-made look in the house style. The card and the offer page change together.",
+    secWords: ar ? "الكلام" : "Words",
+    secPictures: ar ? "الصور" : "Pictures",
+    secPicturesHelp: ar
+      ? "JPG أو PNG أو WebP حتى 8 ميغابايت للصورة. الصورة المفرّغة توضع على لوح البيت تلقائياً. حتى 6 صور إضافية."
+      : "JPG, PNG or WebP, up to 8 MB each. A cut-out is placed on the house plate automatically. Up to 6 extra pictures.",
+    secWhen: ar ? "لمن ومتى" : "Who and when",
+    secLinks: ar ? "الربط والترتيب" : "Links and order",
+    // template picker
+    starterFill: ar ? "املأ بنص مقترح" : "Fill with suggested words",
+    starterHelp: ar
+      ? "يملأ الشارة والنقاط الفارغة فقط بنص مقترح لهذا القالب. راجعه قبل النشر."
+      : "Fills only an empty ribbon and points with words for this template. Review them before publishing.",
+    // fields
+    badgeAr: ar ? "الشارة (عربي)" : "Ribbon (Arabic)",
+    badgeEn: ar ? "الشارة (إنجليزي)" : "Ribbon (English)",
+    badgeHelp: ar ? "كلمتان أو ثلاث، مثل «لفترة محدودة». اتركها فارغة إن لم تلزم." : "Two or three words, such as “For a limited time”. Leave empty if not needed.",
+    highlightsAr: ar ? "نقاط مميزة (عربي)" : "Highlights (Arabic)",
+    highlightsEn: ar ? "نقاط مميزة (إنجليزي)" : "Highlights (English)",
+    highlightsHelp: ar ? "نقطة في كل سطر، حتى خمس نقاط." : "One point per line, up to five.",
+    altAr: ar ? "وصف صورة الغلاف (عربي)" : "Cover description (Arabic)",
+    altEn: ar ? "وصف صورة الغلاف (إنجليزي)" : "Cover description (English)",
+    altHelp: ar ? "يُقرأ لمن يستخدم قارئ الشاشة. صف ما في الصورة في جملة قصيرة." : "Read aloud by screen readers. Say what the picture shows in a short sentence.",
+    cover: ar ? "صورة الغلاف" : "Cover picture",
+    coverNone: ar ? "لا صورة بعد" : "No picture yet",
+    coverRemove: ar ? "إزالة الصورة" : "Remove picture",
+    galleryRemove: ar ? "إزالة" : "Remove",
+    galleryOnSave: (n: number) => (ar ? `ستُضاف ${n} عند الحفظ.` : `${n} will be added on save.`),
+    startsAt: ar ? "يبدأ الظهور" : "Shows from",
+    endsAt: ar ? "ينتهي العرض" : "Ends at",
+    whenHelp: ar
+      ? "اتركهما فارغين ليظهر العرض ما دام منشوراً. التوقيت حسب جهازك."
+      : "Leave both empty to show the offer while it is published. Times are in your device's zone.",
+    countdown: ar ? "اعرض عدّاً تنازلياً حتى الانتهاء" : "Show a countdown to the end",
+    countdownNeedsEnd: ar ? "يحتاج تاريخ انتهاء." : "Needs an end date.",
+    clear: ar ? "مسح" : "Clear",
+    unsavedBeforeStatus: ar
+      ? "لديك تعديلات غير محفوظة. احفظ أولاً، فالنشر يستخدم آخر نسخة محفوظة."
+      : "You have unsaved changes. Save first: publishing uses the last saved version.",
+    preview: ar ? "معاينة كما في المتجر" : "Preview as in the store",
+    previewLocale: ar ? "لغة المعاينة" : "Preview language",
+    // live states
+    states: {
+      live: ar ? "يظهر الآن" : "Live now",
+      scheduled: ar ? "مجدول" : "Scheduled",
+      ended: ar ? "انتهى" : "Ended",
+      draft: ar ? "مسودة" : "Draft",
+      hidden: ar ? "مخفي" : "Hidden",
+    } satisfies Record<OfferLiveState, string>,
+    stateHelp: {
+      live: ar ? "منشور وداخل مدته، يراه العملاء الآن." : "Published and inside its window; customers see it now.",
+      scheduled: ar ? "منشور، وسيظهر تلقائياً عند موعد البدء." : "Published; it will appear by itself at the start time.",
+      ended: ar ? "منشور لكن مدته انتهت، فلا يظهر. مدّد الانتهاء أو امسحه ليعود." : "Published but its window is over, so it is not shown. Extend or clear the end to bring it back.",
+      draft: ar ? "لم يُنشر بعد." : "Not published yet.",
+      hidden: ar ? "أُخفي من المتجر." : "Taken off the store.",
+    } satisfies Record<OfferLiveState, string>,
+    startsOn: ar ? "يبدأ" : "Starts",
+    endsOn: ar ? "ينتهي" : "Ends",
+    colWindow: ar ? "المدة" : "Window",
+    colPicture: ar ? "الصورة" : "Picture",
+    colTemplate: ar ? "القالب" : "Template",
+    noLimit: ar ? "بلا حد" : "No limit",
+    errors: {
+      OFFER_NOT_FOUND: ar ? "العرض غير موجود." : "Offer not found.",
+      OFFER_WINDOW_ORDER: ar ? "يجب أن يأتي الانتهاء بعد البدء." : "The end must come after the start.",
+      OFFER_WINDOW_INVALID: ar ? "تاريخ البدء أو الانتهاء غير صالح." : "The start or end date is not valid.",
+      OFFER_INVALID: ar ? "بعض الحقول أطول من المسموح أو غير صالحة." : "Some fields are too long or not valid.",
+      OFFER_IMAGE_TYPE: ar ? "صيغة الصورة غير مدعومة. استخدم JPG أو PNG أو WebP." : "This picture type is not supported. Use JPG, PNG or WebP.",
+      OFFER_IMAGE_SIZE: ar ? "الصورة أكبر من 8 ميغابايت." : "The picture is larger than 8 MB.",
+      OFFER_IMAGE_GENERIC: ar ? "تعذّر رفع الصورة." : "The picture could not be uploaded.",
+      OFFER_SLUG_TAKEN: ar ? "هذا الرابط مستخدم لعرض آخر." : "This link is already used by another offer.",
+      OFFER_SAVE_FAILED: ar ? "تعذّر حفظ العرض. حاول مرة أخرى." : "The offer could not be saved. Try again.",
+      OFFER_STATUS_FAILED: ar ? "تعذّر تغيير الحالة. حاول مرة أخرى." : "The status could not be changed. Try again.",
+      DEAL_NOT_FOUND: ar ? "الصفقة المرتبطة غير موجودة." : "The linked deal was not found.",
+      PRODUCT_NOT_FOUND: ar ? "المنتج المرتبط غير موجود." : "The linked product was not found.",
+      PUBLISH_NEEDS_TITLE_AR: ar ? "العرض المنشور يحتاج عنواناً عربياً." : "A published offer needs an Arabic title.",
+      PUBLISH_NEEDS_SUMMARY_AR: ar ? "العرض المنشور يحتاج وصفاً عربياً." : "A published offer needs an Arabic summary.",
+      PUBLISH_NEEDS_PRODUCT_OR_PLATE: ar
+        ? "أضف صورة أو اربط منتجاً، أو أكّد النشر على لوح البيت."
+        : "Add a picture or link a product, or confirm publishing on the house plate.",
+      PUBLISH_NEEDS_ACCEPTED_DEAL: ar
+        ? "لا يُنشر قبل قبول الصفقة المرتبطة."
+        : "Not published until the linked deal is accepted.",
+      PUBLISH_ENDED: ar
+        ? "انتهت مدة هذا العرض. مدّد تاريخ الانتهاء أو امسحه ثم انشر."
+        : "This offer's window has ended. Extend or clear the end date, then publish.",
+    } as Record<string, string>,
+  };
+}
+
+export type OfferAdminCopy = ReturnType<typeof offerAdminCopy>;
+
+export function offerErrorText(copy: OfferAdminCopy, code: string): string {
+  // Unknown codes fall back; plain sentences (such as a session notice) pass through.
+  return copy.errors[code] ?? (/^[A-Z_]+$/.test(code) ? copy.errors.OFFER_SAVE_FAILED! : code);
+}
+
+/** Pill colour for each moment of an offer's life (ui-kit Pill tones). */
+export function liveStateTone(state: OfferLiveState): "ok" | "info" | "warn" | "new" | "no" {
+  switch (state) {
+    case "live":
+      return "ok";
+    case "scheduled":
+      return "info";
+    case "ended":
+      return "warn";
+    case "draft":
+      return "new";
+    default:
+      return "no";
+  }
+}

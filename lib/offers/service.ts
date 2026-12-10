@@ -3,6 +3,8 @@ import { slugifyLatin } from "@/lib/catalog/slug";
 import type { PublicOfferStatus } from "@/lib/deals/constants";
 import type { OfferAudience, OfferFrame } from "@/lib/offers/gallery";
 import { offerSlugCandidate } from "@/lib/offers/slug";
+import { offerTemplateOf, type OfferTemplate } from "@/lib/offers/templates";
+import { offerWindowWhere } from "@/lib/offers/window";
 
 export type UpsertPublicOfferInput = {
   /** Ignored on update. On create, a passed value is uniquified; otherwise the title is used. */
@@ -18,7 +20,59 @@ export type UpsertPublicOfferInput = {
   dealProposalId?: string | null;
   productId?: string | null;
   sortOrder?: number;
+  template?: OfferTemplate;
+  startsAt?: Date | null;
+  endsAt?: Date | null;
+  badgeAr?: string;
+  badgeEn?: string;
+  highlightsAr?: string;
+  highlightsEn?: string;
+  imageAltAr?: string;
+  imageAltEn?: string;
+  countdown?: boolean;
 };
+
+/** Look, window and extra words, shared by create and update. Undefined keeps the stored value. */
+type PresentationData = {
+  template?: OfferTemplate;
+  startsAt?: Date | null;
+  endsAt?: Date | null;
+  countdown?: boolean;
+  badgeAr?: string;
+  badgeEn?: string;
+  highlightsAr?: string;
+  highlightsEn?: string;
+  imageAltAr?: string;
+  imageAltEn?: string;
+};
+
+function presentationData(input: UpsertPublicOfferInput): PresentationData {
+  const text = (v: string | undefined) => (v === undefined ? undefined : v.trim());
+  const data: PresentationData = {
+    ...(input.template !== undefined ? { template: offerTemplateOf(input.template) } : {}),
+    ...(input.startsAt !== undefined ? { startsAt: input.startsAt } : {}),
+    ...(input.endsAt !== undefined ? { endsAt: input.endsAt } : {}),
+    ...(input.countdown !== undefined ? { countdown: input.countdown } : {}),
+  };
+  for (const key of [
+    "badgeAr",
+    "badgeEn",
+    "highlightsAr",
+    "highlightsEn",
+    "imageAltAr",
+    "imageAltEn",
+  ] as const) {
+    const v = text(input[key]);
+    if (v !== undefined) data[key] = v;
+  }
+  return data;
+}
+
+function assertWindow(startsAt?: Date | null, endsAt?: Date | null) {
+  if (startsAt && endsAt && endsAt.getTime() <= startsAt.getTime()) {
+    throw new Error("OFFER_WINDOW_ORDER");
+  }
+}
 
 const PUBLIC_AUDIENCE = ["public", "both"] as const;
 const TRADER_AUDIENCE = ["trader", "both"] as const;
@@ -53,6 +107,7 @@ export async function createPublicCuratedOffer(input: UpsertPublicOfferInput) {
     });
     if (!product) throw new Error("PRODUCT_NOT_FOUND");
   }
+  assertWindow(input.startsAt, input.endsAt);
 
   return prisma.publicCuratedOffer.create({
     data: {
@@ -69,6 +124,7 @@ export async function createPublicCuratedOffer(input: UpsertPublicOfferInput) {
       productId: input.productId || null,
       sortOrder: input.sortOrder ?? 0,
       status: "draft",
+      ...presentationData(input),
     },
   });
 }
@@ -77,6 +133,20 @@ export async function updatePublicCuratedOffer(
   id: string,
   input: UpsertPublicOfferInput
 ) {
+  const current = await prisma.publicCuratedOffer.findUnique({
+    where: { id },
+    select: { status: true, startsAt: true, endsAt: true },
+  });
+  if (!current) throw new Error("OFFER_NOT_FOUND");
+  // A published offer keeps the words a customer needs; publishing checks the same.
+  if (current.status === "published") {
+    if (!input.titleAr?.trim()) throw new Error("PUBLISH_NEEDS_TITLE_AR");
+    if (!input.summaryAr?.trim()) throw new Error("PUBLISH_NEEDS_SUMMARY_AR");
+  }
+  assertWindow(
+    input.startsAt !== undefined ? input.startsAt : current.startsAt,
+    input.endsAt !== undefined ? input.endsAt : current.endsAt
+  );
   return prisma.publicCuratedOffer.update({
     where: { id },
     data: {
@@ -93,6 +163,7 @@ export async function updatePublicCuratedOffer(
       dealProposalId: input.dealProposalId || null,
       productId: input.productId || null,
       sortOrder: input.sortOrder ?? 0,
+      ...presentationData(input),
     },
   });
 }
@@ -115,6 +186,10 @@ export async function setPublicOfferStatus(
     const extraFrames = Array.isArray(offer.gallery) ? offer.gallery.length : 0;
     if (!offer.productId && !offer.imagePath && extraFrames === 0 && !opts?.plateAck) {
       throw new Error("PUBLISH_NEEDS_PRODUCT_OR_PLATE");
+    }
+    // Publishing an offer whose end has passed would show nothing; say so instead.
+    if (offer.endsAt && offer.endsAt.getTime() <= Date.now()) {
+      throw new Error("PUBLISH_ENDED");
     }
     // 3.7 — linked trader deal must be accepted before storefront publish.
     // The payment-first flow moves a deal accepted → awaiting_payment →
@@ -161,6 +236,7 @@ export async function listPublishedPublicOffers() {
       status: "published",
       audience: { in: [...PUBLIC_AUDIENCE] },
       NOT: STOREFRONT_OFFER_EXCLUDE,
+      ...offerWindowWhere(),
     },
     orderBy: [{ sortOrder: "asc" }, { publishedAt: "desc" }],
     include: {
@@ -190,6 +266,7 @@ export async function listPublishedTraderOffers() {
       status: "published",
       audience: { in: [...TRADER_AUDIENCE] },
       NOT: STOREFRONT_OFFER_EXCLUDE,
+      ...offerWindowWhere(),
     },
     orderBy: [{ sortOrder: "asc" }, { publishedAt: "desc" }],
     include: {
@@ -220,6 +297,7 @@ export async function getPublishedPublicOfferBySlug(slug: string) {
       status: "published",
       audience: { in: [...PUBLIC_AUDIENCE] },
       NOT: STOREFRONT_OFFER_EXCLUDE,
+      ...offerWindowWhere(),
     },
     include: {
       product: {
@@ -252,6 +330,7 @@ export async function getPublishedTraderOfferBySlug(slug: string) {
       status: "published",
       audience: { in: [...TRADER_AUDIENCE] },
       NOT: STOREFRONT_OFFER_EXCLUDE,
+      ...offerWindowWhere(),
     },
     include: {
       product: {
@@ -281,7 +360,14 @@ export async function listPublicOffersForAdmin() {
     orderBy: [{ sortOrder: "asc" }, { updatedAt: "desc" }],
     include: {
       dealProposal: { select: { id: true, reference: true, title: true } },
-      product: { select: { id: true, slug: true, nameEn: true } },
+      product: {
+        select: {
+          id: true,
+          slug: true,
+          nameEn: true,
+          images: { orderBy: { sortOrder: "asc" }, take: 1, select: { path: true } },
+        },
+      },
     },
   });
 }
