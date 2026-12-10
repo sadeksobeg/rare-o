@@ -421,6 +421,7 @@
 
 .ro-portal[data-portal="admin"][data-theme="light"],
 .ro-portal[data-portal="trader"][data-theme="light"] {
+  color-scheme: light;
   --rad-c0: #f5efe6;
   --rad-surface: #ffffff;
   --rad-surface2: #fbf7f1;
