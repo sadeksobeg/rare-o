@@ -146,3 +146,35 @@ export const RETURN_TIMELINE_STEPS: ReturnRequestStatus[] = [
   "UNDER_REVIEW",
   "REFUNDED",
 ];
+
+/** What the team should do next on a file, in one short imperative line. */
+export function returnNextAction(status: string, ar: boolean): string {
+  const map: Record<string, { ar: string; en: string }> = {
+    PENDING: { ar: "راجع الطلب وقرّر", en: "Review and decide" },
+    AWAITING_INFO: { ar: "بانتظار صور أو رد العميل", en: "Waiting on the customer" },
+    UNDER_REVIEW: { ar: "أكمل المراجعة وقرّر", en: "Finish review and decide" },
+    APPROVED: { ar: "أرسل تعليمات الشحن للعميل", en: "Send shipping instructions" },
+    AWAITING_ITEM: { ar: "استلم القطعة وافحصها", en: "Receive and inspect the piece" },
+    REPLACEMENT_PENDING: { ar: "اشحن البديل ثم أغلق الملف", en: "Ship the replacement, then close" },
+    REFUNDED: { ar: "أغلق الملف", en: "Close the file" },
+    REJECTED: { ar: "أغلق الملف أو أعده للمراجعة", en: "Close, or reopen for review" },
+    COMPLETED: { ar: "لا شيء — الملف مغلق", en: "Nothing — file closed" },
+    CANCELLED: { ar: "لا شيء — الملف ملغى", en: "Nothing — file cancelled" },
+  };
+  const row = map[status];
+  if (!row) return "";
+  return ar ? row.ar : row.en;
+}
+
+/** Customer-facing delivery state, for the admin create form. */
+export function returnDeliveryLabel(state: string, ar: boolean): string {
+  const map: Record<string, { ar: string; en: string }> = {
+    DELIVERED: { ar: "تم التسليم", en: "Delivered" },
+    IN_TRANSIT: { ar: "قيد الشحن", en: "In transit" },
+    NOT_SHIPPED: { ar: "لم يُشحن بعد", en: "Not shipped yet" },
+    UNKNOWN: { ar: "غير معروف", en: "Unknown" },
+  };
+  const row = map[state];
+  if (!row) return state;
+  return ar ? row.ar : row.en;
+}

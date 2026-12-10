@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-export function ReturnsSubnav({ locale }: { locale: string }) {
+export function ReturnsSubnav({ locale, title }: { locale: string; title: string }) {
   const pathname = usePathname();
   const ar = locale === "ar";
   const sectionRoots = new Set([
@@ -27,7 +27,21 @@ export function ReturnsSubnav({ locale }: { locale: string }) {
       label: ar ? "سجل التدقيق" : "Audit",
     },
   ];
+  const isFile =
+    /^\/admin\/returns\/[^/]+$/.test(pathname) && !sectionRoots.has(pathname);
+  if (isFile) return null;
   return (
+    <>
+    <header className="rad-phead !mb-2">
+      <div className="min-w-0">
+        <h1>{title}</h1>
+        <p>
+          {ar
+            ? "طلبات الإرجاع والاستبدال بعد التسليم: من رسالة العميل على واتساب حتى إغلاق الملف."
+            : "Returns and exchanges after delivery: from the customer's WhatsApp message to a closed file."}
+        </p>
+      </div>
+    </header>
     <nav className="mb-6 flex flex-wrap gap-2" aria-label={ar ? "أقسام الإرجاع" : "Returns sections"}>
       {items.map((item) => {
         const active = item.overview
@@ -52,5 +66,6 @@ export function ReturnsSubnav({ locale }: { locale: string }) {
         );
       })}
     </nav>
+    </>
   );
 }

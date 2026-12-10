@@ -16,6 +16,7 @@ import {
   type WhatsAppLinkType,
 } from "@/lib/whatsapp/messaging/link-constants";
 import { mediaUrl, parseStorageKey } from "@/lib/whatsapp/media";
+import { inboxChatKind, type InboxChatKind } from "@/lib/whatsapp/messaging/chat-kind";
 import { formatMaskedPhone } from "@/lib/whatsapp/messaging/phone-format";
 import {
   isOutboundEnvEnabled,
@@ -58,6 +59,8 @@ export type InboxConversationListItem = {
   link: InboxLinkSummary;
   /** CHAT-F1: same-phone ownership conflict — desk badge only */
   phoneConflict: boolean;
+  /** What the chat is about (return, retail order, deal…), for a list label. */
+  kind: InboxChatKind;
   /** Owned by a trader who reads the portal */
   onPlatform: boolean;
   /** Has a WhatsApp address (not a portal-only thread) */
@@ -325,6 +328,12 @@ async function listInboxConversationsImpl(
         blocked: Boolean(r.blockedAt),
         link: toLinkSummary(r),
         phoneConflict: r.tags.includes("phone-conflict"),
+        kind: inboxChatKind({
+          tags: r.tags,
+          linkType: r.linkType,
+          isTrader: Boolean(r.traderId),
+          texts: [derivedPreview],
+        }),
         onPlatform: Boolean(r.traderId) || r.waChatId.endsWith("@platform.local"),
         onWhatsApp: !r.waChatId.endsWith("@platform.local"),
         lastMessageChannel: latest?.channel ?? null,

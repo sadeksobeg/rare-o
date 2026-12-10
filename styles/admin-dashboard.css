@@ -1655,3 +1655,54 @@
 }
 
 .rad-tot.rad-tot-grand { font-weight: 700; border-top: 1px solid var(--rad-bd); margin-top: 6px; padding-top: 10px; }
+
+/* ── Returns: "how it works" strip ─────────────────────────────────────── */
+.rt-flow {
+  padding: 16px 18px;
+}
+.rt-flow__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+@media (min-width: 900px) {
+  .rt-flow__list {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 18px;
+  }
+}
+.rt-flow__step {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: start;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--rad-tx2);
+}
+.rt-flow__step b {
+  color: var(--rad-tx);
+  font-weight: 600;
+  font-size: 14px;
+}
+.rt-flow__num {
+  display: grid;
+  place-items: center;
+  inline-size: 26px;
+  block-size: 26px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--rad-ac);
+  border: 1px solid color-mix(in srgb, var(--rad-ac) 40%, transparent);
+  background: color-mix(in srgb, var(--rad-ac) 10%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+.rt-next {
+  border-inline-start: 3px solid var(--rad-ac);
+}
+.rt-next[data-closed="true"] {
+  border-inline-start-color: var(--rad-bd);
+}

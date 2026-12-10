@@ -1709,6 +1709,7 @@ type Dict = {
     mediaRequiresWhatsApp: string;
     linkedTraderChip: string;
     phoneConflictChip: string;
+    returnsChip: string;
     newMessages: string;
     linkRecord: string;
     unlinkConfirm: string;
@@ -3773,6 +3774,7 @@ const ar: Dict = {
     mediaRequiresWhatsApp: "إرسال الوسائط يحتاج واتساب متصلاً مع تفعيل الإرسال — لا يمكن الإرسال الآن.",
     linkedTraderChip: "تاجر مرتبط",
     phoneConflictChip: "تعارض هاتف",
+    returnsChip: "إرجاع",
     newMessages: "رسائل جديدة ↓",
     linkRecord: "ربط بسجل",
     unlinkConfirm: "إزالة الربط؟",
@@ -5871,6 +5873,7 @@ const en: Dict = {
       "Media requires WhatsApp connected with outbound enabled — cannot send now.",
     linkedTraderChip: "Linked trader",
     phoneConflictChip: "Phone conflict",
+    returnsChip: "Return",
     newMessages: "New messages ↓",
     linkRecord: "Link to record",
     unlinkConfirm: "Remove link?",

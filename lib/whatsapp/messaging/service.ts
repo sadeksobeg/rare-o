@@ -301,6 +301,28 @@ export async function persistInboundText(
       } catch {
         /* auto-link is best-effort */
       }
+      // A return message ([RAREOUD-RETURNS]) marks the chat as a return.
+      try {
+        const { systemTagsForInboundText } = await import(
+          "@/lib/whatsapp/messaging/chat-kind"
+        );
+        const add = systemTagsForInboundText(text);
+        if (add.length) {
+          const conv = await db.whatsAppConversation.findUnique({
+            where: { id: result.conversationId },
+            select: { tags: true },
+          });
+          const missing = add.filter((t) => !conv?.tags.includes(t));
+          if (conv && missing.length) {
+            await db.whatsAppConversation.update({
+              where: { id: result.conversationId },
+              data: { tags: [...conv.tags, ...missing] },
+            });
+          }
+        }
+      } catch {
+        /* tagging is best-effort */
+      }
       void publishInboxEvent("message.new", {
         conversationId: result.conversationId,
         messageId: result.messageId,

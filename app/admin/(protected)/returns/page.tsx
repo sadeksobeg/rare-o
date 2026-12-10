@@ -1,4 +1,3 @@
-import { AdminCreateReturnPanel } from "@/components/admin/returns/admin-create-return";
 import { ReturnsRequestsManager } from "@/components/admin/returns/requests-manager";
 import { getRequestDictionary } from "@/lib/i18n/server";
 import {
@@ -33,12 +32,8 @@ export default async function AdminReturnsPage({
 
   const [bundle, rows, counts, overview, charts, admins] = await Promise.all([
     loadReturnPolicyBundle(),
-    listReturnRequests({
-      status: overdue ? undefined : status || undefined,
-      claimKind: claim || undefined,
-      assignee: assignee || undefined,
-      overdue: overdue || undefined,
-    }),
+    // Latest 200 files; the board filters them on the client (tabs, search).
+    listReturnRequests(),
     countReturnRequestsByStatus(),
     getReturnsOverviewKpis(),
     getReturnsChartData(30),
@@ -67,7 +62,6 @@ export default async function AdminReturnsPage({
 
   return (
     <div className="space-y-6">
-      <AdminCreateReturnPanel locale={locale} />
       <ReturnsRequestsManager
         locale={locale}
         statusFilter={status}

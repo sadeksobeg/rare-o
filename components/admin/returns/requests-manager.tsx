@@ -1,35 +1,54 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
   Clock3,
   Download,
-  PackageOpen,
+  FolderPlus,
+  Inbox,
   RotateCcw,
   Settings2,
-  Shield,
+  ShieldCheck,
+  ShieldOff,
+  X,
 } from "lucide-react";
 import { bulkReturnRequestsAction } from "@/app/returns-actions";
+import { AdminCreateReturnPanel } from "@/components/admin/returns/admin-create-return";
 import { ReturnsOverviewCharts } from "@/components/admin/returns/overview-charts";
 import { SlaBadge } from "@/components/admin/returns/sla-badge";
-import { EmptyState, Pill } from "@/components/ui-kit";
+import {
+  BulkBar,
+  Card,
+  CardHeader,
+  DataTable,
+  EmptyState,
+  FilterBar,
+  Modal,
+  NoResults,
+  Pill,
+  SegControl,
+  type DataTableColumn,
+  type FilterChip,
+} from "@/components/ui-kit";
 import { Field, Select } from "@/components/ui-kit/field";
 import {
   RETURN_ATTENTION_STATUSES,
-  RETURN_STATUS_FILTERS,
+  RETURN_OPEN_STATUSES,
   returnClaimLabel,
-  returnStatusHint,
+  returnNextAction,
   returnStatusLabel,
   returnStatusTone,
 } from "@/lib/returns/admin-labels";
 import { buildReturnsCsv } from "@/lib/returns/admin-service";
+import { computeReturnSla } from "@/lib/returns/sla";
+import { allowedNextReturnStatuses } from "@/lib/returns/status-flow";
 import { RETURN_CLAIM_KINDS, RETURN_REQUEST_STATUSES } from "@/lib/returns/types";
 import { formErrorClass } from "@/lib/ui/form-classes";
-import { cn } from "@/lib/utils";
+import { formatMaskedPhone } from "@/lib/whatsapp/messaging/phone-format";
 
 export type ReturnRequestRow = {
   id: string;
@@ -56,6 +75,15 @@ export type ReturnsOverviewProps = {
   responseSlaDays: number;
 };
 
+type View = "attention" | "overdue" | "open" | "closed" | "all";
+
+const CLOSED = new Set(["COMPLETED", "CANCELLED", "REFUNDED", "REJECTED"]);
+
+/**
+ * Returns board, built from the same kit as the retail requests list: a short
+ * "how it works" strip, four numbers, then one table with clear tabs and a
+ * "next step" column. Filters are client-side over the latest 200 files.
+ */
 export function ReturnsRequestsManager({
   rows,
   locale,
@@ -85,87 +113,100 @@ export function ReturnsRequestsManager({
 }) {
   const ar = locale === "ar";
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
+  const searchParams = useSearchParams();
   const [pending, start] = useTransition();
-  const [selected, setSelected] = useState<Record<string, boolean>>({});
-
-  const total = useMemo(
-    () => Object.values(counts).reduce((a, b) => a + b, 0),
-    [counts]
+  const [error, setError] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [createOpen, setCreateOpen] = useState(searchParams.get("new") === "1");
+  const [view, setView] = useState<View>(
+    overdueFilter ? "overdue" : statusFilter ? "all" : "attention"
   );
-  const attention = useMemo(
-    () =>
-      RETURN_ATTENTION_STATUSES.reduce((sum, s) => sum + (counts[s] || 0), 0),
-    [counts]
-  );
-  const selectedIds = useMemo(
-    () => Object.entries(selected).filter(([, v]) => v).map(([id]) => id),
-    [selected]
-  );
+  const [status, setStatus] = useState(statusFilter);
+  const [claim, setClaim] = useState(claimFilter);
+  const [assignee, setAssignee] = useState(assigneeFilter);
+  const [q, setQ] = useState("");
 
-  const kpis = [
-    {
-      label: ar ? "طلبات مفتوحة" : "Open requests",
-      value: overview.openCount,
-      href: "/admin/returns",
-      icon: RotateCcw,
-      tone: "text-[color:var(--rad-tx)]",
-      suffix: "",
-    },
-    {
-      label: ar ? "متأخرة عن المهلة" : "Overdue SLA",
-      value: overview.overdueCount,
-      href: "/admin/returns?overdue=1",
-      icon: AlertTriangle,
-      tone: "text-[color:var(--rad-err,#ec7c73)]",
-      suffix: "",
-    },
-    {
-      label: ar ? "متوسط زمن الحل" : "Avg resolution",
-      value:
-        overview.avgResolutionDays == null ? "—" : overview.avgResolutionDays,
-      href: "/admin/returns?status=COMPLETED",
-      icon: Clock3,
-      tone: "text-[color:var(--rad-warn,#fbbf24)]",
-      suffix: overview.avgResolutionDays == null ? "" : ar ? " يوم" : "d",
-    },
-    {
-      label: ar ? "المسترد هذا الشهر" : "Refunded this month",
-      value: `$${overview.refundedThisMonthUsd}`,
-      href: "/admin/returns?status=REFUNDED",
-      icon: CheckCircle2,
-      tone: "text-[color:var(--rad-ac)]",
-      suffix: "",
-    },
-  ];
-
-  function hrefWith(next: {
-    status?: string;
-    claim?: string;
-    assignee?: string;
-    overdue?: boolean | "";
-  }) {
-    const sp = new URLSearchParams();
-    const overdue =
-      next.overdue !== undefined ? Boolean(next.overdue) : overdueFilter;
-    const status = next.status !== undefined ? next.status : statusFilter;
-    const claim = next.claim !== undefined ? next.claim : claimFilter;
-    const assignee =
-      next.assignee !== undefined ? next.assignee : assigneeFilter;
-    if (overdue) {
-      sp.set("overdue", "1");
-    } else if (status) {
-      sp.set("status", status);
+  const sla = useMemo(() => {
+    const now = new Date();
+    const map = new Map<string, ReturnType<typeof computeReturnSla>["state"]>();
+    for (const r of rows) {
+      map.set(
+        r.id,
+        computeReturnSla({
+          createdAt: r.createdAt,
+          responseSlaDays: overview.responseSlaDays,
+          status: r.status,
+          now,
+        }).state
+      );
     }
-    if (claim) sp.set("claim", claim);
-    if (assignee) sp.set("assignee", assignee);
-    const q = sp.toString();
-    return q ? `/admin/returns?${q}` : "/admin/returns";
-  }
+    return map;
+  }, [rows, overview.responseSlaDays]);
+
+  const inView = (r: ReturnRequestRow, v: View) => {
+    switch (v) {
+      case "attention":
+        return (RETURN_ATTENTION_STATUSES as string[]).includes(r.status) || r.status === "APPROVED";
+      case "overdue":
+        return sla.get(r.id) === "overdue";
+      case "open":
+        return (RETURN_OPEN_STATUSES as string[]).includes(r.status);
+      case "closed":
+        return CLOSED.has(r.status);
+      default:
+        return true;
+    }
+  };
+
+  const viewCounts = useMemo(() => {
+    const c: Record<View, number> = { attention: 0, overdue: 0, open: 0, closed: 0, all: rows.length };
+    for (const r of rows) {
+      (["attention", "overdue", "open", "closed"] as View[]).forEach((v) => {
+        if (inView(r, v)) c[v] += 1;
+      });
+    }
+    return c;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows, sla]);
+
+  const needle = q.trim().toLowerCase();
+  const shown = rows.filter((r) => {
+    if (!inView(r, view)) return false;
+    if (status && r.status !== status) return false;
+    if (claim && r.claimKind !== claim) return false;
+    if (assignee === "unassigned" && r.assigneeAdminId) return false;
+    if (assignee && assignee !== "unassigned" && r.assigneeAdminId !== assignee) return false;
+    if (needle) {
+      const hay = [
+        r.reference,
+        r.orderReference,
+        r.customerName,
+        r.customerPhone,
+        r.product.nameAr,
+        r.product.nameEn,
+      ]
+        .join(" ")
+        .toLowerCase();
+      if (!hay.includes(needle)) return false;
+    }
+    return true;
+  });
+
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  const filtered = Boolean(status || claim || assignee || needle) || view !== "all";
+
+  // Bulk: only offer statuses every selected file may move to.
+  const bulkStatuses = useMemo(() => {
+    const picked = rows.filter((r) => selected.includes(r.id));
+    if (!picked.length) return [];
+    return RETURN_REQUEST_STATUSES.filter((s) =>
+      picked.every((r) => allowedNextReturnStatuses(r.status).includes(s))
+    );
+  }, [rows, selected]);
 
   function exportCsv() {
     const csv = buildReturnsCsv(
-      rows.map((r) => ({
+      shown.map((r) => ({
         reference: r.reference,
         status: r.status,
         claimKind: r.claimKind || "",
@@ -183,509 +224,478 @@ export function ReturnsRequestsManager({
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `returns-export-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `returns-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
 
-  const serverExportHref = (() => {
-    const sp = new URLSearchParams();
-    if (overdueFilter) sp.set("overdue", "1");
-    else if (statusFilter) sp.set("status", statusFilter);
-    if (claimFilter) sp.set("claim", claimFilter);
-    if (assigneeFilter) sp.set("assignee", assigneeFilter);
-    const q = sp.toString();
-    return q
-      ? `/api/admin/returns-export?${q}`
-      : "/api/admin/returns-export";
-  })();
+  const dateFmt = new Intl.DateTimeFormat(ar ? "ar" : "en", {
+    day: "numeric",
+    month: "short",
+    numberingSystem: "latn",
+  });
+
+  const steps = ar
+    ? [
+        ["رسالة على واتساب", "يضغط العميل «ابدأ طلب إرجاع» فتصلك رسالة تبدأ بـ [RAREOUD-RETURNS]."],
+        ["افتح ملفاً", "من «فتح ملف إرجاع» بإدخال رقم الطلب، ثم أرسل له رابط التتبّع."],
+        ["قرّر", "اطلب صوراً، أو اقبل، أو ارفض — خلال مهلة الرد."],
+        ["استلم وافحص", "بعد القبول يشحن العميل القطعة، وتفحصها عند وصولها."],
+        ["استبدل أو استرد، ثم أغلق", "سجّل الاسترداد أو الاستبدال، وأغلق الملف."],
+      ]
+    : [
+        ["A WhatsApp message", "The customer taps “Start a return”; a message tagged [RAREOUD-RETURNS] arrives."],
+        ["Open a file", "Use “Open a return file” with the order number, then send the track link."],
+        ["Decide", "Ask for photos, approve or reject — within the reply window."],
+        ["Receive and inspect", "Once approved the customer ships the piece; inspect it on arrival."],
+        ["Replace or refund, then close", "Record the refund or replacement and close the file."],
+      ];
+
+  const kpis = [
+    {
+      label: ar ? "تحتاج إجراء منك" : "Need your action",
+      value: String(viewCounts.attention),
+      icon: Inbox,
+      tone: "var(--rad-ac)",
+      onClick: () => setView("attention"),
+    },
+    {
+      label: ar ? "متأخرة عن مهلة الرد" : "Past the reply window",
+      value: String(viewCounts.overdue),
+      icon: AlertTriangle,
+      tone: viewCounts.overdue ? "var(--rad-err)" : "var(--rad-tx3)",
+      onClick: () => setView("overdue"),
+    },
+    {
+      label: ar ? "مُسترد هذا الشهر" : "Refunded this month",
+      value: `$${overview.refundedThisMonthUsd.toLocaleString("en-US")}`,
+      icon: CheckCircle2,
+      tone: "var(--rad-ok)",
+      onClick: () => {
+        setView("all");
+        setStatus("REFUNDED");
+      },
+    },
+    {
+      label: ar ? "متوسط مدة الحل" : "Average time to resolve",
+      value:
+        overview.avgResolutionDays == null
+          ? "—"
+          : ar
+            ? `${overview.avgResolutionDays} يوم`
+            : `${overview.avgResolutionDays} d`,
+      icon: Clock3,
+      tone: "var(--rad-tx2)",
+      onClick: () => setView("closed"),
+    },
+  ];
+
+  const columns: DataTableColumn<ReturnRequestRow>[] = [
+    {
+      id: "reference",
+      header: ar ? "الملف" : "File",
+      mobileSlot: "id",
+      cell: (r) => (
+        <span className="grid gap-0.5">
+          <span className="rad-mono">{r.reference}</span>
+          <span className="rad-dim tabular-nums" style={{ fontSize: 12 }}>
+            {dateFmt.format(new Date(r.createdAt))}
+          </span>
+        </span>
+      ),
+    },
+    {
+      id: "customer",
+      header: ar ? "العميل والقطعة" : "Customer & piece",
+      mobileSlot: "who",
+      cell: (r) => (
+        <div className="grid min-w-0 gap-0.5">
+          <b className="truncate" style={{ fontWeight: 600 }}>
+            {r.customerName}
+          </b>
+          <span className="rad-dim truncate" style={{ fontSize: 13 }}>
+            {ar ? r.product.nameAr : r.product.nameEn}
+            {" · "}
+            <bdi dir="ltr">${r.priceUsd.toLocaleString("en-US")}</bdi>
+          </span>
+          <span className="rad-dim" style={{ fontSize: 12 }}>
+            <bdi dir="ltr">{formatMaskedPhone(r.customerPhone) || r.customerPhone}</bdi>
+            {r.orderReference ? (
+              <>
+                {" · "}
+                <bdi dir="ltr">{r.orderReference}</bdi>
+              </>
+            ) : null}
+          </span>
+        </div>
+      ),
+    },
+    {
+      id: "claim",
+      header: ar ? "المشكلة" : "Problem",
+      hideOnMobile: true,
+      cell: (r) => (
+        <span className="rad-dim">{r.claimKind ? returnClaimLabel(r.claimKind, ar) : "—"}</span>
+      ),
+    },
+    {
+      id: "status",
+      header: ar ? "الحالة" : "Status",
+      mobileSlot: "status",
+      cell: (r) => <Pill tone={returnStatusTone(r.status)}>{returnStatusLabel(r.status, ar)}</Pill>,
+    },
+    {
+      id: "next",
+      header: ar ? "الخطوة التالية" : "Next step",
+      hideOnMobile: true,
+      cell: (r) => (
+        <span
+          style={{
+            fontSize: 13,
+            color: CLOSED.has(r.status) && r.status !== "REFUNDED" && r.status !== "REJECTED"
+              ? "var(--rad-tx3)"
+              : "var(--rad-tx)",
+          }}
+        >
+          {returnNextAction(r.status, ar)}
+        </span>
+      ),
+    },
+    {
+      id: "sla",
+      header: ar ? "مهلة الرد" : "Reply by",
+      hideOnMobile: true,
+      cell: (r) => (
+        <SlaBadge
+          createdAt={r.createdAt}
+          responseSlaDays={overview.responseSlaDays}
+          status={r.status}
+          ar={ar}
+        />
+      ),
+    },
+    {
+      id: "assignee",
+      header: ar ? "المسؤول" : "Owner",
+      hideOnMobile: true,
+      cell: (r) => (
+        <span className="rad-dim">{r.assigneeName || (ar ? "غير معيّن" : "Unassigned")}</span>
+      ),
+    },
+  ];
+
+  const chips: FilterChip[] = [
+    ...(status
+      ? [
+          {
+            id: "status",
+            label: (
+              <>
+                {returnStatusLabel(status, ar)}
+                <X width={12} height={12} strokeWidth={1.5} aria-hidden />
+              </>
+            ),
+            active: true,
+            onClick: () => setStatus(""),
+          },
+        ]
+      : []),
+    ...RETURN_CLAIM_KINDS.map((c) => ({
+      id: c,
+      label: returnClaimLabel(c, ar),
+      active: claim === c,
+      onClick: () => setClaim(claim === c ? "" : c),
+      hideOnMobile: true,
+    })),
+  ];
 
   return (
-    <div className="space-y-8" data-returns-board>
-      {/* —— Overview strip (KPIs + charts) —— */}
-      <section className="space-y-4" aria-labelledby="returns-overview-heading">
-        <header className="space-y-2 max-w-3xl">
-          <h2
-            id="returns-overview-heading"
-            className="text-base font-medium text-[color:var(--rad-tx)]"
+    <div className="space-y-5" data-returns-board>
+      {/* Status line + main actions */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link
+          href="/admin/returns/config"
+          prefetch={false}
+          className="inline-flex min-h-9 items-center gap-2 rounded-full border px-3 py-1.5 text-sm"
+          style={{
+            borderColor: policyEnabled
+              ? "color-mix(in srgb, var(--rad-ok) 45%, transparent)"
+              : "color-mix(in srgb, var(--rad-warn) 45%, transparent)",
+            color: policyEnabled ? "var(--rad-ok)" : "var(--rad-warn)",
+          }}
+        >
+          {policyEnabled ? (
+            <ShieldCheck width={15} height={15} strokeWidth={1.5} aria-hidden />
+          ) : (
+            <ShieldOff width={15} height={15} strokeWidth={1.5} aria-hidden />
+          )}
+          {policyEnabled
+            ? ar
+              ? "الإرجاع مفعّل في المتجر"
+              : "Returns are live on the store"
+            : ar
+              ? "الإرجاع معطّل — لا يراه العملاء"
+              : "Returns are off — customers don't see them"}
+        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/admin/returns/config" prefetch={false} className="rad-btn rad-gh rad-sm min-h-10">
+            <Settings2 width={15} height={15} strokeWidth={1.5} aria-hidden />
+            {ar ? "السياسة والمدد" : "Policy & windows"}
+          </Link>
+          <button type="button" className="rad-btn rad-pri rad-sm min-h-10" onClick={() => setCreateOpen(true)}>
+            <FolderPlus width={15} height={15} strokeWidth={1.5} aria-hidden />
+            {ar ? "فتح ملف إرجاع" : "Open a return file"}
+          </button>
+        </div>
+      </div>
+
+      {/* How it works */}
+      <Card className="rt-flow" aria-label={ar ? "كيف يعمل الإرجاع" : "How returns work"}>
+        <ol className="rt-flow__list">
+          {steps.map(([title, body], i) => (
+            <li key={title} className="rt-flow__step">
+              <span className="rt-flow__num" aria-hidden>
+                {i + 1}
+              </span>
+              <span className="grid gap-0.5">
+                <b>{title}</b>
+                <span>{body}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </Card>
+
+      {/* Numbers */}
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {kpis.map((k) => (
+          <button
+            key={k.label}
+            type="button"
+            onClick={k.onClick}
+            className="rad-card flex items-center gap-3 p-4 text-start transition-colors hover:border-[color:var(--rad-ac)]"
           >
-            {ar ? "نظرة عامة" : "Overview"}
-          </h2>
-          <p className="text-sm leading-relaxed text-[color:var(--rad-tx2)]">
-            {ar
-              ? "مؤشرات سريعة ثم قائمة العمل بالأسفل. المتأخر أولاً، والفلاتر في عنوان الصفحة."
-              : "Quick KPIs, then the work queue below. Overdue first; filters live in the URL."}
-          </p>
-          <div className="flex flex-wrap gap-2 items-center">
             <span
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs min-h-9",
-                policyEnabled
-                  ? "border-[color:var(--rad-ok,#86efac)]/40 text-[color:var(--rad-ok,#86efac)]"
-                  : "border-[color:var(--rad-warn,#fbbf24)]/40 text-[color:var(--rad-warn,#fbbf24)]"
-              )}
+              className="grid size-10 shrink-0 place-items-center rounded-full border border-[color:var(--rad-bd)]"
+              style={{ color: k.tone }}
+              aria-hidden
             >
-              <Shield className="size-3.5" strokeWidth={1.5} aria-hidden />
-              {policyEnabled
-                ? ar
-                  ? "ختم العناية مفعّل في المتجر"
-                  : "Care seal is live on the storefront"
-                : ar
-                  ? "ختم العناية معطّل — لن تظهر اللوحة للعملاء"
-                  : "Care seal is off — customers will not see the panel"}
+              <k.icon width={18} height={18} strokeWidth={1.5} />
             </span>
-            <Link
-              href="/admin/returns/config"
-              prefetch={false}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--rad-bd)] px-3 py-1.5 text-xs min-h-9 text-[color:var(--rad-tx2)] hover:text-[color:var(--rad-tx)]"
-            >
-              <Settings2 className="size-3.5" strokeWidth={1.5} aria-hidden />
-              {ar ? "إعداد السياسة والطبقات" : "Policy & tiers settings"}
-            </Link>
-            <Link
-              href={serverExportHref}
-              prefetch={false}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--rad-bd)] px-3 py-1.5 text-xs min-h-9 text-[color:var(--rad-tx2)] hover:text-[color:var(--rad-tx)]"
-            >
-              <Download className="size-3.5" strokeWidth={1.5} aria-hidden />
-              {ar ? "تصدير CSV (خادم)" : "Export CSV (server)"}
-            </Link>
-            <button
-              type="button"
-              onClick={exportCsv}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--rad-bd)] px-3 py-1.5 text-xs min-h-9 text-[color:var(--rad-tx2)] hover:text-[color:var(--rad-tx)]"
-            >
-              <Download className="size-3.5" strokeWidth={1.5} aria-hidden />
-              {ar ? "تصدير القائمة" : "Export filtered list"}
-            </button>
-          </div>
-        </header>
+            <span className="grid min-w-0 gap-0.5">
+              <span className="text-xs text-[color:var(--rad-tx2)]">{k.label}</span>
+              <span className="font-display text-2xl tabular-nums text-[color:var(--rad-tx)]">
+                <bdi dir="ltr">{k.value}</bdi>
+              </span>
+            </span>
+          </button>
+        ))}
+      </div>
 
-        <div
-          className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
-          aria-label={ar ? "ملخص الإرجاع" : "Returns summary"}
-        >
-          {kpis.map((k) => {
-            const Icon = k.icon;
-            return (
-              <Link
-                key={k.label}
-                href={k.href}
-                prefetch={false}
-                className="rad-card flex items-start gap-3 p-4 min-h-[5.5rem] transition-colors hover:border-[color:var(--rad-ac)]/40"
-              >
-                <span
-                  className={cn(
-                    "mt-0.5 grid size-9 place-items-center rounded-full border border-[color:var(--rad-bd)]",
-                    k.tone
-                  )}
-                  aria-hidden
-                >
-                  <Icon className="size-4" strokeWidth={1.5} />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-xs text-[color:var(--rad-tx2)]">
-                    {k.label}
-                  </span>
-                  <span className="mt-1 block font-display text-2xl tabular-nums text-[color:var(--rad-tx)]">
-                    <bdi dir="ltr">{k.value}</bdi>
-                    {k.suffix ? (
-                      <span className="text-sm font-sans ms-1">{k.suffix}</span>
-                    ) : null}
-                  </span>
-                </span>
-              </Link>
-            );
-          })}
-        </div>
-
-        <ReturnsOverviewCharts
-          ar={ar}
-          byClaimKind={byClaimKind}
-          timeline={timeline}
+      {/* Files */}
+      <Card padded={false} className="overflow-hidden" aria-label={ar ? "ملفات الإرجاع" : "Return files"}>
+        <CardHeader
+          className="!pb-3.5"
+          title={ar ? "ملفات الإرجاع" : "Return files"}
+          count={total}
+          actions={
+            <SegControl
+              aria-label={ar ? "عرض الملفات" : "File view"}
+              className="w-full max-w-full"
+              value={view}
+              onChange={(v) => {
+                setView(v as View);
+                setSelected([]);
+              }}
+              items={[
+                { value: "attention", label: ar ? "تحتاج إجراء" : "Needs action", count: viewCounts.attention },
+                { value: "overdue", label: ar ? "متأخرة" : "Overdue", count: viewCounts.overdue },
+                { value: "open", label: ar ? "مفتوحة" : "Open", count: viewCounts.open },
+                { value: "closed", label: ar ? "منتهية" : "Finished", count: viewCounts.closed },
+                { value: "all", label: ar ? "الكل" : "All", count: viewCounts.all },
+              ]}
+            />
+          }
         />
-      </section>
-
-      {/* —— Work queue —— */}
-      <section className="space-y-4" aria-labelledby="returns-queue-heading">
-        <header className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2
-              id="returns-queue-heading"
-              className="text-base font-medium text-[color:var(--rad-tx)]"
-            >
-              {ar ? "قائمة العمل" : "Work queue"}
-            </h2>
-            <p className="mt-1 text-xs text-[color:var(--rad-tx2)]">
-              {ar
-                ? `تحتاج إجراء: ${attention} · مهلة الرد: ${overview.responseSlaDays} أيام · الصف كامل قابل للنقر`
-                : `Needs action: ${attention} · Response SLA: ${overview.responseSlaDays}d · whole row opens detail`}
-            </p>
-          </div>
-          <span className="inline-flex items-center gap-1 text-xs text-[color:var(--rad-tx2)]">
-            <PackageOpen className="size-3.5" strokeWidth={1.5} aria-hidden />
-            <bdi dir="ltr">{rows.length}</bdi>
-            {ar ? " في العرض" : " shown"}
-          </span>
-        </header>
-
-        <div
-          className="flex flex-wrap gap-2"
-          role="navigation"
-          aria-label={ar ? "تصفية الحالة" : "Status filter"}
-        >
-          <Link
-            href={hrefWith({ overdue: true, status: "" })}
-            prefetch={false}
-            className={cn(
-              "inline-flex min-h-11 items-center gap-2 rounded-full border px-3 py-2 text-sm",
-              overdueFilter
-                ? "border-[color:var(--rad-err,#ec7c73)] bg-[color:var(--rad-err,#ec7c73)]/15 text-[color:var(--rad-tx)]"
-                : "border-[color:var(--rad-bd)] text-[color:var(--rad-tx2)] hover:text-[color:var(--rad-tx)]"
-            )}
-          >
-            <AlertTriangle className="size-3.5" strokeWidth={1.5} aria-hidden />
-            <span>{ar ? "متأخر" : "Overdue"}</span>
-            <span className="tabular-nums text-xs opacity-70">
-              <bdi dir="ltr">{overview.overdueCount}</bdi>
-            </span>
-          </Link>
-          {RETURN_STATUS_FILTERS.map((s) => {
-            const active = !overdueFilter && statusFilter === s;
-            const count = s ? counts[s] || 0 : total;
-            return (
-              <Link
-                key={s || "all"}
-                href={hrefWith({ status: s, overdue: false })}
-                prefetch={false}
-                className={cn(
-                  "inline-flex min-h-11 items-center gap-2 rounded-full border px-3 py-2 text-sm",
-                  active
-                    ? "border-[color:var(--rad-ac)] bg-[color:var(--rad-ac)]/15 text-[color:var(--rad-tx)]"
-                    : "border-[color:var(--rad-bd)] text-[color:var(--rad-tx2)] hover:text-[color:var(--rad-tx)]"
-                )}
-                title={s ? returnStatusHint(s, ar) : undefined}
+        <FilterBar
+          searchValue={q}
+          onSearchChange={setQ}
+          searchLabel={ar ? "بحث في الملفات" : "Search files"}
+          searchPlaceholder={ar ? "رقم الملف أو الطلب، اسم العميل، القطعة…" : "File or order number, customer, piece…"}
+          chips={chips}
+          endSlot={
+            <div className="flex items-center gap-2">
+              <label className="sr-only" htmlFor="rt-assignee">
+                {ar ? "المسؤول" : "Owner"}
+              </label>
+              <select
+                id="rt-assignee"
+                className="rad-fch min-h-9"
+                value={assignee}
+                onChange={(e) => setAssignee(e.target.value)}
               >
-                <span>
-                  {s ? returnStatusLabel(s, ar) : ar ? "الكل" : "All"}
-                </span>
-                <span className="tabular-nums text-xs opacity-70">
-                  <bdi dir="ltr">{count}</bdi>
-                </span>
-              </Link>
-            );
-          })}
-        </div>
-
-        <div className="flex flex-wrap gap-2 items-center">
-          <span className="text-xs text-[color:var(--rad-tx2)]">
-            {ar ? "السبب:" : "Reason:"}
-          </span>
-          <Link
-            href={hrefWith({ claim: "" })}
-            prefetch={false}
-            className={cn(
-              "rounded-full border px-3 py-1.5 text-xs min-h-9 inline-flex items-center",
-              !claimFilter
-                ? "border-[color:var(--rad-ac)] bg-[color:var(--rad-ac)]/15"
-                : "border-[color:var(--rad-bd)] text-[color:var(--rad-tx2)]"
-            )}
-          >
-            {ar ? "الكل" : "All"}
-          </Link>
-          {RETURN_CLAIM_KINDS.map((c) => (
-            <Link
-              key={c}
-              href={hrefWith({ claim: c })}
-              prefetch={false}
-              className={cn(
-                "rounded-full border px-3 py-1.5 text-xs min-h-9 inline-flex items-center",
-                claimFilter === c
-                  ? "border-[color:var(--rad-ac)] bg-[color:var(--rad-ac)]/15"
-                  : "border-[color:var(--rad-bd)] text-[color:var(--rad-tx2)]"
-              )}
-            >
-              {returnClaimLabel(c, ar)}
-            </Link>
-          ))}
-          <span className="ms-2 text-xs text-[color:var(--rad-tx2)]">
-            {ar ? "المسؤول:" : "Assignee:"}
-          </span>
-          <Link
-            href={hrefWith({ assignee: "" })}
-            prefetch={false}
-            className={cn(
-              "rounded-full border px-3 py-1.5 text-xs min-h-9 inline-flex items-center",
-              !assigneeFilter
-                ? "border-[color:var(--rad-ac)] bg-[color:var(--rad-ac)]/15"
-                : "border-[color:var(--rad-bd)] text-[color:var(--rad-tx2)]"
-            )}
-          >
-            {ar ? "الكل" : "All"}
-          </Link>
-          <Link
-            href={hrefWith({ assignee: "unassigned" })}
-            prefetch={false}
-            className={cn(
-              "rounded-full border px-3 py-1.5 text-xs min-h-9 inline-flex items-center",
-              assigneeFilter === "unassigned"
-                ? "border-[color:var(--rad-ac)] bg-[color:var(--rad-ac)]/15"
-                : "border-[color:var(--rad-bd)] text-[color:var(--rad-tx2)]"
-            )}
-          >
-            {ar ? "غير معيّن" : "Unassigned"}
-          </Link>
-          {admins.slice(0, 8).map((a) => (
-            <Link
-              key={a.id}
-              href={hrefWith({ assignee: a.id })}
-              prefetch={false}
-              className={cn(
-                "rounded-full border px-3 py-1.5 text-xs min-h-9 inline-flex items-center",
-                assigneeFilter === a.id
-                  ? "border-[color:var(--rad-ac)] bg-[color:var(--rad-ac)]/15"
-                  : "border-[color:var(--rad-bd)] text-[color:var(--rad-tx2)]"
-              )}
-            >
-              {a.name || a.email}
-            </Link>
-          ))}
-        </div>
-
-        {selectedIds.length > 0 ? (
-          <form
-            className="rad-card flex flex-wrap items-end gap-3 p-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const fd = new FormData(e.currentTarget);
-              fd.set("ids", selectedIds.join(","));
-              setError(null);
-              start(async () => {
-                const res = await bulkReturnRequestsAction(fd);
-                if (!res.ok) setError(res.error);
-                else {
-                  setSelected({});
-                  router.refresh();
-                }
-              });
-            }}
-          >
-            <p className="w-full text-sm text-[color:var(--rad-tx)]">
-              {ar ? "إجراء جماعي على" : "Bulk action on"}{" "}
-              <bdi dir="ltr">{selectedIds.length}</bdi>
-            </p>
-            <Field label={ar ? "الحالة" : "Status"}>
-              <Select name="status" defaultValue="">
-                <option value="">{ar ? "— لا تغيير —" : "— no change —"}</option>
-                {RETURN_REQUEST_STATUSES.map((s) => (
-                  <option key={s} value={s}>
-                    {returnStatusLabel(s, ar)}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label={ar ? "المسؤول" : "Assignee"}>
-              <Select name="assigneeAdminId" defaultValue="">
-                <option value="">{ar ? "— لا تغيير —" : "— no change —"}</option>
-                <option value="__clear__">
-                  {ar ? "إلغاء التعيين" : "Unassign"}
-                </option>
+                <option value="">{ar ? "كل المسؤولين" : "All owners"}</option>
+                <option value="unassigned">{ar ? "غير معيّن" : "Unassigned"}</option>
                 {admins.map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.name || a.email}
                   </option>
                 ))}
-              </Select>
-            </Field>
-            <button
-              type="submit"
-              className="rad-btn rad-pri rad-sm min-h-11"
-              disabled={pending}
-            >
-              {ar ? "تطبيق" : "Apply"}
-            </button>
-          </form>
-        ) : null}
+              </select>
+              <button type="button" className="rad-fch min-h-9" onClick={exportCsv}>
+                <Download width={14} height={14} strokeWidth={1.5} aria-hidden />
+                {ar ? "تصدير" : "Export"}
+              </button>
+            </div>
+          }
+        />
 
         {error ? (
-          <p role="alert" className={formErrorClass}>
+          <p role="alert" className={`${formErrorClass} mx-4`}>
             {error}
           </p>
         ) : null}
 
-        {!rows.length ? (
+        {total === 0 ? (
           <EmptyState
             large
+            title={ar ? "لا ملفات إرجاع بعد" : "No return files yet"}
+            body={
+              ar
+                ? "حين تصلك رسالة إرجاع على واتساب، افتح لها ملفاً من زر «فتح ملف إرجاع»."
+                : "When a return message reaches WhatsApp, open a file for it with “Open a return file”."
+            }
+            icon={<RotateCcw width={26} height={26} strokeWidth={1.5} aria-hidden />}
+            action={
+              <button type="button" className="rad-btn rad-pri rad-sm" onClick={() => setCreateOpen(true)}>
+                {ar ? "فتح ملف إرجاع" : "Open a return file"}
+              </button>
+            }
+          />
+        ) : !shown.length ? (
+          <NoResults
             title={
-              statusFilter || claimFilter || assigneeFilter || overdueFilter
+              view === "attention" && !status && !claim && !assignee && !needle
                 ? ar
-                  ? "لا طلبات في هذا الفلتر"
-                  : "No requests in this filter"
+                  ? "لا شيء ينتظرك الآن"
+                  : "Nothing is waiting on you"
                 : ar
-                  ? "لا طلبات عناية بعد"
-                  : "No aftercare requests yet"
+                  ? "لا ملفات تطابق هذا العرض"
+                  : "No files match this view"
             }
             body={
-              statusFilter
-                ? returnStatusHint(statusFilter, ar) ||
-                  (ar
-                    ? "جرّب تصفية أخرى أو امسح الفلتر."
-                    : "Try another filter or clear it.")
-                : ar
-                  ? "عندما يصل طلب عبر واتساب وتنشئه من البحث أعلاه، يظهر هنا للمراجعة."
-                  : "When a WhatsApp handoff is matched and created above, it appears here for review."
+              ar ? "كل الملفات المفتوحة في مسارها. راجع «الكل» لرؤية السجل." : "Every open file is on track. See “All” for history."
             }
-            icon={<RotateCcw className="size-6" strokeWidth={1.5} />}
+            icon={<CheckCircle2 width={26} height={26} strokeWidth={1.5} aria-hidden />}
             action={
-              <div className="mt-4 flex flex-wrap justify-center gap-2">
-                {statusFilter || claimFilter || assigneeFilter || overdueFilter ? (
-                  <Link
-                    href="/admin/returns"
-                    className="rad-btn rad-ghost rad-sm"
-                    prefetch={false}
-                  >
-                    {ar ? "عرض الكل" : "Show all"}
-                  </Link>
-                ) : null}
-                <Link
-                  href="/admin/returns/config"
-                  className="rad-btn rad-pri rad-sm"
-                  prefetch={false}
+              filtered ? (
+                <button
+                  type="button"
+                  className="rad-btn rad-gh rad-sm"
+                  onClick={() => {
+                    setView("all");
+                    setStatus("");
+                    setClaim("");
+                    setAssignee("");
+                    setQ("");
+                  }}
                 >
-                  {ar ? "مراجعة السياسة" : "Review policy"}
-                </Link>
-              </div>
+                  {ar ? "عرض كل الملفات" : "Show all files"}
+                </button>
+              ) : null
             }
           />
         ) : (
-          <ul className="space-y-2" aria-label={ar ? "قائمة العمل" : "Work queue"}>
-            {/* Column hints — desktop */}
-            <li
-              className="hidden lg:grid grid-cols-[2.75rem_minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,0.9fr)_auto_auto_minmax(0,0.8fr)] gap-3 px-4 text-[11px] uppercase tracking-wide text-[color:var(--rad-tx2)]"
-              aria-hidden
-            >
-              <span />
-              <span>{ar ? "المرجع" : "Reference"}</span>
-              <span>{ar ? "الطلب الأصلي" : "Retail order"}</span>
-              <span>{ar ? "النوع" : "Type"}</span>
-              <span>{ar ? "الحالة" : "Status"}</span>
-              <span>SLA</span>
-              <span>{ar ? "المسؤول" : "Assignee"}</span>
-            </li>
-            {rows.map((row) => {
-              const name = ar ? row.product.nameAr : row.product.nameEn;
-              const orderRef =
-                row.orderReference ||
-                (ar ? "بدون مرجع طلب" : "No order ref");
-              return (
-                <li key={row.id}>
-                  <article className="rad-card group relative overflow-hidden transition-colors hover:border-[color:var(--rad-ac)]/35">
-                    <div className="grid items-center gap-2 p-3 ps-2 sm:p-4 lg:grid-cols-[2.75rem_minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,0.9fr)_auto_auto_minmax(0,0.8fr)] lg:gap-3">
-                      <label className="inline-flex min-h-11 min-w-11 items-center justify-center">
-                        <input
-                          type="checkbox"
-                          className="size-4"
-                          checked={Boolean(selected[row.id])}
-                          onChange={(e) =>
-                            setSelected((prev) => ({
-                              ...prev,
-                              [row.id]: e.target.checked,
-                            }))
-                          }
-                          aria-label={
-                            ar
-                              ? `تحديد ${row.reference}`
-                              : `Select ${row.reference}`
-                          }
-                        />
-                      </label>
-
-                      <Link
-                        href={`/admin/returns/${row.id}`}
-                        prefetch={false}
-                        className="min-w-0 space-y-1 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--rad-ac)]"
-                      >
-                        <span className="font-medium text-[color:var(--rad-tx)]">
-                          <bdi dir="ltr">{row.reference}</bdi>
-                        </span>
-                        <p className="truncate text-xs text-[color:var(--rad-tx2)]">
-                          {name}
-                          {" · "}
-                          {row.customerName}
-                        </p>
-                      </Link>
-
-                      <div className="min-w-0 text-sm">
-                        {row.retailRequestId ? (
-                          <Link
-                            href={`/admin/requests/${row.retailRequestId}`}
-                            prefetch={false}
-                            className="underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--rad-ac)]"
-                          >
-                            <bdi dir="ltr">{orderRef}</bdi>
-                          </Link>
-                        ) : (
-                          <bdi dir="ltr" className="text-[color:var(--rad-tx2)]">
-                            {orderRef}
-                          </bdi>
-                        )}
-                        <p className="mt-0.5 text-xs text-[color:var(--rad-tx2)]">
-                          <bdi dir="ltr">${row.priceUsd}</bdi>
-                        </p>
-                      </div>
-
-                      <Link
-                        href={`/admin/returns/${row.id}`}
-                        prefetch={false}
-                        className="text-sm text-[color:var(--rad-tx2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--rad-ac)]"
-                      >
-                        {row.claimKind
-                          ? returnClaimLabel(row.claimKind, ar)
-                          : "—"}
-                      </Link>
-
-                      <Link
-                        href={`/admin/returns/${row.id}`}
-                        prefetch={false}
-                        className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--rad-ac)]"
-                      >
-                        <Pill tone={returnStatusTone(row.status)}>
-                          {returnStatusLabel(row.status, ar)}
-                        </Pill>
-                      </Link>
-
-                      <Link
-                        href={`/admin/returns/${row.id}`}
-                        prefetch={false}
-                        className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--rad-ac)]"
-                      >
-                        <SlaBadge
-                          createdAt={row.createdAt}
-                          responseSlaDays={overview.responseSlaDays}
-                          status={row.status}
-                          ar={ar}
-                        />
-                      </Link>
-
-                      <Link
-                        href={`/admin/returns/${row.id}`}
-                        prefetch={false}
-                        className="text-sm text-[color:var(--rad-tx2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--rad-ac)]"
-                      >
-                        {row.assigneeName
-                          ? row.assigneeName
-                          : ar
-                            ? "غير معيّن"
-                            : "Unassigned"}
-                      </Link>
-                    </div>
-                  </article>
-                </li>
-              );
-            })}
-          </ul>
+          <div className="overflow-x-auto">
+            <DataTable
+              columns={columns}
+              rows={shown}
+              getRowId={(r) => r.id}
+              selectable
+              selectedIds={selected}
+              onSelectionChange={setSelected}
+              selectAllLabel={ar ? "تحديد الكل" : "Select all"}
+              selectRowLabel={(r) => (ar ? `تحديد ${r.reference}` : `Select ${r.reference}`)}
+              onRowClick={(r) => router.push(`/admin/returns/${r.id}`)}
+            />
+          </div>
         )}
-      </section>
+        <div className="rad-pgn">
+          <span>
+            {ar
+              ? `${shown.length} من ${rows.length} ملف · مهلة الرد ${overview.responseSlaDays} أيام عمل`
+              : `${shown.length} of ${rows.length} files · reply within ${overview.responseSlaDays} business days`}
+          </span>
+        </div>
+      </Card>
+
+      <BulkBar
+        open={selected.length > 0}
+        countLabel={ar ? `${selected.length} محدد` : `${selected.length} selected`}
+        clearLabel={ar ? "إلغاء التحديد" : "Clear"}
+        onClear={() => setSelected([])}
+        toolbarLabel={ar ? "إجراء على المحدد" : "Bulk actions"}
+      >
+        <form
+          className="flex flex-wrap items-end gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const fd = new FormData(e.currentTarget);
+            fd.set("ids", selected.join(","));
+            setError(null);
+            start(async () => {
+              const res = await bulkReturnRequestsAction(fd);
+              if (!res.ok) setError(ar ? "تعذّر تطبيق الإجراء." : "Could not apply the action.");
+              else {
+                setSelected([]);
+                router.refresh();
+              }
+            });
+          }}
+        >
+          <Field label={ar ? "نقل إلى" : "Move to"}>
+            <Select name="status" defaultValue="">
+              <option value="">{ar ? "— دون تغيير —" : "— no change —"}</option>
+              {bulkStatuses.map((s) => (
+                <option key={s} value={s}>
+                  {returnStatusLabel(s, ar)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label={ar ? "المسؤول" : "Owner"}>
+            <Select name="assigneeAdminId" defaultValue="">
+              <option value="">{ar ? "— دون تغيير —" : "— no change —"}</option>
+              <option value="__clear__">{ar ? "إلغاء التعيين" : "Unassign"}</option>
+              {admins.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name || a.email}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <button type="submit" className="rad-btn rad-pri rad-sm min-h-10" disabled={pending}>
+            {ar ? "تطبيق" : "Apply"}
+          </button>
+        </form>
+      </BulkBar>
+
+      {total > 0 ? (
+        <section className="space-y-3" aria-labelledby="rt-trends">
+          <h2 id="rt-trends" className="text-sm font-medium text-[color:var(--rad-tx2)]">
+            {ar ? "اتجاهات آخر 30 يوماً" : "Last 30 days"}
+          </h2>
+          <ReturnsOverviewCharts ar={ar} byClaimKind={byClaimKind} timeline={timeline} />
+        </section>
+      ) : null}
+
+      <Modal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        title={ar ? "فتح ملف إرجاع" : "Open a return file"}
+      >
+        <AdminCreateReturnPanel locale={locale} bare />
+      </Modal>
     </div>
   );
 }

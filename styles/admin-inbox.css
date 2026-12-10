@@ -3107,3 +3107,34 @@
   outline: 2px solid var(--rad-ac);
   outline-offset: 2px;
 }
+
+/* Chat kind label next to the name (return, retail order, deal…). */
+.rad-cr b {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.rad-ckind {
+  flex: none;
+  margin-inline-end: auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+  color: var(--rad-info);
+  background: var(--rad-infos);
+}
+.rad-ckind[data-kind="returns"] {
+  color: var(--rad-warn);
+  background: var(--rad-warns);
+}
+.rad-ckind[data-kind="retail"] {
+  color: var(--rad-ok);
+  background: var(--rad-oks);
+}
+.rad-ckind[data-kind="deal"],
+.rad-ckind[data-kind="brokerage"] {
+  color: var(--rad-ac);
+  background: var(--rad-acs);
+}
