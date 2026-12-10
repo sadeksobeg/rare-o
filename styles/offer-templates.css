@@ -459,7 +459,12 @@
   inset-block-start: 1rem;
   inset-inline-end: 1rem;
   inline-size: 6.4rem;
+  padding: 0.35rem;
+  border-radius: 50%;
   color: var(--amber-400);
+  background: color-mix(in srgb, var(--ink-950) 78%, transparent);
+  box-shadow: 0 12px 30px -12px color-mix(in srgb, var(--ink-950) 80%, transparent);
+  z-index: 1;
 }
 .ro-otc__stamp svg {
   inline-size: 100%;
@@ -762,4 +767,11 @@
 }
 .ro-tpl-swatch--solo .is-lines {
   display: none;
+}
+
+/* Buttons on dark offer pages: the inverse variants read --rad-tx. */
+.ro-offer-page--nocturne,
+.ro-offer-page--solo,
+.ro-offer-page--occasion {
+  --rad-tx: var(--sand-50);
 }
