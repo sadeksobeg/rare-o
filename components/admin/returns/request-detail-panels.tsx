@@ -1,3 +1,4 @@
+import type { ReturnWhatsAppPhoto } from "@/lib/returns/whatsapp-photos";
 import Link from "next/link";
 import {
   assignReturnRequestFormAction,
@@ -253,70 +254,120 @@ export function QuickDecisionPanel({
 export function PhotoGallery({
   ar,
   photos,
+  waPhotos = [],
+  chatId = null,
 }: {
   ar: boolean;
+  /** Legacy uploaded paths (older files). */
   photos: string[];
+  /** Pictures the customer sent on WhatsApp, read live from the inbox. */
+  waPhotos?: ReturnWhatsAppPhoto[];
+  /** Conversation to open from the gallery header. */
+  chatId?: string | null;
 }) {
-  if (!photos.length) {
-    return (
-      <section
-        className="rad-card p-4"
-        aria-label={ar ? "صور العميل" : "Customer photos"}
-      >
-        <h3 className="text-sm font-medium text-[color:var(--rad-tx)]">
-          {ar ? "معرض الصور" : "Photo gallery"}
-        </h3>
-        <p className="mt-2 text-sm text-[color:var(--rad-tx2)]">
-          {ar ? "لا صور مرفقة بعد." : "No photos attached yet."}
-        </p>
-      </section>
-    );
-  }
-
+  const fmt = new Intl.DateTimeFormat(ar ? "ar" : "en", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    numberingSystem: "latn",
+  });
+  const total = waPhotos.length + photos.length;
   return (
     <section
       className="rad-card space-y-3 p-4"
-      aria-label={ar ? "صور العميل" : "Customer photos"}
+      aria-labelledby="rt-photos-h"
       data-returns-photo-gallery
     >
-      <h3 className="text-sm font-medium text-[color:var(--rad-tx)]">
-        {ar
-          ? `معرض الصور (${photos.length})`
-          : `Photo gallery (${photos.length})`}
-      </h3>
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {photos.map((p) => {
-          const file = p.split("/").pop() || p;
-          const isImage = /\.(jpe?g|png|webp|gif|avif)$/i.test(file);
-          return (
-            <li key={p}>
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <h3 id="rt-photos-h" className="text-sm font-medium text-[color:var(--rad-tx)]">
+          {ar ? "صور العميل" : "Customer photos"}
+          {total ? (
+            <span className="ms-2 tabular-nums text-[color:var(--rad-tx2)]">
+              <bdi dir="ltr">{total}</bdi>
+            </span>
+          ) : null}
+        </h3>
+        {chatId ? (
+          <a
+            href={`/admin/inbox/${chatId}`}
+            className="text-sm text-[color:var(--rad-ac)] underline-offset-2 hover:underline"
+          >
+            {ar ? "فتح المحادثة" : "Open the chat"}
+          </a>
+        ) : null}
+      </header>
+
+      {total === 0 ? (
+        <p className="text-sm leading-relaxed text-[color:var(--rad-tx2)]">
+          {ar
+            ? "لم يرسل العميل صوراً على واتساب بعد. اطلبها برسالة «طلب صور» من الرسائل الجاهزة — تظهر هنا تلقائياً فور وصولها."
+            : "The customer hasn't sent photos on WhatsApp yet. Ask with the “Request photos” template — they appear here as soon as they arrive."}
+        </p>
+      ) : (
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {waPhotos.map((p) => (
+            <li key={p.id}>
               <a
-                href={p}
+                href={p.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="block overflow-hidden rounded-lg border border-[color:var(--rad-bd)] bg-[color:var(--rad-surface2,transparent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--rad-ac)]"
+                className="group block overflow-hidden rounded-lg border border-[color:var(--rad-bd)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--rad-ac)]"
+                aria-label={
+                  (p.kind === "video" ? (ar ? "فيديو من العميل، " : "Video from the customer, ") : ar ? "صورة من العميل، " : "Photo from the customer, ") +
+                  fmt.format(new Date(p.at))
+                }
               >
-                {isImage ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- admin evidence preview; paths may be absolute or local uploads
-                  <img
-                    src={p}
-                    alt={file}
-                    className="aspect-[4/3] w-full object-cover"
-                    loading="lazy"
-                  />
-                ) : (
-                  <span className="flex min-h-24 items-center justify-center px-3 py-4 text-xs text-[color:var(--rad-tx2)]">
-                    <bdi dir="ltr">{file}</bdi>
-                  </span>
-                )}
-                <span className="block truncate border-t border-[color:var(--rad-bd)] px-2 py-1.5 text-[11px] text-[color:var(--rad-tx2)]">
-                  <bdi dir="ltr">{file}</bdi>
+                <span className="relative block aspect-[4/3] bg-[color:var(--rad-bd)]">
+                  {p.kind === "image" || p.thumbUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- admin-gated media route
+                    <img
+                      src={p.kind === "image" ? p.thumbUrl || p.url : p.thumbUrl || ""}
+                      alt=""
+                      className="h-full w-full object-cover"
+                      loading="lazy"
+                    />
+                  ) : null}
+                  {p.kind === "video" ? (
+                    <span className="absolute inset-0 grid place-items-center text-xs font-medium text-[color:var(--rad-tx)]">
+                      <span className="rounded-full bg-[color:var(--rad-bg,transparent)] px-2 py-1">
+                        {ar ? "فيديو ▶" : "Video ▶"}
+                      </span>
+                    </span>
+                  ) : null}
+                </span>
+                <span className="block border-t border-[color:var(--rad-bd)] px-2 py-1.5 text-[11px] text-[color:var(--rad-tx2)]">
+                  <span className="block tabular-nums">{fmt.format(new Date(p.at))}</span>
+                  {p.caption ? <span className="block truncate">{p.caption}</span> : null}
                 </span>
               </a>
             </li>
-          );
-        })}
-      </ul>
+          ))}
+          {photos.map((p) => {
+            const file = p.split("/").pop() || p;
+            const isImage = /\.(jpe?g|png|webp|gif|avif)$/i.test(file);
+            return (
+              <li key={p}>
+                <a
+                  href={p}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block overflow-hidden rounded-lg border border-[color:var(--rad-bd)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--rad-ac)]"
+                >
+                  {isImage ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- admin evidence preview
+                    <img src={p} alt={file} className="aspect-[4/3] w-full object-cover" loading="lazy" />
+                  ) : (
+                    <span className="flex min-h-24 items-center justify-center px-3 py-4 text-xs text-[color:var(--rad-tx2)]">
+                      <bdi dir="ltr">{file}</bdi>
+                    </span>
+                  )}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }

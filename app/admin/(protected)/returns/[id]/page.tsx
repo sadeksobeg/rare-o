@@ -32,6 +32,7 @@ import {
   listAdminAssignees,
 } from "@/lib/returns/admin-service";
 import { buildEligibilityStrip } from "@/lib/returns/eligibility";
+import { listReturnWhatsAppPhotos } from "@/lib/returns/whatsapp-photos";
 import { loadReturnPolicyBundle } from "@/lib/returns/ensure";
 import {
   canDecideOrRefundAmount,
@@ -62,6 +63,11 @@ export default async function AdminReturnRequestDetailPage({
     listAdminAssignees(),
   ]);
   if (!row) notFound();
+  const waPhotos = await listReturnWhatsAppPhotos({
+    customerPhone: row.customerPhone,
+    retailRequestId: row.retailRequest?.id ?? null,
+    createdAt: row.createdAt,
+  });
   const name = ar ? row.product.nameAr : row.product.nameEn;
   const photos = Array.isArray(row.photoPaths)
     ? (row.photoPaths as string[]).filter((p) => typeof p === "string")
@@ -149,7 +155,12 @@ export default async function AdminReturnRequestDetailPage({
               adminNote={row.adminNote}
             />
             <ReplyTemplatesPanel ar={ar} requestId={row.id} locale={locale} />
-            <PhotoGallery ar={ar} photos={photos} />
+            <PhotoGallery
+              ar={ar}
+              photos={photos}
+              waPhotos={waPhotos}
+              chatId={waPhotos[0]?.conversationId ?? null}
+            />
             <ActivityTimeline ar={ar} events={row.events} />
           </>
         }

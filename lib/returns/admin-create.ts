@@ -348,6 +348,32 @@ export async function adminCreateReturnFromRetail(
       /* ignore */
     }
 
+    // Label the customer's WhatsApp chat as a return in the inbox (best-effort).
+    try {
+      const { RETURNS_SYSTEM_TAG } = await import("@/lib/whatsapp/messaging/chat-kind");
+      const tail = (retail.customerPhone || "").replace(/\D/g, "").slice(-9);
+      const chats = await prisma.whatsAppConversation.findMany({
+        where: {
+          traderId: null,
+          OR: [
+            { linkType: "retail_request", linkId: retail.id },
+            ...(tail.length === 9 ? [{ participantE164: { endsWith: tail } }] : []),
+          ],
+        },
+        select: { id: true, tags: true },
+        take: 5,
+      });
+      for (const c of chats) {
+        if (c.tags.includes(RETURNS_SYSTEM_TAG)) continue;
+        await prisma.whatsAppConversation.update({
+          where: { id: c.id },
+          data: { tags: [...c.tags, RETURNS_SYSTEM_TAG] },
+        });
+      }
+    } catch {
+      /* ignore */
+    }
+
     return {
       ok: true,
       id: row.id,
