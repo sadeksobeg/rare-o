@@ -79,11 +79,17 @@ export function PortalThemeProvider({
     const bg = fromToken || fallback;
     const prevBody = document.body.style.backgroundColor;
     const prevHtml = document.documentElement.style.backgroundColor;
+    const prevScheme = document.documentElement.style.colorScheme;
     document.body.style.backgroundColor = bg;
     document.documentElement.style.backgroundColor = bg;
+    /* Declare the scheme on the root. Without it, phones in system dark mode
+       (Chrome auto-dark, Samsung Internet) re-darken the light theme. */
+    document.documentElement.style.colorScheme =
+      theme === "dark" ? "dark" : "only light";
     return () => {
       document.body.style.backgroundColor = prevBody;
       document.documentElement.style.backgroundColor = prevHtml;
+      document.documentElement.style.colorScheme = prevScheme;
     };
   }, [theme, dataPortal, ready]);
 
