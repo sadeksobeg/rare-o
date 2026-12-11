@@ -4,7 +4,6 @@ import { ConfirmSubmit } from "@/components/admin/support/confirm-submit";
 import { restoreDeletedAction, restoreProductRevisionAction } from "@/app/support-restore-actions";
 import { prisma } from "@/lib/db/prisma";
 import { formatDate, formatRelative } from "@/lib/i18n/format";
-import { PRODUCT_DIFF_FIELDS } from "@/lib/ops/recycle";
 import { slowQueryReport } from "@/lib/ops/slow-queries";
 
 /** Restore bin and slowness tabs of the diagnose bench. */
@@ -170,12 +169,6 @@ async function RestoreTab({ ar, locale }: { ar: boolean; locale: "ar" | "en" }) 
             </ul>
           </Card>
         )}
-        <p className="rad-con__how">
-          {ar ? "الحقول المقارنة: " : "Fields compared: "}
-          <bdi dir="ltr" className="rad-diag__mono">
-            {PRODUCT_DIFF_FIELDS.join(", ")}
-          </bdi>
-        </p>
       </section>
     </>
   );

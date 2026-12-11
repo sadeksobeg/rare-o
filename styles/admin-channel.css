@@ -685,13 +685,15 @@
   background: var(--rad-errs);
   color: var(--rad-err);
 }
+/* touch: a tap on a message shows its tools (no hover to rely on) */
 @media (hover: none) {
   .rad-msg__tools {
+    display: none;
+  }
+  .rad-msg.is-tools .rad-msg__tools {
+    display: flex;
     opacity: 1;
     pointer-events: auto;
-    box-shadow: none;
-    border-color: transparent;
-    background: transparent;
   }
   .rad-msg__tools button {
     min-width: 44px;
@@ -1030,6 +1032,16 @@
     display: none !important;
   }
 }
+@media (max-width: 900px) {
+  /* the thread ends above the bottom tab rail, so the composer is never under it */
+  .rad-chan__main {
+    height: calc(100dvh - var(--rad-tab-h, 64px) - var(--rad-tab-safe, 0px) - 150px);
+    min-height: 380px;
+  }
+  .rad-chan__composer {
+    padding-bottom: 12px;
+  }
+}
 @media (max-width: 640px) {
   .rad-chan {
     gap: 8px;
@@ -1038,8 +1050,10 @@
   .rad-chan .rad-phead p {
     display: none;
   }
+  .rad-chan .rad-phead h1 {
+    font-size: 1.25rem;
+  }
   .rad-chan__main {
-    height: calc(100dvh - 120px);
     border-radius: 14px;
   }
   .rad-chan__bar {
@@ -1062,6 +1076,50 @@
   }
   .rad-cmp2 textarea {
     font-size: 16px; /* no zoom on iOS focus */
+  }
+  /* one compact row under the box: type · file · link · send (icon) */
+  .rad-cmp2__row {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+  .rad-cmp2__row .rad-seg button {
+    min-height: 40px;
+    padding-inline: 8px;
+    font-size: 12.5px;
+  }
+  .rad-cmp2__sendlbl {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .rad-cmp2__send {
+    padding-inline: 0;
+    justify-content: center;
+  }
+  .rad-cmp2__prio select {
+    min-height: 40px;
+    max-width: 84px;
+  }
+  /* toolbar: search, then filters + live dot + panel on one line */
+  .rad-chan__bar {
+    gap: 6px;
+  }
+  .rad-chan__search {
+    flex-basis: 100%;
+  }
+  .rad-chan__livelbl {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .rad-chan__panel-btn {
+    margin-inline-start: auto;
   }
   .rad-cmp2__icon,
   .rad-cmp2__send {

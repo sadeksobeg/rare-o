@@ -130,6 +130,8 @@ export function ChannelApp({
   const [panelOpen, setPanelOpen] = useState(false);
   const [lightbox, setLightbox] = useState<ChannelAttachment | null>(null);
   const [highlight, setHighlight] = useState<string | null>(null);
+  /** Touch screens: the message whose tools were opened by a tap. */
+  const [toolsFor, setToolsFor] = useState<string | null>(null);
 
   const byPerson = useMemo(() => new Map(people.map((p) => [p.id, p])), [people]);
   const nameOf = useCallback((id: string) => (id === me ? c.you : byPerson.get(id)?.name ?? "—"), [byPerson, c.you, me]);
@@ -298,6 +300,16 @@ export function ChannelApp({
     const t = window.setTimeout(() => setHighlight(null), 2400);
     return () => window.clearTimeout(t);
   }, [highlight]);
+
+  // Escape closes the slide-in panel (phones/tablets).
+  useEffect(() => {
+    if (!panelOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPanelOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [panelOpen]);
 
   const jumpTo = (id: string) => {
     const el = scroller.current?.querySelector<HTMLElement>(`[data-mid="${CSS.escape(id)}"]`);
@@ -595,7 +607,7 @@ export function ChannelApp({
           </nav>
           <span className={cn("rad-chan__live", offline && "is-off")} role="status">
             <i aria-hidden />
-            {offline ? c.offline : c.live}
+            <span className="rad-chan__livelbl">{offline ? c.offline : c.live}</span>
           </span>
           <button type="button" className="rad-chan__panel-btn rad-btn rad-gh rad-sm" onClick={() => setPanelOpen(true)} aria-expanded={panelOpen}>
             <Users width={16} height={16} strokeWidth={1.5} aria-hidden />
@@ -664,8 +676,13 @@ export function ChannelApp({
                       `is-${m.kind}`,
                       m.priority && `is-${m.priority}`,
                       m.deletedAt && "is-deleted",
-                      highlight === m.id && "is-highlight"
+                      highlight === m.id && "is-highlight",
+                      toolsFor === m.id && "is-tools"
                     )}
+                    onClick={(e) => {
+                      if ((e.target as HTMLElement).closest("a,button,input,textarea,select")) return;
+                      setToolsFor((cur) => (cur === m.id ? null : m.id));
+                    }}
                   >
                     {newDay ? (
                       <p className="rad-chan__day">
@@ -879,7 +896,7 @@ export function ChannelApp({
               value={text}
               rows={1}
               maxLength={4000}
-              dir="auto"
+              dir={text ? "auto" : undefined}
               placeholder={coarse ? c.placeholderMobile : c.placeholder}
               onChange={(e) => {
                 setText(e.target.value);
@@ -977,7 +994,7 @@ export function ChannelApp({
                 </>
               ) : null}
               <button type="submit" className="rad-btn rad-pri rad-sm rad-cmp2__send" disabled={!canSend}>
-                {editing ? c.save : c.send}
+                <span className="rad-cmp2__sendlbl">{editing ? c.save : c.send}</span>
                 <Send width={15} height={15} strokeWidth={1.75} aria-hidden className="rad-flip" />
               </button>
             </div>
