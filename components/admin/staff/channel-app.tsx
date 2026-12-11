@@ -1087,7 +1087,7 @@ export function ChannelApp({
             })}
           </ul>
           <div className="mt-3">
-            <NotifyToggle labels={c.notify} />
+            <NotifyToggle labels={c.notify} push={c.push} />
           </div>
         </section>
       </aside>

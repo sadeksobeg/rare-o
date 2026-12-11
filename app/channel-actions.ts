@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { pushToAdmins } from "@/lib/push/web-push";
 import { z } from "zod";
 import { writeAdminAudit } from "@/lib/auth/admin-audit";
 import { requireAdminSession } from "@/lib/auth/admin-session";
@@ -116,6 +118,16 @@ export async function sendChannelMessageAction(input: SendInput): Promise<Result
     });
   }
   revalidatePath("/admin/channel");
+  // Wake teammates’ devices after the reply is sent, so a slow push service never delays the sender.
+  const prio = d.kind === "issue" ? d.priority : "";
+  const urgency = prio === "urgent" || prio === "high" ? "high" : "normal";
+  after(async () => {
+    const team = await prisma.adminUser.findMany({
+      where: { id: { not: s.sub }, disabledAt: null },
+      select: { id: true },
+    });
+    await pushToAdmins(team.map((a) => a.id), urgency).catch(() => 0);
+  });
   const message = await getChannelMessage(created.id);
   return message ? { ok: true, message } : { ok: false, error: "NOT_FOUND" };
 }

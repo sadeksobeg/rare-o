@@ -1735,3 +1735,22 @@ model DeletedRecord {
   @@index([entity, deletedAt])
   @@index([deletedAt])
 }
+
+/// A device that asked for team-channel notifications while the app is closed
+/// (Web Push). The push carries no content: the device fetches the message
+/// itself over the signed-in session, so nothing readable passes through the
+/// browser vendor's push service.
+model AdminPushSubscription {
+  id        String    @id @default(cuid())
+  adminId   String
+  /// Push-service URL; only known vendors' hosts are accepted (no SSRF).
+  endpoint  String    @unique
+  p256dh    String    @default("")
+  auth      String    @default("")
+  userAgent String    @default("")
+  createdAt DateTime  @default(now())
+  lastOkAt  DateTime?
+  failCount Int       @default(0)
+
+  @@index([adminId])
+}
