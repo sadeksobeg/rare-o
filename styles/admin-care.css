@@ -233,16 +233,17 @@
   background: linear-gradient(120deg, var(--care-gold-hi), var(--care-gold));
 }
 
+/* Card and ring sit side by side only when the card keeps its full width;
+   otherwise the ring wraps under it (the column can be narrow beside the copy). */
 .spx-stage__visual {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
   gap: 22px;
-  justify-items: center;
+  justify-content: center;
   align-items: center;
 }
-@media (min-width: 640px) {
-  .spx-stage__visual {
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  }
+.spx-stage__visual > .spx-card {
+  flex: 1 1 260px;
 }
 
 /* the membership card */
@@ -251,6 +252,8 @@
   display: grid;
   grid-template-rows: auto 1fr auto auto;
   width: min(100%, 360px);
+  max-width: 360px;
+  min-height: 0;
   aspect-ratio: 1.586;
   padding: 22px;
   border-radius: 20px;
