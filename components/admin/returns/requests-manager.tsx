@@ -43,7 +43,7 @@ import {
   returnStatusLabel,
   returnStatusTone,
 } from "@/lib/returns/admin-labels";
-import { buildReturnsCsv } from "@/lib/returns/admin-service";
+import { buildReturnsCsv } from "@/lib/returns/csv";
 import { computeReturnSla } from "@/lib/returns/sla";
 import { allowedNextReturnStatuses } from "@/lib/returns/status-flow";
 import { RETURN_CLAIM_KINDS, RETURN_REQUEST_STATUSES } from "@/lib/returns/types";

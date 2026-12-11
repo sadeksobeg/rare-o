@@ -19,7 +19,7 @@ import { ChannelPulse } from "@/components/admin/staff/channel-pulse";
 import { channelUnreadCount } from "@/lib/staff/channel";
 import { AdminAnnouncementBannerBar } from "@/components/admin/staff/admin-announcement-banner";
 import { ONLINE_WINDOW_MS } from "@/lib/staff/presence";
-import { getAdminAnnouncementBanner } from "@/lib/staff/plan-cms";
+import { getAdminAnnouncementBanner } from "@/lib/staff/plan-cms-db";
 import { countActiveBrokerage } from "@/lib/brokerage/service";
 import { dealNextActor, statusesAwaitingAdmin } from "@/lib/ui/status";
 import {

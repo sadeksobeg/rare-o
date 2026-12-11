@@ -6,8 +6,8 @@ import { AdminBannerEditor, SupportPlanContentEditor } from "@/components/admin/
 import { PlanStudio } from "@/components/admin/staff/plan-studio";
 import { requireAdminSessionOrRedirect } from "@/lib/auth/admin-session";
 import { getRequestDictionary } from "@/lib/i18n/server";
-import { getAdminAnnouncementBanner, getSupportPlanCms } from "@/lib/staff/plan-cms";
-import { listPlanBanners } from "@/lib/staff/plan-layout";
+import { getAdminAnnouncementBanner, getSupportPlanCms } from "@/lib/staff/plan-cms-db";
+import { listPlanBanners } from "@/lib/staff/plan-banners-db";
 import { getAdminRole } from "@/lib/staff/roles";
 
 export const dynamic = "force-dynamic";

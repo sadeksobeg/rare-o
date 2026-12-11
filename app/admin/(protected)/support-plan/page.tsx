@@ -38,8 +38,10 @@ import { formatDate, formatRelative } from "@/lib/i18n/format";
 import { getRequestDictionary } from "@/lib/i18n/server";
 import { billedMonths, dueDateOf, monthKey, monthStatus, type MonthStatus } from "@/lib/staff/billing";
 import { staffCopy } from "@/lib/staff/copy";
-import { getSupportPlanCms, localizeCmsField } from "@/lib/staff/plan-cms";
-import { bannerVisibility, listPlanBanners, type PlanSectionId } from "@/lib/staff/plan-layout";
+import { localizeCmsField } from "@/lib/staff/plan-cms";
+import { getSupportPlanCms } from "@/lib/staff/plan-cms-db";
+import { listPlanBanners } from "@/lib/staff/plan-banners-db";
+import { bannerVisibility, type PlanSectionId } from "@/lib/staff/plan-layout";
 import { getAdminRole } from "@/lib/staff/roles";
 
 export const dynamic = "force-dynamic";
