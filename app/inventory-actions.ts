@@ -9,6 +9,7 @@ import { prisma } from "@/lib/db/prisma";
 import { checkAllocation } from "@/lib/inventory/allocation";
 import { clampHoldHours, setHoldHours } from "@/lib/inventory/hold";
 import { afterStockChange } from "@/lib/inventory/stock";
+import { recordPileChanges } from "@/lib/inventory/ledger";
 
 const COPY = {
   ar: {
@@ -40,8 +41,9 @@ export async function setProductAllocationAction(
   _prev: ActionResult | null,
   formData: FormData
 ): Promise<ActionResult> {
+  let session;
   try {
-    await requireAdminSession();
+    session = await requireAdminSession();
   } catch (e) {
     return handleAdminSessionError(e);
   }
@@ -60,7 +62,7 @@ export async function setProductAllocationAction(
 
   const before = await prisma.product.findUnique({
     where: { id },
-    select: { id: true, stockQuantity: true, availability: true },
+    select: { id: true, stockQuantity: true, stockOffer: true, stockHeld: true, availability: true },
   });
   if (!before) return { ok: false, error: copy.MISSING };
 
@@ -85,6 +87,13 @@ export async function setProductAllocationAction(
     },
   });
 
+  await recordPileChanges(
+    id,
+    { retail: before.stockQuantity, offer: before.stockOffer, held: before.stockHeld },
+    { retail: tracked ? retail : null, offer: tracked ? offer : 0, held: tracked ? held : 0 },
+    "manual",
+    session.sub
+  );
   if (tracked) await afterStockChange(id);
 
   revalidatePath("/admin/inventory");

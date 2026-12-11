@@ -7,6 +7,7 @@
  */
 import { prisma } from "@/lib/db/prisma";
 import { publishInboxEvent } from "@/lib/whatsapp/messaging/inbox-events";
+import { recordStockMovement, type StockRef } from "@/lib/inventory/ledger";
 
 export type StockLine = { productId: string; quantity: number };
 
@@ -45,6 +46,7 @@ export async function reserveStock(lines: StockLine[]): Promise<StockLine[]> {
       const fresh = await prisma.product.findUnique({ where: { id: l.productId }, select: { stockQuantity: true } });
       throw new InsufficientStockError(l.productId, p.nameAr, Math.max(0, fresh?.stockQuantity ?? 0));
     }
+    await recordStockMovement({ productId: l.productId, pool: "retail", delta: -l.quantity, reason: "reserve" });
     reserved.push(l);
   }
   for (const r of reserved) await afterStockChange(r.productId);
@@ -69,6 +71,7 @@ export async function reserveOfferStock(lines: StockLine[]): Promise<StockLine[]
       const fresh = await prisma.product.findUnique({ where: { id: l.productId }, select: { stockOffer: true } });
       throw new InsufficientStockError(l.productId, p.nameAr, Math.max(0, fresh?.stockOffer ?? 0));
     }
+    await recordStockMovement({ productId: l.productId, pool: "offer", delta: -l.quantity, reason: "reserve" });
     reserved.push(l);
   }
   for (const r of reserved) await afterOfferStockChange(r.productId);
@@ -76,7 +79,7 @@ export async function reserveOfferStock(lines: StockLine[]): Promise<StockLine[]
 }
 
 /** Give reserved retail units back (request cancelled / creation failed). */
-export async function releaseStock(lines: StockLine[]): Promise<void> {
+export async function releaseStock(lines: StockLine[], ref?: StockRef): Promise<void> {
   for (const l of merge(lines)) {
     const p = await prisma.product.findUnique({ where: { id: l.productId }, select: { stockQuantity: true } });
     if (!p || p.stockQuantity == null) continue;
@@ -84,6 +87,7 @@ export async function releaseStock(lines: StockLine[]): Promise<void> {
       where: { id: l.productId },
       data: { stockQuantity: { increment: l.quantity } },
     });
+    await recordStockMovement({ productId: l.productId, pool: "retail", delta: l.quantity, reason: "release", ref, after: p.stockQuantity + l.quantity });
     if (p.stockQuantity === 0) {
       // Back in stock after being sold out → reopen the public availability flag.
       await prisma.product.update({ where: { id: l.productId }, data: { availability: "available" } });
@@ -92,7 +96,7 @@ export async function releaseStock(lines: StockLine[]): Promise<void> {
 }
 
 /** Give reserved wholesale-offer units back. Does not reopen the shop. */
-export async function releaseOfferStock(lines: StockLine[]): Promise<void> {
+export async function releaseOfferStock(lines: StockLine[], ref?: StockRef): Promise<void> {
   for (const l of merge(lines)) {
     const p = await prisma.product.findUnique({ where: { id: l.productId }, select: { stockQuantity: true } });
     if (!p || p.stockQuantity == null) continue;
@@ -100,6 +104,7 @@ export async function releaseOfferStock(lines: StockLine[]): Promise<void> {
       where: { id: l.productId },
       data: { stockOffer: { increment: l.quantity } },
     });
+    await recordStockMovement({ productId: l.productId, pool: "offer", delta: l.quantity, reason: "release", ref });
   }
 }
 

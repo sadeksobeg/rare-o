@@ -696,6 +696,29 @@ model WholesaleRequest {
   @@index([stockHoldUntil])
 }
 
+/// Every change to a product's stock piles, so a wrong number can be traced:
+/// reservations, give-backs, manual edits and support's corrections.
+model StockMovement {
+  id        String   @id @default(cuid())
+  productId String
+  /// retail | offer | held
+  pool      String
+  /// Units added (positive) or taken (negative)
+  delta     Int
+  /// reserve | release | manual | product_edit | support_give_back
+  reason    String
+  /// retail | wholesale | "" — the order behind a reserve/release, when known
+  refType   String   @default("")
+  refId     String   @default("")
+  adminId   String?
+  /// The pile's value right after this change, when known
+  after     Int?
+  createdAt DateTime @default(now())
+
+  @@index([productId, createdAt])
+  @@index([createdAt])
+}
+
 /// How long an open order may keep its pieces before they return.
 model StockPolicy {
   id        String   @id @default("house")

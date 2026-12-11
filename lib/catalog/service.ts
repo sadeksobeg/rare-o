@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db/prisma";
 import { containsCI } from "@/lib/db/search";
+import { recordPileChanges } from "@/lib/inventory/ledger";
 import type { ProductUpsertInput } from "@/lib/validation/schemas";
 import {
   type CatalogSort,
@@ -308,7 +309,15 @@ export async function updateProduct(id: string, input: ProductUpsertInput) {
   }
 
   // Stock drives availability: 0 → unavailable; refilled from 0 → available again.
-  const before = await prisma.product.findUnique({ where: { id }, select: { stockQuantity: true } });
+  const before = await prisma.product.findUnique({ where: { id }, select: { stockQuantity: true, stockOffer: true, stockHeld: true } });
+  if (before && before.stockQuantity !== input.stockQuantity) {
+    await recordPileChanges(
+      id,
+      { retail: before.stockQuantity, offer: before.stockOffer, held: before.stockHeld },
+      { retail: input.stockQuantity ?? null, offer: before.stockOffer, held: before.stockHeld },
+      "product_edit"
+    );
+  }
   let availability = input.availability;
   if (input.stockQuantity === 0) availability = "unavailable";
   else if (input.stockQuantity != null && input.stockQuantity > 0 && (before?.stockQuantity ?? 1) <= 0) {
