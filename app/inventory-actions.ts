@@ -1,5 +1,7 @@
 "use server";
 
+import { auditAdmin } from "@/lib/auth/admin-audit";
+
 import { revalidatePath } from "next/cache";
 import type { ActionResult } from "@/app/actions";
 import { requireAdminSession, handleAdminSessionError } from "@/lib/auth/admin-session";
@@ -89,6 +91,7 @@ export async function setProductAllocationAction(
   revalidatePath(`/admin/products/${id}`);
   revalidatePath("/catalog");
   revalidatePath("/");
+  await auditAdmin("inventory.allocation", formData);
   return { ok: true };
 }
 
@@ -106,5 +109,6 @@ export async function setStockHoldAction(
   if (hours == null) return { ok: false, error: COPY[locale].BAD_HOLD };
   await setHoldHours(hours);
   revalidatePath("/admin/inventory");
+  await auditAdmin("inventory.hold_window", formData);
   return { ok: true };
 }

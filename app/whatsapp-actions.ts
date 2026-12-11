@@ -1,5 +1,7 @@
 "use server";
 
+import { auditAdmin } from "@/lib/auth/admin-audit";
+
 import { isSupportViewer, SUPPORT_READ_ONLY } from "@/lib/staff/roles";
 import { applyPhoneVisibility, viewerSeesFullPhones } from "@/lib/whatsapp/messaging/phone-visibility";
 
@@ -224,6 +226,7 @@ export async function adminSendWhatsAppTextAction(
     }
     revalidatePath("/admin/inbox");
     revalidatePath(`/admin/inbox/${conversationId}`);
+    await auditAdmin("whatsapp.send_text", { conversationId: formData.get("conversationId") });
     return {
       ok: true as const,
       data: {
@@ -273,6 +276,8 @@ export async function adminSendWhatsAppTextAction(
 
   revalidatePath("/admin/inbox");
   revalidatePath(`/admin/inbox/${conversationId}`);
+
+  await auditAdmin("whatsapp.send_text", { conversationId: formData.get("conversationId") });
 
   return {
     ok: true,
@@ -381,6 +386,8 @@ export async function adminSendWhatsAppMediaAction(
   revalidatePath("/admin/inbox");
   revalidatePath(`/admin/inbox/${conversationId}`);
 
+  await auditAdmin("whatsapp.send_media", { conversationId: formData.get("conversationId") });
+
   return {
     ok: true,
     data: {
@@ -427,6 +434,7 @@ export async function adminSetWhatsAppCrmPartyAction(
 
   revalidatePath("/admin/inbox");
   revalidatePath(`/admin/inbox/${conversationId}`);
+  await auditAdmin("whatsapp.crm_party", formData);
   return { ok: true };
 }
 
@@ -501,6 +509,7 @@ export async function adminLinkWhatsAppConversationAction(
 
   revalidatePath("/admin/inbox");
   revalidatePath(`/admin/inbox/${conversationId}`);
+  await auditAdmin("whatsapp.link", formData);
   return { ok: true, message: result.action };
 }
 
@@ -530,6 +539,7 @@ export async function adminUnlinkWhatsAppConversationAction(
 
   revalidatePath("/admin/inbox");
   revalidatePath(`/admin/inbox/${conversationId}`);
+  await auditAdmin("whatsapp.unlink", formData);
   return { ok: true };
 }
 
@@ -582,6 +592,7 @@ export async function adminRetryWhatsAppMessageAction(
     return { ok: false, error: "NOT_FOUND" };
   }
   if (row.status === "sent" || row.status === "pending" || row.status === "sending") {
+    await auditAdmin("whatsapp.retry", formData);
     return { ok: true, data: { messageId: row.id, status: row.status } };
   }
   if (row.status !== "failed") {
@@ -612,6 +623,7 @@ export async function adminRetryWhatsAppMessageAction(
 
   revalidatePath("/admin/inbox");
   revalidatePath(`/admin/inbox/${row.conversationId}`);
+  await auditAdmin("whatsapp.retry", formData);
   return { ok: true, data: { messageId: row.id, status: "pending" } };
 }
 
@@ -771,6 +783,7 @@ export async function adminRequestWhatsAppPairingAction(
   }
 
   revalidatePath("/admin/inbox");
+  await auditAdmin("whatsapp.pairing_request", phone);
   return { ok: true };
 }
 
@@ -788,6 +801,7 @@ export async function adminWhatsAppReconnectAction(): Promise<ActionResult> {
   }
 
   revalidatePath("/admin/inbox");
+  await auditAdmin("whatsapp.reconnect");
   return { ok: true };
 }
 
@@ -807,6 +821,7 @@ export async function adminWhatsAppLogoutAction(): Promise<ActionResult> {
   }
 
   revalidatePath("/admin/inbox");
+  await auditAdmin("whatsapp.logout");
   return { ok: true };
 }
 
@@ -908,6 +923,7 @@ export async function adminSetOutboundKillSwitchAction(
   });
   if (!result.ok) return { ok: false, error: result.error };
   revalidatePath("/admin/inbox");
+  await auditAdmin("whatsapp.kill_switch", formData);
   return {
     ok: true,
     data: {
@@ -942,6 +958,7 @@ export async function adminSetOutboundGlobalRateAction(
   const result = await setOutboundGlobalRatePerMin(perMin);
   if (!result.ok) return { ok: false, error: result.error };
   revalidatePath("/admin/inbox");
+  await auditAdmin("whatsapp.rate", formData);
   return { ok: true, data: { perMin: result.perMin } };
 }
 
@@ -985,6 +1002,7 @@ export async function adminArchiveInboxConversationAction(
   if (!result.ok) return { ok: false, error: result.error };
   revalidatePath("/admin/inbox");
   revalidatePath(`/admin/inbox/${conversationId}`);
+  await auditAdmin("whatsapp.archive", formData);
   return { ok: true };
 }
 
@@ -1034,6 +1052,7 @@ export async function adminBlockInboxConversationAction(
   if (!result.ok) return { ok: false, error: result.error };
   revalidatePath("/admin/inbox");
   revalidatePath(`/admin/inbox/${conversationId}`);
+  await auditAdmin("whatsapp.block", formData);
   return { ok: true };
 }
 
@@ -1053,6 +1072,7 @@ export async function adminHideInboxMessageAction(
   const result = await hideMessageForMe(messageId);
   if (!result.ok) return { ok: false, error: result.error };
   revalidatePath("/admin/inbox");
+  await auditAdmin("whatsapp.hide_message", formData);
   return { ok: true };
 }
 
@@ -1115,6 +1135,7 @@ export async function adminUpsertQuickReplyAction(
   });
   if (!result.ok) return { ok: false, error: result.error };
   revalidatePath("/admin/inbox");
+  await auditAdmin("whatsapp.quick_reply.save", { id: formData.get("id"), title: formData.get("title") });
   return { ok: true, data: { id: result.id } };
 }
 
@@ -1134,6 +1155,7 @@ export async function adminDeleteQuickReplyAction(
   const result = await deleteQuickReplyTemplate(id);
   if (!result.ok) return { ok: false, error: result.error };
   revalidatePath("/admin/inbox");
+  await auditAdmin("whatsapp.quick_reply.delete", formData);
   return { ok: true };
 }
 
@@ -1349,6 +1371,7 @@ export async function adminCreateRetailRequestFromConversationAction(
       // Request exists; surface a soft problem instead of hiding it.
       return { ok: false, error: "CREATED_BUT_LINK_FAILED" };
     }
+    await auditAdmin("retail.create_from_chat", formData);
     return { ok: true, data: { requestId: request.id, reference: request.reference } };
   } catch (e) {
     const msg = e instanceof Error ? e.message : "FAILED";

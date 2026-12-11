@@ -1,5 +1,7 @@
 "use server";
 
+import { auditAdmin } from "@/lib/auth/admin-audit";
+
 import { redirect } from "next/navigation";
 import { safePortalReturnTo } from "@/lib/auth/return-to";
 import {
@@ -354,6 +356,7 @@ export async function enrollAdminTotpAction(): Promise<
       totpEnabledAt: null,
     },
   });
+  await auditAdmin("admin.totp.enroll_started");
   return { ok: true, otpauthUrl, secret, recoveryCodes, qrDataUrl };
 }
 
@@ -616,6 +619,7 @@ export async function adminReorderCategoriesAction(
     )
   );
   revalidateCategoryPaths();
+  await auditAdmin("category.reorder", formData);
   return { ok: true };
 }
 
@@ -669,6 +673,7 @@ export async function attachProductImageAction(
   revalidatePath(`/admin/products/${productId}`);
   revalidatePath("/admin/products");
   revalidateProductStorefront();
+  await auditAdmin("product.image.attach", formData);
   return { ok: true, data: { path: result.path } };
 }
 
@@ -688,6 +693,7 @@ export async function removeProductImageAction(
   revalidatePath(`/admin/products/${productId}`);
   revalidatePath("/admin/products");
   revalidateProductStorefront();
+  await auditAdmin("product.image.remove", formData);
   return { ok: true };
 }
 
@@ -713,6 +719,7 @@ export async function setProductWatermarkAction(formData: FormData): Promise<Act
   revalidatePath(`/admin/products/${productId}`);
   revalidatePath("/admin/products");
   revalidateProductStorefront();
+  await auditAdmin("product.image.watermark", formData);
   return { ok: true };
 }
 
@@ -728,6 +735,7 @@ export async function reorderProductImageAction(
   revalidatePath(`/admin/products/${productId}`);
   revalidatePath("/admin/products");
   revalidateProductStorefront();
+  await auditAdmin("product.image.reorder", formData);
 }
 
 export async function updateProductImageAltsAction(
@@ -742,6 +750,7 @@ export async function updateProductImageAltsAction(
     altEn: String(formData.get("altEn") || ""),
   });
   revalidatePath(`/admin/products/${productId}`);
+  await auditAdmin("product.image.alt", formData);
 }
 
 export async function updateProductImageFocalAction(
@@ -777,6 +786,7 @@ export async function updateProductImageFocalAction(
   revalidatePath(`/admin/products/${productId}`);
   revalidatePath("/admin/products");
   revalidateProductStorefront();
+  await auditAdmin("product.image.focal", formData);
   return { ok: true };
 }
 
@@ -806,6 +816,7 @@ export async function updateProductImageDepthEllipseAction(
   revalidatePath(`/admin/products/${productId}`);
   revalidatePath("/admin/products");
   revalidateProductStorefront();
+  await auditAdmin("product.image.depth", formData);
   return { ok: true };
 }
 
@@ -825,6 +836,7 @@ export async function updateCategoryFormAction(
   }
 
   await updateCategoryLabels(parsed.data);
+  await auditAdmin("category.update", formData);
   redirect("/admin/categories");
 }
 
@@ -865,6 +877,7 @@ export async function updateCategoryAction(
     return { ok: false, error: "CATEGORY_INVALID" };
   }
   revalidateCategoryPaths();
+  await auditAdmin("category.update", formData);
   return { ok: true };
 }
 
@@ -901,6 +914,7 @@ export async function createCategoryAction(
     return { ok: false, error: "CATEGORY_INVALID" };
   }
   revalidateCategoryPaths();
+  await auditAdmin("category.create", formData);
   return { ok: true };
 }
 
@@ -925,6 +939,7 @@ export async function deleteCategoryAction(
     return { ok: false, error: "CATEGORY_INVALID" };
   }
   revalidateCategoryPaths();
+  await auditAdmin("category.delete", formData);
   return { ok: true };
 }
 
@@ -1142,6 +1157,7 @@ export async function adminTransitionRetailRequestAction(
         notified = "FAILED";
       }
     }
+    await auditAdmin("retail.status", formData);
     return { ok: true, data: { notified } };
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Transition failed";
@@ -1174,6 +1190,7 @@ export async function adminRetriggerRetailHandoffAction(
     revalidatePath(`/admin/requests/${parsed.data.requestId}`);
     revalidatePath("/admin/requests");
     revalidatePath("/admin");
+    await auditAdmin("retail.handoff_retrigger", formData);
     return {
       ok: true,
       data: {
@@ -1306,6 +1323,7 @@ export async function upsertPromoBandAction(
     }
     return { ok: false, error: msg };
   }
+  await auditAdmin("promo.save", formData);
 }
 
 export async function deletePromoBandAction(formData: FormData): Promise<void> {
@@ -1315,6 +1333,7 @@ export async function deletePromoBandAction(formData: FormData): Promise<void> {
   await deletePromoBand(id);
   revalidatePath("/", "layout");
   revalidatePath("/admin/offers/carousel");
+  await auditAdmin("promo.delete", formData);
   redirect("/admin/offers/carousel");
 }
 
@@ -1327,6 +1346,7 @@ export async function movePromoBandAction(formData: FormData): Promise<void> {
   await movePromoBand(id, dir);
   revalidatePath("/", "layout");
   revalidatePath("/admin/offers/carousel");
+  await auditAdmin("promo.reorder", formData);
 }
 
 /** Show or hide a slide without opening it. */
@@ -1338,6 +1358,7 @@ export async function setPromoBandStatusAction(formData: FormData): Promise<void
   await setPromoBandStatus(id, status);
   revalidatePath("/", "layout");
   revalidatePath("/admin/offers/carousel");
+  await auditAdmin("promo.status", formData);
 }
 
 export async function adminUpdateCustomerAction(

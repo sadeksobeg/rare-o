@@ -1,5 +1,7 @@
 "use server";
 
+import { auditAdmin } from "@/lib/auth/admin-audit";
+
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { ActionResult } from "@/app/actions";
@@ -238,6 +240,7 @@ export async function adminBrokerageTransitionAction(
     return { ok: false, error: e instanceof Error ? e.message : "ERROR" };
   }
   revalidateBrokerage(id);
+  await auditAdmin("brokerage.status", formData);
   return { ok: true };
 }
 
@@ -283,6 +286,7 @@ export async function adminSaveInspectionAction(
     return { ok: false, error: e instanceof Error ? e.message : "ERROR" };
   }
   revalidateBrokerage(requestId);
+  await auditAdmin("brokerage.inspection", formData);
   return { ok: true };
 }
 
@@ -318,6 +322,7 @@ export async function adminSendQuoteAction(
     return { ok: false, error: e instanceof Error ? e.message : "ERROR" };
   }
   revalidateBrokerage(requestId);
+  await auditAdmin("brokerage.quote", formData);
   return { ok: true };
 }
 
@@ -339,6 +344,7 @@ export async function adminConfirmBrokeragePaymentAction(
     return { ok: false, error: e instanceof Error ? e.message : "ERROR" };
   }
   revalidateBrokerage(id);
+  await auditAdmin("brokerage.payment", formData);
   return { ok: true };
 }
 
@@ -398,6 +404,7 @@ export async function adminRequestBrokeragePhotosAction(
       }),
     });
     revalidateBrokerage(id);
+    await auditAdmin("brokerage.photos_request", formData);
     return { ok: true, data: { notified: `${out.platform ? "platform" : "noplatform"}:${out.whatsapp}` } };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "ERROR" };
@@ -470,6 +477,7 @@ export async function adminSendBrokerageInvoiceAction(
       "عرض الفاتورة:"
     );
     revalidateBrokerage(id);
+    await auditAdmin("brokerage.invoice", formData);
     return { ok: true, data: { notified, url } };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "ERROR" };
