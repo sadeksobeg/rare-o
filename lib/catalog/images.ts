@@ -457,16 +457,10 @@ export async function dedupeProductImagePaths(
     if (seen.has(row.path)) dupes.push(row);
     else seen.add(row.path);
   }
+  // A duplicate points at the very file the kept row shows, so only the row
+  // goes. (Unlinking here used to delete the kept picture's file too.)
   for (const row of dupes) {
     await prisma.productImage.delete({ where: { id: row.id } });
-    if (row.path.startsWith("/uploads/")) {
-      const abs = path.join(process.cwd(), "public", row.path.replace(/^\//, ""));
-      try {
-        await unlink(abs);
-      } catch {
-        /* gone */
-      }
-    }
   }
   return { removed: dupes.length };
 }
