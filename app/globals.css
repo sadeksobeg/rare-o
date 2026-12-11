@@ -1683,6 +1683,19 @@ html[lang="en"] .ro-portal {
   background-image: none;
 }
 
+/* "Needs you" amber chips (brokerage). Light amber text is fine on the dark
+   canvas but too pale on cream, so the light theme uses the deep amber. */
+.ro-attn-chip {
+  background: color-mix(in srgb, var(--ro-amber-500) 20%, transparent);
+  color: var(--ro-amber-400);
+}
+.ro-portal[data-theme="light"] .ro-attn-chip,
+.ro-portal-admin[data-theme="light"] .ro-attn-chip,
+.ro-portal-trader[data-theme="light"] .ro-attn-chip {
+  background: color-mix(in srgb, var(--ro-amber-500) 16%, transparent);
+  color: var(--ro-amber-800);
+}
+
 .ro-portal-admin[data-theme="light"],
 .ro-portal-trader[data-theme="light"] {
   color-scheme: light;

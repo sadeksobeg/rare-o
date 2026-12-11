@@ -197,7 +197,7 @@ export function BrokerageConsole({
               الشراء يُفتح فقط إذا تجاوز السكور 60.
             </p>
           ) : (
-            <p className="rounded-xl border border-[color:color-mix(in_srgb,#e0a030_40%,var(--rad-bd))] bg-[color:color-mix(in_srgb,#e0a030_12%,transparent)] px-3 py-2 text-sm font-medium text-[#c98a1a]">
+            <p className="rounded-xl border border-[color:color-mix(in_srgb,#e0a030_40%,var(--rad-bd))] px-3 py-2 text-sm font-medium ro-attn-chip">
               بانتظار موافقة التاجر على التقرير — الشراء مقفول حتى يعلن موافقته أو رفضه.
             </p>
           )}

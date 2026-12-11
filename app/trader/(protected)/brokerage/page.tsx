@@ -132,12 +132,12 @@ export default async function TraderBrokeragePage() {
                   {attention ? (
                     <div className="mt-3 flex flex-wrap gap-2">
                       {photosOpen ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[rgba(224,160,48,.2)] px-3 py-1 text-xs font-bold text-[#c98a1a]">
+                        <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ro-attn-chip">
                           <CameraIcon className="size-3.5" aria-hidden />مطلوب منك صور
                         </span>
                       ) : null}
                       {waiting ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[rgba(224,160,48,.2)] px-3 py-1 text-xs font-bold text-[#c98a1a]">
+                        <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ro-attn-chip">
                           {r.status === "AWAITING_PAYMENT" ? (<><CardIcon className="size-3.5" aria-hidden />بانتظار دفعك</>) : t.brokerageNeedsYouChip}
                         </span>
                       ) : null}
