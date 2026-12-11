@@ -89,7 +89,7 @@ export const INSPECTION_RESULT_META: Record<
 > = {
   excellent: { label: "ممتاز", score: 100, color: "#2e9d6a", bg: "rgba(46,157,106,.16)" },
   good: { label: "جيد", score: 75, color: "#5b9bd5", bg: "rgba(91,155,213,.16)" },
-  note: { label: "ملاحظة", score: 50, color: "#c98a1a", bg: "rgba(224,160,48,.2)" },
+  note: { label: "ملاحظة", score: 50, color: "var(--ro-attn-fg)", bg: "var(--ro-attn-bg)" },
   defect: { label: "عيب", score: 20, color: "#e06060", bg: "rgba(220,80,80,.18)" },
   na: { label: "غير منطبق", score: 0, color: "#8a8090", bg: "rgba(138,128,144,.16)" },
 };
@@ -129,6 +129,6 @@ export function checklistScore(rows: InspectionRow[]): number | null {
 export const GRADE_META: Record<string, { label: string; color: string }> = {
   A: { label: "ممتازة", color: "#2e9d6a" },
   B: { label: "جيدة جداً", color: "#5b9bd5" },
-  C: { label: "مقبولة", color: "#c98a1a" },
+  C: { label: "مقبولة", color: "var(--ro-attn-fg)" },
   D: { label: "ضعيفة", color: "#e06060" },
 };

@@ -1683,17 +1683,21 @@ html[lang="en"] .ro-portal {
   background-image: none;
 }
 
-/* "Needs you" amber chips (brokerage). Light amber text is fine on the dark
-   canvas but too pale on cream, so the light theme uses the deep amber. */
-.ro-attn-chip {
-  background: color-mix(in srgb, var(--ro-amber-500) 20%, transparent);
-  color: var(--ro-amber-400);
+/* "Needs you" amber (brokerage chips, inspection "note"). Light amber text is
+   fine on the dark canvas but too pale on cream, so light uses deep amber. */
+:root {
+  --ro-attn-fg: var(--ro-amber-400);
+  --ro-attn-bg: color-mix(in srgb, var(--ro-amber-500) 20%, transparent);
 }
-.ro-portal[data-theme="light"] .ro-attn-chip,
-.ro-portal-admin[data-theme="light"] .ro-attn-chip,
-.ro-portal-trader[data-theme="light"] .ro-attn-chip {
-  background: color-mix(in srgb, var(--ro-amber-500) 16%, transparent);
-  color: var(--ro-amber-800);
+.ro-portal[data-theme="light"],
+.ro-portal-admin[data-theme="light"],
+.ro-portal-trader[data-theme="light"] {
+  --ro-attn-fg: var(--ro-amber-800);
+  --ro-attn-bg: color-mix(in srgb, var(--ro-amber-500) 16%, transparent);
+}
+.ro-attn-chip {
+  background: var(--ro-attn-bg);
+  color: var(--ro-attn-fg);
 }
 
 .ro-portal-admin[data-theme="light"],
@@ -4061,47 +4065,8 @@ body:has(.ro-portal-admin) {
   .ro-brokerage-card:hover { transform: none; }
 }
 
-/* Brokerage status pills � dark wells */
-.ro-portal[data-theme="dark"] [data-ro-brokerage-status] {
-  ring-color: transparent;
-}
-.ro-portal[data-theme="dark"] [data-ro-brokerage-status="SUBMITTED"],
-.ro-portal[data-theme="dark"] [data-ro-brokerage-status="INSPECTED"] {
-  background: color-mix(in srgb, var(--ro-plum-400) 22%, transparent);
-  color: var(--ro-accent-fg);
-}
-.ro-portal[data-theme="dark"] [data-ro-brokerage-status="AWAITING_PAYMENT"],
-.ro-portal[data-theme="dark"] [data-ro-brokerage-status="NEEDS_INFO"],
-.ro-portal[data-theme="dark"] [data-ro-brokerage-status="QUOTE_SENT"] {
-  background: var(--ro-warn-bg, color-mix(in srgb, #efb04a 18%, transparent));
-  color: var(--ro-warn, #efb04a);
-}
-.ro-portal[data-theme="dark"] [data-ro-brokerage-status="PAYMENT_CONFIRMED"] {
-  background: var(--ro-success-100, var(--ro-ok-bg));
-  color: var(--ro-success-700, var(--ro-ok));
-}
-.ro-portal[data-theme="dark"] [data-ro-brokerage-status="ACCEPTED"],
-.ro-portal[data-theme="dark"] [data-ro-brokerage-status="INSPECTION_SCHEDULED"],
-.ro-portal[data-theme="dark"] [data-ro-brokerage-status="SHIPPED"] {
-  background: color-mix(in srgb, #7eb6ff 18%, transparent);
-  color: #b9d6ff;
-}
-.ro-portal[data-theme="dark"] [data-ro-brokerage-status="APPROVED"],
-.ro-portal[data-theme="dark"] [data-ro-brokerage-status="PURCHASED"],
-.ro-portal[data-theme="dark"] [data-ro-brokerage-status="DELIVERED"] {
-  background: var(--ro-success-100, var(--ro-ok-bg));
-  color: var(--ro-success-700, var(--ro-ok));
-}
-.ro-portal[data-theme="dark"] [data-ro-brokerage-status="CLOSED"],
-.ro-portal[data-theme="dark"] [data-ro-brokerage-status="CANCELLED"] {
-  background: color-mix(in srgb, var(--ro-text) 8%, transparent);
-  color: var(--ro-text-muted);
-}
-.ro-portal[data-theme="dark"] [data-ro-brokerage-status="DECLINED"],
-.ro-portal[data-theme="dark"] [data-ro-brokerage-status="REJECTED"] {
-  background: var(--ro-danger-100, var(--ro-danger-bg));
-  color: var(--ro-danger-700, var(--ro-danger));
-}
+/* Brokerage status: the inner <Pill> carries its own tone in both themes, so
+   the wrapper span ([data-ro-brokerage-status]) stays unpainted. */
 
 /* VISION S10 � new/updated row plum flash (~400ms) */
 @keyframes ro-row-flash {

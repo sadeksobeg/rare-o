@@ -60,7 +60,7 @@ export function BrokerageAppointmentCard({
           {dateLine}
         </p>
         <p
-          className="rounded-full bg-[color:var(--rad-ac)] px-3 py-1 text-sm font-bold text-white tabular-nums"
+          className="rounded-full bg-[color:var(--rad-acf)] px-3 py-1 text-sm font-bold text-white tabular-nums"
           dir="ltr"
         >
           {timeLine}
