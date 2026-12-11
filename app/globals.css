@@ -4391,6 +4391,22 @@ body:not(:has([data-page="home"])) .ro-sf-wallpaper {
 
 /* Toasts: separate cards that stack one under another (never overlap), premium look. */
 [data-sonner-toaster] { --width: 380px; }
+/* Phones: sonner's own RTL phone rule pushed the stack past the left edge (long
+   upload messages were cut off). Pin it inside the screen, above the bottom tab bar. */
+@media (max-width: 600px) {
+  [data-sonner-toaster][data-sonner-toaster] {
+    left: max(12px, env(safe-area-inset-left)) !important;
+    right: max(12px, env(safe-area-inset-right)) !important;
+    bottom: calc(84px + env(safe-area-inset-bottom)) !important;
+    width: auto !important;
+    transform: none !important;
+  }
+  [data-sonner-toaster][data-sonner-toaster] [data-sonner-toast] {
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+  }
+}
 [data-sonner-toast].rad-toast {
   border-radius: 18px;
   padding: 14px 16px;
