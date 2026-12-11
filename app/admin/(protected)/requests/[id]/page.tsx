@@ -1,3 +1,4 @@
+import { ChannelRecordLink } from "@/components/admin/staff/channel-record-link";
 import { Check as CheckIcon } from "lucide-react";
 import Link from "next/link";
 import {
@@ -167,6 +168,7 @@ export default async function AdminRequestDetailPage({
   return (
     <section data-admin-request-detail="" className="pb-8">
       <DetailBack href="/admin/requests">{a.requests}</DetailBack>
+      <ChannelRecordLink type="retail" id={request.id} label={request.reference} locale={locale} />
 
       <DetailHeader
         reference={request.reference}
