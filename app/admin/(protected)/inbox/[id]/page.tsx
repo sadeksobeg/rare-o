@@ -57,6 +57,7 @@ export default async function AdminWhatsAppConversationPage({
         audits={audits}
         dict={dict}
         locale={locale}
+        readOnly={readOnly}
       />
     </>
   );

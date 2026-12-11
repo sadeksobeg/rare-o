@@ -24,7 +24,10 @@ export function RadContextPanel({
   audits,
   dict,
   locale,
+  readOnly = false,
 }: {
+  /** Support: show everything, change nothing (the server refuses it anyway). */
+  readOnly?: boolean;
   conversation: InboxConversationDetail;
   context: BusinessContextView;
   suggestions: CrmPartySuggestResult;
@@ -101,10 +104,11 @@ export function RadContextPanel({
           locale={locale}
           defaultCustomerName={conversation.name ?? ""}
           maskedPhone={maskedPhone}
+          readOnly={readOnly}
         />
       </section>
 
-      <RelatedRecords conversationId={conversation.id} dict={dict} />
+      <RelatedRecords conversationId={conversation.id} dict={dict} readOnly={readOnly} />
 
       <section className="rad-xp-card">
         <h3>
@@ -118,6 +122,7 @@ export function RadContextPanel({
           notes={conversation.notes}
           ib={ib}
           locale={locale}
+          readOnly={readOnly}
         />
       </section>
 
@@ -133,6 +138,7 @@ export function RadContextPanel({
           tags={conversation.tags}
           ib={ib}
           inbox={dict.inbox}
+          readOnly={readOnly}
         />
       </section>
     </aside>

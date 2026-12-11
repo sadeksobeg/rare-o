@@ -20,9 +20,12 @@ type Item = {
 export async function RelatedRecords({
   conversationId,
   dict,
+  readOnly = false,
 }: {
   conversationId: string;
   dict: Dictionary;
+  /** Support reads only: no re-link button. */
+  readOnly?: boolean;
 }) {
   const conv = await prisma.whatsAppConversation.findUnique({
     where: { id: conversationId },
@@ -99,7 +102,7 @@ export async function RelatedRecords({
               </span>
               {current ? (
                 <span className="rad-chipl rad-ok shrink-0">المرتبط</span>
-              ) : (
+              ) : readOnly ? null : (
                 <RelinkButton conversationId={conversationId} linkType={it.type} linkId={it.id} />
               )}
             </li>
