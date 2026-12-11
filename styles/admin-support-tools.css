@@ -1,0 +1,124 @@
+/* ===================================================================
+   Support tools: security-log view, stuck items, stock check, media
+   check, restore bin. Colours come from the --rad-* tokens only.
+   =================================================================== */
+
+/* ---------- security log ---------- */
+.rad-audit__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+.rad-audit__filters label {
+  display: grid;
+  gap: 4px;
+  min-width: 140px;
+  font-size: 12px;
+  color: var(--rad-tx3);
+}
+.rad-audit__filters .rad-inp {
+  height: 40px;
+}
+.rad-audit__grow {
+  flex: 1 1 220px;
+}
+.rad-audit__btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rad-audit__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rad-audit__row {
+  display: grid;
+  grid-template-columns: 9.5rem 9rem minmax(10rem, 1fr) minmax(8rem, 1fr) minmax(10rem, 1.4fr);
+  align-items: start;
+  gap: 12px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--rad-bd);
+  font-size: 13px;
+}
+.rad-audit__row:first-child {
+  border-top: 0;
+}
+.rad-audit__when {
+  color: var(--rad-tx3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.rad-audit__who a,
+.rad-audit__target a {
+  color: var(--rad-ac);
+  text-underline-offset: 3px;
+}
+.rad-audit__who a:hover,
+.rad-audit__target a:hover {
+  text-decoration: underline;
+}
+.rad-audit__what {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--rad-tx);
+}
+.rad-audit__target {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+}
+.rad-audit__meta {
+  min-width: 0;
+  font-size: 12px;
+  color: var(--rad-tx3);
+}
+.rad-audit__meta summary {
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-height: 24px;
+}
+.rad-audit__meta pre {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  max-height: 260px;
+  overflow: auto;
+  border-radius: 10px;
+  background: var(--rad-surface3);
+  color: var(--rad-tx2);
+  font-size: 11.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+@media (max-width: 900px) {
+  .rad-audit__row {
+    grid-template-columns: 1fr auto;
+    gap: 4px 12px;
+  }
+  .rad-audit__when {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: end;
+  }
+  .rad-audit__who {
+    grid-column: 1;
+    grid-row: 1;
+    font-weight: 600;
+  }
+  .rad-audit__what,
+  .rad-audit__target,
+  .rad-audit__meta {
+    grid-column: 1 / -1;
+  }
+  .rad-audit__filters label {
+    flex: 1 1 45%;
+    min-width: 0;
+  }
+}

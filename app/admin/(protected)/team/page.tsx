@@ -4,55 +4,27 @@ import { RoleSelect } from "@/components/admin/staff/role-select";
 import { StaffCreateButton } from "@/components/admin/staff/staff-create-button";
 import { AccountActions } from "@/components/admin/staff/account-actions";
 import { accountCopy } from "@/lib/staff/account-copy";
+import { AuditLogView } from "@/components/admin/support/audit-log-view";
+import { auditFiltersFrom } from "@/lib/staff/audit-query";
 import { staffCopy } from "@/lib/staff/copy";
 import { getAdminRole, isAdminRole } from "@/lib/staff/roles";
 import { Avatar, Card, Pill } from "@/components/ui-kit";
 import { getAdminSession } from "@/lib/auth/admin-session";
 import { prisma } from "@/lib/db/prisma";
 import { getRequestDictionary } from "@/lib/i18n/server";
-import { formatDate, formatRelative } from "@/lib/i18n/format";
+import { formatRelative } from "@/lib/i18n/format";
 import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-function summarizeMeta(metaJson: string): string | null {
-  try {
-    const parsed = JSON.parse(metaJson || "{}") as Record<string, unknown>;
-    const keys = Object.keys(parsed);
-    if (keys.length === 0) return null;
-    return keys
-      .slice(0, 4)
-      .map((k) => {
-        const v = parsed[k];
-        if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") {
-          return `${k}=${String(v)}`;
-        }
-        return k;
-      })
-      .join(" · ");
-  } catch {
-    return null;
-  }
-}
-
-function targetHref(target: string): string | null {
-  if (!target) return null;
-  if (target.startsWith("customer:")) {
-    return `/admin/customers/${target.slice("customer:".length)}`;
-  }
-  if (target.startsWith("trader:")) {
-    return `/admin/traders/${target.slice("trader:".length)}`;
-  }
-  if (target.startsWith("/admin/")) return target;
-  return null;
-}
-
 export default async function AdminTeamPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; action?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { tab: tabRaw, action: actionFilter } = await searchParams;
+  const sp = await searchParams;
+  const tabRaw = typeof sp.tab === "string" ? sp.tab : undefined;
+  const auditFilters = auditFiltersFrom(sp);
   const tab = tabRaw === "audit" ? "audit" : "team";
   const { locale, dict } = await getRequestDictionary();
   const u = dict.adminUi;
@@ -60,7 +32,7 @@ export default async function AdminTeamPage({
   const sc = staffCopy(locale);
   const isSupport = session ? (await getAdminRole(session.sub)) === "support" : false;
 
-  const [admins, audits, auditTotal] = await Promise.all([
+  const [admins, auditTotal] = await Promise.all([
     prisma.adminUser.findMany({
       orderBy: { createdAt: "asc" },
       select: {
@@ -74,18 +46,7 @@ export default async function AdminTeamPage({
         disabledReason: true,
       },
     }),
-    prisma.adminAuditLog.findMany({
-      where: actionFilter?.trim()
-        ? { action: { contains: actionFilter.trim() } }
-        : undefined,
-      orderBy: { createdAt: "desc" },
-      take: 80,
-    }),
-    prisma.adminAuditLog.count(
-      actionFilter?.trim()
-        ? { where: { action: { contains: actionFilter.trim() } } }
-        : undefined
-    ),
+    prisma.adminAuditLog.count(),
   ]);
 
   const adminById = new Map(admins.map((a) => [a.id, a]));
@@ -283,127 +244,7 @@ export default async function AdminTeamPage({
           </p>
         </Card>
       ) : (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <form className="flex flex-wrap gap-2" role="search">
-              <input type="hidden" name="tab" value="audit" />
-              <input
-                name="action"
-                defaultValue={actionFilter ?? ""}
-                placeholder={u.teamAuditFilter}
-                aria-label={u.teamAuditFilter}
-                className="rad-inp h-10 max-w-xs"
-                dir="ltr"
-              />
-              <button type="submit" className="rad-btn rad-pri rad-sm">
-                {u.search}
-              </button>
-            </form>
-            <a
-              href={`/api/admin/audit-export${actionFilter?.trim() ? `?action=${encodeURIComponent(actionFilter.trim())}` : ""}`}
-              className="rad-btn rad-gh rad-sm"
-            >
-              {u.teamAuditExport}
-            </a>
-          </div>
-          <p className="text-xs" style={{ color: "var(--rad-tx3)" }}>
-            {u.teamAuditCount.replace("{n}", String(auditTotal))}
-          </p>
-          <Card padded={false} className="overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="min-w-full text-sm">
-                <thead
-                  className="border-b text-xs"
-                  style={{
-                    borderColor: "var(--rad-bd)",
-                    color: "var(--rad-tx3)",
-                  }}
-                >
-                  <tr>
-                    <th className="px-4 py-3 text-start font-medium">
-                      {locale === "ar" ? "متى" : "When"}
-                    </th>
-                    <th className="px-4 py-3 text-start font-medium">
-                      {locale === "ar" ? "من" : "Who"}
-                    </th>
-                    <th className="px-4 py-3 text-start font-medium">
-                      {locale === "ar" ? "الإجراء" : "Action"}
-                    </th>
-                    <th className="px-4 py-3 text-start font-medium">
-                      {locale === "ar" ? "الهدف" : "Target"}
-                    </th>
-                    <th className="px-4 py-3 text-start font-medium">
-                      {u.teamAuditMeta}
-                    </th>
-                    <th className="px-4 py-3 text-start font-medium">
-                      {u.teamAuditIp}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {audits.map((row) => {
-                    const who = row.adminId
-                      ? adminById.get(row.adminId)?.email ?? row.adminId
-                      : "—";
-                    const href = targetHref(row.target);
-                    const meta = summarizeMeta(row.metaJson);
-                    return (
-                      <tr
-                        key={row.id}
-                        className="border-t"
-                        style={{ borderColor: "var(--rad-bd)" }}
-                      >
-                        <td
-                          className="px-4 py-3"
-                          style={{ color: "var(--rad-tx3)" }}
-                        >
-                          {formatDate(row.createdAt, locale, {
-                            dateStyle: "short",
-                            timeStyle: "short",
-                          })}
-                        </td>
-                        <td className="px-4 py-3" dir="ltr">
-                          {who}
-                        </td>
-                        <td className="px-4 py-3 font-mono text-xs" dir="ltr">
-                          {row.action}
-                        </td>
-                        <td className="px-4 py-3 font-mono text-xs" dir="ltr">
-                          {href ? (
-                            <Link
-                              href={href}
-                              className="underline-offset-2 hover:underline"
-                              style={{ color: "var(--rad-ac)" }}
-                            >
-                              {row.target}
-                            </Link>
-                          ) : (
-                            row.target || "—"
-                          )}
-                        </td>
-                        <td
-                          className="max-w-[14rem] truncate px-4 py-3 text-xs"
-                          style={{ color: "var(--rad-tx3)" }}
-                          dir="ltr"
-                          title={meta ?? undefined}
-                        >
-                          {meta || "—"}
-                        </td>
-                        <td
-                          className="px-4 py-3 font-mono text-xs"
-                          style={{ color: "var(--rad-tx3)" }}
-                          dir="ltr"
-                        >
-                          {row.ip || "—"}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </Card>
-        </div>
+        <AuditLogView filters={auditFilters} admins={admins} locale={locale} />
       )}
     </section>
   );
