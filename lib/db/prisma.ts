@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import { noteQuery } from "../ops/slow-queries";
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
@@ -9,12 +10,26 @@ function datasourceUrl() {
   return `${raw}${sep}connect_timeout=5&pool_timeout=8`;
 }
 
-export const prisma =
-  globalForPrisma.prisma ??
-  new PrismaClient({
+function createClient(): PrismaClient {
+  const client = new PrismaClient({
     datasourceUrl: datasourceUrl() || undefined,
-    log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
+    log: [
+      ...((process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"]) as ("error" | "warn")[]).map((level) => ({
+        emit: "stdout" as const,
+        level,
+      })),
+      // Timing only: slow SQL shapes go to the support Performance tab (values are never kept).
+      { emit: "event" as const, level: "query" as const },
+    ],
   });
+  (client as unknown as { $on: (e: "query", cb: (ev: { duration: number; query: string; target: string }) => void) => void }).$on(
+    "query",
+    (ev) => noteQuery(ev.duration, ev.query, ev.target)
+  );
+  return client;
+}
+
+export const prisma = globalForPrisma.prisma ?? createClient();
 
 if (process.env.NODE_ENV !== "production") {
   globalForPrisma.prisma = prisma;

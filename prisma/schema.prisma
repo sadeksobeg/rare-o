@@ -1702,3 +1702,36 @@ model AtelierPresentation {
   @@index([status])
   @@index([orderReference])
 }
+
+/// A copy of a product's editable fields taken before each change, so a
+/// mistaken edit (price, text, status) can be put back. Stock piles are never
+/// part of a revision: they move only through the stock ledger.
+model ProductRevision {
+  id        String   @id @default(cuid())
+  productId String
+  /// edit | status | restore
+  reason    String
+  snapshot  Json
+  adminId   String?
+  createdAt DateTime @default(now())
+
+  @@index([productId, createdAt])
+}
+
+/// Restore bin: the full row of something deleted from the admin (category,
+/// promo slide, product picture), kept so support can put it back.
+model DeletedRecord {
+  id           String    @id @default(cuid())
+  /// category | promo_band | product_image
+  entity       String
+  entityId     String
+  label        String    @default("")
+  snapshot     Json
+  deletedById  String?
+  deletedAt    DateTime  @default(now())
+  restoredAt   DateTime?
+  restoredById String?
+
+  @@index([entity, deletedAt])
+  @@index([deletedAt])
+}

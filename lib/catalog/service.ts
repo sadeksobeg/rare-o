@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db/prisma";
+import { binRecord, snapshotProduct } from "@/lib/ops/recycle";
 import { containsCI } from "@/lib/db/search";
 import { recordPileChanges } from "@/lib/inventory/ledger";
 import type { ProductUpsertInput } from "@/lib/validation/schemas";
@@ -318,6 +319,7 @@ export async function updateProduct(id: string, input: ProductUpsertInput) {
       "product_edit"
     );
   }
+  await snapshotProduct(id, "edit");
   let availability = input.availability;
   if (input.stockQuantity === 0) availability = "unavailable";
   else if (input.stockQuantity != null && input.stockQuantity > 0 && (before?.stockQuantity ?? 1) <= 0) {
@@ -418,5 +420,8 @@ export async function deleteCategory(id: string) {
   if (!existing) throw new Error("INVALID_CATEGORY");
   if (isProtectedCategorySlug(existing.slug)) throw new Error("CATEGORY_LAUNCH");
   if (existing._count.products > 0) throw new Error("CATEGORY_HAS_PRODUCTS");
+  const { _count: _n, ...row } = existing;
+  void _n;
+  await binRecord("category", id, existing.nameAr || existing.nameEn || existing.slug, row);
   return prisma.category.delete({ where: { id } });
 }

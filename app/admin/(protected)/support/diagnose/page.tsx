@@ -111,7 +111,7 @@ export default async function SupportDiagnosePage({
       {tab === "stock" ? await StockTab({ ar, locale, q: str("q") }) : null}
       {tab === "media" ? await MediaTab({ ar }) : null}
       {tab === "backups" ? await BackupsTab({ ar, locale, now }) : null}
-      {tab === "restore" || tab === "perf" ? <DiagnoseExtraTabs tab={tab} ar={ar} locale={locale} /> : null}
+      {tab === "restore" || tab === "perf" ? <DiagnoseExtraTabs tab={tab} ar={ar} locale={locale} result={str("r") || undefined} /> : null}
     </section>
   );
 }

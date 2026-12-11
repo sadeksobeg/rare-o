@@ -1,4 +1,5 @@
 import { mkdir, unlink, writeFile } from "node:fs/promises";
+import { binRecord } from "@/lib/ops/recycle";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
 import sharp from "sharp";
@@ -305,16 +306,10 @@ export async function removeProductImage(
   const image = await prisma.productImage.findUnique({ where: { id: imageId } });
   if (!image) return { ok: false, error: "NOT_FOUND" };
 
+  // The row goes to the restore bin and the file stays on disk, so support can
+  // put the picture back exactly as it was.
+  await binRecord("product_image", imageId, image.path.split("/").pop() ?? image.path, image);
   await prisma.productImage.delete({ where: { id: imageId } });
-
-  if (image.path.startsWith("/uploads/")) {
-    const abs = path.join(process.cwd(), "public", image.path.replace(/^\//, ""));
-    try {
-      await unlink(abs);
-    } catch {
-      // file may already be gone
-    }
-  }
 
   return { ok: true };
 }

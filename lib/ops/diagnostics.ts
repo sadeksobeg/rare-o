@@ -181,7 +181,9 @@ export async function mediaReport(force = false): Promise<MediaReport> {
   const rows = await prisma.productImage.findMany({
     select: { id: true, productId: true, path: true, stagePath: true, blurPath: true, product: { select: { nameAr: true } } },
   });
-  const referenced = new Set<string>();
+  // Pictures in the restore bin keep their files: they are not orphans.
+  const { binnedImagePaths } = await import("@/lib/ops/recycle");
+  const referenced = new Set<string>(await binnedImagePaths().catch(() => new Set<string>()));
   const missing: MediaReport["missing"] = [];
   for (const r of rows) {
     for (const [field, p] of [["path", r.path], ["stagePath", r.stagePath], ["blurPath", r.blurPath]] as const) {

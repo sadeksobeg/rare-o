@@ -573,6 +573,10 @@ export async function adminQuickSetProductStatusAction(
     }
   }
 
+  if (product.status !== nextStatus) {
+    const { snapshotProduct } = await import("@/lib/ops/recycle");
+    await snapshotProduct(id, "status");
+  }
   await prisma.product.update({
     where: { id },
     data: { status: nextStatus },

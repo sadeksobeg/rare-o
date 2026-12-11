@@ -1,3 +1,4 @@
+import { ProductVersions } from "@/components/admin/support/product-versions";
 import { ChannelRecordLink } from "@/components/admin/staff/channel-record-link";
 import { TriangleAlert as WarnIcon } from "lucide-react";
 import { notFound } from "next/navigation";
@@ -227,6 +228,9 @@ export default async function EditProductPage({
               />
 
         </div>
+      </div>
+      <div className="mt-6">
+        <ProductVersions productId={product.id} locale={locale} />
       </div>
     </section>
   );
