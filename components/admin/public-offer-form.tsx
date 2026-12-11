@@ -371,7 +371,6 @@ export function PublicOfferForm({
         <form
           action={action}
           className="space-y-5"
-          encType="multipart/form-data"
           onChange={() => setDirty(true)}
         >
           {offer ? <input type="hidden" name="id" value={offer.id} /> : null}

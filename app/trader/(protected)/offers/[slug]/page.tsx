@@ -51,17 +51,17 @@ export default async function TraderOfferDetailPage({
         backLabel={t.offersBack}
       />
 
-      {frames.length > 0 ? (
-        <Reveal variant="scale" className="max-w-xl">
-          <OfferGallery frames={frames} title={title || offer.slug} />
-        </Reveal>
-      ) : null}
-
       {offer.traderPrice != null ? (
-        <Reveal delayMs={60}>
+        <Reveal delayMs={0}>
           <div className="rad-card max-w-2xl p-5">
             <OfferTraderPrice price={offer.traderPrice} currency={offer.traderCurrency} locale={locale} large />
           </div>
+        </Reveal>
+      ) : null}
+
+      {frames.length > 0 ? (
+        <Reveal variant="scale" className="max-w-xl">
+          <OfferGallery frames={frames} title={title || offer.slug} />
         </Reveal>
       ) : null}
 
