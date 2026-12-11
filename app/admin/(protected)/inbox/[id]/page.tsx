@@ -32,7 +32,10 @@ export default async function AdminWhatsAppConversationPage({
   if (!raw) notFound();
   const conversation = applyPhoneVisibility(raw, full);
 
-  if (conversation.unreadCount > 0) {
+  // `full` is false only for support, which reads the inbox without touching
+  // it: opening a conversation must not hide its unread messages from the owner.
+  const readOnly = !full;
+  if (!readOnly && conversation.unreadCount > 0) {
     await markConversationRead(conversation.id);
   }
 
@@ -44,6 +47,7 @@ export default async function AdminWhatsAppConversationPage({
         health={health}
         dict={dict}
         locale={locale}
+        readOnly={readOnly}
       />
       <RadContextPanel
         key="context"

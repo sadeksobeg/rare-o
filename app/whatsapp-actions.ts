@@ -1,5 +1,6 @@
 "use server";
 
+import { isSupportViewer, SUPPORT_READ_ONLY } from "@/lib/staff/roles";
 import { applyPhoneVisibility, viewerSeesFullPhones } from "@/lib/whatsapp/messaging/phone-visibility";
 
 import { revalidatePath } from "next/cache";
@@ -128,11 +129,13 @@ export async function adminGetInboxHealthAction(): Promise<
 export async function adminMarkInboxConversationReadAction(
   conversationId: string
 ): Promise<ActionResult> {
+  let viewer;
   try {
-    await requireAdminSession();
+    viewer = await requireAdminSession();
   } catch (e) {
     return handleAdminSessionError(e, "UNAUTHORIZED");
   }
+  if (await isSupportViewer(viewer.sub)) return { ok: false, error: SUPPORT_READ_ONLY };
   const ok = await markConversationRead(conversationId);
   if (!ok) return { ok: false, error: "NOT_FOUND" };
   revalidatePath("/admin/inbox");
@@ -165,6 +168,7 @@ export async function adminSendWhatsAppTextAction(
   } catch (e) {
     return handleAdminSessionError(e, "UNAUTHORIZED");
   }
+  if (await isSupportViewer(session.sub)) return { ok: false, error: SUPPORT_READ_ONLY };
 
   const conversationId = String(formData.get("conversationId") || "").trim();
   const text = String(formData.get("text") || "");
@@ -302,6 +306,7 @@ export async function adminSendWhatsAppMediaAction(
   } catch (e) {
     return handleAdminSessionError(e, "UNAUTHORIZED");
   }
+  if (await isSupportViewer(session.sub)) return { ok: false, error: SUPPORT_READ_ONLY };
 
   const conversationId = String(formData.get("conversationId") || "").trim();
   const clientRequestId =
@@ -396,6 +401,7 @@ export async function adminSetWhatsAppCrmPartyAction(
   } catch (e) {
     return handleAdminSessionError(e, "UNAUTHORIZED");
   }
+  if (await isSupportViewer(session.sub)) return { ok: false, error: SUPPORT_READ_ONLY };
 
   const conversationId = String(formData.get("conversationId") || "").trim();
   const customerIdRaw = formData.get("customerId");
@@ -476,6 +482,7 @@ export async function adminLinkWhatsAppConversationAction(
   } catch (e) {
     return handleAdminSessionError(e, "UNAUTHORIZED");
   }
+  if (await isSupportViewer(session.sub)) return { ok: false, error: SUPPORT_READ_ONLY };
 
   const conversationId = String(formData.get("conversationId") || "").trim();
   const linkType = String(formData.get("linkType") || "").trim();
@@ -509,6 +516,7 @@ export async function adminUnlinkWhatsAppConversationAction(
   } catch (e) {
     return handleAdminSessionError(e, "UNAUTHORIZED");
   }
+  if (await isSupportViewer(session.sub)) return { ok: false, error: SUPPORT_READ_ONLY };
 
   const conversationId = String(formData.get("conversationId") || "").trim();
   const result = await clearConversationBusinessLink({
@@ -549,11 +557,13 @@ export async function adminGetBusinessContextAction(
 export async function adminRetryWhatsAppMessageAction(
   formData: FormData
 ): Promise<ActionResult & { data?: { messageId: string; status: string } }> {
+  let viewer;
   try {
-    await requireAdminSession();
+    viewer = await requireAdminSession();
   } catch (e) {
     return handleAdminSessionError(e, "UNAUTHORIZED");
   }
+  if (await isSupportViewer(viewer.sub)) return { ok: false, error: SUPPORT_READ_ONLY };
 
   const messageId = String(formData.get("messageId") || "").trim();
   if (!messageId) return { ok: false, error: "INVALID_INPUT" };
@@ -742,11 +752,13 @@ export async function adminRequestWhatsAppPairingAction(
   phone: string,
   wantQr = false
 ): Promise<ActionResult> {
+  let viewer;
   try {
-    await requireAdminSession();
+    viewer = await requireAdminSession();
   } catch (e) {
     return handleAdminSessionError(e, "UNAUTHORIZED");
   }
+  if (await isSupportViewer(viewer.sub)) return { ok: false, error: SUPPORT_READ_ONLY };
 
   const digits = normalizePairingPhone(String(phone ?? ""));
   if (!digits) return { ok: false, error: "INVALID_PHONE" };
@@ -780,11 +792,13 @@ export async function adminWhatsAppReconnectAction(): Promise<ActionResult> {
 }
 
 export async function adminWhatsAppLogoutAction(): Promise<ActionResult> {
+  let viewer;
   try {
-    await requireAdminSession();
+    viewer = await requireAdminSession();
   } catch (e) {
     return handleAdminSessionError(e, "UNAUTHORIZED");
   }
+  if (await isSupportViewer(viewer.sub)) return { ok: false, error: SUPPORT_READ_ONLY };
 
   if (isFakeWhatsAppAdapter()) {
     await applyFakeLogout();
@@ -806,6 +820,7 @@ export async function adminAddInboxNoteAction(
   } catch (e) {
     return handleAdminSessionError(e, "UNAUTHORIZED");
   }
+  if (await isSupportViewer(session.sub)) return { ok: false, error: SUPPORT_READ_ONLY };
   const conversationId = String(formData.get("conversationId") || "").trim();
   const body = String(formData.get("body") || "").trim();
   if (!conversationId) return { ok: false, error: "INVALID_INPUT" };
@@ -825,11 +840,13 @@ export async function adminAddInboxNoteAction(
 export async function adminAddInboxTagAction(
   formData: FormData
 ): Promise<ActionResult & { data?: { tags: string[] } }> {
+  let viewer;
   try {
-    await requireAdminSession();
+    viewer = await requireAdminSession();
   } catch (e) {
     return handleAdminSessionError(e, "UNAUTHORIZED");
   }
+  if (await isSupportViewer(viewer.sub)) return { ok: false, error: SUPPORT_READ_ONLY };
   const conversationId = String(formData.get("conversationId") || "").trim();
   const tag = String(formData.get("tag") || "").trim();
   if (!conversationId || !tag) return { ok: false, error: "INVALID_INPUT" };
@@ -842,11 +859,13 @@ export async function adminAddInboxTagAction(
 export async function adminRemoveInboxTagAction(
   formData: FormData
 ): Promise<ActionResult & { data?: { tags: string[] } }> {
+  let viewer;
   try {
-    await requireAdminSession();
+    viewer = await requireAdminSession();
   } catch (e) {
     return handleAdminSessionError(e, "UNAUTHORIZED");
   }
+  if (await isSupportViewer(viewer.sub)) return { ok: false, error: SUPPORT_READ_ONLY };
   const conversationId = String(formData.get("conversationId") || "").trim();
   const tag = String(formData.get("tag") || "").trim();
   if (!conversationId || !tag) return { ok: false, error: "INVALID_INPUT" };
@@ -876,6 +895,7 @@ export async function adminSetOutboundKillSwitchAction(
   } catch (e) {
     return handleAdminSessionError(e, "UNAUTHORIZED");
   }
+  if (await isSupportViewer(session.sub)) return { ok: false, error: SUPPORT_READ_ONLY };
   const raw = String(formData.get("enabled") || "").trim().toLowerCase();
   const enabled = raw === "1" || raw === "true" || raw === "yes" || raw === "on";
   const reason = String(formData.get("reason") || "").trim().slice(0, 240);
@@ -904,11 +924,13 @@ export async function adminSetOutboundKillSwitchAction(
 export async function adminSetOutboundGlobalRateAction(
   formData: FormData
 ): Promise<ActionResult & { data?: { perMin: number } }> {
+  let viewer;
   try {
-    await requireAdminSession();
+    viewer = await requireAdminSession();
   } catch (e) {
     return handleAdminSessionError(e, "UNAUTHORIZED");
   }
+  if (await isSupportViewer(viewer.sub)) return { ok: false, error: SUPPORT_READ_ONLY };
   const raw = String(formData.get("perMin") || "").trim();
   const perMin = Number.parseInt(raw, 10);
   if (!Number.isFinite(perMin) || perMin < 1 || perMin > 120) {
@@ -928,11 +950,13 @@ export async function adminSetOutboundGlobalRateAction(
 export async function adminMarkInboxUnreadAction(
   formData: FormData
 ): Promise<ActionResult> {
+  let viewer;
   try {
-    await requireAdminSession();
+    viewer = await requireAdminSession();
   } catch (e) {
     return handleAdminSessionError(e, "UNAUTHORIZED");
   }
+  if (await isSupportViewer(viewer.sub)) return { ok: false, error: SUPPORT_READ_ONLY };
   const conversationId = String(formData.get("conversationId") || "").trim();
   if (!conversationId) return { ok: false, error: "INVALID_INPUT" };
   const result = await markConversationUnread(conversationId);
@@ -946,11 +970,13 @@ export async function adminMarkInboxUnreadAction(
 export async function adminArchiveInboxConversationAction(
   formData: FormData
 ): Promise<ActionResult> {
+  let viewer;
   try {
-    await requireAdminSession();
+    viewer = await requireAdminSession();
   } catch (e) {
     return handleAdminSessionError(e, "UNAUTHORIZED");
   }
+  if (await isSupportViewer(viewer.sub)) return { ok: false, error: SUPPORT_READ_ONLY };
   const conversationId = String(formData.get("conversationId") || "").trim();
   const archived =
     String(formData.get("archived") || "true").toLowerCase() !== "false";
@@ -966,11 +992,13 @@ export async function adminArchiveInboxConversationAction(
 export async function adminMuteInboxConversationAction(
   formData: FormData
 ): Promise<ActionResult> {
+  let viewer;
   try {
-    await requireAdminSession();
+    viewer = await requireAdminSession();
   } catch (e) {
     return handleAdminSessionError(e, "UNAUTHORIZED");
   }
+  if (await isSupportViewer(viewer.sub)) return { ok: false, error: SUPPORT_READ_ONLY };
   const conversationId = String(formData.get("conversationId") || "").trim();
   const muted =
     String(formData.get("muted") || "true").toLowerCase() !== "false";
@@ -993,6 +1021,7 @@ export async function adminBlockInboxConversationAction(
   } catch (e) {
     return handleAdminSessionError(e, "UNAUTHORIZED");
   }
+  if (await isSupportViewer(session.sub)) return { ok: false, error: SUPPORT_READ_ONLY };
   const conversationId = String(formData.get("conversationId") || "").trim();
   const blocked =
     String(formData.get("blocked") || "true").toLowerCase() !== "false";
@@ -1012,11 +1041,13 @@ export async function adminBlockInboxConversationAction(
 export async function adminHideInboxMessageAction(
   formData: FormData
 ): Promise<ActionResult> {
+  let viewer;
   try {
-    await requireAdminSession();
+    viewer = await requireAdminSession();
   } catch (e) {
     return handleAdminSessionError(e, "UNAUTHORIZED");
   }
+  if (await isSupportViewer(viewer.sub)) return { ok: false, error: SUPPORT_READ_ONLY };
   const messageId = String(formData.get("messageId") || "").trim();
   if (!messageId) return { ok: false, error: "INVALID_INPUT" };
   const result = await hideMessageForMe(messageId);
@@ -1071,6 +1102,7 @@ export async function adminUpsertQuickReplyAction(
   } catch (e) {
     return handleAdminSessionError(e, "UNAUTHORIZED");
   }
+  if (await isSupportViewer(session.sub)) return { ok: false, error: SUPPORT_READ_ONLY };
   const result = await upsertQuickReplyTemplate({
     id: String(formData.get("id") || "").trim() || undefined,
     titleAr: String(formData.get("titleAr") || ""),
@@ -1090,11 +1122,13 @@ export async function adminUpsertQuickReplyAction(
 export async function adminDeleteQuickReplyAction(
   formData: FormData
 ): Promise<ActionResult> {
+  let viewer;
   try {
-    await requireAdminSession();
+    viewer = await requireAdminSession();
   } catch (e) {
     return handleAdminSessionError(e, "UNAUTHORIZED");
   }
+  if (await isSupportViewer(viewer.sub)) return { ok: false, error: SUPPORT_READ_ONLY };
   const id = String(formData.get("id") || "").trim();
   if (!id) return { ok: false, error: "INVALID_INPUT" };
   const result = await deleteQuickReplyTemplate(id);
@@ -1150,6 +1184,7 @@ export async function adminSaveComposerDraftAction(
   } catch (e) {
     return handleAdminSessionError(e, "UNAUTHORIZED");
   }
+  if (await isSupportViewer(session.sub)) return { ok: false, error: SUPPORT_READ_ONLY };
   const conversationId = String(formData.get("conversationId") || "").trim();
   if (!conversationId) return { ok: false, error: "INVALID_INPUT" };
   await saveComposerDraft({
@@ -1217,6 +1252,7 @@ export async function adminCreateRetailRequestFromConversationAction(
   } catch (e) {
     return handleAdminSessionError(e, "UNAUTHORIZED");
   }
+  if (await isSupportViewer(session.sub)) return { ok: false, error: SUPPORT_READ_ONLY };
 
   const conversationId = String(formData.get("conversationId") || "").trim();
   if (!conversationId) return { ok: false, error: "VALIDATION" };

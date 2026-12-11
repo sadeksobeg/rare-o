@@ -19,6 +19,17 @@ export const getAdminRole = cache(async (adminId: string): Promise<AdminRole> =>
 });
 
 /**
+ * WhatsApp is read-only for support (the developer company): it may read the
+ * inbox, its health and reconnect the socket, but never message the client's
+ * customers, change a conversation, mark it read, or touch pairing / the kill
+ * switch. Server actions call this right after the session check.
+ */
+export const SUPPORT_READ_ONLY = "SUPPORT_READ_ONLY";
+export async function isSupportViewer(adminId: string): Promise<boolean> {
+  return (await getAdminRole(adminId)) === "support";
+}
+
+/**
  * Developer-company gate: accounts, roles, the support plan, the support
  * console, and private atelier presentations. The client (owner/admin) keeps
  * every operational admin page but cannot create or change accounts, nor edit
