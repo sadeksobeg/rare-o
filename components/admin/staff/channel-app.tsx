@@ -148,6 +148,11 @@ export function ChannelApp({
   const fmtDay = useMemo(() => new Intl.DateTimeFormat(locale === "ar" ? "ar-u-nu-latn" : "en-GB", { weekday: "long", day: "numeric", month: "long" }), [locale]);
   const rtf = useMemo(() => new Intl.RelativeTimeFormat(locale === "ar" ? "ar-u-nu-latn" : "en", { numeric: "auto" }), [locale]);
 
+  /** A message row’s top inside the thread (offsetTop would be relative to the page). */
+  const topIn = (el: HTMLElement) => {
+    const box = scroller.current!;
+    return el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+  };
   const nearBottom = () => {
     const el = scroller.current;
     return !el || el.scrollHeight - el.scrollTop - el.clientHeight < 160;
@@ -290,9 +295,9 @@ export function ChannelApp({
     const target = hash ? el.querySelector<HTMLElement>(`[data-mid="${CSS.escape(hash)}"]`) : null;
     const firstNew = el.querySelector<HTMLElement>("[data-first-new]");
     if (target) {
-      el.scrollTop = target.offsetTop - 80;
+      el.scrollTop = topIn(target) - 80;
       setHighlight(hash);
-    } else if (firstNew) el.scrollTop = firstNew.offsetTop - 24;
+    } else if (firstNew) el.scrollTop = topIn(firstNew) - 24;
     else el.scrollTop = el.scrollHeight;
   }, []);
   useEffect(() => {
@@ -314,7 +319,7 @@ export function ChannelApp({
   const jumpTo = (id: string) => {
     const el = scroller.current?.querySelector<HTMLElement>(`[data-mid="${CSS.escape(id)}"]`);
     if (!el || !scroller.current) return;
-    scroller.current.scrollTo({ top: el.offsetTop - 80, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    scroller.current.scrollTo({ top: topIn(el) - 80, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     setHighlight(id);
   };
 
