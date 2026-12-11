@@ -21,6 +21,34 @@ function FeatureRows({
             <b>
               {ar ? "ميزة" : "Feature"} {i + 1}
             </b>
+            <span className="sp-cms__move">
+              <button
+                type="button"
+                className="rad-btn rad-gh rad-sm"
+                disabled={i === 0}
+                aria-label={ar ? `رفع الميزة ${i + 1}` : `Move feature ${i + 1} up`}
+                onClick={() => {
+                  const next = [...value];
+                  [next[i - 1], next[i]] = [next[i]!, next[i - 1]!];
+                  onChange(next);
+                }}
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                className="rad-btn rad-gh rad-sm"
+                disabled={i === value.length - 1}
+                aria-label={ar ? `إنزال الميزة ${i + 1}` : `Move feature ${i + 1} down`}
+                onClick={() => {
+                  const next = [...value];
+                  [next[i + 1], next[i]] = [next[i]!, next[i + 1]!];
+                  onChange(next);
+                }}
+              >
+                ↓
+              </button>
+            </span>
             <button
               type="button"
               className="rad-btn rad-gh rad-sm"
