@@ -38,6 +38,7 @@ export function LoginForm({
   totpRequiredLabel,
   totpInvalidLabel,
   totpEnrollLabel,
+  accountDisabledLabel,
   children,
   totpLabel,
   returnTo,
@@ -79,6 +80,7 @@ export function LoginForm({
   totpRequiredLabel?: string;
   totpInvalidLabel?: string;
   totpEnrollLabel?: string;
+  accountDisabledLabel?: string;
   children?: React.ReactNode;
   totpLabel?: string;
   returnTo?: string;
@@ -160,7 +162,9 @@ export function LoginForm({
                     ? (totpInvalidLabel ?? totpLabel ?? state.error)
                     : state.error === "TOTP_ENROLL_REQUIRED"
                       ? (totpEnrollLabel ?? state.error)
-                      : state.error
+                      : state.error === "ACCOUNT_DISABLED"
+                        ? (accountDisabledLabel ?? loginErrorLabel ?? state.error)
+                        : state.error
             : null;
 
   const showTotp = Boolean(totpLabel) || forcedState === "2fa";

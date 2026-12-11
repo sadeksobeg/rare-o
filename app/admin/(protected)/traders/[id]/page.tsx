@@ -1,3 +1,4 @@
+import { ChannelRecordLink } from "@/components/admin/staff/channel-record-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
@@ -129,6 +130,7 @@ export default async function AdminTraderDetailPage({
           {u.traderBack}
         </Link>
       </p>
+      <ChannelRecordLink type="trader" id={trader.id} label={trader.displayName} locale={locale} />
 
       <PortalHeroStrip
         eyebrow={a.traders}

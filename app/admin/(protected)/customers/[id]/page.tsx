@@ -1,3 +1,4 @@
+import { ChannelRecordLink } from "@/components/admin/staff/channel-record-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MessageSquare, Package } from "lucide-react";
@@ -90,6 +91,7 @@ export default async function AdminCustomerDetailPage({
   return (
     <section data-admin-customer-detail="" className="pb-8">
       <DetailBack href="/admin/customers">{a.customers}</DetailBack>
+      <ChannelRecordLink type="customer" id={customer.id} label={customer.name} locale={locale} />
 
       <DetailHeader
         reference={customer.name}

@@ -126,7 +126,7 @@ export async function searchAdminCommand(
       kind: "customer" as const,
     })),
     ...traders.map((row) => ({
-      href: `/admin/traders`,
+      href: `/admin/traders/${row.id}`,
       title: row.displayName,
       subtitle: row.email,
       kind: "trader" as const,

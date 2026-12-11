@@ -1,5 +1,7 @@
 "use server";
 
+import { auditAdmin } from "@/lib/auth/admin-audit";
+
 import { randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -615,6 +617,7 @@ export async function adminNegotiateAction(
     revalidatePath("/admin/deals");
     revalidatePath("/trader");
     revalidatePath("/trader/notifications");
+    await auditAdmin("deal.negotiate", formData);
     return {
       ok: true,
       data: {
@@ -881,6 +884,7 @@ export async function adminCreateOfferDraftFromDealAction(
   });
   revalidatePath("/admin/offers");
   revalidatePath(`/admin/deals/${dealId}`);
+  await auditAdmin("offer.draft_from_deal", formData);
   redirect(`/admin/offers/${offer.id}`);
 }
 
@@ -905,6 +909,7 @@ export async function adminConfirmDealPaymentAction(
   revalidatePath(`/trader/deals/${dealId}`);
   revalidatePath("/admin/deals");
   revalidatePath("/trader/deals");
+  await auditAdmin("deal.payment", formData);
   return { ok: true };
 }
 
@@ -986,6 +991,7 @@ export async function adminSendDealInvoiceAction(
     );
     revalidatePath(`/admin/deals/${dealId}`);
     revalidatePath(`/trader/deals/${dealId}`);
+    await auditAdmin("deal.invoice", formData);
     return { ok: true, data: { notified, url } };
   } catch (e) {
     return { ok: false, error: dealMsg(e, "Failed") };
@@ -1071,6 +1077,7 @@ export async function adminUpdateDealShippingAction(
     ]);
     revalidatePath(`/admin/deals/${dealId}`);
     revalidatePath(`/trader/deals/${dealId}`);
+    await auditAdmin("deal.shipping", formData);
     return { ok: true, data: { notified } };
   } catch (e) {
     return { ok: false, error: dealMsg(e, "Failed") };
@@ -1095,6 +1102,7 @@ export async function adminCompleteDealAction(
     revalidatePath(`/trader/deals/${dealId}`);
     revalidatePath("/admin/deals");
     revalidatePath("/trader/deals");
+    await auditAdmin("deal.complete", formData);
     return { ok: true, data: { notified } };
   } catch (e) {
     return { ok: false, error: dealMsg(e, "Failed") };
@@ -1145,6 +1153,7 @@ export async function adminCancelDealAction(formData: FormData): Promise<ActionR
     revalidatePath(`/trader/deals/${dealId}`);
     revalidatePath("/admin/deals");
     revalidatePath("/trader/deals");
+    await auditAdmin("deal.cancel", formData);
     return { ok: true, data: { notified } };
   } catch (e) {
     return { ok: false, error: dealMsg(e, "Failed") };

@@ -1,5 +1,6 @@
 "use client";
 
+import { useChannelUnread } from "@/components/admin/staff/channel-unread";
 import {
   useEffect,
   useLayoutEffect,
@@ -108,6 +109,7 @@ export function RadSidebar({
   mobileOpen?: boolean;
 }) {
   const pathname = usePathname();
+  const liveChannel = useChannelUnread();
   const ch = useSearchParams().get("ch");
   const initial = userName.trim().slice(0, 1) || "?";
 
@@ -151,7 +153,7 @@ export function RadSidebar({
                 >
                   <Icon className="rad-ic" width={18} height={18} strokeWidth={1.5} aria-hidden />
                   <span className="rad-nl">{item.label}</span>
-                  {item.badge && item.badge > 0 ? (
+                  {(item.href === "/admin/channel" && liveChannel != null ? liveChannel : item.badge ?? 0) > 0 ? (
                     <span
                       className={cn(
                         "rad-nb rad-num",
@@ -160,7 +162,7 @@ export function RadSidebar({
                       )}
                       title={item.badgeTitle}
                     >
-                      {item.badge}
+                      {item.href === "/admin/channel" && liveChannel != null ? liveChannel : item.badge}
                     </span>
                   ) : null}
                 </PendingNavLink>

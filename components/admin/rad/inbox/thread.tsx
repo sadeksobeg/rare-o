@@ -127,11 +127,14 @@ export function RadThread({
   health,
   dict,
   locale,
+  readOnly = false,
 }: {
   conversation: InboxConversationDetail;
   health: InboxHealthView;
   dict: Dictionary;
   locale: Locale;
+  /** Support's view: no composer, nothing changes the conversation. */
+  readOnly?: boolean;
 }) {
   const ib = dict.ib;
   const router = useRouter();
@@ -1013,6 +1016,11 @@ export function RadThread({
           </button>
         ) : null}
 
+        {readOnly ? (
+          <div className="rad-cmp rad-cmp--ro" role="note">
+            <p>{locale === "ar" ? "واتساب للقراءة فقط لحساب الدعم الفني: لا إرسال ولا تعديل على المحادثات، ولا تُعلَّم مقروءة." : "WhatsApp is read-only for the support account: no sending, no changes, and conversations stay unread."}</p>
+          </div>
+        ) : (
         <div className="rad-cmp">
           {replyTo && mode === "reply" ? (
             <div className="rad-quote-strip">
@@ -1226,6 +1234,7 @@ export function RadThread({
             />
           ) : null}
         </div>
+        )}
       </section>
 
       <MediaPreviewDialog

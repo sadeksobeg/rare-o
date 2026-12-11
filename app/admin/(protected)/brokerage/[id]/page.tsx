@@ -1,3 +1,4 @@
+import { ChannelRecordLink } from "@/components/admin/staff/channel-record-link";
 import { notFound } from "next/navigation";
 import { MapPin, Package, User } from "lucide-react";
 import { TraderChatCard, loadTraderChatLinks } from "@/components/admin/trader-chat-card";
@@ -56,6 +57,7 @@ export default async function AdminBrokerageDetailPage({
       <DetailBack href="/admin/brokerage">
         {ar ? "الوساطة" : "Brokerage"}
       </DetailBack>
+      <ChannelRecordLink type="brokerage" id={row.id} label={row.reference} locale={locale} />
 
       <DetailHeader
         reference={row.reference}

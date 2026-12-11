@@ -301,6 +301,12 @@ model AdminUser {
   lastSeenIp         String    @default("")
   lastUserAgent      String    @default("")
   lastLoginAt        DateTime?
+  /// Set by support when an account must stop working (someone left, a
+  /// suspected compromise). A disabled account cannot sign in and every
+  /// session it holds is rejected; nothing it did is deleted.
+  disabledAt         DateTime?
+  disabledReason     String    @default("")
+  disabledById       String?
   createdAt          DateTime  @default(now())
 }
 
@@ -368,8 +374,58 @@ model StaffMessage {
   /// note | issue | done — lets support flag what needs the owner's eyes
   kind       String   @default("note")
   createdAt  DateTime @default(now())
+  /// The message this one answers (a thread under it)
+  parentId     String?
+  /// "" | urgent | high — how fast an issue needs eyes
+  priority     String    @default("")
+  /// A record this message is about: retail | wholesale | deal | product |
+  /// trader | customer | conversation | error, with a readable label.
+  refType      String    @default("")
+  refId        String    @default("")
+  refLabel     String    @default("")
+  resolvedById String?
+  resolvedAt   DateTime?
+  editedAt     DateTime?
+  /// Soft delete: the row stays (and in the audit log); the thread shows a stub.
+  deletedAt    DateTime?
+  deletedById  String?
+  /// Any change (edit, resolve, reopen, delete) — what live clients sync on
+  updatedAt    DateTime  @default(now()) @updatedAt
+  attachments  StaffMessageAttachment[]
 
   @@index([createdAt])
+  @@index([updatedAt])
+  @@index([parentId])
+  @@index([refType, refId])
+}
+
+/// Who has seen which team-channel message (read receipts).
+model StaffMessageRead {
+  messageId String
+  adminId   String
+  readAt    DateTime @default(now())
+
+  @@id([messageId, adminId])
+  @@index([adminId, readAt])
+}
+
+/// A file attached to a team-channel message. Stored outside public/
+/// (storage/uploads/staff) and served only to signed-in admins.
+model StaffMessageAttachment {
+  id         String        @id @default(cuid())
+  /// Null between upload and send; unsent uploads are never listed.
+  messageId  String?
+  message    StaffMessage? @relation(fields: [messageId], references: [id], onDelete: SetNull)
+  uploaderId String
+  fileName   String
+  mime       String
+  bytes      Int
+  storageKey String        @unique
+  width      Int?
+  height     Int?
+  createdAt  DateTime      @default(now())
+
+  @@index([messageId])
 }
 
 /// Last time each admin read the team channel (for the unread badge).
@@ -688,6 +744,29 @@ model WholesaleRequest {
   @@index([status])
   @@index([requestMode])
   @@index([stockHoldUntil])
+}
+
+/// Every change to a product's stock piles, so a wrong number can be traced:
+/// reservations, give-backs, manual edits and support's corrections.
+model StockMovement {
+  id        String   @id @default(cuid())
+  productId String
+  /// retail | offer | held
+  pool      String
+  /// Units added (positive) or taken (negative)
+  delta     Int
+  /// reserve | release | manual | product_edit | support_give_back
+  reason    String
+  /// retail | wholesale | "" — the order behind a reserve/release, when known
+  refType   String   @default("")
+  refId     String   @default("")
+  adminId   String?
+  /// The pile's value right after this change, when known
+  after     Int?
+  createdAt DateTime @default(now())
+
+  @@index([productId, createdAt])
+  @@index([createdAt])
 }
 
 /// How long an open order may keep its pieces before they return.
@@ -1622,4 +1701,56 @@ model AtelierPresentation {
 
   @@index([status])
   @@index([orderReference])
+}
+
+/// A copy of a product's editable fields taken before each change, so a
+/// mistaken edit (price, text, status) can be put back. Stock piles are never
+/// part of a revision: they move only through the stock ledger.
+model ProductRevision {
+  id        String   @id @default(cuid())
+  productId String
+  /// edit | status | restore
+  reason    String
+  snapshot  Json
+  adminId   String?
+  createdAt DateTime @default(now())
+
+  @@index([productId, createdAt])
+}
+
+/// Restore bin: the full row of something deleted from the admin (category,
+/// promo slide, product picture), kept so support can put it back.
+model DeletedRecord {
+  id           String    @id @default(cuid())
+  /// category | promo_band | product_image
+  entity       String
+  entityId     String
+  label        String    @default("")
+  snapshot     Json
+  deletedById  String?
+  deletedAt    DateTime  @default(now())
+  restoredAt   DateTime?
+  restoredById String?
+
+  @@index([entity, deletedAt])
+  @@index([deletedAt])
+}
+
+/// A device that asked for team-channel notifications while the app is closed
+/// (Web Push). The push carries no content: the device fetches the message
+/// itself over the signed-in session, so nothing readable passes through the
+/// browser vendor's push service.
+model AdminPushSubscription {
+  id        String    @id @default(cuid())
+  adminId   String
+  /// Push-service URL; only known vendors' hosts are accepted (no SSRF).
+  endpoint  String    @unique
+  p256dh    String    @default("")
+  auth      String    @default("")
+  userAgent String    @default("")
+  createdAt DateTime  @default(now())
+  lastOkAt  DateTime?
+  failCount Int       @default(0)
+
+  @@index([adminId])
 }

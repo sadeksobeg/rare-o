@@ -1852,6 +1852,7 @@ type Dict = {
     totpRequired: string;
     totpInvalid: string;
     totpEnrollRequired: string;
+    accountDisabled: string;
     totpEnrollButton: string;
     totpResetButton: string;
     totpDisableButton: string;
@@ -2919,7 +2920,7 @@ const ar: Dict = {
     categoryCreate: "فئة جديدة",
     categoryEdit: "تعديل الفئة",
     categoryDelete: "حذف",
-    categoryDeleteConfirm: "حذف هذه الفئة نهائياً؟",
+    categoryDeleteConfirm: "حذف هذه الفئة؟ تُحفظ في سلة الاستعادة ويمكن للدعم الفني إعادتها.",
     categoryDeleteBlocked: "لا يمكن حذف فئة تحتوي على منتجات. انقل المنتجات أو احذفها أولاً.",
     categoryDeleteLaunch: "فئات الإطلاق الأساسية لا تُحذف.",
     categorySlugExists: "هذا المعرّف مستخدم بالفعل.",
@@ -3928,6 +3929,7 @@ const ar: Dict = {
     totpRequired: "أدخل رمز التحقق أو رمز الاسترداد.",
     totpInvalid: "رمز التحقق غير صحيح.",
     totpEnrollRequired: "فعّل التحقق بخطوتين من إعدادات الأمان قبل الدخول.",
+    accountDisabled: "هذا الحساب معطَّل. تواصل مع الدعم الفني.",
     totpEnrollButton: "ابدأ تفعيل التحقق بخطوتين",
     totpResetButton: "إعادة ضبط التحقق بخطوتين",
     totpDisableButton: "إلغاء التحقق بخطوتين",
@@ -5005,7 +5007,7 @@ const en: Dict = {
     categoryCreate: "New category",
     categoryEdit: "Edit category",
     categoryDelete: "Delete",
-    categoryDeleteConfirm: "Delete this category permanently?",
+    categoryDeleteConfirm: "Delete this category? It is kept in the restore bin and support can bring it back.",
     categoryDeleteBlocked:
       "A category with products cannot be deleted. Move or delete its products first.",
     categoryDeleteLaunch: "Core launch categories cannot be deleted.",
@@ -6028,6 +6030,7 @@ const en: Dict = {
     totpRequired: "Enter your authenticator or recovery code.",
     totpInvalid: "That verification code is not valid.",
     totpEnrollRequired: "Turn on two-factor authentication in security settings before signing in.",
+    accountDisabled: "This account is disabled. Contact technical support.",
     totpEnrollButton: "Start 2FA enrollment",
     totpResetButton: "Reset two-factor authentication",
     totpDisableButton: "Turn off two-factor authentication",

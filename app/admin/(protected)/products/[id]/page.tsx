@@ -1,3 +1,5 @@
+import { ProductVersions } from "@/components/admin/support/product-versions";
+import { ChannelRecordLink } from "@/components/admin/staff/channel-record-link";
 import { TriangleAlert as WarnIcon } from "lucide-react";
 import { notFound } from "next/navigation";
 import { MediaBoard } from "@/components/admin/media-board";
@@ -74,6 +76,7 @@ export default async function EditProductPage({
   return (
     <section data-admin-product-detail="" className="pb-8">
       <DetailBack href="/admin/products">{a.products}</DetailBack>
+      <ChannelRecordLink type="product" id={product.id} label={displayName} locale={locale} />
 
       <header className="rad-prodh">
         {cover ? (
@@ -225,6 +228,9 @@ export default async function EditProductPage({
               />
 
         </div>
+      </div>
+      <div className="mt-6">
+        <ProductVersions productId={product.id} locale={locale} />
       </div>
     </section>
   );

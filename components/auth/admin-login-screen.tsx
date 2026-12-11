@@ -34,6 +34,7 @@ export async function AdminLoginScreen({
       totpRequiredLabel={a.totpRequired}
       totpInvalidLabel={a.totpInvalid}
       totpEnrollLabel={a.totpEnrollRequired}
+      accountDisabledLabel={a.accountDisabled}
       capsLockLabel={a.capsLockOn}
       rateLimitFooter={a.rateLimitFooter}
       forgotPasswordLabel={a.forgotPassword}

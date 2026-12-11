@@ -297,6 +297,9 @@ export default async function SupportConsolePage({
             {label}
           </a>
         ))}
+        <Link href="/admin/support/diagnose" className="rad-btn rad-pri rad-sm" prefetch={false}>
+          {ar ? "التشخيص: العالق، المخزون، الصور، النسخ" : "Diagnose: stuck, stock, media, backups"}
+        </Link>
       </nav>
 
       {/* one line: is everything all right */}
