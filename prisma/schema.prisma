@@ -393,7 +393,35 @@ model SupportPlanContent {
   featuresJson        String   @default("[]")
   showMembershipCard  Boolean  @default(true)
   showMonthStats      Boolean  @default(true)
+  /// Owner-view look: ink | sand | plum
+  themeKey            String   @default("ink")
+  /// JSON array of { id, visible } — section order on the owner view
+  sectionsJson        String   @default("[]")
   updatedAt           DateTime @updatedAt
+}
+
+/// Support-authored banners shown on the support-plan page (ordered, many).
+model SupportPlanBanner {
+  id        String    @id @default(cuid())
+  sortOrder Int       @default(0)
+  enabled   Boolean   @default(true)
+  /// aurora | gold | ink | sand | success | alert
+  template  String    @default("aurora")
+  eyebrowAr String    @default("")
+  eyebrowEn String    @default("")
+  titleAr   String    @default("")
+  titleEn   String    @default("")
+  bodyAr    String    @default("")
+  bodyEn    String    @default("")
+  ctaAr     String    @default("")
+  ctaEn     String    @default("")
+  href      String    @default("")
+  startsAt  DateTime?
+  endsAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([enabled, sortOrder])
 }
 
 /// Support-authored marquee/bar shown atop every admin page (singleton).
@@ -1557,6 +1585,10 @@ model AppErrorLog {
 model AtelierPresentation {
   id             String    @id @default(cuid())
   publicToken    String    @unique
+  /// Internal page name shown in the admin list (never on the client page)
+  label          String    @default("")
+  /// Client-page look: night | sand | plum
+  themeKey       String    @default("night")
   /// draft | live | archived
   status         String    @default("draft")
   /// Legacy single name — kept in sync with clientNameAr when possible
