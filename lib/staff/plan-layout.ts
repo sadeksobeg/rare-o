@@ -1,5 +1,4 @@
 import type { Locale } from "@/lib/i18n/config";
-import { prisma } from "@/lib/db/prisma";
 
 /** The owner view's looks. Each maps to a `data-look` on `.spx`. */
 export const PLAN_THEMES = [
@@ -153,34 +152,6 @@ export const PLAN_BANNER_PRESETS: Array<Omit<PlanBanner, "id" | "sortOrder" | "e
     href: "",
   },
 ];
-
-function iso(d: Date | null | undefined): string | null {
-  return d ? d.toISOString() : null;
-}
-
-export async function listPlanBanners(): Promise<PlanBanner[]> {
-  const rows = await prisma.supportPlanBanner
-    .findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] })
-    .catch(() => []);
-  return rows.map((r) => ({
-    id: r.id,
-    sortOrder: r.sortOrder,
-    enabled: r.enabled,
-    template: pickBannerTemplate(r.template),
-    eyebrowAr: r.eyebrowAr,
-    eyebrowEn: r.eyebrowEn,
-    titleAr: r.titleAr,
-    titleEn: r.titleEn,
-    bodyAr: r.bodyAr,
-    bodyEn: r.bodyEn,
-    ctaAr: r.ctaAr,
-    ctaEn: r.ctaEn,
-    href: r.href,
-    startsAt: iso(r.startsAt),
-    endsAt: iso(r.endsAt),
-    updatedAt: r.updatedAt.toISOString(),
-  }));
-}
 
 export type BannerVisibility = "live" | "hidden" | "scheduled" | "ended" | "empty";
 

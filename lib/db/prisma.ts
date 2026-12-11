@@ -22,10 +22,14 @@ function createClient(): PrismaClient {
       { emit: "event" as const, level: "query" as const },
     ],
   });
-  (client as unknown as { $on: (e: "query", cb: (ev: { duration: number; query: string; target: string }) => void) => void }).$on(
-    "query",
-    (ev) => noteQuery(ev.duration, ev.query, ev.target)
-  );
+  // Only on the server. If a browser bundle ever pulls this file in by mistake,
+  // the client there is Prisma's stub: touching `$on` throws and takes the page down.
+  if (typeof window === "undefined") {
+    (client as unknown as { $on: (e: "query", cb: (ev: { duration: number; query: string; target: string }) => void) => void }).$on(
+      "query",
+      (ev) => noteQuery(ev.duration, ev.query, ev.target)
+    );
+  }
   return client;
 }
 
