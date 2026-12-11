@@ -6,8 +6,10 @@ import { storeAtelierImage } from "@/lib/atelier/media";
 import {
   acceptAtelierSpecs,
   cloneAtelierPresentation,
+  createAtelierPresentation,
   getAtelierById,
   missingLiveRequirements,
+  pickAtelierTheme,
   resetAtelierClientAcceptance,
   updateAtelierPresentation,
   type AtelierStatus,
@@ -354,4 +356,56 @@ export async function resetAtelierClientAcceptanceAction(
     pageUrl: result.row.pageUrl,
     token: result.row.publicToken,
   };
+}
+
+/** Create a new client page (draft) from the workshop template. */
+export async function createAtelierPageAction(
+  label: string
+): Promise<AtelierActionResult> {
+  let session;
+  try {
+    session = await requireSupportSession();
+  } catch {
+    return { ok: false, error: "FORBIDDEN_SUPPORT_ONLY" };
+  }
+  const clean = String(label ?? "").trim().slice(0, 80);
+  const row = await createAtelierPresentation(clean);
+  if (!row) return { ok: false, error: "CREATE_FAILED" };
+  await writeAdminAudit({
+    adminId: session.sub,
+    action: "atelier.create",
+    target: row.id,
+    meta: { label: clean },
+  });
+  revalidatePath("/admin/atelier");
+  return { ok: true, pageUrl: row.pageUrl, token: row.publicToken, id: row.id };
+}
+
+/** Internal name and client-page look — never touches the link or content. */
+export async function saveAtelierPageMetaAction(
+  id: string,
+  input: { label: string; themeKey: string }
+): Promise<AtelierActionResult> {
+  let session;
+  try {
+    session = await requireSupportSession();
+  } catch {
+    return { ok: false, error: "FORBIDDEN_SUPPORT_ONLY" };
+  }
+  const themeKey = pickAtelierTheme(input.themeKey);
+  const result = await updateAtelierPresentation(id, {
+    label: String(input.label ?? ""),
+    themeKey,
+  });
+  if (!result.row) return { ok: false, error: result.error || "UPDATE_FAILED" };
+  await writeAdminAudit({
+    adminId: session.sub,
+    action: "atelier.meta",
+    target: id,
+    meta: { themeKey },
+  });
+  revalidatePath("/admin/atelier");
+  revalidatePath(`/admin/atelier/${id}`);
+  revalidatePath(`/atelier/${result.row.publicToken}`);
+  return { ok: true, pageUrl: result.row.pageUrl, token: result.row.publicToken, id };
 }

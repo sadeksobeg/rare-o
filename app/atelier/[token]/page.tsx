@@ -99,7 +99,29 @@ export default async function AtelierPublicPage({
     if (!gallery.includes(row.sideImagePath)) gallery.unshift(row.sideImagePath);
   }
 
+  const done = row.journey.filter((j) => j.status === "done").length;
+  const active = row.journey.some((j) => j.status === "active") ? 0.5 : 0;
+  const journeyPct = row.journey.length
+    ? Math.round(((done + active) / row.journey.length) * 100)
+    : 0;
+  const daysLeft = row.deliveryEtaAt
+    ? Math.ceil((row.deliveryEtaAt.getTime() - Date.now()) / 86_400_000)
+    : null;
+  const daysFmt = (n: number) => new Intl.NumberFormat("ar").format(n);
+
   const vm = {
+    look: row.themeKey,
+    deliveryLabel: "التسليم المتوقع",
+    deliveryValue: row.deliveryEtaAt ? fmtDate(row.deliveryEtaAt) : "",
+    deliveryHint:
+      daysLeft === null
+        ? ""
+        : daysLeft > 0
+          ? `بعد ${daysFmt(daysLeft)} يوماً تقريباً`
+          : "في موعده الآن",
+    deliveryTerms: pickAr(row.deliveryTermsAr, row.deliveryTermsEn),
+    journeyPct,
+    journeyPctLabel: `اكتمل ${daysFmt(journeyPct)}٪ من رحلة الصنع`,
     titleLead,
     titleName: titleNameClean,
     kicker: "طلب صناعة خاص",

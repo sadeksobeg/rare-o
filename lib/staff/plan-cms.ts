@@ -9,6 +9,12 @@ import {
   type BannerTemplateId,
   type BannerTone,
 } from "@/lib/staff/banner-templates";
+import {
+  parseSections,
+  pickPlanTheme,
+  type PlanSectionSlot,
+  type PlanThemeId,
+} from "@/lib/staff/plan-layout";
 
 export type PlanFeatureCopy = {
   arTitle: string;
@@ -29,6 +35,8 @@ export type SupportPlanCms = {
   features: PlanFeatureCopy[];
   showMembershipCard: boolean;
   showMonthStats: boolean;
+  theme: PlanThemeId;
+  sections: PlanSectionSlot[];
 };
 
 export type AdminBannerCms = {
@@ -112,6 +120,8 @@ export function defaultSupportPlanCms(): SupportPlanCms {
     features: DEFAULT_FEATURES,
     showMembershipCard: true,
     showMonthStats: true,
+    theme: "ink",
+    sections: parseSections("[]"),
   };
 }
 
@@ -187,6 +197,8 @@ export async function getSupportPlanCms(): Promise<SupportPlanCms> {
     features,
     showMembershipCard: row.showMembershipCard,
     showMonthStats: row.showMonthStats,
+    theme: pickPlanTheme(row.themeKey),
+    sections: parseSections(row.sectionsJson),
   };
 }
 

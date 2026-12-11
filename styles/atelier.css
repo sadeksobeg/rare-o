@@ -1242,3 +1242,188 @@
     transform: none;
   }
 }
+
+/* ===================================================================
+   Looks per page (night = original). Each look remaps the palette the
+   dossier is drawn with, so every section follows without overrides.
+   =================================================================== */
+.ro-dossier[data-look="plum"] {
+  --ink-950: var(--atelier-plum-bg);
+  --ink-900: var(--atelier-plum-bg-2);
+  --ink-800: color-mix(in oklab, var(--atelier-plum-bg-2) 70%, var(--plum-500));
+  --plum-800: color-mix(in oklab, var(--care-gold) 45%, var(--plum-700));
+  --plum-900: color-mix(in oklab, var(--care-gold) 30%, var(--plum-800));
+  --dossier-accent: var(--care-gold);
+}
+.ro-dossier[data-look="sand"] {
+  --ink-950: var(--atelier-sand-bg);
+  --ink-900: color-mix(in oklab, var(--atelier-sand-bg) 88%, var(--care-sand-edge));
+  --ink-800: var(--care-sand-edge);
+  --sand-50: var(--atelier-sand-ink);
+  --sand-100: var(--atelier-sand-ink);
+  --sand-200: var(--atelier-sand-ink);
+  --sand-300: var(--atelier-sand-muted);
+  --plum-800: color-mix(in oklab, var(--care-gold-hi) 60%, transparent);
+  --plum-900: color-mix(in oklab, var(--care-gold-hi) 40%, transparent);
+  --dossier-muted: var(--atelier-sand-muted);
+  --dossier-paper: var(--care-sand-paper);
+  --dossier-paper-ink: var(--atelier-sand-ink);
+  --dossier-accent: var(--care-gold-lo);
+}
+/* the certificate is paper in every look: give it back its paper palette */
+.ro-dossier[data-look="sand"] .ro-dossier__cert,
+.ro-dossier[data-look="sand"] .ro-dossier__preview-banner {
+  --sand-50: var(--care-sand-paper);
+  --sand-100: var(--care-sand-paper);
+  --sand-200: var(--care-sand-edge);
+  --ink-950: var(--care-night);
+  --ink-900: var(--atelier-sand-ink);
+  --ink-800: var(--atelier-sand-ink);
+  box-shadow:
+    inset 0 0 0 0.55rem var(--dossier-paper),
+    inset 0 0 0 0.62rem color-mix(in oklab, var(--care-gold) 55%, transparent),
+    0 40px 80px -40px color-mix(in oklab, var(--atelier-sand-ink) 35%, transparent);
+}
+.ro-dossier[data-look="sand"] .ro-dossier__preview-banner {
+  box-shadow: none;
+}
+/* light look: cream logo would vanish on cream */
+.ro-dossier[data-look="sand"] .ro-dossier__logo img,
+.ro-dossier[data-look="sand"] .ro-dossier__foot-brand img {
+  filter: brightness(0.25) sepia(0.4);
+}
+
+/* —— Delivery card in the hero —— */
+.ro-dossier__meta-card--eta dd small {
+  display: block;
+  margin-top: 0.3rem;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--dossier-accent);
+}
+
+/* —— Journey progress —— */
+.ro-dossier__progress {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0 0 2rem;
+}
+.ro-dossier__progress-bar {
+  height: 6px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: color-mix(in oklab, var(--sand-200) 12%, transparent);
+}
+.ro-dossier__progress-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--care-gold-lo), var(--care-gold-hi));
+  transform-origin: right center;
+  box-shadow: 0 0 12px color-mix(in oklab, var(--care-gold) 60%, transparent);
+}
+.ro-dossier__progress-label {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--dossier-muted);
+}
+
+/* —— Chapter rail —— */
+.ro-dossier__rail {
+  position: fixed;
+  z-index: 20;
+  inset-block-end: max(14px, env(safe-area-inset-bottom));
+  inset-inline: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.ro-dossier__rail ol {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 5px;
+  list-style: none;
+  border-radius: 99px;
+  background: color-mix(in oklab, var(--ink-950) 78%, transparent);
+  box-shadow: 0 0 0 1px var(--dossier-line), 0 16px 40px -20px color-mix(in oklab, var(--care-night) 80%, transparent);
+  backdrop-filter: blur(14px);
+  pointer-events: auto;
+  max-width: calc(100vw - 24px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ro-dossier__rail a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  min-width: 36px;
+  justify-content: center;
+  padding: 0 10px;
+  border-radius: 99px;
+  font-size: 0.8rem;
+  color: var(--dossier-muted);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.ro-dossier__rail a:hover {
+  color: var(--dossier-ink);
+}
+.ro-dossier__rail a[aria-current="true"] {
+  color: var(--ink-950);
+  background: var(--dossier-ink);
+}
+.ro-dossier__rail-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ro-dossier__rail a[aria-current="true"] .ro-dossier__rail-label {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+}
+@media (min-width: 1200px) {
+  .ro-dossier__rail {
+    inset-block: 0;
+    inset-inline: auto 22px;
+    align-items: center;
+  }
+  .ro-dossier__rail ol {
+    flex-direction: column;
+    border-radius: 24px;
+  }
+  .ro-dossier__rail a {
+    justify-content: flex-start;
+  }
+  .ro-dossier__rail a[aria-current="true"] .ro-dossier__rail-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  }
+  .ro-dossier__rail a:hover .ro-dossier__rail-label,
+  .ro-dossier__rail a:focus-visible .ro-dossier__rail-label {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+}
+.ro-dossier__foot {
+  padding-block-end: 5.5rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ro-dossier__rail a {
+    transition: none;
+  }
+}

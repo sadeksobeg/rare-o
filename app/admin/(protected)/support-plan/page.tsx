@@ -1,3 +1,4 @@
+import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
 import { readdirSync, statSync } from "node:fs";
 import path from "node:path";
@@ -11,6 +12,7 @@ import {
   DatabaseBackup,
   Gauge,
   KeyRound,
+  LayoutTemplate,
   MessagesSquare,
   Pause,
   Play,
@@ -23,10 +25,7 @@ import {
 } from "lucide-react";
 import { RecordPaymentButton } from "@/components/admin/staff/record-payment-button";
 import { SubscriptionForm } from "@/components/admin/staff/subscription-form";
-import {
-  AdminBannerEditor,
-  SupportPlanContentEditor,
-} from "@/components/admin/staff/plan-cms-editors";
+import { PlanBannerCard } from "@/components/admin/staff/plan-banner-card";
 import {
   deleteStaffSubscriptionAction,
   setStaffSubscriptionActiveAction,
@@ -39,11 +38,8 @@ import { formatDate, formatRelative } from "@/lib/i18n/format";
 import { getRequestDictionary } from "@/lib/i18n/server";
 import { billedMonths, dueDateOf, monthKey, monthStatus, type MonthStatus } from "@/lib/staff/billing";
 import { staffCopy } from "@/lib/staff/copy";
-import {
-  getAdminAnnouncementBanner,
-  getSupportPlanCms,
-  localizeCmsField,
-} from "@/lib/staff/plan-cms";
+import { getSupportPlanCms, localizeCmsField } from "@/lib/staff/plan-cms";
+import { bannerVisibility, listPlanBanners, type PlanSectionId } from "@/lib/staff/plan-layout";
 import { getAdminRole } from "@/lib/staff/roles";
 
 export const dynamic = "force-dynamic";
@@ -97,15 +93,16 @@ export default async function SupportPlanPage() {
   const sub = member
     ? await prisma.staffSubscription.findUnique({ where: { adminId: member.id }, include: { payments: { orderBy: { periodMonth: "desc" } } } })
     : null;
-  const [fixedThisMonth, openErrors, supportMsgs, admins, names, cms, banner] = await Promise.all([
+  const [fixedThisMonth, openErrors, supportMsgs, admins, names, cms, banners] = await Promise.all([
     prisma.appErrorLog.count({ where: { resolvedAt: { gte: monthStart } } }).catch(() => 0),
     prisma.appErrorLog.count({ where: { resolvedAt: null } }).catch(() => 0),
     prisma.staffMessage.count({ where: { authorId: { in: staff.map((s) => s.id) }, createdAt: { gte: monthStart } } }),
     prisma.adminUser.findMany({ select: { totpEnabledAt: true } }),
     prisma.adminUser.findMany({ select: { id: true, name: true } }),
     getSupportPlanCms(),
-    getAdminAnnouncementBanner(),
+    listPlanBanners(),
   ]);
+  const liveBanners = banners.filter((b) => bannerVisibility(b, now) === "live");
   const nameById = new Map(names.map((n) => [n.id, n.name]));
   const backups = backupsSince(monthStart);
   const build = getBuildInfo();
@@ -198,144 +195,115 @@ export default async function SupportPlanPage() {
     return formatDate(new Date(Date.UTC(y, mo - 1, 15)), locale, { month: "long", year: "numeric" });
   };
   const latestPay = sub?.payments[0] ?? null;
+  const paidCount = months.filter((x) => x.s === "paid").length;
+  const billedCount = months.filter((x) => x.s !== "upcoming").length;
+  const ratio = billedCount ? paidCount / billedCount : sub ? 1 : 0;
+  const ringC = 2 * Math.PI * 52;
+  const ringLabel = billedCount
+    ? L(`${paidCount} من ${billedCount} أشهر مدفوعة`, `${paidCount} of ${billedCount} months paid`)
+    : L("لا أشهر مفوترة بعد", "No billed months yet");
+  const sinceMonths = sub ? Math.max(0, billedMonths(sub.startDate, now).length) : 0;
 
-  return (
-    <section data-admin-support-plan="" className="sp">
-      <header className="rad-phead">
-        <div className="min-w-0">
-          <h1>{pageTitle}</h1>
-          <p>{pageLead}</p>
+  const sectionNodes: Record<PlanSectionId, ReactNode> = {
+    banners: liveBanners.length ? (
+      <section className="spx-banners" aria-label={L("لافتات", "Banners")} data-count={Math.min(liveBanners.length, 3)}>
+        {liveBanners.map((b) => (
+          <PlanBannerCard key={b.id} banner={b} locale={locale} />
+        ))}
+      </section>
+    ) : null,
+
+    receipt: latestPay ? (
+      <section className="sp-receipt" aria-labelledby="sp-receipt" data-method={latestPay.method || "cash"}>
+        <div className="sp-receipt__mark" aria-hidden>
+          <CheckCircle2 width={28} height={28} strokeWidth={1.5} />
         </div>
-      </header>
-
-      {/* the plan, as a membership card beside its state */}
-      <div className="sp-hero" data-state={state.key}>
-        {cms.showMembershipCard ? (
-          <div className="sp-card" aria-hidden>
-            <span className="sp-card__brand">RARE OUD · CARE</span>
-            <span className="sp-card__title">{sub?.title || c.titleDefault}</span>
-            <span className="sp-card__chip" />
-            <span className="sp-card__foot">
-              <span>{member?.name ?? "Support"}</span>
-              <span dir="ltr">
-                {sub ? `${String(sub.startDate.getUTCMonth() + 1).padStart(2, "0")}/${String(sub.startDate.getUTCFullYear()).slice(-2)}` : "—"}
-              </span>
-            </span>
-          </div>
-        ) : null}
-        <div className="sp-hero__main">
-          <span className="sp-pill">{state.label}</span>
-          <h2>{sub?.title || c.titleDefault}</h2>
-          <p className="sp-price">
-            <b>{money(fee, currency)}</b>
-            <span>{L("شهرياً", "a month")}</span>
-          </p>
-          <p className="sp-line">{state.line}</p>
-          {heroNote ? <p className="sp-hero__note">{heroNote}</p> : null}
-          <dl className="sp-facts">
-            <div>
-              <dt>{L("المدفوع حتى الآن", "Paid so far")}</dt>
-              <dd>{money(paidTotal, currency)}</dd>
-            </div>
-            <div>
-              <dt>{L("الاستحقاق التالي", "Next due")}</dt>
-              <dd>{sub?.active && nextOpen ? formatDate(dueDateOf(nextOpen.m, sub.dueDay), locale, { day: "numeric", month: "long" }) : "—"}</dd>
-            </div>
-            <div>
-              <dt>{L("بداية الخطة", "Started")}</dt>
-              <dd>{sub ? formatDate(sub.startDate, locale, { month: "long", year: "numeric" }) : "—"}</dd>
-            </div>
-          </dl>
-          {!canManage && (state.key === "due" || state.key === "overdue") ? (
-            <Link href="/admin/channel" className="rad-btn rad-pri" prefetch={false}>
-              {L("تواصل لإتمام الدفع", "Arrange the payment")}
-            </Link>
+        <div className="sp-receipt__body">
+          <p className="sp-receipt__eyebrow">{c.receiptTitle}</p>
+          <h2 id="sp-receipt">{c.receiptPaid}</h2>
+          {canManage ? (
+            <p className="rad-con__how">
+              {L(
+                "هذا الإيصال يراه العميل فوراً بعد تسجيل الدفعة. راجع الطريقة والمرجع قبل إغلاق المحادثة.",
+                "The client sees this receipt as soon as you record the payment. Check method and reference before you close the chat."
+              )}
+            </p>
           ) : null}
-        </div>
-      </div>
-
-      {!canManage ? <p className="sp-disclose">{c.presenceDisclosure}</p> : null}
-
-      {/* Latest payment — polished receipt the client can show / confirm */}
-      {latestPay ? (
-        <section className="sp-receipt" aria-labelledby="sp-receipt" data-method={latestPay.method || "cash"}>
-          <div className="sp-receipt__mark" aria-hidden>
-            <CheckCircle2 width={28} height={28} strokeWidth={1.5} />
-          </div>
-          <div className="sp-receipt__body">
-            <p className="sp-receipt__eyebrow">{c.receiptTitle}</p>
-            <h2 id="sp-receipt">{c.receiptPaid}</h2>
-            {canManage ? (
-              <p className="rad-con__how">
-                {L(
-                  "هذا الإيصال يراه العميل فوراً بعد تسجيل الدفعة. راجع الطريقة والمرجع قبل إغلاق المحادثة.",
-                  "The client sees this receipt as soon as you record the payment. Check method and reference before you close the chat."
-                )}
-              </p>
+          <p className="sp-receipt__thanks">{c.receiptThanks}</p>
+          <dl className="sp-receipt__grid">
+            <div>
+              <dt>{c.month}</dt>
+              <dd>{monthName(latestPay.periodMonth)}</dd>
+            </div>
+            <div>
+              <dt>{c.amount}</dt>
+              <dd dir="ltr">{money(Number(latestPay.amount), latestPay.currency)}</dd>
+            </div>
+            <div>
+              <dt>{c.paidAt}</dt>
+              <dd>{formatDate(latestPay.paidAt, locale, { dateStyle: "long" })}</dd>
+            </div>
+            <div>
+              <dt>{c.method}</dt>
+              <dd className="sp-receipt__method">
+                <MethodIcon m={latestPay.method} />
+                {methodLabel(latestPay.method)}
+              </dd>
+            </div>
+            {latestPay.reference ? (
+              <div>
+                <dt>{c.reference}</dt>
+                <dd dir="ltr">{latestPay.reference}</dd>
+              </div>
             ) : null}
-            <p className="sp-receipt__thanks">{c.receiptThanks}</p>
-            <dl className="sp-receipt__grid">
-              <div>
-                <dt>{c.month}</dt>
-                <dd>{monthName(latestPay.periodMonth)}</dd>
-              </div>
-              <div>
-                <dt>{c.amount}</dt>
-                <dd dir="ltr">{money(Number(latestPay.amount), latestPay.currency)}</dd>
-              </div>
-              <div>
-                <dt>{c.paidAt}</dt>
-                <dd>{formatDate(latestPay.paidAt, locale, { dateStyle: "long" })}</dd>
-              </div>
-              <div>
-                <dt>{c.method}</dt>
-                <dd className="sp-receipt__method">
-                  <MethodIcon m={latestPay.method} />
-                  {methodLabel(latestPay.method)}
-                </dd>
-              </div>
-              {latestPay.reference ? (
-                <div>
-                  <dt>{c.reference}</dt>
-                  <dd dir="ltr">{latestPay.reference}</dd>
-                </div>
-              ) : null}
-            </dl>
-          </div>
-        </section>
-      ) : null}
+          </dl>
+        </div>
+      </section>
+    ) : null,
 
-      {/* what the plan did this month, in numbers */}
-      {cms.showMonthStats ? (
-        <section className="sp-sec" aria-labelledby="sp-month">
+    month: cms.showMonthStats ? (
+      <section className="sp-sec" aria-labelledby="sp-month">
+        <header className="spx-sechead">
+          <p className="spx-kicker">{L("تقرير حي", "Live report")}</p>
           <h2 id="sp-month">{L("هذا الشهر من أجل منصتك", "This month, for your platform")}</h2>
-          <p className="rad-con__how">
-            {L(
-              "أرقام حقيقية من المنصة لهذا الشهر: نسخ، أخطاء عولجت، رسائل دعم، وتحقق بخطوتين. استخدمها في المتابعة الشهرية مع العميل.",
-              "Real platform numbers for this month: backups, errors fixed, support messages and two-step coverage. Use them in the monthly follow-up with the client."
-            )}
-          </p>
-          <ul className="sp-stats">
-            {thisMonth.map(({ Icon, n, t, s }) => (
-              <li key={t}>
-                <Icon width={18} height={18} strokeWidth={1.5} aria-hidden />
-                <b>{n}</b>
-                <span>{t}</span>
-                {s ? <small>{s}</small> : null}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+          {canManage ? (
+            <p className="rad-con__how">
+              {L(
+                "أرقام حقيقية من المنصة لهذا الشهر: نسخ، أخطاء عولجت، رسائل دعم، وتحقق بخطوتين. استخدمها في المتابعة الشهرية مع العميل.",
+                "Real platform numbers for this month: backups, errors fixed, support messages and two-step coverage. Use them in the monthly follow-up with the client."
+              )}
+            </p>
+          ) : null}
+        </header>
+        <ul className="spx-bento">
+          {thisMonth.map(({ Icon, n, t, s }, i) => (
+            <li key={t} data-big={i === 0 ? "1" : undefined}>
+              <span className="spx-bento__icon" aria-hidden>
+                <Icon width={18} height={18} strokeWidth={1.5} />
+              </span>
+              <b>{n}</b>
+              <span>{t}</span>
+              {s ? <small>{s}</small> : null}
+            </li>
+          ))}
+        </ul>
+      </section>
+    ) : null,
 
-      {/* what it covers */}
+    covers: (
       <section className="sp-sec" aria-labelledby="sp-covers">
-        <h2 id="sp-covers">{coversTitle}</h2>
-        <ul className="sp-feats">
-          {features.map(({ Icon, t, d }) => (
-            <li key={t}>
-              <span className="sp-feats__icon">
-                <Icon width={20} height={20} strokeWidth={1.5} aria-hidden />
+        <header className="spx-sechead">
+          <p className="spx-kicker">{L("الخطة", "The plan")}</p>
+          <h2 id="sp-covers">{coversTitle}</h2>
+        </header>
+        <ul className="spx-feats">
+          {features.map(({ Icon, t, d }, i) => (
+            <li key={`${i}-${t}`}>
+              <span className="spx-feats__n" aria-hidden>
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <span className="spx-feats__icon" aria-hidden>
+                <Icon width={20} height={20} strokeWidth={1.5} />
               </span>
               <b>{t}</b>
               <span>{d}</span>
@@ -343,19 +311,23 @@ export default async function SupportPlanPage() {
           ))}
         </ul>
       </section>
+    ),
 
-      {/* the months */}
-      {sub && months.length ? (
+    months:
+      sub && months.length ? (
         <section className="sp-sec" aria-labelledby="sp-months">
-          <h2 id="sp-months">{L("الأشهر", "Months")}</h2>
-          {canManage ? (
-            <p className="rad-con__how">
-              {L(
-                "لكل شهر: سجّل الدفع بعد استلام النقد/التحويل، أو أعده غير مدفوع إن سُجّل بالخطأ. الإيصال يظهر أعلى الصفحة للعميل.",
-                "Per month: record payment after cash/transfer arrives, or mark unpaid if logged by mistake. The receipt appears at the top for the client."
-              )}
-            </p>
-          ) : null}
+          <header className="spx-sechead">
+            <p className="spx-kicker">{L("السجل", "The record")}</p>
+            <h2 id="sp-months">{L("الأشهر", "Months")}</h2>
+            {canManage ? (
+              <p className="rad-con__how">
+                {L(
+                  "لكل شهر: سجّل الدفع بعد استلام النقد/التحويل، أو أعده غير مدفوع إن سُجّل بالخطأ. الإيصال يظهر أعلى الصفحة للعميل.",
+                  "Per month: record payment after cash/transfer arrives, or mark unpaid if logged by mistake. The receipt appears at the top for the client."
+                )}
+              </p>
+            ) : null}
+          </header>
           <ol className="sp-months">
             {[...months].reverse().map(({ m, s }) => {
               const pay = sub.payments.find((p) => p.periodMonth === m);
@@ -393,44 +365,138 @@ export default async function SupportPlanPage() {
             })}
           </ol>
         </section>
-      ) : null}
+      ) : null,
 
-      {sub?.payments.length ? (
-        <section className="sp-sec" aria-labelledby="sp-hist">
+    history: sub?.payments.length ? (
+      <section className="sp-sec" aria-labelledby="sp-hist">
+        <header className="spx-sechead">
+          <p className="spx-kicker">{L("الدفعات", "Payments")}</p>
           <h2 id="sp-hist">{L("سجل الدفعات", "Payment history")}</h2>
-          <div className="sp-table" tabIndex={0} role="region" aria-labelledby="sp-hist">
-            <table>
-              <thead>
-                <tr>
-                  <th>{L("الشهر", "Month")}</th>
-                  <th>{L("المبلغ", "Amount")}</th>
-                  <th>{L("تاريخ الدفع", "Paid on")}</th>
-                  <th>{L("الطريقة", "Method")}</th>
-                  <th>{L("المرجع", "Reference")}</th>
-                  <th>{L("سجّلها", "Recorded by")}</th>
+        </header>
+        <div className="sp-table" tabIndex={0} role="region" aria-labelledby="sp-hist">
+          <table>
+            <thead>
+              <tr>
+                <th>{L("الشهر", "Month")}</th>
+                <th>{L("المبلغ", "Amount")}</th>
+                <th>{L("تاريخ الدفع", "Paid on")}</th>
+                <th>{L("الطريقة", "Method")}</th>
+                <th>{L("المرجع", "Reference")}</th>
+                <th>{L("سجّلها", "Recorded by")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sub.payments.map((p) => (
+                <tr key={p.id}>
+                  <td>{monthName(p.periodMonth)}</td>
+                  <td>{money(Number(p.amount), p.currency)}</td>
+                  <td>{formatDate(p.paidAt, locale, { dateStyle: "medium" })}</td>
+                  <td>
+                    <span className="sp-method" data-m={p.method || ""}>
+                      {p.method ? <MethodIcon m={p.method} /> : null}
+                      {methodLabel(p.method)}
+                    </span>
+                  </td>
+                  <td dir="ltr">{p.reference || "—"}</td>
+                  <td>{p.recordedByAdminId ? nameById.get(p.recordedByAdminId) ?? "—" : "—"}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {sub.payments.map((p) => (
-                  <tr key={p.id}>
-                    <td>{monthName(p.periodMonth)}</td>
-                    <td>{money(Number(p.amount), p.currency)}</td>
-                    <td>{formatDate(p.paidAt, locale, { dateStyle: "medium" })}</td>
-                    <td>
-                      <span className="sp-method" data-m={p.method || ""}>
-                        {p.method ? <MethodIcon m={p.method} /> : null}
-                        {methodLabel(p.method)}
-                      </span>
-                    </td>
-                    <td dir="ltr">{p.reference || "—"}</td>
-                    <td>{p.recordedByAdminId ? nameById.get(p.recordedByAdminId) ?? "—" : "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    ) : null,
+  };
+
+  return (
+    <section data-admin-support-plan="" className="sp spx" data-look={cms.theme}>
+      {/* the stage: the plan's state, told at a glance */}
+      <div className="spx-stage" data-state={state.key}>
+        <span className="spx-stage__aurora" aria-hidden />
+        <span className="spx-stage__grain" aria-hidden />
+        <div className="spx-stage__top">
+          <p className="spx-stage__brand">RARE OUD · CARE</p>
+          {canManage ? (
+            <Link href="/admin/support-plan/studio" prefetch={false} className="spx-stage__studio">
+              <LayoutTemplate width={16} height={16} strokeWidth={1.5} aria-hidden />
+              {L("استوديو الصفحة", "Page studio")}
+            </Link>
+          ) : null}
+        </div>
+        <div className="spx-stage__grid">
+          <div className="spx-stage__copy">
+            <span className="spx-pill">{state.label}</span>
+            <h1 className="spx-stage__title">{pageTitle}</h1>
+            <p className="spx-stage__lead">{pageLead}</p>
+            <p className="spx-stage__price">
+              <b>{money(fee, currency)}</b>
+              <span>{L("شهرياً", "a month")}</span>
+            </p>
+            <p className="spx-stage__line">{state.line}</p>
+            {heroNote ? <p className="spx-stage__note">{heroNote}</p> : null}
+            {!canManage && (state.key === "due" || state.key === "overdue") ? (
+              <Link href="/admin/channel" className="spx-stage__cta" prefetch={false}>
+                {L("تواصل لإتمام الدفع", "Arrange the payment")}
+              </Link>
+            ) : null}
           </div>
-        </section>
-      ) : null}
+          <div className="spx-stage__visual">
+            {cms.showMembershipCard ? (
+              <div className="spx-card" aria-hidden>
+                <span className="spx-card__brand">RARE OUD · CARE</span>
+                <span className="spx-card__title">{sub?.title || c.titleDefault}</span>
+                <span className="spx-card__chip" />
+                <span className="spx-card__foot">
+                  <span>{member?.name ?? "Support"}</span>
+                  <span dir="ltr">
+                    {sub ? `${String(sub.startDate.getUTCMonth() + 1).padStart(2, "0")}/${String(sub.startDate.getUTCFullYear()).slice(-2)}` : "—"}
+                  </span>
+                </span>
+              </div>
+            ) : null}
+            <figure className="spx-ring" aria-label={ringLabel}>
+              <svg viewBox="0 0 120 120" aria-hidden>
+                <circle className="spx-ring__track" cx="60" cy="60" r="52" />
+                <circle
+                  className="spx-ring__fill"
+                  cx="60"
+                  cy="60"
+                  r="52"
+                  strokeDasharray={`${(ringC * ratio).toFixed(1)} ${ringC.toFixed(1)}`}
+                />
+              </svg>
+              <figcaption>
+                <b dir="ltr">{Math.round(ratio * 100)}%</b>
+                <span>{ringLabel}</span>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+        <dl className="spx-facts">
+          <div>
+            <dt>{L("المدفوع حتى الآن", "Paid so far")}</dt>
+            <dd>{money(paidTotal, currency)}</dd>
+          </div>
+          <div>
+            <dt>{L("الاستحقاق التالي", "Next due")}</dt>
+            <dd>{sub?.active && nextOpen ? formatDate(dueDateOf(nextOpen.m, sub.dueDay), locale, { day: "numeric", month: "long" }) : "—"}</dd>
+          </div>
+          <div>
+            <dt>{L("بداية الخطة", "Started")}</dt>
+            <dd>{sub ? formatDate(sub.startDate, locale, { month: "long", year: "numeric" }) : "—"}</dd>
+          </div>
+          <div>
+            <dt>{L("أشهر الرعاية", "Months of care")}</dt>
+            <dd>{sinceMonths || "—"}</dd>
+          </div>
+        </dl>
+      </div>
+
+      {!canManage ? <p className="sp-disclose">{c.presenceDisclosure}</p> : null}
+
+      {cms.sections.filter((s) => s.visible).map((s) => (
+        <Fragment key={s.id}>{sectionNodes[s.id]}</Fragment>
+      ))}
 
       {/* support: every control over the plan */}
       {canManage && member ? (
@@ -500,47 +566,6 @@ export default async function SupportPlanPage() {
               />
             </div>
           )}
-        </section>
-      ) : null}
-
-      {canManage ? (
-        <section className="sp-sec sp-manage" aria-labelledby="sp-cms">
-          <h2 id="sp-cms">{L("محتوى الصفحة والبانر", "Page content & banner")}</h2>
-          <p className="rad-con__how">
-            {L(
-              "حرّر النصوص والميزات التي يراها الأدمن في هذه الصفحة، والبانر الإخباري المتحرك أعلى كل لوحة الإدارة.",
-              "Edit the copy and features admins see on this page, plus the scrolling news banner atop every admin screen."
-            )}
-          </p>
-          <details className="sp-act sp-act--edit" open>
-            <summary>
-              <Sparkles width={18} height={18} strokeWidth={1.5} aria-hidden />
-              <span>
-                <b>{L("تحرير محتوى صفحة الخطة", "Edit plan page content")}</b>
-                <small>{L("العناوين، المقدمة، الميزات، وإظهار البطاقة/الإحصاءات.", "Titles, lead, features, card/stats visibility.")}</small>
-              </span>
-            </summary>
-            <div className="sp-form">
-              <SupportPlanContentEditor initial={cms} locale={locale === "ar" ? "ar" : "en"} />
-            </div>
-          </details>
-          <details className="sp-act sp-act--edit">
-            <summary>
-              <Activity width={18} height={18} strokeWidth={1.5} aria-hidden />
-              <span>
-                <b>{L("استوديو البانر أعلى الإدارة", "Admin-wide banner studio")}</b>
-                <small>
-                  {L(
-                    "قوالب جذابة، ترجمة تلقائية، جدولة، ومعاينة حية فوق كل صفحات الإدارة.",
-                    "Attractive templates, auto-translate, scheduling, and a live preview atop every admin page."
-                  )}
-                </small>
-              </span>
-            </summary>
-            <div className="sp-form">
-              <AdminBannerEditor initial={banner} locale={locale === "ar" ? "ar" : "en"} />
-            </div>
-          </details>
         </section>
       ) : null}
 
