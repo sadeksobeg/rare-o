@@ -2,6 +2,8 @@ import Link from "next/link";
 import { ShieldCheck, Wallet } from "lucide-react";
 import { RoleSelect } from "@/components/admin/staff/role-select";
 import { StaffCreateButton } from "@/components/admin/staff/staff-create-button";
+import { AccountActions } from "@/components/admin/staff/account-actions";
+import { accountCopy } from "@/lib/staff/account-copy";
 import { staffCopy } from "@/lib/staff/copy";
 import { getAdminRole, isAdminRole } from "@/lib/staff/roles";
 import { Avatar, Card, Pill } from "@/components/ui-kit";
@@ -68,6 +70,8 @@ export default async function AdminTeamPage({
         role: true,
         totpEnabledAt: true,
         createdAt: true,
+        disabledAt: true,
+        disabledReason: true,
       },
     }),
     prisma.adminAuditLog.findMany({
@@ -85,6 +89,8 @@ export default async function AdminTeamPage({
   ]);
 
   const adminById = new Map(admins.map((a) => [a.id, a]));
+  const ac = accountCopy(locale);
+  const selfHasTotp = Boolean(session && adminById.get(session.sub)?.totpEnabledAt);
   const with2fa = admins.filter((a) => a.totpEnabledAt).length;
 
   return (
@@ -198,7 +204,16 @@ export default async function AdminTeamPage({
                             {initial}
                           </Avatar>
                           {member.name}
+                          {member.disabledAt ? (
+                            <Pill tone="err">{ac.disabled}</Pill>
+                          ) : null}
                         </span>
+                        {member.disabledAt ? (
+                          <span className="mt-1 block text-xs" style={{ color: "var(--rad-tx3)" }}>
+                            {ac.disabledSince} {formatRelative(member.disabledAt, locale)}
+                            {member.disabledReason ? ` · ${member.disabledReason}` : ""}
+                          </span>
+                        ) : null}
                       </td>
                       <td className="px-4 py-3" dir="ltr">
                         {member.email}
@@ -239,6 +254,16 @@ export default async function AdminTeamPage({
                           >
                             {u.teamSecurityLink}
                           </Link>
+                        ) : isSupport ? (
+                          <AccountActions
+                            adminId={member.id}
+                            name={member.name}
+                            email={member.email}
+                            disabled={!!member.disabledAt}
+                            hasTotp={!!member.totpEnabledAt}
+                            needTotp={selfHasTotp}
+                            c={ac}
+                          />
                         ) : null}
                       </td>
                     </tr>

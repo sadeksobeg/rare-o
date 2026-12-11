@@ -122,9 +122,11 @@ const getAdminSessionStatus = cache(
     if (!session) return { ok: false, reason: "no-token" };
     const row = await prisma.adminUser.findUnique({
       where: { id: session.sub },
-      select: { mustChangePassword: true, passwordChangedAt: true },
+      select: { mustChangePassword: true, passwordChangedAt: true, disabledAt: true },
     });
     if (!row) return { ok: false, reason: "no-token" };
+    // A disabled account loses every session at once, like a password change.
+    if (row.disabledAt) return { ok: false, reason: "pwv-mismatch" };
     const currentPwv = row.passwordChangedAt?.getTime() ?? 0;
     // A token issued before the last password change is a stale session on
     // another device/browser — treat it as signed out, distinctly from

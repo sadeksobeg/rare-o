@@ -108,6 +108,12 @@ export async function adminLoginAction(
     recordLoginFailure("admin", email);
     return { ok: false, error: "LOGIN_INVALID" };
   }
+  // Only after the right password, so a disabled account can't be probed.
+  if (admin.disabledAt) {
+    const { writeAdminAudit } = await import("@/lib/auth/admin-audit");
+    await writeAdminAudit({ adminId: admin.id, action: "admin.login.disabled_blocked" });
+    return { ok: false, error: "ACCOUNT_DISABLED" };
+  }
 
   const require2fa = process.env.REQUIRE_ADMIN_2FA === "1";
   const totpEnabled = Boolean(admin.totpEnabledAt && admin.totpSecretEnc);

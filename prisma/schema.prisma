@@ -301,6 +301,12 @@ model AdminUser {
   lastSeenIp         String    @default("")
   lastUserAgent      String    @default("")
   lastLoginAt        DateTime?
+  /// Set by support when an account must stop working (someone left, a
+  /// suspected compromise). A disabled account cannot sign in and every
+  /// session it holds is rejected; nothing it did is deleted.
+  disabledAt         DateTime?
+  disabledReason     String    @default("")
+  disabledById       String?
   createdAt          DateTime  @default(now())
 }
 
