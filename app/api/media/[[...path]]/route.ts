@@ -15,6 +15,11 @@ const MIME: Record<string, string> = {
   ".webm": "video/webm",
   ".mp3": "audio/mpeg",
   ".ogg": "audio/ogg",
+  ".m4a": "audio/mp4",
+  // Kept as uploaded only when the server has no ffmpeg to turn them into .m4a.
+  ".aac": "audio/aac",
+  ".wav": "audio/wav",
+  ".flac": "audio/flac",
 };
 
 function uploadsRoot() {
