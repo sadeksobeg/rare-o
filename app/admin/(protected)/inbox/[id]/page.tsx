@@ -1,4 +1,4 @@
-import { applyPhoneVisibility, viewerSeesFullPhones } from "@/lib/whatsapp/messaging/phone-visibility";
+import { applyPhoneVisibility, stripPairingSecrets, viewerSeesFullPhones } from "@/lib/whatsapp/messaging/phone-visibility";
 import { notFound } from "next/navigation";
 import { RadContextPanel } from "@/components/admin/rad/inbox/context-panel";
 import { RadThread } from "@/components/admin/rad/inbox/thread";
@@ -21,7 +21,7 @@ export default async function AdminWhatsAppConversationPage({
 }) {
   const { id } = await params;
   const { locale, dict } = await getRequestDictionary();
-  const [raw, health, context, audits, suggestions, full] = await Promise.all([
+  const [raw, rawHealth, context, audits, suggestions, full] = await Promise.all([
     getInboxConversation(id),
     getInboxHealthView(),
     getBusinessContextForConversation(id),
@@ -30,6 +30,7 @@ export default async function AdminWhatsAppConversationPage({
     viewerSeesFullPhones(),
   ]);
   if (!raw) notFound();
+  const health = stripPairingSecrets(rawHealth, full);
   const conversation = applyPhoneVisibility(raw, full);
 
   // `full` is false only for support, which reads the inbox without touching

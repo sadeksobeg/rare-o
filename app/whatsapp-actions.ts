@@ -3,7 +3,7 @@
 import { auditAdmin } from "@/lib/auth/admin-audit";
 
 import { isSupportViewer, SUPPORT_READ_ONLY } from "@/lib/staff/roles";
-import { applyPhoneVisibility, viewerSeesFullPhones } from "@/lib/whatsapp/messaging/phone-visibility";
+import { applyPhoneVisibility, stripPairingSecrets, viewerSeesFullPhones } from "@/lib/whatsapp/messaging/phone-visibility";
 
 import { revalidatePath } from "next/cache";
 import { randomUUID } from "node:crypto";
@@ -124,7 +124,7 @@ export async function adminGetInboxHealthAction(): Promise<
   } catch (e) {
     return handleAdminSessionError(e, "UNAUTHORIZED");
   }
-  const data = await getInboxHealthView();
+  const data = stripPairingSecrets(await getInboxHealthView(), await viewerSeesFullPhones());
   return { ok: true, data };
 }
 
