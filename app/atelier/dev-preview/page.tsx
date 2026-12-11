@@ -1,6 +1,11 @@
 import { notFound } from "next/navigation";
 import { AtelierPageView } from "@/components/atelier/atelier-page-view";
-import { ATHEER_CHAMP_COPY, ATHEER_CHAMP_SPECS } from "@/lib/atelier/defaults";
+import {
+  ATHEER_CHAMP_COPY,
+  ATHEER_CHAMP_DELIVERY_ETA_ISO,
+  ATHEER_CHAMP_SPECS,
+} from "@/lib/atelier/defaults";
+import { pickAtelierTheme } from "@/lib/atelier/service";
 import { defaultJourneyStages } from "@/lib/atelier/types";
 import { DEFAULT_DEPTH_ELLIPSE } from "@/lib/catalog/depth-field";
 import { oudParams } from "@/lib/catalog/oud-geometry";
@@ -18,8 +23,13 @@ export const dynamic = "force-dynamic";
  * Local visual review without DB — only in development.
  * Open: http://localhost:3000/atelier/dev-preview
  */
-export default async function AtelierDevPreviewPage() {
+export default async function AtelierDevPreviewPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ look?: string }>;
+}) {
   if (process.env.NODE_ENV === "production") notFound();
+  const { look } = await searchParams;
 
   const { dict } = await getRequestDictionary();
   const locale = "ar" as const;
@@ -80,7 +90,20 @@ export default async function AtelierDevPreviewPage() {
     oud,
   };
 
+  const journey = defaultJourneyStages().map((j, i) => ({
+    ...j,
+    status: (i < 2 ? "done" : i === 2 ? "active" : j.status) as typeof j.status,
+  }));
   const vm = {
+    look: pickAtelierTheme(look),
+    deliveryLabel: "التسليم المتوقع",
+    deliveryValue: new Intl.DateTimeFormat("ar", { year: "numeric", month: "long", day: "numeric" }).format(
+      new Date(ATHEER_CHAMP_DELIVERY_ETA_ISO)
+    ),
+    deliveryHint: "بعد ٧٩ يوماً تقريباً",
+    deliveryTerms: ATHEER_CHAMP_COPY.deliveryTermsAr,
+    journeyPct: Math.round((2.5 / journey.length) * 100),
+    journeyPctLabel: `اكتمل ${Math.round((2.5 / journey.length) * 100)}٪ من رحلة الصنع`,
     titleLead: "صُنع خصيصاً",
     titleName: `للسيد ${ATHEER_CHAMP_COPY.clientNameAr}`,
     kicker: "طلب صناعة خاص",
@@ -106,7 +129,7 @@ export default async function AtelierDevPreviewPage() {
     facePendingLabel: "قيد التأكيد",
     journeyTitle: "رحلة الصنع",
     journeyLead: "مراحل الورشة من الاعتماد حتى اكتمال القطعة.",
-    journey: defaultJourneyStages(),
+    journey,
     agreementTitle: "الاتفاق",
     agreementLead: "السعر والشروط كما اتُفق عليها لهذا الطلب الخاص.",
     priceLabel: `${new Intl.NumberFormat("ar", { maximumFractionDigits: 0 }).format(ATHEER_CHAMP_COPY.priceUsd)} $`,

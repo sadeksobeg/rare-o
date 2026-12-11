@@ -16,6 +16,14 @@ import type { PieceCopy } from "@/lib/storefront/piece-copy";
 import type { Locale } from "@/lib/i18n/config";
 
 export type DossierViewModel = {
+  /** Client-page look: night | plum | sand */
+  look?: "night" | "plum" | "sand";
+  deliveryLabel?: string;
+  deliveryValue?: string;
+  deliveryHint?: string;
+  deliveryTerms?: string;
+  journeyPct?: number;
+  journeyPctLabel?: string;
   titleLead: string;
   titleName: string;
   kicker: string;
@@ -151,6 +159,7 @@ export function AtelierPageView({
     <div
       id="main-content"
       className="ro-dossier"
+      data-look={vm.look ?? "night"}
       lang="ar"
       dir={rtl ? "rtl" : "ltr"}
     >
@@ -160,6 +169,17 @@ export function AtelierPageView({
           <img src="/brand/logo-cream.png" alt="RARE OUD" width={148} height={44} />
         </span>
       </header>
+
+      <ChapterRail
+        items={[
+          { id: "dossier-brief", label: vm.briefTitle },
+          ...(piece.oud ? [{ id: "dossier-anatomy", label: vm.anatomyTitle }] : []),
+          ...(photos.length ? [{ id: "dossier-photos", label: "صور عودك" }] : []),
+          { id: "dossier-specs", label: vm.specsTitle },
+          { id: "dossier-journey", label: vm.journeyTitle },
+          { id: "dossier-agree", label: vm.agreementTitle },
+        ]}
+      />
 
       {vm.isPreview ? (
         <p className="ro-dossier__preview-banner" role="status">
@@ -209,10 +229,20 @@ export function AtelierPageView({
               <dt>{vm.approvedLabel}</dt>
               <dd>{vm.approvedValue}</dd>
             </div>
-            <div className="ro-dossier__meta-card">
-              <dt>الورشة</dt>
-              <dd>{vm.workshopCraftLabel}</dd>
-            </div>
+            {vm.deliveryValue ? (
+              <div className="ro-dossier__meta-card ro-dossier__meta-card--eta">
+                <dt>{vm.deliveryLabel}</dt>
+                <dd>
+                  {vm.deliveryValue}
+                  {vm.deliveryHint ? <small>{vm.deliveryHint}</small> : null}
+                </dd>
+              </div>
+            ) : (
+              <div className="ro-dossier__meta-card">
+                <dt>الورشة</dt>
+                <dd>{vm.workshopCraftLabel}</dd>
+              </div>
+            )}
           </m.dl>
         </m.div>
 
@@ -417,6 +447,21 @@ export function AtelierPageView({
             {vm.journeyTitle}
           </h2>
           <p className="ro-dossier__support">{vm.journeyLead}</p>
+          {typeof vm.journeyPct === "number" && vm.journey.length ? (
+            <div className="ro-dossier__progress">
+              <div
+                className="ro-dossier__progress-bar"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={vm.journeyPct}
+                aria-label={vm.journeyPctLabel}
+              >
+                <span style={{ transform: `scaleX(${vm.journeyPct / 100})` }} />
+              </div>
+              <p className="ro-dossier__progress-label">{vm.journeyPctLabel}</p>
+            </div>
+          ) : null}
           <ol className="ro-dossier__steps">
             {vm.journey.map((st, i) => {
               const statusLabel =
@@ -491,6 +536,7 @@ export function AtelierPageView({
                 <ul className="ro-dossier__cert-list">
                   {vm.paymentTerms ? <li>{vm.paymentTerms}</li> : null}
                   {vm.agreementBody ? <li>{vm.agreementBody}</li> : null}
+                  {vm.deliveryTerms ? <li>{vm.deliveryTerms}</li> : null}
                 </ul>
                 <div className="ro-dossier__accept">
                   <h3 className="ro-dossier__h3">{vm.confirmTitle}</h3>
@@ -610,5 +656,44 @@ export function AtelierPageView({
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** A quiet chapter index: dots on wide screens, a pill row on phones. */
+function ChapterRail({ items }: { items: Array<{ id: string; label: string }> }) {
+  const [active, setActive] = useState(items[0]?.id ?? "");
+  const key = items.map((it) => it.id).join("|");
+  useEffect(() => {
+    const els = key
+      .split("|")
+      .map((id) => document.getElementById(id)?.closest("section"))
+      .filter((el): el is HTMLElement => Boolean(el));
+    if (!els.length || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        const vis = entries.filter((e) => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        const h = vis?.target.querySelector("h2[id]");
+        if (h) setActive(h.id);
+      },
+      { rootMargin: "-35% 0px -50% 0px", threshold: [0, 0.25, 0.5] }
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [key]);
+  return (
+    <nav className="ro-dossier__rail" aria-label="فصول الصفحة">
+      <ol>
+        {items.map((it, i) => (
+          <li key={it.id}>
+            <a href={`#${it.id}`} aria-current={active === it.id ? "true" : undefined}>
+              <span className="ro-dossier__rail-n" aria-hidden>
+                {new Intl.NumberFormat("ar").format(i + 1)}
+              </span>
+              <span className="ro-dossier__rail-label">{it.label}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
   );
 }
