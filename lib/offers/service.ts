@@ -30,10 +30,18 @@ export type UpsertPublicOfferInput = {
   imageAltAr?: string;
   imageAltEn?: string;
   countdown?: boolean;
+  /** Wholesale unit price for traders; null clears it. Undefined keeps the stored value. */
+  traderPrice?: number | null;
+  traderCurrency?: string | null;
 };
+
+/** Never sent to the public store: the wholesale price is for signed-in traders only. */
+const TRADER_ONLY = { traderPrice: true, traderCurrency: true } as const;
 
 /** Look, window and extra words, shared by create and update. Undefined keeps the stored value. */
 type PresentationData = {
+  traderPrice?: number | null;
+  traderCurrency?: string | null;
   template?: OfferTemplate;
   startsAt?: Date | null;
   endsAt?: Date | null;
@@ -53,6 +61,12 @@ function presentationData(input: UpsertPublicOfferInput): PresentationData {
     ...(input.startsAt !== undefined ? { startsAt: input.startsAt } : {}),
     ...(input.endsAt !== undefined ? { endsAt: input.endsAt } : {}),
     ...(input.countdown !== undefined ? { countdown: input.countdown } : {}),
+    ...(input.traderPrice !== undefined
+      ? {
+          traderPrice: input.traderPrice,
+          traderCurrency: input.traderPrice === null ? null : (input.traderCurrency ?? "USD"),
+        }
+      : {}),
   };
   for (const key of [
     "badgeAr",
@@ -232,6 +246,7 @@ const STOREFRONT_OFFER_EXCLUDE = {
 
 export async function listPublishedPublicOffers() {
   return prisma.publicCuratedOffer.findMany({
+    omit: TRADER_ONLY,
     where: {
       status: "published",
       audience: { in: [...PUBLIC_AUDIENCE] },
@@ -292,6 +307,7 @@ export async function listPublishedTraderOffers() {
 
 export async function getPublishedPublicOfferBySlug(slug: string) {
   const offer = await prisma.publicCuratedOffer.findFirst({
+    omit: TRADER_ONLY,
     where: {
       slug,
       status: "published",

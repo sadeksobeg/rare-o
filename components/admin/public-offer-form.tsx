@@ -30,10 +30,35 @@ import { fmt } from "@/lib/ui/trader-labels";
 import { useUnsavedGuard } from "@/lib/ui/use-unsaved-guard";
 import { cn } from "@/lib/utils";
 import { Maximize2 } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { useActionState, useEffect, useState, useTransition } from "react";
+import {
+  coercePlatformCurrency,
+  PLATFORM_CURRENCY_CODES,
+  type PlatformCurrencyCode,
+} from "@/lib/catalog/currency";
+import { compressFileInput } from "@/lib/catalog/client-compress";
+import { UPLOAD_LIMIT_MB } from "@/lib/catalog/upload-copy";
 
 const initial: ActionResult | null = null;
+
+/**
+ * A save that never reaches the server (connection dropped, request too large)
+ * used to throw and blank the editor. Say what happened instead; a redirect
+ * after creating a draft still goes through.
+ */
+async function saveOffer(prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  try {
+    return await adminUpsertPublicOfferAction(prev, fd);
+  } catch (e) {
+    unstable_rethrow(e);
+    const message = e instanceof Error ? e.message : "";
+    return {
+      ok: false,
+      error: /body exceeded|too large|413/i.test(message) ? "OFFER_TOO_LARGE" : "OFFER_NETWORK",
+    };
+  }
+}
 
 const AUDIENCES: OfferAudience[] = ["trader", "public", "both"];
 
@@ -119,6 +144,8 @@ export function PublicOfferForm({
     imageAltAr?: string;
     imageAltEn?: string;
     countdown?: boolean;
+    traderPrice?: number | null;
+    traderCurrency?: string | null;
   };
   deals: Array<{ id: string; reference: string; title: string }>;
   products: Array<{
@@ -133,7 +160,7 @@ export function PublicOfferForm({
 }) {
   const f = labels.form;
   const copy = offerAdminCopy(locale);
-  const [state, action, pending] = useActionState(adminUpsertPublicOfferAction, initial);
+  const [state, action, pending] = useActionState(saveOffer, initial);
   const router = useRouter();
   const [statusPending, startStatus] = useTransition();
   const [statusError, setStatusError] = useState<string | null>(null);
@@ -163,6 +190,20 @@ export function PublicOfferForm({
   const [imageAltAr, setImageAltAr] = useState(offer?.imageAltAr ?? "");
   const [imageAltEn, setImageAltEn] = useState(offer?.imageAltEn ?? "");
   const [countdown, setCountdown] = useState(offer?.countdown === true);
+  const [traderPrice, setTraderPrice] = useState(
+    offer?.traderPrice != null ? String(offer.traderPrice) : ""
+  );
+  const [traderCurrency, setTraderCurrency] = useState<PlatformCurrencyCode>(
+    coercePlatformCurrency(offer?.traderCurrency)
+  );
+  const [pickError, setPickError] = useState<string | null>(null);
+  const [shrinking, setShrinking] = useState(0);
+  const limitBytes = UPLOAD_LIMIT_MB.image * 1024 * 1024;
+  /** A picture still too large after shrinking is named before the form is sent. */
+  const tooBig = (files: File[]) => {
+    const big = files.find((file) => file.size > limitBytes);
+    return big ? `${big.name}: ${copy.errors.OFFER_IMAGE_SIZE}` : null;
+  };
   // Filled after mount: the device's zone is only known in the browser.
   const [startsLocal, setStartsLocal] = useState("");
   const [endsLocal, setEndsLocal] = useState("");
@@ -330,7 +371,6 @@ export function PublicOfferForm({
         <form
           action={action}
           className="space-y-5"
-          encType="multipart/form-data"
           onChange={() => setDirty(true)}
         >
           {offer ? <input type="hidden" name="id" value={offer.id} /> : null}
@@ -548,12 +588,17 @@ export function PublicOfferForm({
                 <Input
                   name="imageFile"
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
+                  accept="image/*"
+                  onChange={async (e) => {
+                    const field = e.currentTarget;
+                    if (!field.files?.[0]) return;
                     setPreviewPlate(false);
-                    setPreviewUrl(URL.createObjectURL(file));
+                    setPreviewUrl(URL.createObjectURL(field.files[0]));
+                    // Shrink in the browser so a phone photo is small when the form is sent.
+                    setShrinking((n) => n + 1);
+                    const [file] = await compressFileInput(field);
+                    setShrinking((n) => n - 1);
+                    setPickError(tooBig(file ? [file] : []));
                   }}
                 />
                 <p className="text-xs text-[color:var(--rad-tx3)]">{f.offerPlateNote}</p>
@@ -625,9 +670,16 @@ export function PublicOfferForm({
                 <Input
                   name="galleryFiles"
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept="image/*"
                   multiple
-                  onChange={(e) => setExtraCount(e.target.files?.length ?? 0)}
+                  onChange={async (e) => {
+                    const field = e.currentTarget;
+                    setExtraCount(field.files?.length ?? 0);
+                    setShrinking((n) => n + 1);
+                    const files = await compressFileInput(field);
+                    setShrinking((n) => n - 1);
+                    setPickError(tooBig(files));
+                  }}
                 />
                 <p className="text-xs text-[color:var(--rad-tx3)]">
                   {f.offerGalleryHelp}
@@ -674,6 +726,44 @@ export function PublicOfferForm({
                 })}
               </div>
             </fieldset>
+
+            {audience !== "public" ? (
+              <div className="space-y-2" data-offer-trader-price="">
+                <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_9rem]">
+                  <Field label={copy.traderPrice} hint={copy.traderPriceHelp}>
+                    <Input
+                      name="traderPrice"
+                      inputMode="decimal"
+                      dir="ltr"
+                      autoComplete="off"
+                      placeholder={copy.traderPricePlaceholder}
+                      value={traderPrice}
+                      onChange={(e) => setTraderPrice(e.target.value)}
+                    />
+                  </Field>
+                  <Field label={copy.traderCurrency}>
+                    <Select
+                      name="traderCurrency"
+                      dir="ltr"
+                      value={traderCurrency}
+                      onChange={(e) => setTraderCurrency(coercePlatformCurrency(e.target.value))}
+                    >
+                      {PLATFORM_CURRENCY_CODES.map((code) => (
+                        <option key={code} value={code}>
+                          {code}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                </div>
+              </div>
+            ) : (
+              // Hidden from traders: keep the stored price untouched.
+              <>
+                <input type="hidden" name="traderPrice" value={traderPrice} />
+                <input type="hidden" name="traderCurrency" value={traderCurrency} />
+              </>
+            )}
 
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label={copy.startsAt}>
@@ -775,13 +865,18 @@ export function PublicOfferForm({
             </div>
           </Section>
 
+          {pickError ? (
+            <p role="alert" className={formErrorClass}>
+              {pickError}
+            </p>
+          ) : null}
           {state && !state.ok ? (
             <p role="alert" className={formErrorClass}>
               {offerErrorText(copy, state.error)}
             </p>
           ) : null}
           <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-[14px] border border-[color:var(--rad-bd)] bg-[color:var(--rad-surface)] p-3 shadow-[var(--rad-sh)]">
-            <Button type="submit" loading={pending} disabled={Boolean(windowError)}>
+            <Button type="submit" loading={pending || shrinking > 0} disabled={Boolean(windowError) || Boolean(pickError) || shrinking > 0}>
               {offer ? f.saveOffer : f.createDraft}
             </Button>
           </div>

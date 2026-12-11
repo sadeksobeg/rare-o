@@ -18,6 +18,15 @@ import { StudioAudioPlayer, StudioVideoPlayer } from "@/components/admin/media-p
 import { SuggestEnAltPair, type SuggestEnLabels } from "@/components/admin/suggest-en";
 import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
 import { compressImageForUpload } from "@/lib/catalog/client-compress";
+import { kindFromName } from "@/lib/catalog/media-sniff";
+import {
+  IMAGE_PICK_LIMIT_MB,
+  pickedTooLargeText,
+  UPLOAD_ACCEPT,
+  UPLOAD_LIMIT_MB,
+  uploadErrorText,
+  type UploadKind,
+} from "@/lib/catalog/upload-copy";
 import { DEFAULT_DEPTH_ELLIPSE, type DepthEllipse } from "@/lib/catalog/depth-field";
 import {
   DEFAULT_STAGE_SCALE,
@@ -47,12 +56,13 @@ type Row = {
 };
 type Slot = (typeof PRODUCT_MEDIA_SLOTS)[number];
 
-const LIMIT = { image: 10, video: 48, audio: 16 } as const;
-const ACCEPT = {
-  image: "image/jpeg,image/png,image/webp",
-  video: "video/mp4,video/webm",
-  audio: "audio/mpeg,audio/ogg",
-} as const;
+const LIMIT = UPLOAD_LIMIT_MB;
+const ACCEPT = UPLOAD_ACCEPT;
+const FORMAT_HINT: Record<UploadKind, string> = {
+  image: "JPG · PNG · WebP · AVIF",
+  video: "MP4 · WebM",
+  audio: "MP3 · M4A · WAV · AAC · OGG · FLAC",
+};
 
 /** Every row in its slot; older rows without a slot fill the empty ones in order. */
 function place(rows: Row[]): Map<string, Row> {
@@ -110,23 +120,22 @@ export function MediaBoard({
     };
   }, []);
 
-  const why = (code?: string) =>
-    code === "TYPE"
-      ? dict.imagesErrorType
-      : code === "SIZE"
-        ? dict.imagesErrorSize
-        : code === "DIM"
-          ? dict.imagesErrorDim
-          : code === "MAX"
-            ? dict.imagesErrorMax
-            : dict.imagesErrorGeneric;
+  /** Says what went wrong and what to do, for the kind of file in that place. */
+  const why = (code: string | undefined, kind: UploadKind) =>
+    uploadErrorText(code, kind, ar, { minLongSide: 600, max: 8 });
 
   /** Network or version trouble is told apart from a refusal, and never blanks the page. */
-  async function guard<T extends { ok: boolean; error?: string }>(fn: () => Promise<T>, done: string): Promise<boolean> {
+  async function guard<T extends { ok: boolean; error?: string }>(
+    fn: () => Promise<T>,
+    done: string,
+    kind: UploadKind = "image",
+    name?: string
+  ): Promise<boolean> {
     try {
       const res = await fn();
       if (!res.ok) {
-        toast.error(why(res.error));
+        const text = why(res.error, kind);
+        toast.error(name ? `${name}: ${text}` : text, { duration: 12000 });
         return false;
       }
       toast.success(done);
@@ -143,12 +152,23 @@ export function MediaBoard({
   }
 
   async function upload(slot: Slot, raw: File) {
-    if (raw.size > LIMIT[slot.kind] * 1024 * 1024) {
-      toast.error(L(`الحد الأقصى ${LIMIT[slot.kind]} ميغابايت`, `Up to ${LIMIT[slot.kind]} MB`));
+    // Pictures are shrunk in the browser first, so only the result has to fit the limit.
+    const pickLimit = slot.kind === "image" ? IMAGE_PICK_LIMIT_MB : LIMIT[slot.kind];
+    if (raw.size > pickLimit * 1024 * 1024) {
+      toast.error(`${raw.name}: ${pickedTooLargeText(slot.kind, ar)}`, { duration: 12000 });
       return;
     }
     setBusy((b) => ({ ...b, [slot.id]: slot.kind === "image" ? URL.createObjectURL(raw) : "1" }));
     const file = slot.kind === "image" ? await compressImageForUpload(raw) : raw;
+    if (file.size > LIMIT[slot.kind] * 1024 * 1024) {
+      toast.error(`${raw.name}: ${why("SIZE", slot.kind)}`, { duration: 12000 });
+      setBusy((b) => {
+        const { [slot.id]: was, ...rest } = b;
+        if (was?.startsWith("blob:")) URL.revokeObjectURL(was);
+        return rest;
+      });
+      return;
+    }
     const prev = by.get(slot.id);
     const fd = new FormData();
     fd.set("productId", productId);
@@ -160,7 +180,7 @@ export function MediaBoard({
       fd.set("altEn", prev.altEn);
     }
     fd.set("watermark", seal ? "1" : "0");
-    await guard(() => attachProductImageAction(null, fd), L("حُفظ الملف", "Saved"));
+    await guard(() => attachProductImageAction(null, fd), L("حُفظ الملف", "Saved"), slot.kind, raw.name);
     setBusy((b) => {
       const { [slot.id]: was, ...rest } = b;
       if (was?.startsWith("blob:")) URL.revokeObjectURL(was);
@@ -170,7 +190,8 @@ export function MediaBoard({
 
   /** Several files at once: each goes to the next empty place of its kind. */
   async function many(files: File[], first: Slot) {
-    const kindOf = (f: File) => (f.type.startsWith("video") ? "video" : f.type.startsWith("audio") ? "audio" : "image");
+    const kindOf = (f: File) =>
+      f.type.startsWith("video") ? "video" : f.type.startsWith("audio") ? "audio" : f.type.startsWith("image") ? "image" : (kindFromName(f.name) ?? "image");
     const taken = new Set(by.keys());
     let use: Slot | null = first;
     for (const f of files.slice(0, PRODUCT_MEDIA_SLOTS.length)) {
@@ -244,6 +265,7 @@ export function MediaBoard({
             <em>
               {L("اسحب ملفاً أو اضغط للاختيار", "Drop a file or click")} · <bdi dir="ltr">{LIMIT[slot.kind]}MB</bdi>
             </em>
+            <em dir="ltr">{FORMAT_HINT[slot.kind]}</em>
           </button>
         )}
         {working ? (

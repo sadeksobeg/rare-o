@@ -107,7 +107,7 @@ export function BrokeragePhotoRequests({
               }}
               aria-label="صور مطلوبة منك"
             >
-              <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-[rgba(224,160,48,.2)] px-3 py-1 text-xs font-bold text-[#c98a1a]">
+              <p className="mb-3 inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold ro-attn-chip">
                 مطلوب منك الآن
               </p>
               <div className="mb-4 rounded-2xl bg-black/5 p-4 text-sm leading-relaxed text-[color:var(--rad-tx)]">

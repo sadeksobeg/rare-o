@@ -2502,9 +2502,20 @@
   background: none;
   color: var(--rad-tx);
 }
+/* Narrow tiles (every place except the front face) cannot fit six tools in a row;
+   without wrapping, Replace and Delete were pushed out of the clipped tile. */
+.rad-mdb-tile > footer > b {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .rad-mdb-tile > footer > span {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 3px;
+  max-inline-size: 100%;
 }
 .rad-mdb-tile > footer :is(button, a) {
   pointer-events: auto;

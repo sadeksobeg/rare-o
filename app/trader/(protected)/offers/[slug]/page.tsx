@@ -3,6 +3,7 @@ import { Sparkles } from "lucide-react";
 import { notFound } from "next/navigation";
 import { OfferGallery } from "@/components/offers/offer-gallery";
 import { Reveal } from "@/components/motion/reveal";
+import { OfferTraderPrice } from "@/components/offers/offer-trader-price";
 import { TraderPageHeader } from "@/components/trader/page-header";
 import { requireTraderSession } from "@/lib/auth/trader-session";
 import { offerFrames } from "@/lib/offers/gallery";
@@ -49,6 +50,14 @@ export default async function TraderOfferDetailPage({
         backHref="/trader/offers"
         backLabel={t.offersBack}
       />
+
+      {offer.traderPrice != null ? (
+        <Reveal delayMs={0}>
+          <div className="rad-card max-w-2xl p-5">
+            <OfferTraderPrice price={offer.traderPrice} currency={offer.traderCurrency} locale={locale} large />
+          </div>
+        </Reveal>
+      ) : null}
 
       {frames.length > 0 ? (
         <Reveal variant="scale" className="max-w-xl">

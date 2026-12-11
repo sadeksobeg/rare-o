@@ -48,6 +48,7 @@ import {
   updatePromoBand,
 } from "@/lib/promos/service";
 import { storePromoImage } from "@/lib/promos/media";
+import { uploadErrorText } from "@/lib/catalog/upload-copy";
 import {
   attachProductImage,
   removeProductImage,
@@ -631,6 +632,10 @@ function imageErrorMessage(code: ImageActionError): string {
   switch (code) {
     case "TYPE":
       return "TYPE";
+    case "HEIC":
+      return "HEIC";
+    case "CORRUPT":
+      return "CORRUPT";
     case "SIZE":
       return "SIZE";
     case "DIM":
@@ -1301,10 +1306,8 @@ export async function upsertPromoBandAction(
     if (!stored.ok) {
       return {
         ok: false,
-        error:
-          stored.error === "SIZE"
-            ? "الصورة أكبر من 10 ميغابايت · Image over 10 MB"
-            : "صيغة الصورة غير مدعومة (JPG أو PNG أو WebP) · Use JPG, PNG or WebP",
+        // Both languages: this message is shown as it is, in either admin language.
+        error: `${uploadErrorText(stored.error, "image", true)} · ${uploadErrorText(stored.error, "image", false)}`,
       };
     }
     parsed.data.imagePath = stored.path;

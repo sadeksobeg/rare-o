@@ -57,7 +57,7 @@ export function BrokerageApprovalCard({
       }}
       aria-label="موافقتك على المعاينة"
     >
-      <p className="mb-2 inline-flex rounded-full bg-[rgba(224,160,48,.2)] px-3 py-1 text-xs font-bold text-[#c98a1a]">قرارك مطلوب</p>
+      <p className="mb-2 inline-flex rounded-full px-3 py-1 text-xs font-bold ro-attn-chip">قرارك مطلوب</p>
       <h2 className="text-lg font-semibold text-[color:var(--rad-tx)]">اطّلع على تقرير المعاينة ثم أكّد قبولك لنتابع الشراء</h2>
       <p className="mt-1 text-sm text-[color:var(--rad-tx2)]">
         لا نشتري القطعة إلا بعد موافقتك. اختر الطريقة التي تفضّلها، أو اسألنا أولاً إن كان لديك أي استفسار عن التقرير.

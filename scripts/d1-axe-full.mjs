@@ -170,7 +170,9 @@ async function login(page, { loginPath, email, password, label }) {
     page.waitForURL((u) => !u.pathname.endsWith(loginPath), {
       timeout: 15_000,
     }),
-    page.click('button[type="submit"]'),
+    // The header's language toggle is also a submit button and comes first in
+    // the page, so click the submit button of the form that holds the password.
+    page.click('form:has(input[name="password"]) button[type="submit"]'),
   ]).catch((e) => {
     throw new Error(redact(`${label} login did not navigate away from ${loginPath}: ${e.message}`));
   });

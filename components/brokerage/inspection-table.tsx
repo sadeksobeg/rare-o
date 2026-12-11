@@ -60,7 +60,7 @@ export function InspectionTable({
               cy="50"
               r={R}
               fill="none"
-              stroke={g.color}
+              style={{ stroke: g.color }}
               strokeWidth="8"
               strokeLinecap="round"
               strokeDasharray={C}

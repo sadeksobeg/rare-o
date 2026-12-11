@@ -2,11 +2,13 @@ import { mkdir, unlink, writeFile } from "node:fs/promises";
 import { binRecord } from "@/lib/ops/recycle";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
-import sharp from "sharp";
 import { applyWatermark, keepOriginal, setWatermark } from "@/lib/catalog/watermark";
 
 import { prisma } from "@/lib/db/prisma";
-import { probeImageDimensions } from "@/lib/catalog/image-dimensions";
+import { prepareProductAudio } from "@/lib/catalog/audio-intake";
+import { IMAGE_MAX_BYTES, openImage, readUploadedImage } from "@/lib/catalog/image-intake";
+import { sniffMedia } from "@/lib/catalog/media-sniff";
+import { UPLOAD_LIMIT_MB } from "@/lib/catalog/upload-copy";
 import {
   normalizeDepthEllipse,
   type DepthEllipse,
@@ -22,50 +24,17 @@ import {
 } from "@/lib/catalog/media-slots";
 
 const MAX_MEDIA = 8;
-const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
-const MAX_VIDEO_BYTES = 48 * 1024 * 1024;
-const MAX_AUDIO_BYTES = 16 * 1024 * 1024;
+const MAX_IMAGE_BYTES = IMAGE_MAX_BYTES;
+const MAX_VIDEO_BYTES = UPLOAD_LIMIT_MB.video * 1024 * 1024;
+/** WAV recordings run large; they are converted to .m4a after upload. Stays under the 50 MB action limit. */
+const MAX_AUDIO_BYTES = UPLOAD_LIMIT_MB.audio * 1024 * 1024;
 /** Soft floor — studio compresses afterward; phone photos must still clear. */
 const MIN_LONG_SIDE = 600;
 /** Longest edge after compression (saves disk + bandwidth). */
 const MAX_LONG_SIDE = 2000;
 const WEBP_QUALITY = 78;
 
-const ALLOWED_IMAGE = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-]);
-
-/** Explicit reject — never store active SVG even if MIME is spoofed. */
-function isSvgPayload(buf: Buffer, declaredType: string): boolean {
-  if (declaredType === "image/svg+xml") return true;
-  const head = buf.subarray(0, Math.min(buf.length, 256)).toString("utf8");
-  return /^\s*<\?xml/i.test(head) || /^\s*<svg[\s>]/i.test(head);
-}
-
-const ALLOWED_VIDEO = new Set(["video/mp4", "video/webm"]);
-
-/**
- * mp3/ogg only — deliberately excludes audio/mp4 (m4a): m4a shares the same
- * ISO-BMFF "ftyp" container as mp4 video, which would make magic-byte
- * sniffing ambiguous between an audio and a video upload (see
- * detectMediaMagic below). Two safe, unambiguous formats cover the real use
- * case (short product voice notes / oud sound samples) without that risk.
- */
-const ALLOWED_AUDIO = new Set(["audio/mpeg", "audio/ogg"]);
-
-const EXT: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-  "video/mp4": "mp4",
-  "video/webm": "webm",
-  "audio/mpeg": "mp3",
-  "audio/ogg": "ogg",
-};
-
-/** Magic-byte sniff — do not trust client MIME alone. */
+/** Magic-byte sniff — do not trust client MIME alone. Kept for older callers; uploads use sniffMedia. */
 export function detectMediaMagic(buf: Buffer): "image" | "video" | "audio" | null {
   if (buf.length < 12) return null;
   // JPEG
@@ -107,6 +76,8 @@ export function detectMediaMagic(buf: Buffer): "image" | "video" | "audio" | nul
 
 export type ImageActionError =
   | "TYPE"
+  | "HEIC"
+  | "CORRUPT"
   | "SIZE"
   | "DIM"
   | "MAX"
@@ -160,47 +131,27 @@ export async function attachProductImage(input: {
     return { ok: false, error: "MAX" };
   }
 
-  const type = input.file.type;
-  const isImage = ALLOWED_IMAGE.has(type);
-  const isVideo = ALLOWED_VIDEO.has(type);
-  const isAudio = ALLOWED_AUDIO.has(type);
-  if (!isImage && !isVideo && !isAudio) return { ok: false, error: "TYPE" };
+  // What the file is comes from its bytes; the place it was dropped on says what it is for.
+  const head = Buffer.from(await input.file.slice(0, 4096).arrayBuffer());
+  const sniffed = sniffMedia(head);
+  const want = meta?.kind ?? (sniffed?.kind === "audio" ? "audio" : sniffed?.kind === "video" ? "video" : "image");
+  const isImage = want === "image";
+  const isVideo = want === "video";
+  const isAudio = want === "audio";
 
-  if (meta) {
-    if (meta.kind === "image" && !isImage) return { ok: false, error: "TYPE" };
-    if (meta.kind === "video" && !isVideo) return { ok: false, error: "TYPE" };
-    if (meta.kind === "audio" && !isAudio) return { ok: false, error: "TYPE" };
-  }
-
-  const maxBytes = isVideo
-    ? MAX_VIDEO_BYTES
-    : isAudio
-      ? MAX_AUDIO_BYTES
-      : MAX_IMAGE_BYTES;
-  if (input.file.size > maxBytes) return { ok: false, error: "SIZE" };
-
-  const buf = Buffer.from(await input.file.arrayBuffer());
-
-  if (isSvgPayload(buf, type)) return { ok: false, error: "TYPE" };
-
-  const magicKind = detectMediaMagic(buf);
-  if (!magicKind) return { ok: false, error: "TYPE" };
-  if (isImage && magicKind !== "image") return { ok: false, error: "TYPE" };
-  if (isVideo && magicKind !== "video") return { ok: false, error: "TYPE" };
-  if (isAudio && magicKind !== "audio") return { ok: false, error: "TYPE" };
-
-  let outBuf = buf;
-  let outExt = EXT[type] ?? "bin";
+  let outBuf: Buffer;
+  let outExt: string;
 
   if (isImage) {
-    const dims = probeImageDimensions(buf);
-    if (!dims || Math.max(dims.width, dims.height) < MIN_LONG_SIDE) {
-      return { ok: false, error: "DIM" };
-    }
+    const read = await readUploadedImage(input.file, {
+      maxBytes: MAX_IMAGE_BYTES,
+      minLongSide: MIN_LONG_SIDE,
+    });
+    if (!read.ok) return { ok: false, error: read.error };
     // Compress: rotate, fit inside 2000px, WebP — strips EXIF and cuts disk use.
     try {
       outBuf = Buffer.from(
-        await sharp(buf)
+        await openImage(read.buf)
           .rotate()
           .resize({
             width: MAX_LONG_SIDE,
@@ -213,8 +164,28 @@ export async function attachProductImage(input: {
       );
       outExt = "webp";
     } catch {
-      return { ok: false, error: "TYPE" };
+      return { ok: false, error: read.heic ? "HEIC" : "CORRUPT" };
     }
+  } else if (isVideo) {
+    if (input.file.size > MAX_VIDEO_BYTES) return { ok: false, error: "SIZE" };
+    if (sniffed?.kind !== "video" || sniffed.format === "mov") return { ok: false, error: "TYPE" };
+    outBuf = Buffer.from(await input.file.arrayBuffer());
+    outExt = sniffed.format;
+  } else {
+    if (input.file.size > MAX_AUDIO_BYTES) return { ok: false, error: "SIZE" };
+    // An audio-only MP4 (.m4a from iPhone voice memos) and WebM recordings sniff as video.
+    const format =
+      sniffed?.kind === "audio"
+        ? sniffed.format
+        : sniffed?.kind === "video" && sniffed.format !== "mov"
+          ? sniffed.format === "webm"
+            ? "webm"
+            : "m4a"
+          : null;
+    if (!format) return { ok: false, error: "TYPE" };
+    const prepared = await prepareProductAudio(Buffer.from(await input.file.arrayBuffer()), format);
+    outBuf = prepared.buf;
+    outExt = prepared.ext;
   }
 
   const stem = `${Date.now()}-${randomBytes(6).toString("hex")}`;
