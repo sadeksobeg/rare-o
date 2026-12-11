@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import {
   Check,
   Copy,
@@ -171,6 +172,7 @@ export function AtelierEditor({
   locale: Locale;
 }) {
   const ar = locale === "ar";
+  const router = useRouter();
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -227,8 +229,8 @@ export function AtelierEditor({
         setErr(res.error);
         return;
       }
-      setMsg(ar ? "نُسخ القالب كمسودة جديدة — حدّث الصفحة." : "Cloned as new draft — refresh.");
-      if (res.pageUrl) setPageUrl(res.pageUrl);
+      setMsg(ar ? "نُسخت كصفحة جديدة — جارٍ فتحها…" : "Duplicated as a new page — opening it…");
+      if (res.id) router.push(`/admin/atelier/${res.id}`);
     });
   };
 
@@ -413,7 +415,7 @@ export function AtelierEditor({
           className="rad-btn rad-gh rad-sm inline-flex items-center gap-1.5"
         >
           <CopyPlus className="size-4" strokeWidth={1.5} />
-          {ar ? "نسخ القالب" : "Clone template"}
+          {ar ? "نسخ كصفحة جديدة" : "Duplicate as new page"}
         </button>
       </div>
 

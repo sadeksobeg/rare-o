@@ -25,9 +25,18 @@ import { Prisma } from "@prisma/client";
 
 export type AtelierStatus = "draft" | "live" | "archived";
 
+/** Client-page looks; `night` is the original dossier. */
+export const ATELIER_THEMES = ["night", "plum", "sand"] as const;
+export type AtelierTheme = (typeof ATELIER_THEMES)[number];
+export function pickAtelierTheme(v: string | null | undefined): AtelierTheme {
+  return v === "plum" || v === "sand" ? v : "night";
+}
+
 export type AtelierRow = {
   id: string;
   publicToken: string;
+  label: string;
+  themeKey: AtelierTheme;
   status: AtelierStatus;
   clientName: string;
   clientTitleAr: string;
@@ -92,6 +101,8 @@ function asStatus(v: string): AtelierStatus {
 type DbRow = {
   id: string;
   publicToken: string;
+  label: string;
+  themeKey: string;
   status: string;
   clientName: string;
   clientTitleAr: string;
@@ -151,6 +162,8 @@ function mapRow(row: DbRow): AtelierRow {
   return {
     id: row.id,
     publicToken: row.publicToken,
+    label: row.label ?? "",
+    themeKey: pickAtelierTheme(row.themeKey),
     status: asStatus(row.status),
     clientName: row.clientName,
     clientTitleAr: row.clientTitleAr,
@@ -337,6 +350,12 @@ export async function listAtelierPresentations(): Promise<AtelierRow[]> {
   return rows.map((r) => mapRow(r as DbRow));
 }
 
+/** A new client page, started from the workshop's reference dossier. */
+export async function createAtelierPresentation(label: string): Promise<AtelierRow | null> {
+  const base = await ensureAtheerChampPresentation();
+  return cloneAtelierPresentation(base.id, label);
+}
+
 export async function getAtelierById(id: string): Promise<AtelierRow | null> {
   const row = await prisma.atelierPresentation.findUnique({ where: { id } });
   return row ? mapRow(row as DbRow) : null;
@@ -385,6 +404,8 @@ export async function recordAtelierView(id: string): Promise<void> {
 }
 
 export type AtelierUpdateInput = {
+  label?: string;
+  themeKey?: AtelierTheme;
   clientTitleAr?: string;
   clientTitleEn?: string;
   clientNameAr?: string;
@@ -441,6 +462,8 @@ export async function updateAtelierPresentation(
     data[k] = v.slice(0, max) as never;
   };
 
+  if (input.label !== undefined) set("label", input.label.trim(), 80);
+  if (input.themeKey !== undefined) data.themeKey = pickAtelierTheme(input.themeKey);
   if (input.clientTitleAr !== undefined) set("clientTitleAr", input.clientTitleAr, 40);
   if (input.clientTitleEn !== undefined) set("clientTitleEn", input.clientTitleEn, 40);
   if (input.clientNameAr !== undefined) {
@@ -547,7 +570,8 @@ export async function updateAtelierPresentation(
 }
 
 export async function cloneAtelierPresentation(
-  id: string
+  id: string,
+  label?: string
 ): Promise<AtelierRow | null> {
   const src = await prisma.atelierPresentation.findUnique({ where: { id } });
   if (!src) return null;
@@ -555,6 +579,8 @@ export async function cloneAtelierPresentation(
     data: {
       publicToken: newAtelierToken(),
       status: "draft",
+      label: (label ?? (src.label ? `${src.label} · نسخة` : "")).slice(0, 80),
+      themeKey: pickAtelierTheme(src.themeKey),
       clientName: "",
       clientTitleAr: "",
       clientTitleEn: "",
