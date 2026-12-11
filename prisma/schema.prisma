@@ -374,8 +374,58 @@ model StaffMessage {
   /// note | issue | done — lets support flag what needs the owner's eyes
   kind       String   @default("note")
   createdAt  DateTime @default(now())
+  /// The message this one answers (a thread under it)
+  parentId     String?
+  /// "" | urgent | high — how fast an issue needs eyes
+  priority     String    @default("")
+  /// A record this message is about: retail | wholesale | deal | product |
+  /// trader | customer | conversation | error, with a readable label.
+  refType      String    @default("")
+  refId        String    @default("")
+  refLabel     String    @default("")
+  resolvedById String?
+  resolvedAt   DateTime?
+  editedAt     DateTime?
+  /// Soft delete: the row stays (and in the audit log); the thread shows a stub.
+  deletedAt    DateTime?
+  deletedById  String?
+  /// Any change (edit, resolve, reopen, delete) — what live clients sync on
+  updatedAt    DateTime  @default(now()) @updatedAt
+  attachments  StaffMessageAttachment[]
 
   @@index([createdAt])
+  @@index([updatedAt])
+  @@index([parentId])
+  @@index([refType, refId])
+}
+
+/// Who has seen which team-channel message (read receipts).
+model StaffMessageRead {
+  messageId String
+  adminId   String
+  readAt    DateTime @default(now())
+
+  @@id([messageId, adminId])
+  @@index([adminId, readAt])
+}
+
+/// A file attached to a team-channel message. Stored outside public/
+/// (storage/uploads/staff) and served only to signed-in admins.
+model StaffMessageAttachment {
+  id         String        @id @default(cuid())
+  /// Null between upload and send; unsent uploads are never listed.
+  messageId  String?
+  message    StaffMessage? @relation(fields: [messageId], references: [id], onDelete: SetNull)
+  uploaderId String
+  fileName   String
+  mime       String
+  bytes      Int
+  storageKey String        @unique
+  width      Int?
+  height     Int?
+  createdAt  DateTime      @default(now())
+
+  @@index([messageId])
 }
 
 /// Last time each admin read the team channel (for the unread badge).

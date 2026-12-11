@@ -9,7 +9,6 @@ import { writeAdminAudit } from "@/lib/auth/admin-audit";
 import {
   handleAdminSessionError,
   hashPassword,
-  requireAdminSession,
 } from "@/lib/auth/admin-session";
 import { prisma } from "@/lib/db/prisma";
 import { isMonthKey } from "@/lib/staff/billing";
@@ -237,78 +236,6 @@ export async function recordStaffPaymentAction(
   }
   revalidatePath("/admin/support-plan");
   return { ok: true };
-}
-
-const msgSchema = z.object({
-  body: z.string().trim().min(1).max(4000),
-  kind: z.enum(["note", "issue", "done"]),
-});
-
-/** Any admin (owner, admin, support) posts to the shared team channel. */
-export async function postStaffMessageAction(
-  _prev: ActionResult | null,
-  formData: FormData
-): Promise<ActionResult> {
-  let session;
-  try {
-    session = await requireAdminSession();
-  } catch (e) {
-    return handleAdminSessionError(e);
-  }
-  const parsed = msgSchema.safeParse({
-    body: formData.get("body") ?? "",
-    kind: formData.get("kind") || "note",
-  });
-  if (!parsed.success) return fail("empty");
-  const now = new Date();
-  await prisma.$transaction([
-    prisma.staffMessage.create({
-      data: { authorId: session.sub, body: parsed.data.body, kind: parsed.data.kind },
-    }),
-    prisma.staffChannelRead.upsert({
-      where: { adminId: session.sub },
-      create: { adminId: session.sub, lastReadAt: now },
-      update: { lastReadAt: now },
-    }),
-  ]);
-  revalidatePath("/admin/channel");
-  return { ok: true };
-}
-
-/** An issue in the team channel is marked resolved (its kind becomes "done"). */
-export async function resolveStaffIssueAction(formData: FormData): Promise<void> {
-  await requireAdminSession();
-  const id = String(formData.get("id") || "");
-  if (!id) return;
-  await prisma.staffMessage.updateMany({ where: { id, kind: "issue" }, data: { kind: "done" } });
-  revalidatePath("/admin/channel");
-}
-
-/** Support-only: permanently delete a team-channel message (hard delete; gone for everyone). */
-export async function deleteStaffMessageAction(formData: FormData): Promise<void> {
-  const gate = await supportOrFail();
-  if ("error" in gate) return;
-  const id = String(formData.get("id") || "").trim();
-  if (!id) return;
-  const existing = await prisma.staffMessage.findUnique({
-    where: { id },
-    select: { id: true, authorId: true, kind: true, body: true, createdAt: true },
-  });
-  if (!existing) return;
-  await prisma.staffMessage.delete({ where: { id: existing.id } });
-  await writeAdminAudit({
-    adminId: gate.session.sub,
-    action: "staff.channel.delete",
-    targetType: "staff_message",
-    targetId: existing.id,
-    meta: {
-      authorId: existing.authorId,
-      kind: existing.kind,
-      createdAt: existing.createdAt.toISOString(),
-      bodyPreview: existing.body.slice(0, 120),
-    },
-  });
-  revalidatePath("/admin/channel");
 }
 
 /**
