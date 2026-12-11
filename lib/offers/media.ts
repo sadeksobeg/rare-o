@@ -1,19 +1,10 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
-import sharp from "sharp";
 import { renderBrandStage } from "@/lib/catalog/brand-stage";
 import { applyWatermark, keepOriginal } from "@/lib/catalog/watermark";
+import { openImage, readUploadedImage, type ImageIntakeError } from "@/lib/catalog/image-intake";
 import { imageLooksCutout } from "@/lib/offers/cutout";
-
-const MAX_BYTES = 8 * 1024 * 1024;
-const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp"]);
-
-function isSvg(buf: Buffer, type: string) {
-  if (type === "image/svg+xml") return true;
-  const head = buf.subarray(0, Math.min(buf.length, 256)).toString("utf8");
-  return /^\s*<\?xml/i.test(head) || /^\s*<svg[\s>]/i.test(head);
-}
 
 export type StoredOfferImage = {
   path: string;
@@ -29,12 +20,11 @@ export type StoredOfferImage = {
 export async function storeOfferImage(
   file: File
 ): Promise<
-  { ok: true } & StoredOfferImage | { ok: false; error: "TYPE" | "SIZE" | "GENERIC" }
+  { ok: true } & StoredOfferImage | { ok: false; error: ImageIntakeError | "GENERIC" }
 > {
-  if (!ALLOWED.has(file.type)) return { ok: false, error: "TYPE" };
-  if (file.size > MAX_BYTES) return { ok: false, error: "SIZE" };
-  const buf = Buffer.from(await file.arrayBuffer());
-  if (isSvg(buf, file.type)) return { ok: false, error: "TYPE" };
+  const read = await readUploadedImage(file);
+  if (!read.ok) return { ok: false, error: read.error };
+  const buf = read.buf;
 
   let plate = false;
   let out: Buffer;
@@ -43,7 +33,7 @@ export async function storeOfferImage(
     out = plate
       ? await renderBrandStage(buf)
       : Buffer.from(
-          await sharp(buf)
+          await openImage(buf)
             .rotate()
             .resize({
               width: 2000,
@@ -55,7 +45,7 @@ export async function storeOfferImage(
             .toBuffer()
         );
   } catch {
-    return { ok: false, error: "TYPE" };
+    return { ok: false, error: read.heic ? "HEIC" : "CORRUPT" };
   }
 
   const stem = `${Date.now()}-${randomBytes(6).toString("hex")}`;

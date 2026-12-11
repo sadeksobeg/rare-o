@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Sparkles } from "lucide-react";
 import { Stagger } from "@/components/motion/reveal";
+import { OfferTraderPrice } from "@/components/offers/offer-trader-price";
 import { TraderPageHeader } from "@/components/trader/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { requireTraderSession } from "@/lib/auth/trader-session";
@@ -107,6 +108,7 @@ export default async function TraderOffersPage() {
                       {t.offersRelatedProduct}: {productName}
                     </p>
                   ) : null}
+                  <OfferTraderPrice price={o.traderPrice} currency={o.traderCurrency} locale={locale} />
                   <div className="mt-auto flex flex-wrap gap-2 pt-1">
                     <Link
                       href={`/trader/offers/${o.slug}`}

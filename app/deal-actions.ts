@@ -641,6 +641,10 @@ const OFFER_ERROR_CODES = new Set([
   "OFFER_IMAGE_TYPE",
   "OFFER_IMAGE_SIZE",
   "OFFER_IMAGE_GENERIC",
+  "OFFER_IMAGE_HEIC",
+  "OFFER_IMAGE_CORRUPT",
+  "OFFER_IMAGE_DIM",
+  "OFFER_PRICE_INVALID",
   "OFFER_SLUG_TAKEN",
   "OFFER_SAVE_FAILED",
   "OFFER_STATUS_FAILED",
@@ -712,6 +716,14 @@ export async function adminUpsertPublicOfferAction(
   });
   if (!parsed.success) return { ok: false, error: "OFFER_INVALID" };
 
+  // Wholesale price for traders: empty clears it. Arabic digits and thousands commas are fine.
+  const { parseOfferTraderPrice } = await import("@/lib/offers/trader-price");
+  const traderPrice = parseOfferTraderPrice(
+    formData.get("traderPrice"),
+    formData.get("traderCurrency")
+  );
+  if (!traderPrice.ok) return { ok: false, error: "OFFER_PRICE_INVALID" };
+
   const startsAt = parseOfferMoment(parsed.data.startsAt);
   const endsAt = parseOfferMoment(parsed.data.endsAt);
   if ((parsed.data.startsAt && !startsAt) || (parsed.data.endsAt && !endsAt)) {
@@ -731,7 +743,7 @@ export async function adminUpsertPublicOfferAction(
 
   const { storeOfferImage } = await import("@/lib/offers/media");
   const { parseOfferGallery } = await import("@/lib/offers/gallery");
-  const imageError = (code: "TYPE" | "SIZE" | "GENERIC") => `OFFER_IMAGE_${code}`;
+  const imageError = (code: string) => `OFFER_IMAGE_${code}`;
 
   let imagePath: string | null = parsed.data.imagePath ?? null;
   let imagePlate = existing?.imagePlate ?? false;
@@ -785,6 +797,10 @@ export async function adminUpsertPublicOfferAction(
     imageAltAr: parsed.data.imageAltAr,
     imageAltEn: parsed.data.imageAltEn,
     countdown: parsed.data.countdown,
+    // Only a form that shows the field may change it (older open tabs keep the stored price).
+    ...(formData.has("traderPrice")
+      ? { traderPrice: traderPrice.price, traderCurrency: traderPrice.currency }
+      : {}),
   };
 
   const { writeAdminAudit } = await import("@/lib/auth/admin-audit");

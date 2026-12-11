@@ -95,6 +95,8 @@ export default async function AdminOfferDetailPage({
               imageAltAr: offer.imageAltAr,
               imageAltEn: offer.imageAltEn,
               countdown: offer.countdown,
+              traderPrice: offer.traderPrice != null ? Number(offer.traderPrice) : null,
+              traderCurrency: offer.traderCurrency,
             }}
             deals={deals}
             products={productOptions}

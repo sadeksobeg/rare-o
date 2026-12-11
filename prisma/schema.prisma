@@ -605,6 +605,10 @@ model PublicCuratedOffer {
   imageAltEn     String        @default("")
   /// Show a countdown to endsAt on the offer page.
   countdown      Boolean       @default(false)
+  /// Wholesale unit price shown to signed-in traders only (never on the public store).
+  /// Set together with traderCurrency, or both null = no price shown.
+  traderPrice    Decimal?
+  traderCurrency String?
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 

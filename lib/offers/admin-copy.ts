@@ -1,3 +1,4 @@
+import { uploadErrorText } from "@/lib/catalog/upload-copy";
 import type { Locale } from "@/lib/i18n/config";
 import type { OfferLiveState } from "@/lib/offers/window";
 
@@ -71,14 +72,32 @@ export function offerAdminCopy(locale: Locale) {
     colPicture: ar ? "الصورة" : "Picture",
     colTemplate: ar ? "القالب" : "Template",
     noLimit: ar ? "بلا حد" : "No limit",
+    traderPrice: ar ? "سعر الجملة للتجار (للقطعة)" : "Wholesale price for traders (per piece)",
+    traderPriceHelp: ar
+      ? "اختياري. يظهر للتجار المسجّلين فقط داخل بوابة التاجر، ولا يراه عملاء المتجر أبداً. اتركه فارغاً لعرض بلا سعر."
+      : "Optional. Shown only to signed-in traders in the trader portal, never to store customers. Leave empty for no price.",
+    traderPricePlaceholder: ar ? "مثال: 1250" : "e.g. 1250",
+    traderCurrency: ar ? "العملة" : "Currency",
     errors: {
       OFFER_NOT_FOUND: ar ? "العرض غير موجود." : "Offer not found.",
       OFFER_WINDOW_ORDER: ar ? "يجب أن يأتي الانتهاء بعد البدء." : "The end must come after the start.",
       OFFER_WINDOW_INVALID: ar ? "تاريخ البدء أو الانتهاء غير صالح." : "The start or end date is not valid.",
       OFFER_INVALID: ar ? "بعض الحقول أطول من المسموح أو غير صالحة." : "Some fields are too long or not valid.",
-      OFFER_IMAGE_TYPE: ar ? "صيغة الصورة غير مدعومة. استخدم JPG أو PNG أو WebP." : "This picture type is not supported. Use JPG, PNG or WebP.",
-      OFFER_IMAGE_SIZE: ar ? "الصورة أكبر من 8 ميغابايت." : "The picture is larger than 8 MB.",
-      OFFER_IMAGE_GENERIC: ar ? "تعذّر رفع الصورة." : "The picture could not be uploaded.",
+      OFFER_IMAGE_TYPE: uploadErrorText("TYPE", "image", ar),
+      OFFER_IMAGE_SIZE: uploadErrorText("SIZE", "image", ar),
+      OFFER_IMAGE_HEIC: uploadErrorText("HEIC", "image", ar),
+      OFFER_IMAGE_CORRUPT: uploadErrorText("CORRUPT", "image", ar),
+      OFFER_IMAGE_DIM: uploadErrorText("DIM", "image", ar),
+      OFFER_IMAGE_GENERIC: uploadErrorText(undefined, "image", ar),
+      OFFER_TOO_LARGE: ar
+        ? "مجموع الصور المرفوعة مرة واحدة كبير جداً. ارفع صورتين أو ثلاثاً، احفظ، ثم أضف الباقي."
+        : "The pictures sent together are too large. Upload two or three, save, then add the rest.",
+      OFFER_NETWORK: ar
+        ? "انقطع الاتصال قبل وصول الحفظ، لم يتغيّر شيء. تحقّق من الإنترنت وأعد المحاولة."
+        : "The connection dropped before the save arrived; nothing changed. Check the internet and try again.",
+      OFFER_PRICE_INVALID: ar
+        ? "سعر الجملة يجب أن يكون رقماً أكبر من صفر، مع اختيار العملة."
+        : "The wholesale price must be a number above zero, with a currency.",
       OFFER_SLUG_TAKEN: ar ? "هذا الرابط مستخدم لعرض آخر." : "This link is already used by another offer.",
       OFFER_SAVE_FAILED: ar ? "تعذّر حفظ العرض. حاول مرة أخرى." : "The offer could not be saved. Try again.",
       OFFER_STATUS_FAILED: ar ? "تعذّر تغيير الحالة. حاول مرة أخرى." : "The status could not be changed. Try again.",
