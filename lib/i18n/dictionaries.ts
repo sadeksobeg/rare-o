@@ -2920,7 +2920,7 @@ const ar: Dict = {
     categoryCreate: "فئة جديدة",
     categoryEdit: "تعديل الفئة",
     categoryDelete: "حذف",
-    categoryDeleteConfirm: "حذف هذه الفئة نهائياً؟",
+    categoryDeleteConfirm: "حذف هذه الفئة؟ تُحفظ في سلة الاستعادة ويمكن للدعم الفني إعادتها.",
     categoryDeleteBlocked: "لا يمكن حذف فئة تحتوي على منتجات. انقل المنتجات أو احذفها أولاً.",
     categoryDeleteLaunch: "فئات الإطلاق الأساسية لا تُحذف.",
     categorySlugExists: "هذا المعرّف مستخدم بالفعل.",
@@ -5007,7 +5007,7 @@ const en: Dict = {
     categoryCreate: "New category",
     categoryEdit: "Edit category",
     categoryDelete: "Delete",
-    categoryDeleteConfirm: "Delete this category permanently?",
+    categoryDeleteConfirm: "Delete this category? It is kept in the restore bin and support can bring it back.",
     categoryDeleteBlocked:
       "A category with products cannot be deleted. Move or delete its products first.",
     categoryDeleteLaunch: "Core launch categories cannot be deleted.",
