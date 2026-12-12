@@ -1,4 +1,5 @@
 import { PublicOfferForm } from "@/components/admin/public-offer-form";
+import { isFixtureOffer } from "@/lib/offers/fixtures";
 import { Card, DetailBack, DetailHeader } from "@/components/ui-kit";
 import { uiVisibleDealWhere } from "@/lib/admin/ui-hidden";
 import { prisma } from "@/lib/db/prisma";
@@ -51,7 +52,7 @@ export default async function AdminOfferDetailPage({
     (locale === "ar"
       ? offer.titleAr || offer.titleEn
       : offer.titleEn || offer.titleAr) || offer.slug;
-  const live = offerLiveState(offer);
+  const live = isFixtureOffer(offer) ? "hidden" : offerLiveState(offer);
 
   return (
     <section data-admin-offer-detail="" className="space-y-5 pb-8">

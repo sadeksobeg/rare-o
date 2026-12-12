@@ -1,7 +1,7 @@
 "use server";
 
 import { randomBytes } from "node:crypto";
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { revalidateHomepageAndCatalogTags } from "@/lib/cache/revalidate-storefront";
 import {
@@ -52,6 +52,7 @@ import {
   createPublicCuratedOffer,
   setPublicOfferStatus,
   updatePublicCuratedOffer,
+  deletePublicCuratedOffer,
 } from "@/lib/offers/service";
 import type { ActionResult } from "@/app/actions";
 
@@ -872,6 +873,31 @@ export async function adminSetPublicOfferStatusAction(
   } catch (e) {
     return { ok: false, error: offerErrorCode(e, "OFFER_STATUS_FAILED") };
   }
+}
+
+/** Delete an offer (the editor asks for confirmation first). */
+export async function adminDeletePublicOfferAction(formData: FormData): Promise<void> {
+  const session = await requireAdminSession();
+  const id = String(formData.get("id") || "").trim();
+  if (!id) redirect("/admin/offers");
+  let slug: string | undefined;
+  try {
+    const offer = await deletePublicCuratedOffer(id);
+    slug = offer.slug;
+    const { writeAdminAudit } = await import("@/lib/auth/admin-audit");
+    await writeAdminAudit({
+      adminId: session.sub,
+      action: "offer.delete",
+      targetType: "offer",
+      targetId: id,
+      meta: { slug: offer.slug, titleAr: offer.titleAr, titleEn: offer.titleEn, status: offer.status },
+    });
+  } catch (e) {
+    unstable_rethrow(e);
+    // Already gone (another tab): the list is the right place either way.
+  }
+  revalidateOfferSurfaces(id, slug);
+  redirect("/admin/offers?deleted=1");
 }
 
 export async function adminCreateOfferDraftFromDealAction(

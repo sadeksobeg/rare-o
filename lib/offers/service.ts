@@ -5,6 +5,7 @@ import type { OfferAudience, OfferFrame } from "@/lib/offers/gallery";
 import { offerSlugCandidate } from "@/lib/offers/slug";
 import { offerTemplateOf, type OfferTemplate } from "@/lib/offers/templates";
 import { offerWindowWhere } from "@/lib/offers/window";
+import { STOREFRONT_OFFER_EXCLUDE } from "@/lib/offers/fixtures";
 
 export type UpsertPublicOfferInput = {
   /** Ignored on update. On create, a passed value is uniquified; otherwise the title is used. */
@@ -182,6 +183,21 @@ export async function updatePublicCuratedOffer(
   });
 }
 
+/**
+ * Remove an offer for good. Nothing else points at an offer row (deal and
+ * product links live on the offer itself), so this cannot orphan anything.
+ * Uploaded pictures stay on disk.
+ */
+export async function deletePublicCuratedOffer(id: string) {
+  const offer = await prisma.publicCuratedOffer.findUnique({
+    where: { id },
+    select: { id: true, slug: true, titleAr: true, titleEn: true, status: true },
+  });
+  if (!offer) throw new Error("OFFER_NOT_FOUND");
+  await prisma.publicCuratedOffer.delete({ where: { id } });
+  return offer;
+}
+
 export async function setPublicOfferStatus(
   id: string,
   status: PublicOfferStatus,
@@ -228,21 +244,6 @@ export async function setPublicOfferStatus(
     },
   });
 }
-
-/** Fixture / regression offers that must never lead the public storefront. */
-const STOREFRONT_OFFER_EXCLUDE = {
-  OR: [
-    { slug: { startsWith: "reg-gate-" } },
-    { slug: { startsWith: "test-" } },
-    { slug: { startsWith: "demo-" } },
-    { titleAr: { contains: "فحص البوابة" } },
-    { titleAr: { contains: "تجريب" } },
-    { titleEn: { contains: "test offer", mode: "insensitive" as const } },
-    { summaryAr: { contains: "يجب نشره" } },
-    { summaryEn: { contains: "must publish", mode: "insensitive" as const } },
-    { product: { is: { slug: "demo-string-instrument" } } },
-  ],
-};
 
 export async function listPublishedPublicOffers() {
   return prisma.publicCuratedOffer.findMany({

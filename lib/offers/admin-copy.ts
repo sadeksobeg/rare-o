@@ -66,6 +66,26 @@ export function offerAdminCopy(locale: Locale) {
       draft: ar ? "لم يُنشر بعد." : "Not published yet.",
       hidden: ar ? "أُخفي من المتجر." : "Taken off the store.",
     } satisfies Record<OfferLiveState, string>,
+    // "Live" says who sees it: a trader-only offer is not on the public offers page.
+    liveFor: {
+      trader: ar
+        ? "منشور وداخل مدته. يراه التجّار في بوابتهم الآن، ولا يظهر للعملاء."
+        : "Published and inside its window. Traders see it in their portal now; customers do not.",
+      public: ar
+        ? "منشور وداخل مدته. يراه العملاء في صفحة العروض الآن، ولا يظهر في بوابة التجّار."
+        : "Published and inside its window. Customers see it on the offers page now; traders' portal does not list it.",
+      both: ar
+        ? "منشور وداخل مدته. يراه العملاء والتجّار الآن."
+        : "Published and inside its window. Customers and traders see it now.",
+    } satisfies Record<"trader" | "public" | "both", string>,
+    deleteOffer: ar ? "حذف العرض" : "Delete offer",
+    deleteConfirm: ar
+      ? "سيُحذف العرض «{title}» نهائياً من المتجر وبوابة التجّار، ولا يمكن التراجع. لإخفائه مؤقتاً فقط، غيّر حالته إلى «غير منشور» بدلاً من الحذف.\n\nهل تريد الحذف؟"
+      : "The offer “{title}” will be deleted for good from the store and the traders' portal. This cannot be undone. To hide it for now, set it to Unpublished instead.\n\nDelete it?",
+    deletedNotice: ar ? "حُذف العرض." : "Offer deleted.",
+    hiddenFixture: ar
+      ? "مخفي: بياناته تطابق بيانات اختبار النظام. غيّر العنوان أو الوصف ليظهر."
+      : "Hidden: it matches the system's test data. Change the title or summary to show it.",
     startsOn: ar ? "يبدأ" : "Starts",
     endsOn: ar ? "ينتهي" : "Ends",
     colWindow: ar ? "المدة" : "Window",

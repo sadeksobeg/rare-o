@@ -28,6 +28,7 @@ import {
   timeLeft,
 } from "../lib/offers/window";
 import { publicOfferUpsertSchema } from "../lib/validation/schemas";
+import { isFixtureOffer } from "../lib/offers/fixtures";
 
 const prisma = new PrismaClient();
 let passed = 0;
@@ -72,6 +73,22 @@ async function make(slug: string, extra: Record<string, unknown> = {}) {
 }
 
 async function main() {
+  // ---- owner wording is never treated as test data (an offer titled
+  // «عرض تجريبي» used to vanish from the store while the admin said "live")
+  assert(!isFixtureOffer({ slug: "ard-tjryby", titleAr: "عرض تجريبي للتجار" }), "«تجريبي» in a title is a real offer");
+  assert(!isFixtureOffer({ slug: "test-offer-1", titleAr: "عرض" }), "a slug starting test- is a real offer");
+  assert(!isFixtureOffer({ slug: "demo-day", titleAr: "عرض" }), "a slug starting demo- is a real offer");
+  assert(isFixtureOffer({ slug: "reg-gate-x-1", titleAr: "x" }), "reg-gate- fixtures stay hidden");
+  assert(isFixtureOffer({ slug: "x", titleAr: "فحص البوابة (قيد التفاوض)" }), "gate fixture title stays hidden");
+  {
+    const real = await make(`trial-${Date.now()}`, { titleAr: "عرض تجريبي للتجار والعملاء" });
+    await setPublicOfferStatus(real.id, "published");
+    const pub = await listPublishedPublicOffers();
+    const trd = await listPublishedTraderOffers();
+    assert(pub.some((o) => o.id === real.id), "«عرض تجريبي» shows on the public offers page");
+    assert(trd.some((o) => o.id === real.id), "«عرض تجريبي» shows in the trader portal");
+  }
+
   // ---- pure helpers
   const now = new Date("2027-01-10T12:00:00Z");
   assert(offerLiveState({ status: "draft" }, now) === "draft", "draft stays draft");

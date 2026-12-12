@@ -2,6 +2,7 @@
 
 import {
   adminSetPublicOfferStatusAction,
+  adminDeletePublicOfferAction,
   adminUpsertPublicOfferAction,
 } from "@/app/deal-actions";
 import type { ActionResult } from "@/app/actions";
@@ -24,12 +25,13 @@ import {
   type OfferTemplate,
 } from "@/lib/offers/templates";
 import { offerLiveState, parseOfferHighlights } from "@/lib/offers/window";
+import { isFixtureOffer } from "@/lib/offers/fixtures";
 import { storyCopy } from "@/lib/storefront/story-copy";
 import { formErrorClass } from "@/lib/ui/form-classes";
 import { fmt } from "@/lib/ui/trader-labels";
 import { useUnsavedGuard } from "@/lib/ui/use-unsaved-guard";
 import { cn } from "@/lib/utils";
-import { Maximize2 } from "lucide-react";
+import { Maximize2, Trash2 } from "lucide-react";
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useActionState, useEffect, useState, useTransition } from "react";
 import {
@@ -240,13 +242,27 @@ export function PublicOfferForm({
   const slugPreview = offer?.slug || offerSlugCandidate(titleAr, titleEn);
   const gallery = (offer?.gallery ?? []).filter((frame) => !removed.includes(frame.path));
   const hasPicture = Boolean(previewUrl) || gallery.length > 0 || extraCount > 0;
+  const savedFixture = offer
+    ? isFixtureOffer({ ...offer, product: linked ? { slug: linked.slug } : null })
+    : false;
   const savedLive = offer
-    ? offerLiveState({
-        status: offer.status,
-        startsAt: offer.startsAt ? new Date(offer.startsAt) : null,
-        endsAt: offer.endsAt ? new Date(offer.endsAt) : null,
-      })
+    ? savedFixture
+      ? ("hidden" as const)
+      : offerLiveState({
+          status: offer.status,
+          startsAt: offer.startsAt ? new Date(offer.startsAt) : null,
+          endsAt: offer.endsAt ? new Date(offer.endsAt) : null,
+        })
     : null;
+  const savedAudience: OfferAudience =
+    offer?.audience === "trader" || offer?.audience === "public" ? offer.audience : "both";
+  const savedHelp = !savedLive
+    ? null
+    : savedFixture
+      ? copy.hiddenFixture
+      : savedLive === "live"
+        ? copy.liveFor[savedAudience]
+        : copy.stateHelp[savedLive];
 
   const pick = (ar: string, en: string) => (previewLocale === "ar" ? ar || en : en || ar).trim();
   const previewFrame = previewUrl || gallery[0]?.path || linked?.image || null;
@@ -309,7 +325,7 @@ export function PublicOfferForm({
             <div className="flex flex-wrap items-center gap-2 text-sm text-[color:var(--rad-tx2)]">
               <span>{f.offerCurrentStatus}:</span>
               <Pill tone={liveStateTone(savedLive)}>{copy.states[savedLive]}</Pill>
-              <span className="text-xs text-[color:var(--rad-tx3)]">{copy.stateHelp[savedLive]}</span>
+              <span className="text-xs text-[color:var(--rad-tx3)]">{savedHelp}</span>
             </div>
             {statusError ? (
               <p role="alert" className={formErrorClass}>
@@ -364,6 +380,25 @@ export function PublicOfferForm({
                   </form>
                 );
               })}
+              {/* Own form: deleting must not upload the editor's pictures. */}
+              <form action={adminDeletePublicOfferAction} className="ms-auto">
+                <input type="hidden" name="id" value={offer.id} />
+                <button
+                  type="submit"
+                  className="rad-btn rad-dng rad-sm min-h-11"
+                  disabled={statusPending}
+                  onClick={(e) => {
+                    if (!window.confirm(fmt(copy.deleteConfirm, { title: offer.titleAr || offer.titleEn || offer.slug }))) {
+                      e.preventDefault();
+                    } else {
+                      setDirty(false);
+                    }
+                  }}
+                >
+                  <Trash2 width={15} height={15} strokeWidth={1.5} aria-hidden />
+                  {copy.deleteOffer}
+                </button>
+              </form>
             </div>
           </div>
         ) : null}
