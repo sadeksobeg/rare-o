@@ -319,6 +319,13 @@
   font-size: clamp(1.25rem, 1.6vw, 1.55rem);
   line-height: 1.4;
 }
+/* Badges stack down the start corner, so a third badge never runs into the
+   model mark on the end corner. */
+.ro-salon-card__frame > ul:has([data-badge]) {
+  flex-direction: column;
+  align-items: flex-start;
+  max-inline-size: 50%;
+}
 /* Model mark sits on the end corner. Sale badges stay on the start corner. */
 .ro-model-mark__name,
 .ro-model-mark__no {
@@ -451,6 +458,27 @@
   .ro-model-mark__no {
     padding: 0.2rem 0.5rem;
     font-size: 0.64rem;
+  }
+  /* Two cards per row leave no room for badges and the model mark on the same
+     top edge: the model mark moves to the bottom start corner (quick add and
+     «غير متوفر» keep the bottom end). */
+  .ro-salon-card__frame > ul:has([data-badge]) {
+    inset-block-start: 0.5rem;
+    inset-inline-start: 0.5rem;
+    gap: 0.3rem;
+    max-inline-size: calc(100% - 1rem);
+  }
+  .ro-salon-card__frame [data-badge] {
+    padding: 0.2rem 0.5rem !important;
+    font-size: 0.62rem !important;
+  }
+  .ro-salon-card__frame .ro-model-mark {
+    inset-block-start: auto;
+    inset-block-end: 0.5rem;
+    inset-inline-end: auto;
+    inset-inline-start: 0.5rem;
+    align-items: flex-start;
+    max-inline-size: calc(100% - 4rem);
   }
 }
 
