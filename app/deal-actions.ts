@@ -3,7 +3,7 @@
 import { auditAdmin } from "@/lib/auth/admin-audit";
 
 import { randomBytes } from "node:crypto";
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { revalidateHomepageAndCatalogTags } from "@/lib/cache/revalidate-storefront";
 import {
@@ -54,6 +54,7 @@ import {
   createPublicCuratedOffer,
   setPublicOfferStatus,
   updatePublicCuratedOffer,
+  deletePublicCuratedOffer,
 } from "@/lib/offers/service";
 import type { ActionResult } from "@/app/actions";
 
@@ -800,6 +801,10 @@ export async function adminUpsertPublicOfferAction(
     imageAltAr: parsed.data.imageAltAr,
     imageAltEn: parsed.data.imageAltEn,
     countdown: parsed.data.countdown,
+    // Sold-out ending needs a linked piece to count; without one it is simply off.
+    ...(formData.has("endsWhenSoldOut")
+      ? { endsWhenSoldOut: formData.get("endsWhenSoldOut") === "1" && Boolean(parsed.data.productId) }
+      : {}),
     // Only a form that shows the field may change it (older open tabs keep the stored price).
     ...(formData.has("traderPrice")
       ? { traderPrice: traderPrice.price, traderCurrency: traderPrice.currency }
@@ -875,6 +880,31 @@ export async function adminSetPublicOfferStatusAction(
   } catch (e) {
     return { ok: false, error: offerErrorCode(e, "OFFER_STATUS_FAILED") };
   }
+}
+
+/** Delete an offer (the editor asks for confirmation first). */
+export async function adminDeletePublicOfferAction(formData: FormData): Promise<void> {
+  const session = await requireAdminSession();
+  const id = String(formData.get("id") || "").trim();
+  if (!id) redirect("/admin/offers");
+  let slug: string | undefined;
+  try {
+    const offer = await deletePublicCuratedOffer(id);
+    slug = offer.slug;
+    const { writeAdminAudit } = await import("@/lib/auth/admin-audit");
+    await writeAdminAudit({
+      adminId: session.sub,
+      action: "offer.delete",
+      targetType: "offer",
+      targetId: id,
+      meta: { slug: offer.slug, titleAr: offer.titleAr, titleEn: offer.titleEn, status: offer.status },
+    });
+  } catch (e) {
+    unstable_rethrow(e);
+    // Already gone (another tab): the list is the right place either way.
+  }
+  revalidateOfferSurfaces(id, slug);
+  redirect("/admin/offers?deleted=1");
 }
 
 export async function adminCreateOfferDraftFromDealAction(

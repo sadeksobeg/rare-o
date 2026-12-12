@@ -397,6 +397,63 @@
   transform: translateY(-2px);
 }
 
+/* Phones: two pieces side by side. The card's details shrink to fit ~170px. */
+@media (max-width: 639px) {
+  .ro-salon__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.75rem 0.75rem;
+  }
+  .ro-salon-card__frame {
+    border-radius: 0.8rem;
+  }
+  .ro-salon-card__meta {
+    margin-block-start: 0.7rem;
+  }
+  .ro-salon-card__cat,
+  :lang(ar) .ro-salon-card__cat {
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ro-salon-card__name {
+    font-size: 1.02rem;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+  .ro-salon-card__row {
+    margin-block-start: 0.35rem;
+  }
+  .ro-salon-card__price {
+    flex-wrap: wrap;
+    gap: 0.15rem 0.45rem;
+    font-size: 0.92rem;
+  }
+  .ro-salon-card__was {
+    font-size: 0.78rem;
+  }
+  /* The whole card is the link; the arrow is decoration and costs width. */
+  .ro-salon-card__more {
+    display: none;
+  }
+  .ro-salon-card__soldout {
+    inset-block-end: 0.5rem;
+    inset-inline-end: 0.5rem;
+    padding: 0.25rem 0.55rem;
+    font-size: 0.7rem;
+  }
+  .ro-model-mark__name,
+  .ro-model-mark__no {
+    padding: 0.2rem 0.5rem;
+    font-size: 0.64rem;
+  }
+}
+
 /* Re-map applied one level in, so .ro-salon still holds the originals. */
 .ro-salon > div {
   /* Re-map the site's base tokens (Tailwind theme is "inline", so utilities read

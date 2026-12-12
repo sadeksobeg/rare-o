@@ -30,7 +30,7 @@ import { greetingHeadline } from "@/lib/i18n/greeting";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/lib/i18n/config";
 import { prisma } from "@/lib/db/prisma";
-import { listPublishedPublicOffers } from "@/lib/offers/service";
+import { listPublishedTraderOffers } from "@/lib/offers/service";
 import {
   parseInterestSlugs,
   rankOffersByInterest,
@@ -115,7 +115,9 @@ const loadBrokerage = cache((traderId: string) =>
     })
   )
 );
-const loadOffers = cache(() => settle(listPublishedPublicOffers()));
+// Traders see offers for traders or everyone, the same list as /trader/offers
+// (the customer list left out trader-only offers and linked to pages traders cannot open).
+const loadOffers = cache(() => settle(listPublishedTraderOffers()));
 const loadTraderInterests = cache((traderId: string) =>
   settle(
     prisma.traderAccount.findUnique({
@@ -558,7 +560,7 @@ async function OffersBlock({
                         )}
                         <span className="absolute start-3 top-3 inline-flex h-6 items-center gap-1.5 rounded-full bg-[rgba(11,8,13,.62)] px-2.5 text-[11.5px] font-semibold text-[#F4E7D8] backdrop-blur-[6px]">
                           <Sparkles width={13} height={13} strokeWidth={1.5} aria-hidden />
-                          {t.offers}
+                          {o.audience === "trader" ? (locale === "ar" ? "للتجّار فقط" : "Traders only") : t.offers}
                         </span>
                       </div>
                       <div className="rad-tocard-bd">

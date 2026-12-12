@@ -2,6 +2,7 @@
 
 import {
   adminSetPublicOfferStatusAction,
+  adminDeletePublicOfferAction,
   adminUpsertPublicOfferAction,
 } from "@/app/deal-actions";
 import type { ActionResult } from "@/app/actions";
@@ -23,13 +24,16 @@ import {
   offerTemplateOf,
   type OfferTemplate,
 } from "@/lib/offers/templates";
-import { offerLiveState, parseOfferHighlights } from "@/lib/offers/window";
+import { parseOfferHighlights } from "@/lib/offers/window";
+import { isFixtureOffer } from "@/lib/offers/fixtures";
+import { adminOfferState } from "@/lib/offers/admin-state";
+import { offerSides, offerStockLeft } from "@/lib/offers/sold-out";
 import { storyCopy } from "@/lib/storefront/story-copy";
 import { formErrorClass } from "@/lib/ui/form-classes";
 import { fmt } from "@/lib/ui/trader-labels";
 import { useUnsavedGuard } from "@/lib/ui/use-unsaved-guard";
 import { cn } from "@/lib/utils";
-import { Maximize2 } from "lucide-react";
+import { Maximize2, Trash2 } from "lucide-react";
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useActionState, useEffect, useState, useTransition } from "react";
 import {
@@ -144,6 +148,7 @@ export function PublicOfferForm({
     imageAltAr?: string;
     imageAltEn?: string;
     countdown?: boolean;
+    endsWhenSoldOut?: boolean;
     traderPrice?: number | null;
     traderCurrency?: string | null;
   };
@@ -154,6 +159,9 @@ export function PublicOfferForm({
     nameEn: string;
     nameAr: string;
     image?: string | null;
+    stockQuantity?: number | null;
+    stockOffer?: number;
+    wholesaleFromOffer?: boolean;
   }>;
   labels: Dictionary["adminUi"];
   locale: Locale;
@@ -190,6 +198,7 @@ export function PublicOfferForm({
   const [imageAltAr, setImageAltAr] = useState(offer?.imageAltAr ?? "");
   const [imageAltEn, setImageAltEn] = useState(offer?.imageAltEn ?? "");
   const [countdown, setCountdown] = useState(offer?.countdown === true);
+  const [endsWhenSoldOut, setEndsWhenSoldOut] = useState(offer?.endsWhenSoldOut === true);
   const [traderPrice, setTraderPrice] = useState(
     offer?.traderPrice != null ? String(offer.traderPrice) : ""
   );
@@ -240,13 +249,31 @@ export function PublicOfferForm({
   const slugPreview = offer?.slug || offerSlugCandidate(titleAr, titleEn);
   const gallery = (offer?.gallery ?? []).filter((frame) => !removed.includes(frame.path));
   const hasPicture = Boolean(previewUrl) || gallery.length > 0 || extraCount > 0;
+  const savedFixture = offer
+    ? isFixtureOffer({ ...offer, product: linked ? { slug: linked.slug } : null })
+    : false;
+  const savedProduct = offer?.productId ? products.find((p) => p.id === offer.productId) : undefined;
   const savedLive = offer
-    ? offerLiveState({
-        status: offer.status,
+    ? adminOfferState({
+        ...offer,
         startsAt: offer.startsAt ? new Date(offer.startsAt) : null,
         endsAt: offer.endsAt ? new Date(offer.endsAt) : null,
+        product: savedProduct ?? null,
       })
     : null;
+  const linkedStock =
+    linked && linked.stockOffer !== undefined && linked.wholesaleFromOffer !== undefined
+      ? { stockQuantity: linked.stockQuantity ?? null, stockOffer: linked.stockOffer, wholesaleFromOffer: linked.wholesaleFromOffer }
+      : null;
+  const savedAudience: OfferAudience =
+    offer?.audience === "trader" || offer?.audience === "public" ? offer.audience : "both";
+  const savedHelp = !savedLive
+    ? null
+    : savedFixture
+      ? copy.hiddenFixture
+      : savedLive === "live"
+        ? copy.liveFor[savedAudience]
+        : copy.stateHelp[savedLive];
 
   const pick = (ar: string, en: string) => (previewLocale === "ar" ? ar || en : en || ar).trim();
   const previewFrame = previewUrl || gallery[0]?.path || linked?.image || null;
@@ -309,7 +336,7 @@ export function PublicOfferForm({
             <div className="flex flex-wrap items-center gap-2 text-sm text-[color:var(--rad-tx2)]">
               <span>{f.offerCurrentStatus}:</span>
               <Pill tone={liveStateTone(savedLive)}>{copy.states[savedLive]}</Pill>
-              <span className="text-xs text-[color:var(--rad-tx3)]">{copy.stateHelp[savedLive]}</span>
+              <span className="text-xs text-[color:var(--rad-tx3)]">{savedHelp}</span>
             </div>
             {statusError ? (
               <p role="alert" className={formErrorClass}>
@@ -364,6 +391,25 @@ export function PublicOfferForm({
                   </form>
                 );
               })}
+              {/* Own form: deleting must not upload the editor's pictures. */}
+              <form action={adminDeletePublicOfferAction} className="ms-auto">
+                <input type="hidden" name="id" value={offer.id} />
+                <button
+                  type="submit"
+                  className="rad-btn rad-dng rad-sm min-h-11"
+                  disabled={statusPending}
+                  onClick={(e) => {
+                    if (!window.confirm(fmt(copy.deleteConfirm, { title: offer.titleAr || offer.titleEn || offer.slug }))) {
+                      e.preventDefault();
+                    } else {
+                      setDirty(false);
+                    }
+                  }}
+                >
+                  <Trash2 width={15} height={15} strokeWidth={1.5} aria-hidden />
+                  {copy.deleteOffer}
+                </button>
+              </form>
             </div>
           </div>
         ) : null}
@@ -380,6 +426,7 @@ export function PublicOfferForm({
           <input type="hidden" name="startsAt" value={toIso(startsLocal)} />
           <input type="hidden" name="endsAt" value={toIso(endsLocal)} />
           <input type="hidden" name="countdown" value={countdown && endsLocal ? "1" : "0"} />
+          <input type="hidden" name="endsWhenSoldOut" value={endsWhenSoldOut && linked ? "1" : "0"} />
           {removed.map((path) => (
             <input key={path} type="hidden" name="removeGallery" value={path} />
           ))}
@@ -827,6 +874,42 @@ export function PublicOfferForm({
                 ))}
               </Select>
             </Field>
+            <div className="space-y-1.5" data-offer-soldout="">
+              <label className="flex min-h-11 items-center gap-2 text-sm text-[color:var(--rad-tx2)]">
+                <input
+                  type="checkbox"
+                  checked={endsWhenSoldOut && Boolean(linked)}
+                  disabled={!linked}
+                  aria-describedby="offer-soldout-help"
+                  onChange={(e) => {
+                    setDirty(true);
+                    setEndsWhenSoldOut(e.target.checked);
+                  }}
+                />
+                {copy.endsWhenSoldOut}
+              </label>
+              <div id="offer-soldout-help" className="space-y-0.5 text-xs text-[color:var(--rad-tx3)]">
+                {!linked || !linkedStock ? (
+                  <p>{copy.soldOutNeedsProduct}</p>
+                ) : linkedStock.stockQuantity == null ? (
+                  <p>{copy.soldOutUntracked}</p>
+                ) : (
+                  <>
+                    <p>{copy.soldOutHelp}</p>
+                    {offerSides(audience).map((side) => {
+                      const left = offerStockLeft(linkedStock, side) ?? 0;
+                      return (
+                        <p key={side} className={left <= 0 && endsWhenSoldOut ? "font-medium text-[color:var(--rad-warn)]" : undefined}>
+                          {side === "public" ? copy.stockLeftPublic : copy.stockLeftTrader}{" "}
+                          <bdi dir="ltr" className="tabular-nums">{left}</bdi>
+                          {left <= 0 && endsWhenSoldOut ? ` · ${copy.soldOutNow}` : ""}
+                        </p>
+                      );
+                    })}
+                  </>
+                )}
+              </div>
+            </div>
             <div className="space-y-2">
               <p className="text-sm font-medium text-[color:var(--rad-tx)]">{f.sortOrder}</p>
               <p className="text-xs text-[color:var(--rad-tx3)]">{f.offerSortHelp}</p>

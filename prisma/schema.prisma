@@ -691,6 +691,9 @@ model PublicCuratedOffer {
   imageAltEn     String        @default("")
   /// Show a countdown to endsAt on the offer page.
   countdown      Boolean       @default(false)
+  /// End the offer when the linked piece runs out: customers stop seeing it at retail
+  /// stock 0, traders at wholesale-offer stock 0. Untracked stock never runs out.
+  endsWhenSoldOut Boolean      @default(false)
   /// Wholesale unit price shown to signed-in traders only (never on the public store).
   /// Set together with traderCurrency, or both null = no price shown.
   traderPrice    Decimal?

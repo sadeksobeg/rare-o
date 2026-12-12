@@ -7,16 +7,17 @@ import { formatAdminDate } from "@/lib/i18n/admin-format";
 import { liveStateTone, offerAdminCopy } from "@/lib/offers/admin-copy";
 import { offerFrames } from "@/lib/offers/gallery";
 import { OFFER_TEMPLATE_INFO, offerTemplateOf } from "@/lib/offers/templates";
-import { OFFER_LIVE_STATES, offerLiveState } from "@/lib/offers/window";
+import { OFFER_LIVE_STATES } from "@/lib/offers/window";
 import { getRequestDictionary } from "@/lib/i18n/server";
 import { listPublicOffersForAdmin } from "@/lib/offers/service";
+import { adminOfferState } from "@/lib/offers/admin-state";
 
 export default async function AdminOffersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; q?: string }>;
+  searchParams: Promise<{ tab?: string; q?: string; deleted?: string }>;
 }) {
-  const { tab: tabRaw, q: qRaw } = await searchParams;
+  const { tab: tabRaw, q: qRaw, deleted } = await searchParams;
   const { locale, dict } = await getRequestDictionary();
   const ar = locale === "ar";
   const a = dict.admin;
@@ -25,7 +26,8 @@ export default async function AdminOffersPage({
   const now = new Date();
   const offers = (await listPublicOffersForAdmin()).map((o) => ({
     ...o,
-    live: offerLiveState(o, now),
+    // Same rule as the storefront query, so "live" here always means visible there.
+    live: adminOfferState(o, now),
   }));
   const q = qRaw?.trim().toLowerCase() ?? "";
   const tab = tabRaw?.trim() || "all";
@@ -94,6 +96,11 @@ export default async function AdminOffersPage({
   return (
     <>
     <OffersNav current="offers" ar={ar} />
+    {deleted === "1" ? (
+      <p role="status" className="rad-card mb-4 px-4 py-3 text-sm text-[color:var(--rad-tx)]">
+        {copy.deletedNotice}
+      </p>
+    ) : null}
     <OffersListView
       title={a.offers}
       lead={u.offersLead}

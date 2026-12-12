@@ -28,6 +28,9 @@ import {
   timeLeft,
 } from "../lib/offers/window";
 import { publicOfferUpsertSchema } from "../lib/validation/schemas";
+import { isFixtureOffer } from "../lib/offers/fixtures";
+import { offerSoldOutEverywhere, offerSoldOutFor, offerStockLeft } from "../lib/offers/sold-out";
+import { adminOfferState } from "../lib/offers/admin-state";
 
 const prisma = new PrismaClient();
 let passed = 0;
@@ -72,6 +75,67 @@ async function make(slug: string, extra: Record<string, unknown> = {}) {
 }
 
 async function main() {
+  // ---- end when stock runs out (pure)
+  {
+    const p = (q: number | null, offer = 0, fromOffer = false) => ({ stockQuantity: q, stockOffer: offer, wholesaleFromOffer: fromOffer });
+    assert(offerStockLeft(p(null), "public") === null, "untracked stock never counts down");
+    assert(offerStockLeft(p(4, 2, true), "trader") === 2, "traders read the wholesale-offer pile once set");
+    assert(offerStockLeft(p(4, 0, false), "trader") === 4, "traders read retail until a wholesale pile is set");
+    assert(!offerSoldOutFor({ endsWhenSoldOut: false, product: p(0) }, "public"), "option off: never sold out");
+    assert(offerSoldOutFor({ endsWhenSoldOut: true, product: p(0) }, "public"), "option on + retail 0: sold out for customers");
+    assert(!offerSoldOutFor({ endsWhenSoldOut: true, product: p(null) }, "public"), "option on + untracked: still shown");
+    assert(!offerSoldOutEverywhere({ audience: "both", endsWhenSoldOut: true, product: p(0, 3, true) }), "both: traders still have stock, not sold out everywhere");
+    assert(offerSoldOutEverywhere({ audience: "both", endsWhenSoldOut: true, product: p(0, 0, true) }), "both: every pile empty → sold out");
+    assert(adminOfferState({ slug: "x", status: "published", audience: "public", endsWhenSoldOut: true, product: p(0) }) === "soldout", "admin shows «نفدت الكمية»");
+  }
+
+  // ---- owner wording is never treated as test data (an offer titled
+  // «عرض تجريبي» used to vanish from the store while the admin said "live")
+  assert(!isFixtureOffer({ slug: "ard-tjryby", titleAr: "عرض تجريبي للتجار" }), "«تجريبي» in a title is a real offer");
+  assert(!isFixtureOffer({ slug: "test-offer-1", titleAr: "عرض" }), "a slug starting test- is a real offer");
+  assert(!isFixtureOffer({ slug: "demo-day", titleAr: "عرض" }), "a slug starting demo- is a real offer");
+  assert(isFixtureOffer({ slug: "reg-gate-x-1", titleAr: "x" }), "reg-gate- fixtures stay hidden");
+  assert(isFixtureOffer({ slug: "x", titleAr: "فحص البوابة (قيد التفاوض)" }), "gate fixture title stays hidden");
+  {
+    const real = await make(`trial-${Date.now()}`, { titleAr: "عرض تجريبي للتجار والعملاء" });
+    await setPublicOfferStatus(real.id, "published");
+    const pub = await listPublishedPublicOffers();
+    const trd = await listPublishedTraderOffers();
+    assert(pub.some((o) => o.id === real.id), "«عرض تجريبي» shows on the public offers page");
+    assert(trd.some((o) => o.id === real.id), "«عرض تجريبي» shows in the trader portal");
+  }
+
+  // ---- end when stock runs out (database): hide at 0, come back when stock returns
+  {
+    const product = await prisma.product.findFirst({
+      where: { status: "published" },
+      select: { id: true, stockQuantity: true, stockOffer: true, wholesaleFromOffer: true },
+    });
+    if (product) {
+      try {
+        await prisma.product.update({ where: { id: product.id }, data: { stockQuantity: 2, stockOffer: 0, wholesaleFromOffer: true } });
+        const o = await make(`soldout-${Date.now()}`, { productId: product.id, endsWhenSoldOut: true });
+        await setPublicOfferStatus(o.id, "published");
+        const inPub = async () => (await listPublishedPublicOffers()).some((x) => x.id === o.id);
+        const inTrd = async () => (await listPublishedTraderOffers()).some((x) => x.id === o.id);
+        assert(await inPub(), "retail 2: customers see it");
+        assert(!(await inTrd()), "wholesale pile 0: traders do not");
+        await prisma.product.update({ where: { id: product.id }, data: { stockQuantity: 0, stockOffer: 1 } });
+        assert(!(await inPub()), "retail 0: customers no longer see it");
+        assert(await inTrd(), "wholesale pile 1: traders see it");
+        await prisma.publicCuratedOffer.update({ where: { id: o.id }, data: { endsWhenSoldOut: false } });
+        assert(await inPub(), "option off: shown again whatever the stock");
+      } finally {
+        await prisma.product.update({
+          where: { id: product.id },
+          data: { stockQuantity: product.stockQuantity, stockOffer: product.stockOffer, wholesaleFromOffer: product.wholesaleFromOffer },
+        });
+      }
+    } else {
+      assert(false, "needs one published product for the sold-out check");
+    }
+  }
+
   // ---- pure helpers
   const now = new Date("2027-01-10T12:00:00Z");
   assert(offerLiveState({ status: "draft" }, now) === "draft", "draft stays draft");
