@@ -415,6 +415,23 @@ export async function adminTransitionBrokerage(input: {
     messageEn: input.messageEn ?? `Status → ${input.toStatus}`,
   });
 
+  if (input.toStatus === "SHIPPED" || input.toStatus === "DELIVERED") {
+    try {
+      const { syncShipmentFromRequest } = await import("@/lib/shipping/parent-sync");
+      await syncShipmentFromRequest({
+        parent: "brokerage",
+        parentId: row.id,
+        carrier: updated.carrier,
+        tracking: updated.trackingRef,
+        shipped: input.toStatus === "SHIPPED",
+        delivered: input.toStatus === "DELIVERED",
+        actor: "admin",
+      });
+    } catch (e) {
+      console.error("[brokerage] shipment sync failed", e instanceof Error ? e.message : e);
+    }
+  }
+
   if (input.toStatus === "AWAITING_PAYMENT") {
     // Payment is the last stage: prepare the WhatsApp payment message the trader can open.
     try {

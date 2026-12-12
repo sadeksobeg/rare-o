@@ -800,6 +800,13 @@ export async function adminUpdateWholesaleShipping(input: {
     },
   });
 
+  try {
+    const { syncShipmentFromRequest } = await import("@/lib/shipping/parent-sync");
+    await syncShipmentFromRequest({ parent: "wholesale", parentId: updated.id, carrier, tracking: trackingReference, shipped: true, actor: "admin" });
+  } catch (e) {
+    console.error("[wholesale] shipment sync failed", e instanceof Error ? e.message : e);
+  }
+
   await notifyTrader({
     traderId: updated.traderId,
     domain: "wholesale",

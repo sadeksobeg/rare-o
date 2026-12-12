@@ -232,6 +232,37 @@ async function main() {
       "unknown token → null"
     );
     check((await getPublicTracking("../x")) === null, "malformed token → null");
+
+    // Request ⇄ shipment stay in step.
+    const wrNow = await prisma.wholesaleRequest.findUniqueOrThrow({ where: { id: wr.id }, select: { carrier: true, trackingReference: true, shippedAt: true } });
+    const shipNow = await prisma.shipment.findUniqueOrThrow({ where: { id: shipmentId }, select: { carrierLabel: true, trackingNumber: true } });
+    check(wrNow.carrier === shipNow.carrierLabel && wrNow.trackingReference === shipNow.trackingNumber, "wholesale request carries the shipment's carrier and tracking");
+    check(!!wrNow.shippedAt, "wholesale request marked shipped once the shipment left");
+    const { syncShipmentFromRequest } = await import("../lib/shipping/parent-sync");
+    await syncShipmentFromRequest({ parent: "wholesale", parentId: wr.id, carrier: "UPS", actor: "check" });
+    const afterReq = await prisma.shipment.findUniqueOrThrow({ where: { id: shipmentId }, select: { carrierLabel: true } });
+    check(afterReq.carrierLabel === "UPS", "carrier set on the request reaches its shipment");
+
+    const br = await prisma.brokerageRequest.create({
+      data: { reference: `${tag}-B`, traderId: a.id, descriptionAr: "قطعة", status: "SHIPPED", carrier: "Old" },
+    });
+    try {
+      const bs = await createShipment({ parent: "brokerage", parentId: br.id, recipientName: "R", destCountry: "SY", carrierLabel: "Aramex", trackingNumber: "BR-1", actor: "check" });
+      check(bs.ok, "shipment for inspection request");
+      const b1 = await prisma.brokerageRequest.findUniqueOrThrow({ where: { id: br.id } });
+      check(b1.carrier === "Aramex" && b1.trackingRef === "BR-1", "inspection request takes the shipment's carrier and tracking");
+      if (bs.ok) {
+        for (const to of ["PACKED", "HANDED_OVER", "IN_TRANSIT", "ARRIVED", "DELIVERED"]) await transitionShipment({ id: bs.id, to, actor: "check" });
+      }
+      const b2 = await prisma.brokerageRequest.findUniqueOrThrow({ where: { id: br.id }, include: { events: true } });
+      check(b2.status === "DELIVERED" && !!b2.deliveredAt, "delivered shipment marks the inspection request delivered");
+      check(b2.events.some((e) => e.toStatus === "DELIVERED" && e.actor === "system"), "inspection request history records it");
+    } finally {
+      const ids = (await prisma.shipment.findMany({ where: { brokerageRequestId: br.id }, select: { id: true } })).map((x) => x.id);
+      await prisma.shipmentEvent.deleteMany({ where: { shipmentId: { in: ids } } });
+      await prisma.shipment.deleteMany({ where: { id: { in: ids } } });
+      await prisma.brokerageRequest.delete({ where: { id: br.id } });
+    }
   } finally {
     if (shipmentId) await prisma.shipment.delete({ where: { id: shipmentId } });
     await prisma.traderNotification.deleteMany({

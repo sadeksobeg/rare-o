@@ -174,7 +174,18 @@ export async function createShipment(
       href: "/trader/shipments",
     }).catch(() => undefined);
   }
+  await syncRequest(row.id);
   return { ok: true, id: row.id };
+}
+
+/** Keep the request's own carrier / tracking / delivery in step with its shipment (best effort). */
+async function syncRequest(shipmentId: string) {
+  try {
+    const { syncRequestFromShipment } = await import("@/lib/shipping/parent-sync");
+    await syncRequestFromShipment(shipmentId);
+  } catch (e) {
+    console.error("[shipping] request sync failed", e instanceof Error ? e.message : e);
+  }
 }
 
 export async function transitionShipment(input: {
@@ -224,6 +235,7 @@ export async function transitionShipment(input: {
     }),
   ]);
 
+  await syncRequest(s.id);
   const traderId = s.wholesaleRequest?.traderId ?? s.brokerageRequest?.traderId;
   if (traderId) {
     await notifyTrader({
@@ -518,6 +530,7 @@ export async function updateShipmentDetails(input: {
       },
     }),
   ]);
+  await syncRequest(s.id);
   return { ok: true, id: s.id };
 }
 
