@@ -68,7 +68,7 @@ export function SalonGrid({
                     src={a.path}
                     alt={locale === "ar" ? a.altAr || name : a.altEn || name}
                     fill
-                    sizes="(min-width: 1280px) 26vw, (min-width: 768px) 40vw, 90vw"
+                    sizes="(min-width: 1280px) 26vw, (min-width: 640px) 40vw, 50vw"
                     className="ro-salon-card__img object-cover"
                   />
                 ) : (
@@ -77,7 +77,7 @@ export function SalonGrid({
                   </div>
                 )}
                 {b ? (
-                  <RoImage src={b.path} alt="" fill sizes="(min-width: 1280px) 26vw, 40vw" className="ro-salon-card__img2 object-cover" />
+                  <RoImage src={b.path} alt="" fill sizes="(min-width: 1280px) 26vw, (min-width: 640px) 40vw, 50vw" className="ro-salon-card__img2 object-cover" />
                 ) : null}
                 <span className="ro-salon-card__sheen" aria-hidden />
                 <ProductBadges
