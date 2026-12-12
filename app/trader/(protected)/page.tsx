@@ -30,7 +30,7 @@ import { greetingHeadline } from "@/lib/i18n/greeting";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/lib/i18n/config";
 import { prisma } from "@/lib/db/prisma";
-import { listPublishedPublicOffers } from "@/lib/offers/service";
+import { listPublishedTraderOffers } from "@/lib/offers/service";
 import {
   parseInterestSlugs,
   rankOffersByInterest,
@@ -115,7 +115,9 @@ const loadBrokerage = cache((traderId: string) =>
     })
   )
 );
-const loadOffers = cache(() => settle(listPublishedPublicOffers()));
+// Traders see offers for traders or everyone, the same list as /trader/offers
+// (the customer list left out trader-only offers and linked to pages traders cannot open).
+const loadOffers = cache(() => settle(listPublishedTraderOffers()));
 const loadTraderInterests = cache((traderId: string) =>
   settle(
     prisma.traderAccount.findUnique({
