@@ -94,10 +94,12 @@ export default async function TraderDealDetailPage({
         }
       />
 
+      <div data-tour="detail-stepper">
       <DetailStepper
         aria-label={dict.adminUi.detail.stepperLabel}
         steps={steps}
       />
+      </div>
 
       {open && nextActor === "trader" ? (
         <Banner tone="attention">{t.dealWaitingBanner}</Banner>
@@ -188,6 +190,7 @@ export default async function TraderDealDetailPage({
         const phase = dealPhase(deal);
         if (phase === "negotiating" || phase === "rejected" || phase === "closed") return null;
         return (
+          <div data-tour="detail-phase">
           <TraderDealPhaseCard
             dealId={deal.id}
             phase={phase}
@@ -198,12 +201,15 @@ export default async function TraderDealDetailPage({
             paidReported={deal.entries.some((e) => e.message === DEAL_PAID_REPORT)}
             carrier={deal.carrier}
             tracking={deal.trackingReference}
+            locale={locale}
           />
+          </div>
         );
       })()}
 
       <RefundNotice due={Boolean(deal.refundDueAt)} refunded={Boolean(deal.refundedAt)} note={deal.refundNote} />
 
+      <div data-tour="detail-thread">
       <NegotiationThread
         entries={deal.entries}
         dealId={deal.id}
@@ -217,6 +223,7 @@ export default async function TraderDealDetailPage({
         qtyLabel={t.dealQtyShort}
         currency={deal.currency}
       />
+      </div>
 
       {!open &&
       deal.status !== "awaiting_payment" &&

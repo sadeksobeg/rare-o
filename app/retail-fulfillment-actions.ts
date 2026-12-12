@@ -1,5 +1,7 @@
 "use server";
 
+import { auditAdmin } from "@/lib/auth/admin-audit";
+
 import { revalidatePath } from "next/cache";
 import type { ActionResult } from "@/app/actions";
 import { handleAdminSessionError, requireAdminSession } from "@/lib/auth/admin-session";
@@ -104,6 +106,7 @@ export async function adminSetRetailPaymentAction(
       }
     }
   }
+  await auditAdmin("retail.payment", formData);
   return { ok: true, data: { notified } };
 }
 
@@ -158,6 +161,7 @@ export async function adminSendRetailToShippingAction(formData: FormData): Promi
     },
   });
   bump(r.id);
+  await auditAdmin("retail.to_shipping", formData);
   return { ok: true };
 }
 
@@ -252,5 +256,6 @@ export async function adminPostRetailShipmentUpdateAction(
     }
   }
   bump(sh.retailRequestId);
+  await auditAdmin("retail.shipment_update", formData);
   return { ok: true, data: { notified } };
 }

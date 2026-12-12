@@ -30,7 +30,10 @@ export function RadConversationList({
   health,
   dict,
   locale,
+  readOnly = false,
 }: {
+  /** Support: the connection panel shows state only (the server refuses changes). */
+  readOnly?: boolean;
   rows: InboxConversationListItem[];
   health: InboxHealthView;
   dict: Dictionary;
@@ -130,7 +133,7 @@ export function RadConversationList({
               <Bell width={16} height={16} strokeWidth={1.5} aria-hidden />
             )}
           </button>
-          <RadConnectionSheet health={health} ib={ib} locale={locale} />
+          <RadConnectionSheet health={health} ib={ib} locale={locale} readOnly={readOnly} />
         </div>
         <div className="rad-chtabs" role="group" aria-label={ar ? "قناة المحادثات" : "Conversation channel"}>
           {channels.map((c) => (

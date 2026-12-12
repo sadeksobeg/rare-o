@@ -15,9 +15,11 @@ import { getRequestDictionary } from "@/lib/i18n/server";
 import { staffCopy } from "@/lib/staff/copy";
 import { getAdminRole } from "@/lib/staff/roles";
 import { PresenceBeacon } from "@/components/admin/staff/presence-beacon";
+import { ChannelPulse } from "@/components/admin/staff/channel-pulse";
+import { channelUnreadCount } from "@/lib/staff/channel";
 import { AdminAnnouncementBannerBar } from "@/components/admin/staff/admin-announcement-banner";
 import { ONLINE_WINDOW_MS } from "@/lib/staff/presence";
-import { getAdminAnnouncementBanner } from "@/lib/staff/plan-cms";
+import { getAdminAnnouncementBanner } from "@/lib/staff/plan-cms-db";
 import { countActiveBrokerage } from "@/lib/brokerage/service";
 import { dealNextActor, statusesAwaitingAdmin } from "@/lib/ui/status";
 import {
@@ -34,9 +36,9 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
   const ad2 = dict.ad2;
   const promoFeatures = isPromoFeaturesEnabled();
   const sc = staffCopy(locale);
-  const [role, channelRead, announcement] = await Promise.all([
+  const [role, channelUnread, announcement] = await Promise.all([
     getAdminRole(session.sub),
-    prisma.staffChannelRead.findUnique({ where: { adminId: session.sub } }),
+    channelUnreadCount(session.sub).catch(() => 0),
     getAdminAnnouncementBanner().catch(() => null),
   ]);
   const isSupport = role === "support";
@@ -53,12 +55,6 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
       unreadCount: { gt: 0 },
       archivedAt: null,
       OR: [{ traderId: { not: null } }, { waChatId: { endsWith: "@platform.local" } }],
-    },
-  });
-  const channelUnread = await prisma.staffMessage.count({
-    where: {
-      authorId: { not: session.sub },
-      ...(channelRead ? { createdAt: { gt: channelRead.lastReadAt } } : {}),
     },
   });
 
@@ -237,6 +233,13 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
       <Suspense fallback={null}>
         <NavPing />
       </Suspense>
+      <ChannelPulse
+        labels={
+          locale === "ar"
+            ? { newFrom: "رسالة من {name}", issueFrom: "مشكلة جديدة من {name}", urgentFrom: "عاجل من {name}", open: "افتح" }
+            : { newFrom: "Message from {name}", issueFrom: "New issue from {name}", urgentFrom: "Urgent from {name}", open: "Open" }
+        }
+      />
       <PresenceBeacon
         isSupport={isSupport}
         labels={{ cameOnline: sc.cameOnline, signedIn: sc.signedIn, roles: sc.roles, open: sc.openConsole }}

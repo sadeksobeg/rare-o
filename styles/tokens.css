@@ -620,3 +620,35 @@
   --color-ro-cream: #fffcf8;
   --color-ro-ivory: #fffcf8;
 }
+
+/* Care (support plan) + atelier looks — the only hex for those surfaces. */
+:root {
+  --care-gold: #c9a35b;
+  --care-gold-hi: #e8cc8e;
+  --care-gold-lo: #a8813e;
+  --care-cream: #f6ecdc;
+  --care-night: #0d0a11;
+  --care-night-2: #1b1224;
+  --care-plum-glow: #6b3fa0;
+  --care-plum-deep: #2a0d44;
+  --care-ok: #7fd6a4;
+  --care-warn: #f0c070;
+  --care-err: #f29aa3;
+  --care-sand-paper: #fbf6ee;
+  --care-sand-edge: #e6d8c3;
+  --atelier-plum-bg: #1a0b29;
+  --atelier-plum-bg-2: #2b1142;
+  --atelier-sand-bg: #f6efe4;
+  --atelier-sand-ink: #241a14;
+  --atelier-sand-muted: #6e5d4c;
+}
+
+/* Trader guided tour — scrim behind the spotlight (light / dark portal). */
+.ro-portal[data-portal="trader"] {
+  --tour-scrim: rgba(20, 12, 26, 0.58);
+  --tour-shadow: rgba(20, 12, 26, 0.28);
+}
+.ro-portal[data-portal="trader"][data-theme="dark"] {
+  --tour-scrim: rgba(0, 0, 0, 0.68);
+  --tour-shadow: rgba(0, 0, 0, 0.55);
+}

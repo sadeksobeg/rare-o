@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db/prisma";
+import { binRecord } from "@/lib/ops/recycle";
 import type { PromoBandUpsertInput } from "@/lib/validation/schemas";
 
 export async function listPromoBandsForAdmin() {
@@ -81,6 +82,8 @@ export async function updatePromoBand(id: string, input: PromoBandUpsertInput) {
 }
 
 export async function deletePromoBand(id: string) {
+  const row = await prisma.promoBand.findUnique({ where: { id } });
+  if (row) await binRecord("promo_band", id, row.titleAr || row.titleEn || row.slug, row);
   return prisma.promoBand.delete({ where: { id } });
 }
 

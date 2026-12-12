@@ -1,3 +1,4 @@
+import { ChannelRecordLink } from "@/components/admin/staff/channel-record-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -113,6 +114,7 @@ export default async function AdminDealDetailPage({
   return (
     <section data-admin-deal-detail="" className="pb-8">
       <DetailBack href="/admin/deals">{a.deals}</DetailBack>
+      <ChannelRecordLink type="deal" id={deal.id} label={deal.reference} locale={locale} />
 
       <DetailHeader
         reference={deal.reference}

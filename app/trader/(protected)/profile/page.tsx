@@ -79,6 +79,7 @@ export default async function TraderProfilePage() {
       />
       <Link
         href="/trader/shipments"
+        data-tour="profile-shipments"
         className="flex items-center gap-3 rounded-2xl border border-[color:var(--rad-bd)] bg-[color:var(--rad-c0)] px-5 py-4 text-sm font-semibold text-[color:var(--rad-tx)] shadow-[0_12px_40px_-28px_rgba(0,0,0,0.4)] transition-colors hover:bg-[color:var(--rad-c1)]"
       >
         <Truck className="size-5 text-[color:var(--rad-ac)]" strokeWidth={1.5} aria-hidden />
@@ -118,7 +119,7 @@ export default async function TraderProfilePage() {
           className="rad-ib"
         />
       </div>
-      <div className="rad-card overflow-hidden">
+      <div className="rad-card overflow-hidden" data-tour="profile-account">
         <div className="flex flex-wrap items-center gap-5 border-b border-[color:color-mix(in_srgb,var(--rad-ac)_35%,var(--rad-bd))] bg-[linear-gradient(135deg,color-mix(in_srgb,var(--rad-ac)_88%,#1a0f22)_0%,color-mix(in_srgb,var(--rad-ac)_55%,#0b080d)_100%)] px-5 py-7 text-[color:var(--rad-cream,#f4e7d8)] sm:px-6">
           <span
             aria-hidden
@@ -170,6 +171,7 @@ export default async function TraderProfilePage() {
         </div>
       </div>
 
+      <div data-tour="profile-preferences">
       <TraderPreferencesForm
         labels={t}
         selectedSlugs={selectedSlugs}
@@ -182,11 +184,14 @@ export default async function TraderProfilePage() {
               : c.nameEn || c.nameAr || c.slug,
         }))}
       />
+      </div>
 
+      <div data-tour="profile-password">
       <TraderPasswordSettings
         forceDict={dict.forcePasswordChange}
         sectionDict={dict.changePassword}
       />
+      </div>
 
       <div className="rad-card space-y-4 p-5 sm:p-6">
         <div>

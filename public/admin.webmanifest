@@ -1,0 +1,12 @@
+{
+  "name": "RARE OUD — لوحة الإدارة",
+  "short_name": "RARE OUD",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/admin",
+  "scope": "/admin/",
+  "display": "standalone",
+  "icons": [
+    { "src": "/brand/mark-small.png", "sizes": "570x570", "type": "image/png", "purpose": "any" }
+  ]
+}

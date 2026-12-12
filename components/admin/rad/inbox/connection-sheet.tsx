@@ -46,7 +46,10 @@ export function RadConnectionSheet({
   health,
   ib,
   locale = "ar",
+  readOnly = false,
 }: {
+  /** Support: see the state, reconnect a saved session, test the mic — nothing else. */
+  readOnly?: boolean;
   health: InboxHealthView;
   ib: Dictionary["ib"];
   locale?: Locale;
@@ -314,6 +317,7 @@ export function RadConnectionSheet({
                   {ib.connSheetLinkedNumberLabel}
                 </div>
               </div>
+              {readOnly ? null : (<>
               <button
                 type="button"
                 className="rad-btn rad-gh"
@@ -375,6 +379,7 @@ export function RadConnectionSheet({
                   </button>
                 </div>
               </div>
+              </>)}
 
               <button
                 type="button"
@@ -412,6 +417,7 @@ export function RadConnectionSheet({
                 {reconnecting ? ib.reconnectPending : ib.reconnectSaved}
               </button>
               <p style={{ fontSize: 12.5, color: "var(--rad-tx3)" }}>{ib.reconnectHint}</p>
+              {readOnly ? null : (
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -451,6 +457,7 @@ export function RadConnectionSheet({
                   {ib.pairShowQr}
                 </button>
               </form>
+              )}
 
               {pairError ? (
                 <p role="alert" style={{ color: "var(--rad-err)" }}>

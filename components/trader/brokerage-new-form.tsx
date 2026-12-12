@@ -199,7 +199,7 @@ export function BrokerageNewForm({
     const out: { key: string; text: string }[] = [];
     if (draft.step === 0) {
       if (draft.form.descriptionAr.trim().length < 3) {
-        out.push({ key: "descriptionAr", text: "وصف القطعة (3 أحرف على الأقل)" });
+        out.push({ key: "descriptionAr", text: locale === "en" ? "Description of the piece (at least 3 characters)" : "وصف القطعة (3 أحرف على الأقل)" });
       }
       const price = Number(draft.form.statedPriceUsd);
       if (!Number.isFinite(price) || price <= 0) {
@@ -207,17 +207,17 @@ export function BrokerageNewForm({
           key: "statedPriceUsd",
           text:
             draft.form.statedPriceCurrency === "SYP"
-              ? "السعر بالليرة السورية (رقم أكبر من صفر)"
-              : "السعر بالدولار (رقم أكبر من صفر)",
+              ? locale === "en" ? "Price in Syrian lira (a number above zero)" : "السعر بالليرة السورية (رقم أكبر من صفر)"
+              : locale === "en" ? "Price in US dollars (a number above zero)" : "السعر بالدولار (رقم أكبر من صفر)",
         });
       }
       const qty = Number(draft.form.quantity);
       if (!Number.isFinite(qty) || !Number.isInteger(qty) || qty < 1) {
-        out.push({ key: "quantity", text: "الكمية (رقم صحيح من 1 فأعلى)" });
+        out.push({ key: "quantity", text: locale === "en" ? "Quantity (a whole number, 1 or more)" : "الكمية (رقم صحيح من 1 فأعلى)" });
       }
     }
     if (draft.step === 1 && draft.form.cityAr.trim().length < 2) {
-      out.push({ key: "cityAr", text: "المدينة التي توجد فيها القطعة" });
+      out.push({ key: "cityAr", text: locale === "en" ? "City where the piece is" : "المدينة التي توجد فيها القطعة" });
     }
     return out;
   }
@@ -243,9 +243,11 @@ export function BrokerageNewForm({
           <ShieldCheck className="size-4" strokeWidth={1.5} aria-hidden />
         </span>
         <p className="min-w-0 text-[13px] leading-relaxed text-[color:var(--rad-tx)]">
-          <span className="font-semibold">دفع آمن من خلالنا قبل المعاينة.</span>{" "}
+          <span className="font-semibold">{locale === "en" ? "Secure payment through us before the inspection." : "دفع آمن من خلالنا قبل المعاينة."}</span>{" "}
           <span className="text-[color:var(--rad-tx3)]">
-            السعر الذي تدخله هو سعر القطعة. نعاين بعدها، ونشتري فقط إذا تجاوز السكور 60.
+            {locale === "en"
+              ? "The price you enter is the price of the piece. We inspect it next, and buy only if the score is above 60."
+              : "السعر الذي تدخله هو سعر القطعة. نعاين بعدها، ونشتري فقط إذا تجاوز السكور 60."}
           </span>
         </p>
       </div>
@@ -314,8 +316,13 @@ export function BrokerageNewForm({
 
         <div className={cn(step !== 0 && "hidden")}>
           <HelpField
+            locale={locale}
             label={t.brokerageFieldDescription}
-            help="اكتب ما هي القطعة بوضوح: النوع، الصانع أو المصدر، العمر التقريبي، الحالة، وأي تفاصيل تساعدنا في المعاينة والشراء."
+            help={
+              locale === "en"
+                ? "Describe the piece clearly: type, maker or source, approximate age, condition, and anything that helps us inspect and buy it."
+                : "اكتب ما هي القطعة بوضوح: النوع، الصانع أو المصدر، العمر التقريبي، الحالة، وأي تفاصيل تساعدنا في المعاينة والشراء."
+            }
           >
             <Textarea
               name="descriptionArVisible"
@@ -346,9 +353,14 @@ export function BrokerageNewForm({
           </div>
           <div className="mt-4 grid min-w-0 gap-3 sm:grid-cols-2">
             <HelpField
+            locale={locale}
               label={t.brokerageFieldCategory}
               optional
-              help="رقم أو كود الموديل إن وُجد (مثلاً كود الصانع أو رقم القطعة عند البائع). اتركه فارغاً إن لم يكن لديك."
+              help={
+                locale === "en"
+                  ? "The model number or code if there is one (the maker’s code or the seller’s item number). Leave it empty if you don’t have it."
+                  : "رقم أو كود الموديل إن وُجد (مثلاً كود الصانع أو رقم القطعة عند البائع). اتركه فارغاً إن لم يكن لديك."
+              }
             >
               <Input
                 name="modelNumberVisible"
@@ -357,8 +369,13 @@ export function BrokerageNewForm({
               />
             </HelpField>
             <HelpField
-              label="السعر الذي أبلغك به البائع"
-              help="اختر العملة ثم اكتب السعر الذي طلبه البائع. الدفع الآمن يتم قبل المعاينة، ونشتري فقط إذا تجاوز السكور 60 وبعد موافقتك على التقرير. تُضاف عمولة فحص جودة 2% على الفاتورة."
+            locale={locale}
+              label={locale === "en" ? "Price the seller quoted you" : "السعر الذي أبلغك به البائع"}
+              help={
+                locale === "en"
+                  ? "Choose the currency, then type the price the seller asked for. Secure payment happens before the inspection; we buy only if the score is above 60 and after you approve the report. A 2% quality-inspection fee is added to the invoice."
+                  : "اختر العملة ثم اكتب السعر الذي طلبه البائع. الدفع الآمن يتم قبل المعاينة، ونشتري فقط إذا تجاوز السكور 60 وبعد موافقتك على التقرير. تُضاف عمولة فحص جودة 2% على الفاتورة."
+              }
             >
               <div className="flex gap-2">
                 <select
@@ -374,10 +391,10 @@ export function BrokerageNewForm({
                       },
                     }))
                   }
-                  aria-label="عملة السعر"
+                  aria-label={locale === "en" ? "Price currency" : "عملة السعر"}
                 >
-                  <option value="USD">USD · دولار</option>
-                  <option value="SYP">SYP · ليرة</option>
+                  <option value="USD">{locale === "en" ? "USD · Dollar" : "USD · دولار"}</option>
+                  <option value="SYP">{locale === "en" ? "SYP · Lira" : "SYP · ليرة"}</option>
                 </select>
                 <Input
                   name="statedPriceUsdVisible"
@@ -392,7 +409,7 @@ export function BrokerageNewForm({
                 />
               </div>
             </HelpField>
-            <HelpField label={t.brokerageFieldQuantity} help="عدد القطع المطلوبة — حقل إلزامي.">
+            <HelpField locale={locale} label={t.brokerageFieldQuantity} help={locale === "en" ? "How many pieces you want — required." : "عدد القطع المطلوبة — حقل إلزامي."}>
               <Input
                 name="quantityVisible"
                 type="number"
@@ -414,7 +431,7 @@ export function BrokerageNewForm({
         {step === 1 ? (
           <>
             <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-              <Field label="المدينة التي توجد فيها القطعة">
+              <Field label={locale === "en" ? "City where the piece is" : "المدينة التي توجد فيها القطعة"}>
                 <Input
                   name="cityArVisible"
                   required
@@ -475,7 +492,7 @@ export function BrokerageNewForm({
             </div>
             <div className="grid gap-2 sm:grid-cols-3">
               <div>
-                <dt className="text-ro-muted">السعر</dt>
+                <dt className="text-ro-muted">{locale === "en" ? "Price" : "السعر"}</dt>
                 <dd dir="ltr">
                   {form.statedPriceUsd
                     ? `${form.statedPriceUsd} ${form.statedPriceCurrency}`
@@ -487,7 +504,7 @@ export function BrokerageNewForm({
                 <dd dir="ltr">{form.quantity || "—"}</dd>
               </div>
               <div>
-                <dt className="text-ro-muted">مدينة القطعة</dt>
+                <dt className="text-ro-muted">{locale === "en" ? "City of the piece" : "مدينة القطعة"}</dt>
                 <dd>{form.cityAr || "—"}</dd>
               </div>
             </div>
@@ -512,7 +529,7 @@ export function BrokerageNewForm({
             className="rounded-xl border p-3.5 text-sm"
             style={{ borderColor: "rgba(224,160,48,.6)", background: "rgba(224,160,48,.14)" }}
           >
-            <p className="font-bold">أكمل الحقول التالية للمتابعة:</p>
+            <p className="font-bold">{locale === "en" ? "Complete these fields to continue:" : "أكمل الحقول التالية للمتابعة:"}</p>
             <ul className="mt-1 list-inside list-disc space-y-0.5">
               {missing().map((m) => (
                 <li key={m.key}>{m.text}</li>

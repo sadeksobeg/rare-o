@@ -17,12 +17,16 @@ export function PhotoUploader({
   max = BROKERAGE_BATCH_MAX_PHOTOS,
   name = "photos",
   resetKey,
+  locale = "ar",
 }: {
   max?: number;
   name?: string;
   /** Change this value to clear the picker (e.g. after a successful send). */
   resetKey?: number | string;
+  /** UI language for the picker’s own text; admin pages leave it Arabic. */
+  locale?: string;
 }) {
+  const en = locale === "en";
   const inputRef = useRef<HTMLInputElement>(null);
   const id = useId();
   const [items, setItems] = useState<Item[]>([]);
@@ -45,15 +49,15 @@ export function PhotoUploader({
     const next = [...itemsRef.current];
     for (const file of Array.from(list)) {
       if (next.length >= max) {
-        setHint(`الحد الأقصى ${max} صور في كل دفعة.`);
+        setHint(en ? `Up to ${max} photos per batch.` : `الحد الأقصى ${max} صور في كل دفعة.`);
         break;
       }
       if (file.size > BROKERAGE_MAX_BYTES) {
-        setHint("تم تجاهل صورة يتجاوز حجمها 8 ميغابايت.");
+        setHint(en ? "A photo over 8 MB was skipped." : "تم تجاهل صورة يتجاوز حجمها 8 ميغابايت.");
         continue;
       }
       if (file.type && !OK.includes(file.type)) {
-        setHint("المسموح: JPEG أو PNG أو WebP فقط.");
+        setHint(en ? "Only JPEG, PNG or WebP are allowed." : "المسموح: JPEG أو PNG أو WebP فقط.");
         continue;
       }
       next.push({ id: `${file.name}-${file.size}-${file.lastModified}-${next.length}`, file, url: URL.createObjectURL(file) });
@@ -126,8 +130,8 @@ export function PhotoUploader({
         <span className="grid size-12 place-items-center rounded-full bg-[color:color-mix(in_srgb,var(--rad-ac,#8a52c4)_16%,transparent)] text-[color:var(--rad-ac,#8a52c4)]">
           <UploadCloud className="size-6" aria-hidden />
         </span>
-        <b className="text-[15px] text-[color:var(--rad-tx)]">اسحب الصور هنا أو اضغط للاختيار</b>
-        <span className="text-xs text-[color:var(--rad-tx3)]">حتى {max} صور · JPEG / PNG / WebP · 8 ميغابايت للصورة</span>
+        <b className="text-[15px] text-[color:var(--rad-tx)]">{en ? "Drag photos here or click to choose" : "اسحب الصور هنا أو اضغط للاختيار"}</b>
+        <span className="text-xs text-[color:var(--rad-tx3)]">{en ? `Up to ${max} photos · JPEG / PNG / WebP · 8 MB each` : `حتى ${max} صور · JPEG / PNG / WebP · 8 ميغابايت للصورة`}</span>
       </label>
 
       {items.length > 0 ? (
@@ -140,7 +144,7 @@ export function PhotoUploader({
                 <button
                   type="button"
                   onClick={() => remove(i.id)}
-                  aria-label="إزالة الصورة"
+                  aria-label={en ? "Remove photo" : "إزالة الصورة"}
                   className="absolute end-1.5 top-1.5 grid size-7 place-items-center rounded-full bg-black/65 text-white opacity-90 transition hover:bg-black/85"
                 >
                   <X className="size-4" aria-hidden />
@@ -159,7 +163,7 @@ export function PhotoUploader({
             ) : null}
           </ul>
           <p className="text-xs text-[color:var(--rad-tx3)]">
-            {items.length} / {max} صورة · {totalMb.toFixed(1)} ميغابايت
+            {items.length} / {max} {en ? "photos" : "صورة"} · {totalMb.toFixed(1)} {en ? "MB" : "ميغابايت"}
           </p>
         </>
       ) : null}

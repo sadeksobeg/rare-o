@@ -1,4 +1,4 @@
-import { applyPhoneVisibility, viewerSeesFullPhones } from "@/lib/whatsapp/messaging/phone-visibility";
+import { applyPhoneVisibility, stripPairingSecrets, viewerSeesFullPhones } from "@/lib/whatsapp/messaging/phone-visibility";
 import { Suspense } from "react";
 import { RadConversationList } from "@/components/admin/rad/inbox/conversation-list";
 import { RadInboxShell } from "@/components/admin/rad/inbox/inbox-shell";
@@ -13,13 +13,14 @@ import { getInboxHealthView, listInboxConversations } from "@/lib/whatsapp/messa
  */
 async function InboxListShell({ children }: { children: React.ReactNode }) {
   const { locale, dict } = await getRequestDictionary();
-  const [all, health, full] = await Promise.all([listInboxConversations(), getInboxHealthView(), viewerSeesFullPhones()]);
+  const [all, rawHealth, full] = await Promise.all([listInboxConversations(), getInboxHealthView(), viewerSeesFullPhones()]);
+  const health = stripPairingSecrets(rawHealth, full);
   const rows = all.map((r) => applyPhoneVisibility(r, full));
 
   return (
     <RadInboxShell
       rows={rows}
-      list={<RadConversationList rows={rows} health={health} dict={dict} locale={locale} />}
+      list={<RadConversationList rows={rows} health={health} dict={dict} locale={locale} readOnly={!full} />}
     >
       {children}
     </RadInboxShell>

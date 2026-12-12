@@ -82,11 +82,13 @@ export default async function TraderBrokerageDetailPage({
         }
       />
 
+      <div data-tour="brokerage-status">
       <BrokerageStatusBrief
         status={row.status}
         locale={locale}
         audience="trader"
       />
+      </div>
 
       {row.inspectionAt ? (
         <BrokerageAppointmentCard
@@ -97,7 +99,7 @@ export default async function TraderBrokerageDetailPage({
         />
       ) : null}
 
-      <div className="rad-card px-4 py-5 sm:px-6">
+      <div className="rad-card px-4 py-5 sm:px-6" data-tour="brokerage-rail">
         <p className="mb-3 text-[0.65rem] font-medium text-[color:var(--rad-tx3)]">
           {t.brokeragePath}
         </p>
@@ -106,7 +108,7 @@ export default async function TraderBrokerageDetailPage({
 
       {(row.cityAr || row.cityEn) ? (
         <div className="rad-card p-4 sm:p-5">
-          <p className="text-[0.65rem] text-[color:var(--rad-tx3)]">المدينة التي توجد فيها القطعة</p>
+          <p className="text-[0.65rem] text-[color:var(--rad-tx3)]">{locale === "en" ? "City where the piece is" : "المدينة التي توجد فيها القطعة"}</p>
           <p className="mt-1 text-lg font-semibold text-[color:var(--rad-tx)]">
             {localizedName(locale, row.cityAr, row.cityEn)}
             {row.placeNameAr || row.placeNameEn
@@ -158,21 +160,27 @@ export default async function TraderBrokerageDetailPage({
       ) : null}
 
       {row.status === "AWAITING_PAYMENT" ? (
+        <div data-tour="brokerage-decision">
         <BrokeragePaymentCard
           requestId={row.id}
           invoiceUrl={row.invoiceToken ? `/brokerage-invoice/${row.invoiceToken}` : null}
           whatsAppDeepLink={row.whatsAppDeepLink}
           claimed={Boolean(row.paymentClaimedAt)}
+          locale={locale}
           amount={invoice ? { ...invoiceTotals(invoice.content), percent: invoice.content.commissionPercent, currency: invoice.content.currency } : null}
         />
+        </div>
       ) : null}
 
       {row.status === "INSPECTED" ? (
+        <div data-tour="brokerage-decision">
         <BrokerageApprovalCard
           requestId={row.id}
           whatsAppLink={approvalWaLink}
+          locale={locale}
           approved={row.inspectionApprovedAt ? { via: row.inspectionApprovedVia } : null}
         />
+        </div>
       ) : null}
 
       <RefundNotice due={Boolean(row.refundDueAt)} refunded={Boolean(row.refundedAt)} note={row.refundNote} />
@@ -180,20 +188,24 @@ export default async function TraderBrokerageDetailPage({
       {row.status === "SHIPPED" ? (
         <div className="rad-card flex flex-wrap items-center justify-between gap-3 p-5">
           <p className="text-sm text-[color:var(--rad-tx2)]">
-            {row.carrier ? `الناقل: ${row.carrier}` : "قطعتك في الطريق"}
+            {row.carrier
+              ? `${locale === "en" ? "Carrier" : "الناقل"}: ${row.carrier}`
+              : locale === "en"
+                ? "Your piece is on its way"
+                : "قطعتك في الطريق"}
             {row.trackingRef ? (
               <>
-                {" · "}رقم التتبع: <bdi dir="ltr">{row.trackingRef}</bdi>
+                {" · "}{locale === "en" ? "Tracking" : "رقم التتبع"}: <bdi dir="ltr">{row.trackingRef}</bdi>
               </>
             ) : null}
           </p>
           <DecisionButton
             action={traderBrokerageDecisionAction}
             fields={{ id: row.id, decision: "received" }}
-            label="استلمت القطعة"
-            title="تأكيد استلام القطعة؟"
-            body="أكّد بعد وصول القطعة إليك وتفقّدها."
-            confirmLabel="نعم، استلمتها"
+            label={locale === "en" ? "I received the piece" : "استلمت القطعة"}
+            title={locale === "en" ? "Confirm you received the piece?" : "تأكيد استلام القطعة؟"}
+            body={locale === "en" ? "Confirm once the piece has reached you and you have checked it." : "أكّد بعد وصول القطعة إليك وتفقّدها."}
+            confirmLabel={locale === "en" ? "Yes, I received it" : "نعم، استلمتها"}
           />
         </div>
       ) : null}
@@ -203,10 +215,26 @@ export default async function TraderBrokerageDetailPage({
           <DecisionButton
             action={traderBrokerageDecisionAction}
             fields={{ id: row.id, decision: "cancel" }}
-            label={row.status === "INSPECTED" ? "لا أوافق على النتيجة — إلغاء الطلب" : "إلغاء الطلب"}
-            title="إلغاء طلب الوساطة؟"
-            body={row.paymentConfirmedAt ? "يتوقف الطلب ولا تُشترى القطعة، ويُسجَّل مبلغك للإعادة." : "يتوقف الطلب ولا يمكن إعادة فتحه."}
-            confirmLabel="إلغاء الطلب"
+            label={
+              row.status === "INSPECTED"
+                ? locale === "en"
+                  ? "I don’t accept the result — cancel the request"
+                  : "لا أوافق على النتيجة — إلغاء الطلب"
+                : locale === "en"
+                  ? "Cancel request"
+                  : "إلغاء الطلب"
+            }
+            title={locale === "en" ? "Cancel this inspection request?" : "إلغاء طلب الوساطة؟"}
+            body={
+              row.paymentConfirmedAt
+                ? locale === "en"
+                  ? "The request stops, the piece is not bought, and your payment is recorded for refund."
+                  : "يتوقف الطلب ولا تُشترى القطعة، ويُسجَّل مبلغك للإعادة."
+                : locale === "en"
+                  ? "The request stops and cannot be reopened."
+                  : "يتوقف الطلب ولا يمكن إعادة فتحه."
+            }
+            confirmLabel={locale === "en" ? "Cancel request" : "إلغاء الطلب"}
             destructive
             withReason
           />
@@ -215,6 +243,7 @@ export default async function TraderBrokerageDetailPage({
 
       <BrokeragePhotoRequests
         requestId={row.id}
+        locale={locale}
         canSend={!["DELIVERED", "CLOSED", "DECLINED", "REJECTED", "CANCELLED"].includes(row.status)}
         batches={photoBatches.map((b) => ({
           id: b.id,
@@ -223,7 +252,7 @@ export default async function TraderBrokerageDetailPage({
           traderNote: b.traderNote,
           photos: parsePhotoPaths(b.photoPaths),
           fulfilled: Boolean(b.fulfilledAt),
-          createdAt: b.createdAt.toLocaleDateString("ar"),
+          createdAt: b.createdAt.toLocaleDateString(locale === "en" ? "en-GB" : "ar"),
         }))}
       />
 
@@ -244,11 +273,13 @@ export default async function TraderBrokerageDetailPage({
               <p className="mb-3 whitespace-pre-line text-sm text-[color:var(--rad-tx)]">«{ask}»</p>
             ) : null;
           })()}
+          <div data-tour="brokerage-decision">
           <BrokerageNeedsInfoActions
             requestId={row.id}
             locale={locale}
             alreadyPhotoCount={requestPhotos.length}
           />
+          </div>
         </div>
       ) : null}
 
@@ -309,7 +340,9 @@ export default async function TraderBrokerageDetailPage({
                 </bdi>
               </p>
             </div>
-            <BrokerageQuoteActions requestId={row.id} labels={dict.trader} />
+            <div data-tour="brokerage-decision">
+              <BrokerageQuoteActions requestId={row.id} labels={dict.trader} />
+            </div>
           </div>
         </div>
       ) : null}
@@ -343,11 +376,13 @@ export default async function TraderBrokerageDetailPage({
         </div>
       )}
 
+      <div data-tour="brokerage-timeline">
       <BrokerageTimeline
         events={row.events}
         locale={locale}
         title={t.brokerageTimeline}
       />
+      </div>
       <div
         aria-hidden
         className="pointer-events-none h-[calc(96px+env(safe-area-inset-bottom,0px))] min-[901px]:hidden"

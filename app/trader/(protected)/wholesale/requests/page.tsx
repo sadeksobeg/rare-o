@@ -71,6 +71,7 @@ export default async function TraderWholesaleRequestsPage({
           <Link
             href="/trader/wholesale"
             className="rad-btn rad-pri rad-sm !hidden min-[901px]:!inline-flex"
+            data-tour="ws-req-new"
           >
             <Plus className="size-4" aria-hidden />
             {t.wsNewRequest}
@@ -81,6 +82,7 @@ export default async function TraderWholesaleRequestsPage({
       <Suspense fallback={null}>
         <DealsFilterTabs
           label={t.wsTabList}
+          tour={{ tabs: "ws-req-tabs" }}
           tabs={[
             { id: "all", label: t.wsTabAll, count: counts.all },
             { id: "open", label: t.wsTabOpen, count: counts.open },
@@ -93,6 +95,7 @@ export default async function TraderWholesaleRequestsPage({
         />
       </Suspense>
 
+      <div data-tour="ws-req-list">
       {filtered.length === 0 ? (
         <EmptyState
           title={t.wsEmpty}
@@ -125,6 +128,7 @@ export default async function TraderWholesaleRequestsPage({
           }}
         />
       )}
+      </div>
 
       {/* Mobile: inline CTA below list (no FAB overlay on last status pill). Desktop: header CTA. */}
       {filtered.length > 0 ? (
@@ -133,6 +137,7 @@ export default async function TraderWholesaleRequestsPage({
             <Link
               href="/trader/wholesale"
               className="rad-btn rad-pri flex w-full min-h-12 items-center justify-center gap-2"
+              data-tour="ws-req-new"
             >
               <Plus className="size-4" aria-hidden />
               {t.wsNewRequest}

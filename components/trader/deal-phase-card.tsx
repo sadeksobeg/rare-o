@@ -24,12 +24,14 @@ import { DecisionButton } from "@/components/trader/decision-button";
 import { DiscussLinks } from "@/components/trader/discuss-links";
 import { cn } from "@/lib/utils";
 
-const STEPS: { key: DealPhase; label: string; Icon: typeof ShieldCheck }[] = [
-  { key: "payment", label: "الفاتورة والدفع", Icon: CreditCard },
-  { key: "shipping", label: "تجهيز الشحن", Icon: ShieldCheck },
-  { key: "ready_to_complete", label: "الشحن", Icon: Truck },
-  { key: "completed", label: "اكتملت", Icon: PartyPopper },
+const STEPS: { key: DealPhase; label: string; labelEn: string; Icon: typeof ShieldCheck }[] = [
+  { key: "payment", label: "الفاتورة والدفع", labelEn: "Invoice & payment", Icon: CreditCard },
+  { key: "shipping", label: "تجهيز الشحن", labelEn: "Preparing shipment", Icon: ShieldCheck },
+  { key: "ready_to_complete", label: "الشحن", labelEn: "Shipped", Icon: Truck },
+  { key: "completed", label: "اكتملت", labelEn: "Completed", Icon: PartyPopper },
 ];
+/** Stored by the team when there is no carrier (hand delivery); compared, not shown. */
+const DIRECT_DELIVERY = "تسليم مباشر";
 const RANK: Record<string, number> = {
   payment: 0,
   shipping: 1,
@@ -51,6 +53,7 @@ export function TraderDealPhaseCard({
   paidReported,
   carrier,
   tracking,
+  locale = "ar",
 }: {
   dealId: string;
   phase: DealPhase;
@@ -61,7 +64,10 @@ export function TraderDealPhaseCard({
   paidReported: boolean;
   carrier: string | null;
   tracking: string | null;
+  locale?: string;
 }) {
+  const en = locale === "en";
+  const retry = en ? "Couldn’t send — please try again" : "تعذّر الإرسال، أعد المحاولة";
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -73,7 +79,7 @@ export function TraderDealPhaseCard({
     start(async () => {
       setError(null);
       const res = await traderClaimDealPaymentAction(fd);
-      if (!res.ok) return void setError("تعذّر الإرسال، أعد المحاولة");
+      if (!res.ok) return void setError(retry);
       if (via === "platform") return void router.push("/trader/messages");
       router.refresh();
     });
@@ -85,7 +91,7 @@ export function TraderDealPhaseCard({
     start(async () => {
       setError(null);
       const res = await traderConfirmDealPaymentAction(fd);
-      if (!res.ok) return void setError("تعذّر الإرسال، أعد المحاولة");
+      if (!res.ok) return void setError(retry);
       router.refresh();
     });
   }
@@ -96,7 +102,7 @@ export function TraderDealPhaseCard({
     start(async () => {
       setError(null);
       const res = await traderCompleteDealAction(fd);
-      if (!res.ok) return void setError("تعذّر إغلاق الصفقة، أعد المحاولة");
+      if (!res.ok) return void setError(en ? "Couldn’t close the deal — please try again" : "تعذّر إغلاق الصفقة، أعد المحاولة");
       router.refresh();
     });
   }
@@ -113,10 +119,10 @@ export function TraderDealPhaseCard({
         background:
           "linear-gradient(160deg, color-mix(in srgb, var(--rad-ac, #8a52c4) 10%, var(--rad-surface, transparent)), var(--rad-surface, transparent))",
       }}
-      aria-label="الخطوة التالية في صفقتك"
+      aria-label={en ? "The next step in your deal" : "الخطوة التالية في صفقتك"}
     >
       <ol className="mb-5 grid grid-cols-4 gap-1.5 text-center text-[11.5px] font-medium">
-        {STEPS.map(({ key, label, Icon }) => {
+        {STEPS.map(({ key, label, labelEn, Icon }) => {
           const r = RANK[key]!;
           const done = r < cur || phase === "completed";
           const now = r === cur && phase !== "completed";
@@ -139,7 +145,7 @@ export function TraderDealPhaseCard({
               ) : (
                 <Icon className="size-4" aria-hidden />
               )}
-              {label}
+              {en ? labelEn : label}
             </li>
           );
         })}
@@ -149,12 +155,16 @@ export function TraderDealPhaseCard({
         <div className="space-y-4">
           <div>
             <h2 className="text-lg font-semibold text-[color:var(--rad-tx)]">
-              تم الاتفاق — ناقش الدفع مع الإدارة
+              {en ? "Agreed — discuss payment with the team" : "تم الاتفاق — ناقش الدفع مع الإدارة"}
             </h2>
             <p className="mt-1 text-sm text-[color:var(--rad-tx2)]">
               {invoiceUrl
-                ? "فاتورتك جاهزة. افتح المحادثة مع الإدارة للاتفاق على آلية التحويل — النقر هنا لا يُتمّ الدفع تلقائياً."
-                : "نجهّز فاتورتك الآن وسيصلك رابطها في الرسائل فور إصدارها."}
+                ? en
+                  ? "Your invoice is ready. Open the chat with the team to agree how to transfer — clicking here does not make a payment."
+                  : "فاتورتك جاهزة. افتح المحادثة مع الإدارة للاتفاق على آلية التحويل — النقر هنا لا يُتمّ الدفع تلقائياً."
+                : en
+                  ? "We are preparing your invoice; its link will reach you in Messages as soon as it is issued."
+                  : "نجهّز فاتورتك الآن وسيصلك رابطها في الرسائل فور إصدارها."}
             </p>
           </div>
           {invoiceUrl ? (
@@ -164,7 +174,7 @@ export function TraderDealPhaseCard({
               target="_blank"
               rel="noopener noreferrer"
             >
-              <FileText className="size-4" aria-hidden /> عرض الفاتورة / تحميل PDF
+              <FileText className="size-4" aria-hidden /> {en ? "View invoice / download PDF" : "عرض الفاتورة / تحميل PDF"}
             </a>
           ) : null}
           {invoiceUrl && !claimed ? (
@@ -180,9 +190,9 @@ export function TraderDealPhaseCard({
                 }}
               >
                 <ShieldCheck className="size-6 text-[var(--rad-ac,#8a52c4)]" aria-hidden />
-                <b className="text-[15px] text-[color:var(--rad-tx)]">ناقش الدفع على المنصة</b>
+                <b className="text-[15px] text-[color:var(--rad-tx)]">{en ? "Discuss payment on the platform" : "ناقش الدفع على المنصة"}</b>
                 <span className="text-xs text-[color:var(--rad-tx2)]">
-                  يفتح محادثة الفريق للاتفاق على التحويل.
+                  {en ? "Opens a chat with the team to agree on the transfer." : "يفتح محادثة الفريق للاتفاق على التحويل."}
                 </span>
               </button>
               {whatsAppDeepLink ? (
@@ -195,9 +205,9 @@ export function TraderDealPhaseCard({
                   style={{ borderColor: "var(--rad-bd)" }}
                 >
                   <MessageCircle className="size-6 text-[#25a366]" aria-hidden />
-                  <b className="text-[15px] text-[color:var(--rad-tx)]">ناقش الدفع عبر واتساب</b>
+                  <b className="text-[15px] text-[color:var(--rad-tx)]">{en ? "Discuss payment on WhatsApp" : "ناقش الدفع عبر واتساب"}</b>
                   <span className="text-xs text-[color:var(--rad-tx2)]">
-                    يفتح واتساب برسالة جاهزة لفريق RARE OUD.
+                    {en ? "Opens WhatsApp with a ready message to the RARE OUD team." : "يفتح واتساب برسالة جاهزة لفريق RARE OUD."}
                   </span>
                 </a>
               ) : null}
@@ -207,12 +217,18 @@ export function TraderDealPhaseCard({
             <div className="space-y-3">
               <p role="status" className="text-sm font-medium text-[#2e9d6a]">
                 <CheckIcon className="me-1 inline size-4 align-text-bottom" aria-hidden />
-                {paidReported ? "وصلنا إشعارك بالدفع — بانتظار تأكيد الإدارة لاستلامه." : "وصلنا طلبك لمناقشة الدفع — الفريق يتابع معك."}
+                {paidReported
+                  ? en
+                    ? "We got your payment notice — waiting for the team to confirm receipt."
+                    : "وصلنا إشعارك بالدفع — بانتظار تأكيد الإدارة لاستلامه."
+                  : en
+                    ? "We got your request to discuss payment — the team will follow up with you."
+                    : "وصلنا طلبك لمناقشة الدفع — الفريق يتابع معك."}
               </p>
-              <DiscussLinks whatsAppDeepLink={whatsAppDeepLink} />
+              <DiscussLinks whatsAppDeepLink={whatsAppDeepLink} locale={locale} />
               {paidReported ? null : (
                 <button type="button" disabled={pending} onClick={confirmReceipt} className="rad-btn rad-gh">
-                  أرسلتُ الدفعة
+                  {en ? "I sent the payment" : "أرسلتُ الدفعة"}
                 </button>
               )}
             </div>
@@ -225,10 +241,10 @@ export function TraderDealPhaseCard({
           <DecisionButton
             action={traderCancelDealAction}
             fields={{ dealId }}
-            label="إلغاء الصفقة"
-            title="إلغاء الصفقة؟"
-            body="تُغلق الصفقة قبل الدفع ولا يمكن إعادة فتحها."
-            confirmLabel="إلغاء الصفقة"
+            label={en ? "Cancel deal" : "إلغاء الصفقة"}
+            title={en ? "Cancel this deal?" : "إلغاء الصفقة؟"}
+            body={en ? "The deal closes before payment and cannot be reopened." : "تُغلق الصفقة قبل الدفع ولا يمكن إعادة فتحها."}
+            confirmLabel={en ? "Cancel deal" : "إلغاء الصفقة"}
             destructive
             withReason
           />
@@ -238,10 +254,10 @@ export function TraderDealPhaseCard({
       {phase === "shipping" ? (
         <div>
           <h2 className="text-lg font-semibold text-[color:var(--rad-tx)]">
-            استلمنا دفعتك — نجهّز الشحن
+            {en ? "We received your payment — preparing the shipment" : "استلمنا دفعتك — نجهّز الشحن"}
           </h2>
           <p className="mt-1 text-sm text-[color:var(--rad-tx2)]">
-            سنخبرك فور خروج الشحنة مع بيانات الناقل.
+            {en ? "We’ll tell you as soon as it leaves, with the carrier details." : "سنخبرك فور خروج الشحنة مع بيانات الناقل."}
           </p>
           {invoiceUrl ? (
             <a
@@ -250,7 +266,7 @@ export function TraderDealPhaseCard({
               target="_blank"
               rel="noopener noreferrer"
             >
-              <FileText className="size-4" aria-hidden /> الفاتورة
+              <FileText className="size-4" aria-hidden /> {en ? "Invoice" : "الفاتورة"}
             </a>
           ) : null}
         </div>
@@ -260,11 +276,16 @@ export function TraderDealPhaseCard({
         <div className="space-y-3">
           <div>
             <h2 className="text-lg font-semibold text-[color:var(--rad-tx)]">
-              {carrier === "تسليم مباشر" ? "جاهزة للإغلاق" : "شُحنت صفقتك"}
+              {carrier === DIRECT_DELIVERY ? (en ? "Ready to close" : "جاهزة للإغلاق") : en ? "Your deal has shipped" : "شُحنت صفقتك"}
             </h2>
             <p className="mt-1 text-sm text-[color:var(--rad-tx2)]">
-              {carrier && carrier !== "تسليم مباشر" ? `الناقل: ${carrier}` : ""}
-              {tracking ? ` · رقم التتبع: ${tracking}` : ""}
+              {carrier && carrier !== DIRECT_DELIVERY ? `${en ? "Carrier" : "الناقل"}: ${carrier}` : ""}
+              {tracking ? (
+                <>
+                  {` · ${en ? "Tracking" : "رقم التتبع"}: `}
+                  <bdi dir="ltr">{tracking}</bdi>
+                </>
+              ) : null}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -275,7 +296,7 @@ export function TraderDealPhaseCard({
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <FileText className="size-4" aria-hidden /> الفاتورة
+                <FileText className="size-4" aria-hidden /> {en ? "Invoice" : "الفاتورة"}
               </a>
             ) : null}
             <button
@@ -284,7 +305,7 @@ export function TraderDealPhaseCard({
               onClick={closeDeal}
               className="rad-btn rad-pri"
             >
-              إغلاق الصفقة
+              {en ? "Close deal" : "إغلاق الصفقة"}
             </button>
           </div>
         </div>
@@ -293,7 +314,7 @@ export function TraderDealPhaseCard({
       {phase === "completed" ? (
         <div>
           <h2 className="text-lg font-semibold text-[color:var(--rad-tx)]">
-            أُغلقت الصفقة — شكراً لتعاملك معنا
+            {en ? "Deal closed — thank you for working with us" : "أُغلقت الصفقة — شكراً لتعاملك معنا"}
           </h2>
           {invoiceUrl ? (
             <a
@@ -302,7 +323,7 @@ export function TraderDealPhaseCard({
               target="_blank"
               rel="noopener noreferrer"
             >
-              <FileText className="size-4" aria-hidden /> الفاتورة
+              <FileText className="size-4" aria-hidden /> {en ? "Invoice" : "الفاتورة"}
             </a>
           ) : null}
         </div>

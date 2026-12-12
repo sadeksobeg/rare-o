@@ -1,5 +1,7 @@
 import { prisma } from "@/lib/db/prisma";
+import { binRecord, snapshotProduct } from "@/lib/ops/recycle";
 import { containsCI } from "@/lib/db/search";
+import { recordPileChanges } from "@/lib/inventory/ledger";
 import type { ProductUpsertInput } from "@/lib/validation/schemas";
 import {
   type CatalogSort,
@@ -308,7 +310,16 @@ export async function updateProduct(id: string, input: ProductUpsertInput) {
   }
 
   // Stock drives availability: 0 → unavailable; refilled from 0 → available again.
-  const before = await prisma.product.findUnique({ where: { id }, select: { stockQuantity: true } });
+  const before = await prisma.product.findUnique({ where: { id }, select: { stockQuantity: true, stockOffer: true, stockHeld: true } });
+  if (before && before.stockQuantity !== input.stockQuantity) {
+    await recordPileChanges(
+      id,
+      { retail: before.stockQuantity, offer: before.stockOffer, held: before.stockHeld },
+      { retail: input.stockQuantity ?? null, offer: before.stockOffer, held: before.stockHeld },
+      "product_edit"
+    );
+  }
+  await snapshotProduct(id, "edit");
   let availability = input.availability;
   if (input.stockQuantity === 0) availability = "unavailable";
   else if (input.stockQuantity != null && input.stockQuantity > 0 && (before?.stockQuantity ?? 1) <= 0) {
@@ -409,5 +420,8 @@ export async function deleteCategory(id: string) {
   if (!existing) throw new Error("INVALID_CATEGORY");
   if (isProtectedCategorySlug(existing.slug)) throw new Error("CATEGORY_LAUNCH");
   if (existing._count.products > 0) throw new Error("CATEGORY_HAS_PRODUCTS");
+  const { _count: _n, ...row } = existing;
+  void _n;
+  await binRecord("category", id, existing.nameAr || existing.nameEn || existing.slug, row);
   return prisma.category.delete({ where: { id } });
 }

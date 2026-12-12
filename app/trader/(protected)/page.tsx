@@ -227,11 +227,11 @@ async function HomeHero({
         )}
       </p>
       <div className="rad-thero-actions">
-        <Link href="/trader/deals/new" className="rad-thero-btn-cr">
+        <Link href="/trader/deals/new" className="rad-thero-btn-cr" data-tour="home-propose">
           <Plus width={16} height={16} strokeWidth={1.5} aria-hidden />
           {t.newDeal}
         </Link>
-        <Link href="/trader/wholesale" className="rad-thero-btn-ol">
+        <Link href="/trader/wholesale" className="rad-thero-btn-ol" data-tour="home-wholesale">
           <Package width={16} height={16} strokeWidth={1.5} aria-hidden />
           {t.wholesale}
         </Link>
@@ -398,7 +398,7 @@ async function WaitingBlock({
   const viewAllLabel = `${t.viewAllOffers} (${waiting.length})`;
 
   return (
-    <div>
+    <div data-tour="home-waiting">
       <div className="rad-tsh">
         <h2>{t.waitingTitle}</h2>
         {waiting.length > 0 ? (
@@ -522,7 +522,7 @@ async function OffersBlock({
                 ? "grid-cols-1 sm:grid-cols-2"
                 : "grid-cols-1";
           return (
-            <ul className={cn("grid gap-3.5", cols)}>
+            <ul className={cn("grid gap-3.5", cols)} data-tour="home-offers">
               {offerPreview.map((o) => {
                 const title =
                   locale === "ar"

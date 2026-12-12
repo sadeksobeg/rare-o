@@ -768,6 +768,16 @@
 .ro-portal[data-theme="light"] .rad-cmp {
   background: var(--rad-c0);
 }
+/* Support's read-only inbox: a calm note where the composer would be. */
+.rad-cmp--ro p {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px dashed var(--rad-bd);
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--rad-tx2);
+}
 .ro-portal[data-theme="light"] .rad-sb2,
 .ro-portal[data-theme="light"] .rad-rec,
 .ro-portal[data-theme="light"] .rad-cbx {

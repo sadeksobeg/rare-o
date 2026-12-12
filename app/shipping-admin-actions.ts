@@ -430,6 +430,7 @@ export async function shippingCreateShipmentAction(
     const res = await createShipment({
       parent,
       parentId,
+      methodCode: String(formData.get("methodCode") || ""),
       methodLabel: String(formData.get("methodLabel") || ""),
       carrierLabel: String(formData.get("carrierLabel") || ""),
       destCountry: String(formData.get("destCountry") || ""),
@@ -468,6 +469,36 @@ export async function shippingTransitionShipmentAction(
     });
     if (!res.ok) return { ok: false as const, error: res.error };
     await audit(adminId, "shipping.shipment.transition", "Shipment", id, { to });
+    revalidateShipping("/admin/shipping/shipments");
+    revalidatePath("/trader/shipments");
+    return { ok: true as const, data: { id } };
+  });
+  return out as ActionResult;
+}
+
+/** Correct carrier, tracking, recipient or address of an open shipment (logged on the shipment). */
+export async function shippingUpdateShipmentDetailsAction(
+  formData: FormData
+): Promise<ActionResult> {
+  const out = await withAdmin(async (actor, adminId) => {
+    const id = String(formData.get("id") || "");
+    if (!id) return { ok: false as const, error: "VALIDATION" };
+    const { updateShipmentDetails } = await import("@/lib/shipping/shipments");
+    const f = (k: string) => String(formData.get(k) || "");
+    const res = await updateShipmentDetails({
+      id,
+      methodLabel: f("methodLabel"),
+      carrierLabel: f("carrierLabel"),
+      trackingNumber: f("trackingNumber"),
+      destCountry: f("destCountry"),
+      destCity: f("destCity"),
+      destAddress: f("destAddress"),
+      recipientName: f("recipientName"),
+      recipientPhone: f("recipientPhone"),
+      actor,
+    });
+    if (!res.ok) return { ok: false as const, error: res.error };
+    await audit(adminId, "shipping.shipment.edit", "Shipment", id, { actor });
     revalidateShipping("/admin/shipping/shipments");
     revalidatePath("/trader/shipments");
     return { ok: true as const, data: { id } };

@@ -37,3 +37,14 @@ export function applyPhoneVisibility<T extends WithPhone>(row: T, full: boolean)
     displayLabel: row.name ? `${row.name} · ${pretty}` : pretty,
   };
 }
+
+/**
+ * The pairing code and QR link a phone to the store's WhatsApp: anyone who
+ * sees them while the owner is pairing could link their own device instead.
+ * Support (masked view) never receives them, nor the number being paired.
+ */
+export function stripPairingSecrets<
+  T extends { pairingCode: string | null; qrDataUrl: string | null; pairingPhone: string | null },
+>(health: T, full: boolean): T {
+  return full ? health : { ...health, pairingCode: null, qrDataUrl: null, pairingPhone: null };
+}

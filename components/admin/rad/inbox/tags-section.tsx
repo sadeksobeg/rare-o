@@ -16,7 +16,9 @@ export function RadTagsSection({
   tags,
   ib,
   inbox,
+  readOnly = false,
 }: {
+  readOnly?: boolean;
   conversationId: string;
   tags: string[];
   ib: Dictionary["ib"];
@@ -71,6 +73,7 @@ export function RadTagsSection({
         return (
           <span key={t}>
             {label}
+            {readOnly ? null : (
             <button
               type="button"
               onClick={() => removeTag(t)}
@@ -80,6 +83,7 @@ export function RadTagsSection({
             >
               <X width={11} height={11} strokeWidth={2} aria-hidden />
             </button>
+            )}
           </span>
         );
       })}
@@ -113,7 +117,7 @@ export function RadTagsSection({
             width: 110,
           }}
         />
-      ) : (
+      ) : readOnly ? null : (
         <button type="button" className="rad-addtag" onClick={() => setAdding(true)}>
           {ib.addTagLabel}
         </button>

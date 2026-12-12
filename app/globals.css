@@ -6,7 +6,9 @@
 @import "../styles/admin-shipping-board.css";
 @import "../styles/admin-channel.css";
 @import "../styles/admin-console.css";
+@import "../styles/admin-support-tools.css";
 @import "../styles/admin-plan.css";
+@import "../styles/admin-care.css";
 @import "../styles/ui-kit.css";
 @import "../styles/story.css";
 @import "../styles/story-sections.css";
@@ -20,6 +22,7 @@
 @import "../styles/mobile-filters.css";
 @import "../styles/mobile-menu.css";
 @import "../styles/promo-carousel.css";
+@import "../styles/trader-tour.css";
 @import "tailwindcss";
 
 :root {

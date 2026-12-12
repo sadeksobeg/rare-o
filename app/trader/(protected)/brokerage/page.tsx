@@ -40,6 +40,7 @@ export default async function TraderBrokeragePage() {
         action={
           <Link
             href="/trader/brokerage/new"
+            data-tour="brokerage-new"
             className="rad-btn rad-pri rad-sm rad-above-tab inline-flex min-h-11 items-center justify-center gap-2"
           >
             <Plus className="size-4" strokeWidth={1.5} aria-hidden />
@@ -48,7 +49,7 @@ export default async function TraderBrokeragePage() {
         }
       />
 
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3" data-tour="brokerage-stats">
         <li className="rad-card px-4 py-3">
           <p className="text-[0.7rem] font-medium text-[color:var(--rad-tx3)]">
             {t.brokerageStatTotal}

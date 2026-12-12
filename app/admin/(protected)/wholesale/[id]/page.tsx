@@ -1,3 +1,4 @@
+import { ChannelRecordLink } from "@/components/admin/staff/channel-record-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, Package, Store } from "lucide-react";
@@ -92,6 +93,7 @@ export default async function AdminWholesaleDetailPage({
   return (
     <section data-admin-wholesale-detail="" className="pb-8">
       <DetailBack href="/admin/wholesale">{a.wholesale}</DetailBack>
+      <ChannelRecordLink type="wholesale" id={request.id} label={request.reference} locale={locale} />
 
       <DetailHeader
         reference={request.reference}

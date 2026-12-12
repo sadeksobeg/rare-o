@@ -1,5 +1,7 @@
 "use server";
 
+import { auditAdmin } from "@/lib/auth/admin-audit";
+
 import { revalidatePath } from "next/cache";
 import type { ActionResult } from "@/app/actions";
 import {
@@ -296,6 +298,7 @@ export async function adminTransitionWholesaleAction(
     revalidateWholesaleSurfaces(updated.id);
     const ev = STATUS_EVENT[parsed.data.toStatus];
     const notified = ev ? await maybeNotifyTrader(formData, updated.id, session.sub, ev) : "skipped";
+    await auditAdmin("wholesale.status", formData);
     return { ok: true, data: { notified } };
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Transition failed";
@@ -352,6 +355,7 @@ export async function adminProvideWholesaleQuoteAction(
     });
     revalidateWholesaleSurfaces(updated.id);
     const notified = await maybeNotifyTrader(formData, updated.id, session.sub, "quote");
+    await auditAdmin("wholesale.quote", formData);
     return { ok: true, data: { status: updated.status, notified } };
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Quote failed";
@@ -389,6 +393,7 @@ export async function adminUpdateWholesaleShippingAction(
       carrier,
       tracking: trackingReference,
     });
+    await auditAdmin("wholesale.shipping", formData);
     return { ok: true, data: { notified } };
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Shipping update failed";
@@ -488,6 +493,7 @@ text: composeMessage({
       }),
     });
     revalidateWholesaleSurfaces(requestId);
+    await auditAdmin("wholesale.invoice", formData);
     return {
       ok: true,
       data: { notified: `${res.platform ? "platform" : "noplatform"}:${res.whatsapp}`, url },
@@ -512,6 +518,7 @@ export async function adminConfirmWholesalePaymentAction(
     const u = await adminConfirmWholesalePayment({ requestId, actorAdminId: session.sub });
     const notified = await maybeNotifyTraderText(formData, u.id, session.sub, "payment");
     revalidateWholesaleSurfaces(requestId);
+    await auditAdmin("wholesale.payment", formData);
     return { ok: true, data: { notified } };
   } catch (e) {
     return { ok: false, error: failMessage(e, "Failed") };

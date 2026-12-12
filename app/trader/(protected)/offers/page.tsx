@@ -74,6 +74,7 @@ export default async function TraderOffersPage() {
               <article
                 key={o.id}
                 className="rad-card flex w-full flex-col overflow-hidden self-start"
+                data-tour="offer-card"
               >
                 {/* Padding-bottom 75% locks 4:3 even when abspos img has a tall intrinsic size. */}
                 <div
@@ -108,7 +109,9 @@ export default async function TraderOffersPage() {
                       {t.offersRelatedProduct}: {productName}
                     </p>
                   ) : null}
-                  <OfferTraderPrice price={o.traderPrice} currency={o.traderCurrency} locale={locale} />
+                  <div data-tour="offer-price">
+                    <OfferTraderPrice price={o.traderPrice} currency={o.traderCurrency} locale={locale} />
+                  </div>
                   <div className="mt-auto flex flex-wrap gap-2 pt-1">
                     <Link
                       href={`/trader/offers/${o.slug}`}
@@ -116,7 +119,7 @@ export default async function TraderOffersPage() {
                     >
                       {t.offersViewDetails}
                     </Link>
-                    <Link href={dealHref} className="rad-btn rad-pri rad-sm">
+                    <Link href={dealHref} className="rad-btn rad-pri rad-sm" data-tour="offer-deal">
                       {t.offersStartDeal}
                     </Link>
                   </div>

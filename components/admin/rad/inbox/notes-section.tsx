@@ -14,7 +14,9 @@ export function RadNotesSection({
   notes,
   ib,
   locale,
+  readOnly = false,
 }: {
+  readOnly?: boolean;
   conversationId: string;
   notes: InboxNoteItem[];
   ib: Dictionary["ib"];
@@ -55,6 +57,7 @@ export function RadNotesSection({
           </div>
         ))
       )}
+      {readOnly ? null : (
       <div className="rad-note-compose">
         <input
           type="text"
@@ -80,6 +83,7 @@ export function RadNotesSection({
           {ib.addNoteButton}
         </button>
       </div>
+      )}
     </>
   );
 }

@@ -62,7 +62,10 @@ export function LinkedRecordPanel({
   locale,
   defaultCustomerName = "",
   maskedPhone = null,
+  readOnly = false,
 }: {
+  /** Support reads the inbox only: hide every control that changes it. */
+  readOnly?: boolean;
   /** Prefill for «إنشاء طلب تجزئة» (display name from WhatsApp). */
   defaultCustomerName?: string;
   maskedPhone?: string | null;
@@ -92,7 +95,7 @@ export function LinkedRecordPanel({
   const router = useRouter();
   const href = adminHref(link);
 
-  const showPhoneSuggest = !crm.trader;
+  const showPhoneSuggest = !readOnly && !crm.trader;
   const customerSuggestions = suggestions.filter((s) => s.kind === "customer");
   const traderSuggestions = suggestions.filter((s) => s.kind === "trader");
 
@@ -219,7 +222,7 @@ export function LinkedRecordPanel({
           ) : null}
           {!crm.customer && !crm.trader ? <span>{i.crmNone}</span> : null}
         </div>
-        {crm.customer || crm.trader ? (
+        {!readOnly && (crm.customer || crm.trader) ? (
           <button
             type="button"
             className="rad-btn rad-gh rad-sm"
@@ -296,6 +299,8 @@ export function LinkedRecordPanel({
                 {i.openLinkedRecord}
               </Link>
             ) : null}
+            {readOnly ? null : (
+            <>
             <button
               type="button"
               className="rad-btn rad-gh rad-sm"
@@ -312,7 +317,11 @@ export function LinkedRecordPanel({
             >
               {i.linkChange}
             </button>
+            </>
+            )}
           </>
+        ) : readOnly ? (
+          <span>{locale === "ar" ? "غير مرتبط بسجل." : "Not linked to a record."}</span>
         ) : (
           <>
             <button
@@ -335,7 +344,7 @@ export function LinkedRecordPanel({
             ) : null}
           </>
         )}
-        <p className="rad-link-hint">{i.linkConfirmHint}</p>
+        {readOnly ? null : <p className="rad-link-hint">{i.linkConfirmHint}</p>}
         {error ? (
           <p className="rad-link-err" role="alert">
             {error}

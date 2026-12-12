@@ -132,10 +132,12 @@ export default async function TraderWholesaleDetailPage({
         }
       />
 
+      <div data-tour="detail-stepper">
       <DetailStepper
         aria-label={dict.adminUi.detail.stepperLabel}
         steps={steps}
       />
+      </div>
 
       {request.status === "quote_provided" && grandTotal != null ? (
         <section
@@ -176,6 +178,7 @@ export default async function TraderWholesaleDetailPage({
       ) : null}
 
       {request.status === "confirmed" ? (
+        <div data-tour="detail-phase">
         <TraderWholesalePhaseCard
           requestId={request.id}
           phase={wholesalePhase(request)}
@@ -186,6 +189,7 @@ export default async function TraderWholesaleDetailPage({
           carrier={request.carrier}
           tracking={request.trackingReference}
         />
+        </div>
       ) : null}
 
       <RefundNotice due={Boolean(request.refundDueAt)} refunded={Boolean(request.refundedAt)} note={request.refundNote} />
@@ -200,6 +204,7 @@ export default async function TraderWholesaleDetailPage({
       ) : null}
 
       {hasQuote ? (
+        <div data-tour="detail-quote">
         <QuoteCard
           title={t.wsQuoteTitle}
           quotedAtLabel={t.wsQuotedAt}
@@ -222,6 +227,7 @@ export default async function TraderWholesaleDetailPage({
             currency: l.currency,
           }))}
         />
+        </div>
       ) : null}
 
       {request.destinationCountry || request.shippingCostAmount != null ? (
@@ -391,7 +397,7 @@ export default async function TraderWholesaleDetailPage({
       </Card>
 
       {hasActions ? (
-        <div id="wholesale-actions" className="scroll-mt-24">
+        <div id="wholesale-actions" className="scroll-mt-24" data-tour="detail-actions">
           <TraderWholesaleActions
             requestId={request.id}
             status={request.status}

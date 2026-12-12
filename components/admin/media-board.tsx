@@ -396,7 +396,7 @@ export function MediaBoard({
           });
         }}
         title={L("حذف هذا الملف؟", "Delete this file?")}
-        body={L("يُحذف من صفحة المنتج نهائياً ولا يمكن استرجاعه.", "It leaves the product page for good.")}
+        body={L("يختفي من صفحة المنتج فوراً. يُحفظ في سلة الاستعادة ويمكن للدعم الفني إعادته.", "It leaves the product page now. It is kept in the restore bin and support can bring it back.")}
         confirmLabel={dict.imagesRemove}
         cancelLabel={L("رجوع", "Back")}
         pending={pending}

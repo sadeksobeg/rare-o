@@ -51,7 +51,8 @@ export async function giveBackRetail(requestId: string): Promise<void> {
     select: { productId: true, quantity: true },
   });
   await releaseStock(
-    lines.filter((l): l is { productId: string; quantity: number } => l.productId != null)
+    lines.filter((l): l is { productId: string; quantity: number } => l.productId != null),
+    { type: "retail", id: requestId }
   );
 }
 
@@ -69,8 +70,8 @@ export async function giveBackWholesale(requestId: string): Promise<void> {
   const usable = lines.filter(
     (l): l is { productId: string; quantity: number; stockPool: string } => l.productId != null
   );
-  await releaseStock(usable.filter((l) => l.stockPool === "retail"));
-  await releaseOfferStock(usable.filter((l) => l.stockPool === "offer"));
+  await releaseStock(usable.filter((l) => l.stockPool === "retail"), { type: "wholesale", id: requestId });
+  await releaseOfferStock(usable.filter((l) => l.stockPool === "offer"), { type: "wholesale", id: requestId });
 }
 
 /**

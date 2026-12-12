@@ -68,7 +68,7 @@ export function promoAdminCopy(locale: Locale) {
     save: ar ? "حفظ الشريحة" : "Save slide",
     saving: ar ? "جارٍ الحفظ…" : "Saving…",
     del: ar ? "حذف الشريحة" : "Delete slide",
-    delConfirm: ar ? "حذف هذه الشريحة نهائياً؟" : "Delete this slide for good?",
+    delConfirm: ar ? "حذف هذه الشريحة؟ تُحفظ في سلة الاستعادة ويمكن للدعم الفني إعادتها مسودة." : "Delete this slide? It is kept in the restore bin and support can bring it back as a draft.",
     preview: ar ? "معاينة حيّة" : "Live preview",
     previewDesk: ar ? "كمبيوتر" : "Desktop",
     previewPhone: ar ? "جوال" : "Phone",
