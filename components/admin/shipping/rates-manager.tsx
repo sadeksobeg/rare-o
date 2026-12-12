@@ -43,6 +43,15 @@ export type RateListRow = {
   note: string;
 };
 
+const BASIS_LABEL: Record<string, [string, string]> = {
+  PER_PARCEL: ["سعر ثابت للطرد", "Flat per parcel"],
+  PER_KG: ["أول كيلو + كل كيلو إضافي", "First kilo + each extra kilo"],
+  TIERED_PER_KG: ["شرائح حسب الوزن (للكيلو)", "Weight bands (per kilo)"],
+  TIERED_PER_PARCEL: ["شرائح حسب الوزن (للطرد)", "Weight bands (per parcel)"],
+};
+const basisLabel = (b: string, ar: boolean) => (BASIS_LABEL[b] ? BASIS_LABEL[b]![ar ? 0 : 1] : b);
+const PAGE = 50;
+
 export function RatesManager({
   rows,
   methods,
@@ -61,6 +70,7 @@ export function RatesManager({
   const [edit, setEdit] = useState<RateListRow | { create: true } | null>(null);
   const [copyFor, setCopyFor] = useState<RateListRow | null>(null);
   const [adjust, setAdjust] = useState(false);
+  const [page, setPage] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -75,6 +85,9 @@ export function RatesManager({
       return hay.includes(q.trim().toLowerCase());
     });
   }, [rows, q, verified, active]);
+  const pages = Math.max(1, Math.ceil(filtered.length / PAGE));
+  const at = Math.min(page, pages - 1);
+  const shown = filtered.slice(at * PAGE, at * PAGE + PAGE);
 
   function toggle(id: string) {
     setSelected((prev) => {
@@ -167,16 +180,16 @@ export function RatesManager({
           : "A customer or trader sees a rate only when it is active, verified, and the audience matches. A copied rate stays unverified until you verify it."}
       </p>
       <div className="flex flex-wrap items-end gap-3">
-        <TextField name="shipping-rate-q" label={ar ? "بحث" : "Search"} value={q} onChange={(e) => setQ(e.target.value)} dense />
+        <TextField name="shipping-rate-q" label={ar ? "بحث" : "Search"} value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} dense />
         <Field label={ar ? "معتمد" : "Verified"}>
-          <Select value={verified} onChange={(e) => setVerified(e.target.value as typeof verified)}>
+          <Select value={verified} onChange={(e) => { setVerified(e.target.value as typeof verified); setPage(0); }}>
             <option value="all">{ar ? "الكل" : "All"}</option>
             <option value="yes">{ar ? "نعم" : "Yes"}</option>
             <option value="no">{ar ? "لا" : "No"}</option>
           </Select>
         </Field>
         <Field label={ar ? "نشط" : "Active"}>
-          <Select value={active} onChange={(e) => setActive(e.target.value as typeof active)}>
+          <Select value={active} onChange={(e) => { setActive(e.target.value as typeof active); setPage(0); }}>
             <option value="all">{ar ? "الكل" : "All"}</option>
             <option value="yes">{ar ? "نعم" : "Yes"}</option>
             <option value="no">{ar ? "لا" : "No"}</option>
@@ -225,7 +238,7 @@ export function RatesManager({
             </tr>
           </thead>
           <tbody>
-            {filtered.map((r) => (
+            {shown.map((r) => (
               <tr key={r.id} className="border-t border-[color:var(--rad-bd)]">
                 <td className="px-2 py-2">
                   <input
@@ -248,10 +261,10 @@ export function RatesManager({
                     <bdi dir="ltr">{r.methodCode}</bdi>
                   </div>
                 </td>
-                <td className="px-3 py-2">{r.basis}</td>
+                <td className="px-3 py-2">{basisLabel(r.basis, ar)}</td>
                 <td className="px-3 py-2">
                   <bdi dir="ltr">
-                    {r.amount} {r.currency}
+                    {Number(r.amount).toLocaleString("en-US", { maximumFractionDigits: 2 })} {r.currency}
                   </bdi>
                 </td>
                 <td className="px-3 py-2 text-xs">
@@ -283,6 +296,23 @@ export function RatesManager({
           </tbody>
         </table>
       </div>
+      {pages > 1 ? (
+        <nav className="flex flex-wrap items-center justify-between gap-2 text-sm" aria-label={ar ? "صفحات الأسعار" : "Rate pages"}>
+          <span className="text-[color:var(--rad-tx2)]" aria-live="polite">
+            {ar
+              ? `${at * PAGE + 1}–${at * PAGE + shown.length} من ${filtered.length}`
+              : `${at * PAGE + 1}–${at * PAGE + shown.length} of ${filtered.length}`}
+          </span>
+          <span className="flex gap-2">
+            <Button type="button" variant="secondary" size="sm" disabled={at === 0} onClick={() => setPage(at - 1)}>
+              {ar ? "السابق" : "Previous"}
+            </Button>
+            <Button type="button" variant="secondary" size="sm" disabled={at >= pages - 1} onClick={() => setPage(at + 1)}>
+              {ar ? "التالي" : "Next"}
+            </Button>
+          </span>
+        </nav>
+      ) : null}
 
       {edit ? (
         <Modal open onClose={() => setEdit(null)} title={draft ? (ar ? "تعديل سعر" : "Edit rate") : ar ? "سعر جديد" : "New rate"}>
@@ -307,7 +337,7 @@ export function RatesManager({
               <Select name="basis" defaultValue={draft?.basis ?? "PER_PARCEL"}>
                 {RATE_BASES.map((b) => (
                   <option key={b} value={b}>
-                    {b}
+                    {basisLabel(b, ar)}
                   </option>
                 ))}
               </Select>

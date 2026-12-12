@@ -30,12 +30,11 @@ const MODE_ICON = { AIR: Plane, SEA: Ship, LAND: Truck, OTHER: Package } as cons
 
 type Row = DestinationPlan["methods"][number] & { bands: Band[] };
 
-function money(v: number, cur: string, ar: boolean) {
-  try {
-    return new Intl.NumberFormat(ar ? "ar" : "en", { style: "currency", currency: cur, maximumFractionDigits: 2 }).format(v);
-  } catch {
-    return `${v} ${cur}`;
-  }
+/** "60.00 USD", isolated left-to-right so Arabic pages don't flip it into "$US 60.00". */
+function money(v: number, cur: string, ar?: boolean) {
+  void ar; // kept for callers; digits stay Latin on both locales
+  const n = v.toLocaleString("en-US", { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 });
+  return `\u2066${n}\u00A0${cur}\u2069`;
 }
 
 /** What a parcel of `kg` costs under one method's price. */
