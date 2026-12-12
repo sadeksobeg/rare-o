@@ -25,6 +25,7 @@ export default async function TraderWholesaleCatalogPage() {
           <Link
             href="/trader/wholesale/requests"
             className="rad-btn rad-gh rad-sm"
+            data-tour="ws-my-requests"
           >
             {t.wsMyRequests}
           </Link>

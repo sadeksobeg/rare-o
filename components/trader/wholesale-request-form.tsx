@@ -201,7 +201,7 @@ export function WholesaleRequestForm({
 
   return (
     <div className="space-y-6 pb-24">
-      <ol className="grid grid-cols-3 gap-2" aria-label={locale === "ar" ? "مراحل طلب الجملة" : "Wholesale request stages"}>
+      <ol data-tour="ws-stages" className="grid grid-cols-3 gap-2" aria-label={locale === "ar" ? "مراحل طلب الجملة" : "Wholesale request stages"}>
         {stages.map(({ key, label, Icon }, i) => {
           const done = i < stage;
           const now = i === stage;
@@ -239,6 +239,7 @@ export function WholesaleRequestForm({
         transition={{ duration: 0.4 }}
         className="space-y-6"
       >
+      <div data-tour="ws-mode" className="max-w-md">
       <Field label={t.wsModeLabel} className="max-w-md">
         <Select
           value={draft.mode}
@@ -252,6 +253,7 @@ export function WholesaleRequestForm({
           <option value="propose_price">{t.requestMode.propose_price}</option>
         </Select>
       </Field>
+      </div>
       <p className="max-w-[45rem] text-sm leading-relaxed text-ro-muted">
         {fmt(t.wsFormHint, { max: WHOLESALE_QTY_TECHNICAL_MAX })}
       </p>

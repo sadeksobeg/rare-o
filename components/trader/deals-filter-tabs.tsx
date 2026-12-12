@@ -18,12 +18,15 @@ export type DealsFilterTab = {
 export function DealsFilterTabs({
   tabs,
   waiting,
+  tour,
   param = "tab",
   waitingParam = "waiting",
   label,
 }: {
   tabs: readonly DealsFilterTab[];
   waiting?: { label: string; count: number };
+  /** Guided-tour anchors (`data-tour`) for the tabs and the waiting chip. */
+  tour?: { tabs?: string; waiting?: string };
   param?: string;
   waitingParam?: string;
   label: string;
@@ -51,6 +54,7 @@ export function DealsFilterTabs({
         pending && "opacity-75"
       )}
     >
+      <div className="min-w-0 max-w-full" data-tour={tour?.tabs}>
       <SegControl
         aria-label={label}
         value={active}
@@ -68,9 +72,11 @@ export function DealsFilterTabs({
           replace(next);
         }}
       />
+      </div>
       {waiting ? (
         <button
           type="button"
+          data-tour={tour?.waiting}
           aria-pressed={waitingOn}
           className={cn(
             "inline-flex h-9 items-center gap-2 rounded-full border px-3 text-[12.5px] font-semibold transition-[background-color,border-color,color,transform] duration-[var(--ro-dur-fast)] active:scale-[0.97]",

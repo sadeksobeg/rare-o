@@ -55,7 +55,7 @@ export function TraderContactCard({
   }
 
   return (
-    <div id="contact" className="rad-card mt-3 shrink-0 p-3 sm:p-4">
+    <div id="contact" className="rad-card mt-3 shrink-0 p-3 sm:p-4" data-tour="messages-contact">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px]">
         {submitted ? (
           <CheckCircle2 className="size-4 text-[#2e9d6a]" aria-hidden />

@@ -66,7 +66,7 @@ export default async function TraderNotificationsPage({
         action={
           unread > 0 ? (
             <form action={traderMarkAllNotificationsReadAction}>
-              <button type="submit" className="rad-btn rad-gh rad-sm">
+              <button type="submit" className="rad-btn rad-gh rad-sm" data-tour="notif-read-all">
                 {t.notificationsMarkAll}
               </button>
             </form>
@@ -78,6 +78,7 @@ export default async function TraderNotificationsPage({
         <DealsFilterTabs
           label={t.notificationsTitle}
           param="domain"
+          tour={{ tabs: "notif-tabs" }}
           tabs={[
             {
               id: "all",
@@ -103,6 +104,7 @@ export default async function TraderNotificationsPage({
         />
       </Suspense>
 
+      <div data-tour="notif-list">
       {rows.length === 0 ? (
         <EmptyState
           title={t.notificationsEmpty}
@@ -122,6 +124,7 @@ export default async function TraderNotificationsPage({
           }}
         />
       )}
+      </div>
     </section>
   );
 }
