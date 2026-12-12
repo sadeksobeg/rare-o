@@ -17,6 +17,18 @@ const STATUS_AR: Record<string, string> = {
   CANCELLED: "ملغى",
 };
 
+const STATUS_EN: Record<string, string> = {
+  CONFIRMED: "Confirmed",
+  PACKED: "Packed",
+  HANDED_OVER: "With the carrier",
+  IN_TRANSIT: "In transit",
+  ARRIVED: "Arrived",
+  DELIVERED: "Delivered",
+  FAILED: "Failed",
+  RETURNED: "Returned",
+  CANCELLED: "Cancelled",
+};
+
 export default async function TraderShipmentsPage() {
   const session = await requireTraderSession();
   const { locale, dict } = await getRequestDictionary();
@@ -34,8 +46,8 @@ export default async function TraderShipmentsPage() {
         </h1>
         <p className="max-w-prose text-sm text-[color:var(--rad-tx-2)]">
           {ar
-            ? "متابعة شحنات الجملة والوساطة الخاصة بك — التتبع والمستندات تُضاف تدريجياً."
-            : "Track your wholesale and brokerage shipments — tracking and documents land next."}
+            ? "متابعة شحنات صفقاتك وطلبات الجملة وفحص الجودة في مكان واحد."
+            : "Follow the shipments of your deals, wholesale orders and quality inspections in one place."}
         </p>
       </header>
 
@@ -51,8 +63,8 @@ export default async function TraderShipmentsPage() {
           </p>
           <p className="max-w-sm text-xs text-[color:var(--rad-tx-2)]">
             {ar
-              ? "عندما يُنشئ الفريق شحنة لطلب جملة أو وساطة، تظهر هنا."
-              : "When the team creates a shipment for a wholesale or brokerage request, it appears here."}
+              ? "عندما يشحن الفريق صفقة أو طلب جملة أو قطعة فحص جودة، تظهر هنا."
+              : "When the team ships a deal, a wholesale order or an inspected piece, it appears here."}
           </p>
           <div className="mt-2 flex flex-wrap justify-center gap-2">
             <Link
@@ -78,16 +90,25 @@ export default async function TraderShipmentsPage() {
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 text-sm font-semibold text-[color:var(--rad-tx)]">
                       <Package className="size-4 shrink-0" strokeWidth={1.5} aria-hidden />
-                      {r.destCountry || (ar ? "وجهة" : "Destination")}
-                      {r.destCity ? ` · ${r.destCity}` : ""}
+                      {r.parent === "deal"
+                        ? r.title
+                        : r.destCountry || (ar ? "وجهة" : "Destination")}
+                      {r.parent !== "deal" && r.destCity ? ` · ${r.destCity}` : ""}
                     </div>
                     <p className="text-xs text-[color:var(--rad-tx-2)]">
-                      {r.methodLabel || (ar ? "طريقة غير محددة" : "Method TBD")}
+                      {r.parent === "deal" ? (
+                        <>
+                          {ar ? "صفقة" : "Deal"} <bdi dir="ltr">{r.reference}</bdi>
+                          {r.destCountry ? ` · ${r.destCountry}` : ""}
+                        </>
+                      ) : (
+                        r.methodLabel || (ar ? "طريقة غير محددة" : "Method TBD")
+                      )}
                       {r.carrierLabel ? ` · ${r.carrierLabel}` : ""}
                     </p>
                   </div>
                   <span className="rounded-full bg-[color:var(--rad-c1)] px-2.5 py-1 text-[11px] font-semibold">
-                    {ar ? STATUS_AR[r.status] || r.status : r.status}
+                    {(ar ? STATUS_AR : STATUS_EN)[r.status] || r.status}
                   </span>
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-[color:var(--rad-tx-2)]">
@@ -99,15 +120,26 @@ export default async function TraderShipmentsPage() {
                   ) : (
                     <span>{ar ? "لا رقم تتبع بعد" : "No tracking yet"}</span>
                   )}
-                  <bdi dir="ltr" className="font-medium text-[color:var(--rad-tx)]">
-                    {r.priceCharged} {r.currency}
-                  </bdi>
-                  <Link
-                    href={`/track/${r.publicToken}`}
-                    className="ms-auto font-medium text-[color:var(--rad-accent)] underline-offset-4 hover:underline"
-                  >
-                    {ar ? "صفحة التتبع" : "Tracking page"}
-                  </Link>
+                  {r.priceCharged != null ? (
+                    <bdi dir="ltr" className="font-medium text-[color:var(--rad-tx)]">
+                      {r.priceCharged} {r.currency}
+                    </bdi>
+                  ) : null}
+                  {r.publicToken ? (
+                    <Link
+                      href={`/track/${r.publicToken}`}
+                      className="ms-auto font-medium text-[color:var(--rad-accent)] underline-offset-4 hover:underline"
+                    >
+                      {ar ? "صفحة التتبع" : "Tracking page"}
+                    </Link>
+                  ) : r.parent === "deal" && r.parentId ? (
+                    <Link
+                      href={`/trader/deals/${r.parentId}`}
+                      className="ms-auto font-medium text-[color:var(--rad-accent)] underline-offset-4 hover:underline"
+                    >
+                      {ar ? "فتح الصفقة" : "Open deal"}
+                    </Link>
+                  ) : null}
                 </div>
               </article>
             </li>
