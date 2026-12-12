@@ -12,6 +12,7 @@ export function HelpField({
   optional,
   optionalLabel,
   locale = "ar",
+  tourId,
   children,
 }: {
   label: ReactNode;
@@ -20,6 +21,8 @@ export function HelpField({
   optionalLabel?: string;
   /** UI language — sets the «?» button's accessible name and the default «optional» tag. */
   locale?: string;
+  /** Guided-tour anchor (`data-tour`) for the whole field. */
+  tourId?: string;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -33,7 +36,7 @@ export function HelpField({
       })
     : children;
   return (
-    <div className="rad-fx min-w-0">
+    <div className="rad-fx min-w-0" data-tour={tourId}>
       <div className="mb-1.5 flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <label className="rad-lb !mb-0 block whitespace-normal break-words leading-snug" htmlFor={id}>
@@ -49,6 +52,7 @@ export function HelpField({
           type="button"
           aria-expanded={open}
           aria-controls={helpId}
+          data-tour="field-help"
           aria-label={en ? "Explain this field" : "شرح هذا الحقل"}
           onClick={() => setOpen((v) => !v)}
           className="inline-flex size-7 shrink-0 items-center justify-center rounded-full border border-[color:var(--rad-bd)] text-[color:var(--rad-ac)] transition-colors hover:bg-[color:var(--rad-surface3)]"

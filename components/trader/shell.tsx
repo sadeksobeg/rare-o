@@ -21,6 +21,8 @@ import { getRequestDictionary } from "@/lib/i18n/server";
 import { countUnreadTraderNotifications } from "@/lib/trader/notifications";
 import { getTraderWaitingCounts } from "@/lib/trader/waiting-counts";
 import { getTraderUnreadCount } from "@/lib/whatsapp/messaging/trader-channel";
+import { loadTraderTourState } from "@/lib/trader/tours/load";
+import { TraderTourHelpButton, TraderTourProvider } from "@/components/trader/tour/trader-tour";
 import { redirect } from "next/navigation";
 
 export async function TraderShell({ children }: { children: React.ReactNode }) {
@@ -28,10 +30,11 @@ export async function TraderShell({ children }: { children: React.ReactNode }) {
   if (!session) redirect("/trader/login");
 
   const { locale, dict } = await getRequestDictionary();
-  const [unreadNotifications, waiting, unreadMessages] = await Promise.all([
+  const [unreadNotifications, waiting, unreadMessages, tourSeen] = await Promise.all([
     countUnreadTraderNotifications(session.sub),
     getTraderWaitingCounts(session.sub),
     getTraderUnreadCount(session.sub),
+    loadTraderTourState(session.sub),
   ]);
 
   const tabs: TraderTab[] = [
@@ -82,6 +85,7 @@ export async function TraderShell({ children }: { children: React.ReactNode }) {
         defaultTheme="light"
         className="ro-portal ro-portal-trader rad-tapp relative min-h-dvh overflow-x-clip"
       >
+        <TraderTourProvider traderId={session.sub} initialSeen={tourSeen} locale={locale}>
         <Suspense fallback={null}>
           <PortalRouteProgressMount />
           <NavPing />
@@ -115,6 +119,7 @@ export async function TraderShell({ children }: { children: React.ReactNode }) {
               <Link
                 href="/trader/messages"
                 className="rad-ib"
+                data-tour="hdr-messages"
                 aria-label={dict.trader.messagesTitle}
               >
                 <MessageCircle width={18} height={18} strokeWidth={1.5} aria-hidden />
@@ -125,6 +130,7 @@ export async function TraderShell({ children }: { children: React.ReactNode }) {
               <Link
                 href="/trader/notifications"
                 className="rad-ib"
+                data-tour="hdr-notifications"
                 aria-label={dict.trader.notifications}
               >
                 <Bell width={18} height={18} strokeWidth={1.5} aria-hidden />
@@ -134,6 +140,7 @@ export async function TraderShell({ children }: { children: React.ReactNode }) {
                   </i>
                 ) : null}
               </Link>
+              <TraderTourHelpButton locale={locale} className="rad-ib" />
               <PortalThemeToggle
                 lightLabel={dict.common.themeLight}
                 darkLabel={dict.common.themeDark}
@@ -165,6 +172,7 @@ export async function TraderShell({ children }: { children: React.ReactNode }) {
 
           <TraderBottomTabs tabs={tabs} navLabel={dict.common.navLabelTrader} />
         </div>
+        </TraderTourProvider>
       </PortalShellFrame>
     </>
   );

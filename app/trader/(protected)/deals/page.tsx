@@ -106,6 +106,7 @@ export default async function TraderDealsPage({
           <Link
             href="/trader/deals/new"
             className="rad-btn rad-pri rad-sm inline-flex rad-above-tab"
+            data-tour="deals-new"
           >
             <Plus className="size-4" aria-hidden />
             {t.newDeal}
@@ -116,6 +117,7 @@ export default async function TraderDealsPage({
       <Suspense fallback={null}>
         <DealsFilterTabs
           label={t.dealsTabList}
+          tour={{ tabs: "deals-tabs", waiting: "deals-waiting" }}
           tabs={[
             { id: "all", label: t.dealsTabAll, count: counts.all },
             { id: "open", label: t.dealsTabOpen, count: counts.open },
@@ -133,6 +135,7 @@ export default async function TraderDealsPage({
         />
       </Suspense>
 
+      <div data-tour="deals-list">
       {filtered.length === 0 ? (
         <EmptyState
           title={t.dealsEmpty}
@@ -154,6 +157,7 @@ export default async function TraderDealsPage({
           }}
         />
       )}
+      </div>
 
     </section>
   );

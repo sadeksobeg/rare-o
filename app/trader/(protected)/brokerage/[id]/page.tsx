@@ -82,11 +82,13 @@ export default async function TraderBrokerageDetailPage({
         }
       />
 
+      <div data-tour="brokerage-status">
       <BrokerageStatusBrief
         status={row.status}
         locale={locale}
         audience="trader"
       />
+      </div>
 
       {row.inspectionAt ? (
         <BrokerageAppointmentCard
@@ -97,7 +99,7 @@ export default async function TraderBrokerageDetailPage({
         />
       ) : null}
 
-      <div className="rad-card px-4 py-5 sm:px-6">
+      <div className="rad-card px-4 py-5 sm:px-6" data-tour="brokerage-rail">
         <p className="mb-3 text-[0.65rem] font-medium text-[color:var(--rad-tx3)]">
           {t.brokeragePath}
         </p>
@@ -158,6 +160,7 @@ export default async function TraderBrokerageDetailPage({
       ) : null}
 
       {row.status === "AWAITING_PAYMENT" ? (
+        <div data-tour="brokerage-decision">
         <BrokeragePaymentCard
           requestId={row.id}
           invoiceUrl={row.invoiceToken ? `/brokerage-invoice/${row.invoiceToken}` : null}
@@ -166,15 +169,18 @@ export default async function TraderBrokerageDetailPage({
           locale={locale}
           amount={invoice ? { ...invoiceTotals(invoice.content), percent: invoice.content.commissionPercent, currency: invoice.content.currency } : null}
         />
+        </div>
       ) : null}
 
       {row.status === "INSPECTED" ? (
+        <div data-tour="brokerage-decision">
         <BrokerageApprovalCard
           requestId={row.id}
           whatsAppLink={approvalWaLink}
           locale={locale}
           approved={row.inspectionApprovedAt ? { via: row.inspectionApprovedVia } : null}
         />
+        </div>
       ) : null}
 
       <RefundNotice due={Boolean(row.refundDueAt)} refunded={Boolean(row.refundedAt)} note={row.refundNote} />
@@ -267,11 +273,13 @@ export default async function TraderBrokerageDetailPage({
               <p className="mb-3 whitespace-pre-line text-sm text-[color:var(--rad-tx)]">«{ask}»</p>
             ) : null;
           })()}
+          <div data-tour="brokerage-decision">
           <BrokerageNeedsInfoActions
             requestId={row.id}
             locale={locale}
             alreadyPhotoCount={requestPhotos.length}
           />
+          </div>
         </div>
       ) : null}
 
@@ -332,7 +340,9 @@ export default async function TraderBrokerageDetailPage({
                 </bdi>
               </p>
             </div>
-            <BrokerageQuoteActions requestId={row.id} labels={dict.trader} />
+            <div data-tour="brokerage-decision">
+              <BrokerageQuoteActions requestId={row.id} labels={dict.trader} />
+            </div>
           </div>
         </div>
       ) : null}
@@ -366,11 +376,13 @@ export default async function TraderBrokerageDetailPage({
         </div>
       )}
 
+      <div data-tour="brokerage-timeline">
       <BrokerageTimeline
         events={row.events}
         locale={locale}
         title={t.brokerageTimeline}
       />
+      </div>
       <div
         aria-hidden
         className="pointer-events-none h-[calc(96px+env(safe-area-inset-bottom,0px))] min-[901px]:hidden"

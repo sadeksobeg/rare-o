@@ -52,7 +52,7 @@ export default async function TraderShipmentsPage() {
       </header>
 
       {rows.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[color:var(--rad-bd)] px-6 py-14 text-center">
+        <div data-tour="shipments-list" className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[color:var(--rad-bd)] px-6 py-14 text-center">
           <Truck
             className="size-10 text-[color:var(--rad-tx-2)]"
             strokeWidth={1.5}
@@ -82,7 +82,7 @@ export default async function TraderShipmentsPage() {
           </div>
         </div>
       ) : (
-        <ul className="space-y-3">
+        <ul className="space-y-3" data-tour="shipments-list">
           {rows.map((r) => (
             <li key={r.id}>
               <article className="rounded-2xl border border-[color:var(--rad-bd)] bg-[color:var(--rad-c0)] p-4 shadow-[0_12px_40px_-28px_rgba(0,0,0,0.45)]">

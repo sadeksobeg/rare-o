@@ -189,7 +189,7 @@ export function ProductPicker({
         </ul>
       ) : null}
 
-      <label className="block max-w-full space-y-1.5 text-sm">
+      <label className="block max-w-full space-y-1.5 text-sm" data-tour="ws-search">
         <span className="sr-only">{t.wsPickerSearch}</span>
         <Input
           type="search"
@@ -206,6 +206,7 @@ export function ProductPicker({
         <div
           role="group"
           aria-label={t.wsPickerAllCategories}
+          data-tour="ws-cats"
           className="-mx-0 flex max-w-full gap-2 overflow-x-auto overscroll-x-contain pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           <Chip
@@ -328,6 +329,7 @@ export function ProductPicker({
                     type="button"
                     onClick={() => setQty(p.id, 1)}
                     disabled={p.stock != null && p.stock <= 0}
+                    data-tour="ws-product"
                     className="rad-btn rad-gh rad-sm mx-3 min-h-11 shrink-0"
                   >
                     {t.wsAddPiece}
