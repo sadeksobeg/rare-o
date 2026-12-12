@@ -801,6 +801,10 @@ export async function adminUpsertPublicOfferAction(
     imageAltAr: parsed.data.imageAltAr,
     imageAltEn: parsed.data.imageAltEn,
     countdown: parsed.data.countdown,
+    // Sold-out ending needs a linked piece to count; without one it is simply off.
+    ...(formData.has("endsWhenSoldOut")
+      ? { endsWhenSoldOut: formData.get("endsWhenSoldOut") === "1" && Boolean(parsed.data.productId) }
+      : {}),
     // Only a form that shows the field may change it (older open tabs keep the stored price).
     ...(formData.has("traderPrice")
       ? { traderPrice: traderPrice.price, traderCurrency: traderPrice.currency }

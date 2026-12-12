@@ -55,6 +55,7 @@ export function offerAdminCopy(locale: Locale) {
     states: {
       live: ar ? "يظهر الآن" : "Live now",
       scheduled: ar ? "مجدول" : "Scheduled",
+      soldout: ar ? "نفدت الكمية" : "Sold out",
       ended: ar ? "انتهى" : "Ended",
       draft: ar ? "مسودة" : "Draft",
       hidden: ar ? "مخفي" : "Hidden",
@@ -62,6 +63,9 @@ export function offerAdminCopy(locale: Locale) {
     stateHelp: {
       live: ar ? "منشور وداخل مدته، يراه العملاء الآن." : "Published and inside its window; customers see it now.",
       scheduled: ar ? "منشور، وسيظهر تلقائياً عند موعد البدء." : "Published; it will appear by itself at the start time.",
+      soldout: ar
+        ? "منشور، لكن مخزون القطعة نفد فلا يظهر. أضف كمية للقطعة ليعود تلقائياً، أو أوقف خيار الانتهاء عند نفاد المخزون."
+        : "Published, but the piece is out of stock, so it is not shown. Add stock to bring it back, or turn off ending when stock runs out.",
       ended: ar ? "منشور لكن مدته انتهت، فلا يظهر. مدّد الانتهاء أو امسحه ليعود." : "Published but its window is over, so it is not shown. Extend or clear the end to bring it back.",
       draft: ar ? "لم يُنشر بعد." : "Not published yet.",
       hidden: ar ? "أُخفي من المتجر." : "Taken off the store.",
@@ -78,6 +82,19 @@ export function offerAdminCopy(locale: Locale) {
         ? "منشور وداخل مدته. يراه العملاء والتجّار الآن."
         : "Published and inside its window. Customers and traders see it now.",
     } satisfies Record<"trader" | "public" | "both", string>,
+    endsWhenSoldOut: ar ? "ينتهي العرض عند نفاد مخزون القطعة" : "End the offer when the piece runs out",
+    soldOutHelp: ar
+      ? "يختفي عن العملاء عند نفاد مخزون التجزئة، وعن التجّار عند نفاد كمية عروض الجملة، ويعود تلقائياً إن أضفت كمية. الكميات من صفحة القطعة."
+      : "Customers stop seeing it when retail stock runs out, traders when the wholesale-offer stock does. It comes back by itself when you add stock. Set quantities on the piece's page.",
+    soldOutNeedsProduct: ar
+      ? "اربط العرض بقطعة أولاً ليُحسب مخزونها."
+      : "Link the offer to a piece first so its stock can be counted.",
+    soldOutUntracked: ar
+      ? "مخزون هذه القطعة غير محدد (غير متتبَّع)، فلن ينتهي العرض بنفاده. حدّد الكمية في صفحة القطعة."
+      : "This piece's stock is not tracked, so the offer will not end on stock. Set a quantity on the piece's page.",
+    stockLeftPublic: ar ? "المتبقي للعملاء (تجزئة):" : "Left for customers (retail):",
+    stockLeftTrader: ar ? "المتبقي للتجّار (عروض الجملة):" : "Left for traders (wholesale offers):",
+    soldOutNow: ar ? "نفد الآن، فلن يظهر بعد الحفظ" : "sold out now, so it will not show after saving",
     deleteOffer: ar ? "حذف العرض" : "Delete offer",
     deleteConfirm: ar
       ? "سيُحذف العرض «{title}» نهائياً من المتجر وبوابة التجّار، ولا يمكن التراجع. لإخفائه مؤقتاً فقط، غيّر حالته إلى «غير منشور» بدلاً من الحذف.\n\nهل تريد الحذف؟"
@@ -152,6 +169,7 @@ export function liveStateTone(state: OfferLiveState): "ok" | "info" | "warn" | "
       return "ok";
     case "scheduled":
       return "info";
+    case "soldout":
     case "ended":
       return "warn";
     case "draft":

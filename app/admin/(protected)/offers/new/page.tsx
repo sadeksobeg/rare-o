@@ -23,6 +23,9 @@ export default async function AdminNewOfferPage() {
         slug: true,
         nameEn: true,
         nameAr: true,
+        stockQuantity: true,
+        stockOffer: true,
+        wholesaleFromOffer: true,
         images: { orderBy: { sortOrder: "asc" }, take: 1, select: { path: true } },
       },
     }),
@@ -33,6 +36,9 @@ export default async function AdminNewOfferPage() {
     nameEn: p.nameEn,
     nameAr: p.nameAr,
     image: p.images[0]?.path ?? null,
+    stockQuantity: p.stockQuantity,
+    stockOffer: p.stockOffer,
+    wholesaleFromOffer: p.wholesaleFromOffer,
   }));
 
   return (

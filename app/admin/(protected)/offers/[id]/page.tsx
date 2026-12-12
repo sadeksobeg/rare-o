@@ -1,12 +1,11 @@
 import { PublicOfferForm } from "@/components/admin/public-offer-form";
-import { isFixtureOffer } from "@/lib/offers/fixtures";
+import { adminOfferState } from "@/lib/offers/admin-state";
 import { Card, DetailBack, DetailHeader } from "@/components/ui-kit";
 import { uiVisibleDealWhere } from "@/lib/admin/ui-hidden";
 import { prisma } from "@/lib/db/prisma";
 import { getRequestDictionary } from "@/lib/i18n/server";
 import { parseOfferGallery } from "@/lib/offers/gallery";
 import { liveStateTone, offerAdminCopy } from "@/lib/offers/admin-copy";
-import { offerLiveState } from "@/lib/offers/window";
 import { notFound } from "next/navigation";
 
 export default async function AdminOfferDetailPage({
@@ -18,7 +17,12 @@ export default async function AdminOfferDetailPage({
   const { locale, dict } = await getRequestDictionary();
   const a = dict.admin;
   const u = dict.adminUi;
-  const offer = await prisma.publicCuratedOffer.findUnique({ where: { id } });
+  const offer = await prisma.publicCuratedOffer.findUnique({
+    where: { id },
+    include: {
+      product: { select: { slug: true, stockQuantity: true, stockOffer: true, wholesaleFromOffer: true } },
+    },
+  });
   if (!offer) notFound();
 
   const [deals, products] = await Promise.all([
@@ -36,6 +40,9 @@ export default async function AdminOfferDetailPage({
         slug: true,
         nameEn: true,
         nameAr: true,
+        stockQuantity: true,
+        stockOffer: true,
+        wholesaleFromOffer: true,
         images: { orderBy: { sortOrder: "asc" }, take: 1, select: { path: true } },
       },
     }),
@@ -46,13 +53,16 @@ export default async function AdminOfferDetailPage({
     nameEn: p.nameEn,
     nameAr: p.nameAr,
     image: p.images[0]?.path ?? null,
+    stockQuantity: p.stockQuantity,
+    stockOffer: p.stockOffer,
+    wholesaleFromOffer: p.wholesaleFromOffer,
   }));
 
   const title =
     (locale === "ar"
       ? offer.titleAr || offer.titleEn
       : offer.titleEn || offer.titleAr) || offer.slug;
-  const live = isFixtureOffer(offer) ? "hidden" : offerLiveState(offer);
+  const live = adminOfferState(offer);
 
   return (
     <section data-admin-offer-detail="" className="space-y-5 pb-8">
@@ -96,6 +106,7 @@ export default async function AdminOfferDetailPage({
               imageAltAr: offer.imageAltAr,
               imageAltEn: offer.imageAltEn,
               countdown: offer.countdown,
+              endsWhenSoldOut: offer.endsWhenSoldOut,
               traderPrice: offer.traderPrice != null ? Number(offer.traderPrice) : null,
               traderCurrency: offer.traderCurrency,
             }}

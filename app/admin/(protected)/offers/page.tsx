@@ -7,10 +7,10 @@ import { formatAdminDate } from "@/lib/i18n/admin-format";
 import { liveStateTone, offerAdminCopy } from "@/lib/offers/admin-copy";
 import { offerFrames } from "@/lib/offers/gallery";
 import { OFFER_TEMPLATE_INFO, offerTemplateOf } from "@/lib/offers/templates";
-import { OFFER_LIVE_STATES, offerLiveState } from "@/lib/offers/window";
+import { OFFER_LIVE_STATES } from "@/lib/offers/window";
 import { getRequestDictionary } from "@/lib/i18n/server";
 import { listPublicOffersForAdmin } from "@/lib/offers/service";
-import { isFixtureOffer } from "@/lib/offers/fixtures";
+import { adminOfferState } from "@/lib/offers/admin-state";
 
 export default async function AdminOffersPage({
   searchParams,
@@ -27,7 +27,7 @@ export default async function AdminOffersPage({
   const offers = (await listPublicOffersForAdmin()).map((o) => ({
     ...o,
     // Same rule as the storefront query, so "live" here always means visible there.
-    live: isFixtureOffer(o) ? ("hidden" as const) : offerLiveState(o, now),
+    live: adminOfferState(o, now),
   }));
   const q = qRaw?.trim().toLowerCase() ?? "";
   const tab = tabRaw?.trim() || "all";

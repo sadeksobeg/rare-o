@@ -3,11 +3,13 @@
  * and the regression script all agree on the same answer.
  */
 
-export type OfferLiveState = "draft" | "scheduled" | "live" | "ended" | "hidden";
+/** "soldout" is set by the admin views (lib/offers/sold-out.ts); offerLiveState only reads the window. */
+export type OfferLiveState = "draft" | "scheduled" | "live" | "soldout" | "ended" | "hidden";
 
 export const OFFER_LIVE_STATES: readonly OfferLiveState[] = [
   "live",
   "scheduled",
+  "soldout",
   "ended",
   "draft",
   "hidden",
