@@ -560,7 +560,7 @@ async function OffersBlock({
                         )}
                         <span className="absolute start-3 top-3 inline-flex h-6 items-center gap-1.5 rounded-full bg-[rgba(11,8,13,.62)] px-2.5 text-[11.5px] font-semibold text-[#F4E7D8] backdrop-blur-[6px]">
                           <Sparkles width={13} height={13} strokeWidth={1.5} aria-hidden />
-                          {t.offers}
+                          {o.audience === "trader" ? (locale === "ar" ? "للتجّار فقط" : "Traders only") : t.offers}
                         </span>
                       </div>
                       <div className="rad-tocard-bd">
