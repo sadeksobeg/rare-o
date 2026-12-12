@@ -642,3 +642,13 @@
   --atelier-sand-ink: #241a14;
   --atelier-sand-muted: #6e5d4c;
 }
+
+/* Trader guided tour — scrim behind the spotlight (light / dark portal). */
+.ro-portal[data-portal="trader"] {
+  --tour-scrim: rgba(20, 12, 26, 0.58);
+  --tour-shadow: rgba(20, 12, 26, 0.28);
+}
+.ro-portal[data-portal="trader"][data-theme="dark"] {
+  --tour-scrim: rgba(0, 0, 0, 0.68);
+  --tour-shadow: rgba(0, 0, 0, 0.55);
+}

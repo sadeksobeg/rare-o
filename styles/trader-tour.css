@@ -1,0 +1,211 @@
+/* Trader guided tour (components/trader/tour/trader-tour.tsx).
+ * Colours come from portal variables and tokens.css only. Motion: opacity/transform. */
+
+.ro-tour {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  pointer-events: auto;
+}
+
+.ro-tour-scrim {
+  position: absolute;
+  background: var(--tour-scrim);
+}
+
+.ro-tour-ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 6px;
+  box-shadow:
+    0 0 0 2px var(--rad-ac),
+    0 0 0 6px color-mix(in srgb, var(--rad-ac) 22%, transparent);
+  pointer-events: none;
+  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.ro-tour-card {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 16px 16px 14px;
+  border-radius: 16px;
+  background: var(--rad-surface);
+  color: var(--rad-tx);
+  border: 1px solid var(--rad-bd2);
+  box-shadow: 0 24px 60px -18px var(--tour-shadow), 0 2px 8px -2px var(--tour-shadow);
+  font-family: var(--rad-font, inherit);
+  outline: none;
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 180ms ease-out,
+    transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ro-tour-card[data-placement="top"],
+.ro-tour-card[data-placement="dock-top"] {
+  transform: translateY(-6px);
+}
+.ro-tour-card[data-shown="true"] {
+  opacity: 1;
+  transform: none;
+}
+.ro-tour-card:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--rad-surface),
+    0 0 0 4px var(--rad-ac),
+    0 24px 60px -18px var(--tour-shadow);
+}
+
+.ro-tour-arrow {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  background: var(--rad-surface);
+  border: 1px solid var(--rad-bd2);
+  transform: rotate(45deg);
+}
+/* The arrow is a square turned 45deg; rotation is physical, so the two outward edges are
+ * physical too (top+left point up, right+bottom point down) — the same in RTL and LTR. */
+.ro-tour-card[data-placement="bottom"] .ro-tour-arrow {
+  top: -9px;
+  border-right-color: transparent;
+  border-bottom-color: transparent;
+}
+.ro-tour-card[data-placement="top"] .ro-tour-arrow {
+  bottom: -9px;
+  border-left-color: transparent;
+  border-top-color: transparent;
+}
+
+.ro-tour-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.ro-tour-count {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--rad-ac);
+  font-variant-numeric: tabular-nums;
+}
+.ro-tour-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: -6px;
+  border-radius: 999px;
+  color: var(--rad-tx3);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.ro-tour-x:hover {
+  background: var(--rad-surface3);
+  color: var(--rad-tx);
+}
+.ro-tour-x:focus-visible,
+.ro-tour-skip:focus-visible {
+  outline: 2px solid var(--rad-ac);
+  outline-offset: 2px;
+}
+
+.ro-tour-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--rad-tx);
+}
+.ro-tour-body {
+  margin: 6px 0 0;
+  font-size: 0.9rem;
+  line-height: 1.7;
+  color: var(--rad-tx2);
+}
+
+.ro-tour-dots {
+  display: flex;
+  gap: 5px;
+  margin-top: 12px;
+}
+.ro-tour-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--rad-bd2);
+  transition: transform 200ms ease-out;
+}
+.ro-tour-dots i[data-done="true"] {
+  background: color-mix(in srgb, var(--rad-ac) 45%, transparent);
+}
+.ro-tour-dots i[data-on="true"] {
+  background: var(--rad-ac);
+  transform: scaleX(2.4);
+  margin-inline: 4px;
+}
+
+.ro-tour-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 14px;
+}
+.ro-tour-nav {
+  display: flex;
+  gap: 8px;
+}
+.ro-tour-nav .rad-btn {
+  min-height: 40px;
+  min-width: 72px;
+  justify-content: center;
+}
+.ro-tour-skip {
+  min-height: 40px;
+  padding: 0 4px;
+  background: transparent;
+  border: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--rad-tx3);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--rad-bd2);
+}
+.ro-tour-skip:hover {
+  color: var(--rad-tx);
+}
+
+@media (max-width: 639px) {
+  .ro-tour-card {
+    padding: 14px 14px 12px;
+    border-radius: 14px;
+  }
+  .ro-tour-body {
+    font-size: 0.875rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ro-tour-ring,
+  .ro-tour-card,
+  .ro-tour-dots i {
+    animation: none;
+    transition: none;
+  }
+  .ro-tour-card,
+  .ro-tour-card[data-placement] {
+    transform: none;
+  }
+}
+.ro-tour[data-reduced="true"] .ro-tour-ring,
+.ro-tour[data-reduced="true"] .ro-tour-card {
+  transition: none;
+}
