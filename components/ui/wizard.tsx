@@ -50,7 +50,7 @@ export function Wizard({
         className
       )}
     >
-      <header className="min-w-0 space-y-3">
+      <header className="min-w-0 space-y-3" data-tour="wizard-steps">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
           <p className="shrink-0 text-xs font-medium text-[color:var(--rad-tx3,var(--ro-muted))]">
             {stepOfLabel}
@@ -78,7 +78,7 @@ export function Wizard({
         {children}
       </Reveal>
 
-      <div className="rad-above-tab sticky z-[5] -mx-1 flex min-w-0 flex-wrap items-center gap-3 border-t border-[color:var(--rad-bd,var(--ro-line))] bg-[color:var(--rad-c0,var(--ro-bg))] px-1 pt-4 pb-2">
+      <div data-tour="wizard-nav" className="rad-above-tab sticky z-[5] -mx-1 flex min-w-0 flex-wrap items-center gap-3 border-t border-[color:var(--rad-bd,var(--ro-line))] bg-[color:var(--rad-c0,var(--ro-bg))] px-1 pt-4 pb-2">
         {idx > 0 && onBack ? (
           <Button type="button" variant="secondary" size="md" onClick={onBack}>
             {backLabel}

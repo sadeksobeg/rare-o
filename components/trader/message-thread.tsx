@@ -69,7 +69,7 @@ export function TraderMessageThread({
   }
 
   return (
-    <div className="rad-tmsg rad-card flex min-h-0 flex-1 flex-col overflow-hidden">
+    <div className="rad-tmsg rad-card flex min-h-0 flex-1 flex-col overflow-hidden" data-tour="messages-thread">
       <div
         ref={scrollerRef}
         className="rad-tmsg-scroll min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-[radial-gradient(ellipse_at_top,color-mix(in_srgb,#8a52c4_8%,transparent),transparent_62%)] px-3.5 py-4 sm:px-6 sm:py-5"
@@ -87,7 +87,7 @@ export function TraderMessageThread({
           items
         )}
       </div>
-      <div className="rad-tmsg-composer shrink-0">
+      <div className="rad-tmsg-composer shrink-0" data-tour="messages-composer">
         <TraderMessageComposer t={t} />
       </div>
     </div>

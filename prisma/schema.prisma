@@ -542,6 +542,8 @@ model TraderAccount {
   /// Forces the change-password screen on next sign-in (e.g. after an admin reset)
   mustChangePassword    Boolean                @default(false)
   passwordChangedAt     DateTime?
+  /// Guided portal tours finished/skipped: { tourId: { v, s: "done"|"skipped", at } }
+  onboardingTours       Json                   @default("{}")
   deals                 DealProposal[]
   wholesaleRequests     WholesaleRequest[]
   brokerageRequests     BrokerageRequest[]

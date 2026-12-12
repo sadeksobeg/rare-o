@@ -47,7 +47,7 @@ export function TraderDesktopNav({
 }) {
   const pathname = usePathname();
   return (
-    <nav aria-label={navLabel} className="rad-tn">
+    <nav aria-label={navLabel} className="rad-tn" data-tour="nav-desktop">
       {tabs.map((tab) => {
         const active = isActive(pathname, tab);
         const Icon = icons[tab.icon];
@@ -79,7 +79,7 @@ export function TraderBottomTabs({
 }) {
   const pathname = usePathname();
   return (
-    <nav aria-label={navLabel} className="rad-tabbar">
+    <nav aria-label={navLabel} className="rad-tabbar" data-tour="nav-tabbar">
       {tabs.map((tab) => {
         const active = isActive(pathname, tab);
         const Icon = icons[tab.icon];

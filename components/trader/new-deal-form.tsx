@@ -320,7 +320,7 @@ export function NewDealForm({
         {draft.step === 0 ? (
           <fieldset className="min-w-0 space-y-4 p-1 sm:p-0">
             <legend className="sr-only">{t.sectionType}</legend>
-            <HelpField label={t.dealTypeLabel} help={HELP[locale === "ar" ? "ar" : "en"].kind}>
+            <HelpField label={t.dealTypeLabel} help={HELP[locale === "ar" ? "ar" : "en"].kind} tourId="deal-kind">
               <Select
                 value={draft.dealKind}
                 onChange={(e) =>
