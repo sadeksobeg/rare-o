@@ -198,6 +198,7 @@ export default async function TraderDealDetailPage({
             paidReported={deal.entries.some((e) => e.message === DEAL_PAID_REPORT)}
             carrier={deal.carrier}
             tracking={deal.trackingReference}
+            locale={locale}
           />
         );
       })()}
