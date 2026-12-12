@@ -508,8 +508,8 @@ export const TRADER_TOURS: Record<TraderTourId, TourDef> = {
         target: "profile-shipments",
         title: { ar: "الشحنات", en: "Shipments" },
         body: {
-          ar: "تتبّع شحنات طلبات الجملة وفحص الجودة في مكان واحد.",
-          en: "Track your wholesale and inspection shipments in one place.",
+          ar: "تتبّع شحنات صفقاتك وطلبات الجملة وفحص الجودة في مكان واحد.",
+          en: "Track the shipments of your deals, wholesale orders and inspections in one place.",
         },
       },
       {
