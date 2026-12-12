@@ -11,7 +11,10 @@ import {
   createShipment,
   getPublicTracking,
   isPlausibleToken,
+  listAdminShipments,
+  listShippableRequests,
   transitionShipment,
+  updateShipmentDetails,
 } from "../lib/shipping/shipments";
 import { listTraderShipments } from "../lib/shipping/trader-shipments";
 
@@ -97,6 +100,12 @@ async function main() {
       actor: "check",
     });
     check(!badPrice.ok, "negative price rejected");
+    const noRecipient = await createShipment({ parent: "wholesale", parentId: wr.id, destCountry: "Germany", actor: "check" });
+    check(!noRecipient.ok && noRecipient.error === "RECIPIENT_REQUIRED", "recipient required");
+    const noDest = await createShipment({ parent: "wholesale", parentId: wr.id, recipientName: "X", actor: "check" });
+    check(!noDest.ok && noDest.error === "DESTINATION_REQUIRED", "destination required");
+    const badCur = await createShipment({ parent: "wholesale", parentId: wr.id, recipientName: "X", destCountry: "DE", currency: "dollars", actor: "check" });
+    check(!badCur.ok && badCur.error === "INVALID_CURRENCY", "bad currency rejected, not truncated");
 
     const created = await createShipment({
       parent: "wholesale",
@@ -113,6 +122,7 @@ async function main() {
     if (!created.ok) throw new Error("create failed");
     shipmentId = created.id;
 
+
     const row = await prisma.shipment.findUnique({
       where: { id: shipmentId },
       include: { events: true },
@@ -120,6 +130,25 @@ async function main() {
     check(row?.carrierLabel === "bDHL/b", "carrier sanitised on write");
     check((row?.publicToken.length ?? 0) >= 20, "public token is long");
     check(row?.events.length === 1, "initial event written");
+    const dup = await createShipment({ parent: "wholesale", parentId: wr.id, recipientName: "Again", destCountry: "Germany", actor: "check" });
+    check(!dup.ok && dup.error === "SHIPMENT_EXISTS", "second active shipment for the same order refused");
+    const eligible = await listShippableRequests();
+    check(!eligible.some((e) => e.key === `wholesale:${wr.id}`), "shipped order no longer offered for a new shipment");
+    const found = await listAdminShipments("ALL", `${tag}-W`);
+    check(found.length === 1 && found[0]!.id === shipmentId && found[0]!.parentKind === "wholesale" && found[0]!.parentHref === `/admin/wholesale/${wr.id}`, "search by order reference finds it, with link and kind");
+    check(found[0]!.partyName === a.displayName, "list shows the trader behind the order");
+    const noHit = await listAdminShipments("ALL", `${tag}-nothing`);
+    check(noHit.length === 0, "search with no match is empty");
+
+    const same = await updateShipmentDetails({ id: shipmentId, recipientName: "Private Person", recipientPhone: "+4912345", destCountry: "Germany", destAddress: "Secret Street 1", carrierLabel: "bDHL/b", actor: "check" });
+    check(!same.ok && same.error === "NO_CHANGES", "edit with no change refused");
+    const edit = await updateShipmentDetails({ id: shipmentId, recipientName: "Private Person", recipientPhone: "+4912345", destCountry: "Germany", destCity: "Berlin", destAddress: "Secret Street 1", carrierLabel: "bDHL/b", actor: "check" });
+    check(edit.ok, "edit details on an open shipment");
+    const editEvent = await prisma.shipmentEvent.findFirst({ where: { shipmentId, note: { contains: "المدينة" } } });
+    check(!!editEvent, "edit logged on the shipment history");
+    const blank = await updateShipmentDetails({ id: shipmentId, recipientName: "", destCountry: "Germany", actor: "check" });
+    check(!blank.ok && blank.error === "RECIPIENT_REQUIRED", "edit cannot blank the recipient");
+
 
     // trader isolation
     const ownA = await listTraderShipments(a.id);
@@ -155,6 +184,25 @@ async function main() {
       });
       check(r.ok, `transition to ${to}`);
     }
+    // Cancelled shipment can be replaced; final shipments can't be edited.
+    const wr2 = await prisma.wholesaleRequest.create({ data: { reference: `${tag}-W2`, traderId: a.id, requestMode: "request_quote" } });
+    try {
+      const c1 = await createShipment({ parent: "wholesale", parentId: wr2.id, recipientName: "R", destCountry: "SY", actor: "check" });
+      check(c1.ok, "shipment for second order");
+      if (c1.ok) {
+        await transitionShipment({ id: c1.id, to: "CANCELLED", actor: "check" });
+        const closedEdit = await updateShipmentDetails({ id: c1.id, recipientName: "R2", destCountry: "SY", actor: "check" });
+        check(!closedEdit.ok && closedEdit.error === "SHIPMENT_CLOSED", "cancelled shipment cannot be edited");
+        const c2 = await createShipment({ parent: "wholesale", parentId: wr2.id, recipientName: "R", destCountry: "SY", actor: "check" });
+        check(c2.ok, "a cancelled shipment can be replaced");
+      }
+    } finally {
+      const ids = (await prisma.shipment.findMany({ where: { wholesaleRequestId: wr2.id }, select: { id: true } })).map((x) => x.id);
+      await prisma.shipmentEvent.deleteMany({ where: { shipmentId: { in: ids } } });
+      await prisma.shipment.deleteMany({ where: { id: { in: ids } } });
+      await prisma.wholesaleRequest.delete({ where: { id: wr2.id } });
+    }
+
     const notified = await prisma.traderNotification.count({
       where: { traderId: a.id, href: "/trader/shipments" },
     });
