@@ -320,7 +320,7 @@ export function NewDealForm({
         {draft.step === 0 ? (
           <fieldset className="min-w-0 space-y-4 p-1 sm:p-0">
             <legend className="sr-only">{t.sectionType}</legend>
-            <HelpField label={t.dealTypeLabel} help={HELP[locale === "ar" ? "ar" : "en"].kind} tourId="deal-kind">
+            <HelpField locale={locale} label={t.dealTypeLabel} help={HELP[locale === "ar" ? "ar" : "en"].kind} tourId="deal-kind">
               <Select
                 value={draft.dealKind}
                 onChange={(e) =>
@@ -335,7 +335,7 @@ export function NewDealForm({
               </Select>
             </HelpField>
             {draft.dealKind === "non_catalog" ? (
-              <HelpField label={t.dealTitleLabel} help={HELP[locale === "ar" ? "ar" : "en"].title}>
+              <HelpField locale={locale} label={t.dealTitleLabel} help={HELP[locale === "ar" ? "ar" : "en"].title}>
                 <Input
                   required
                   maxLength={200}
@@ -377,7 +377,7 @@ export function NewDealForm({
             ) : (
               <p className="text-sm text-ro-muted">{t.nonCatalogNote}</p>
             )}
-            <HelpField label={t.initialMessageLabel} optional optionalLabel={locale === "ar" ? "اختياري" : "Optional"} help={HELP[locale === "ar" ? "ar" : "en"].message}>
+            <HelpField locale={locale} label={t.initialMessageLabel} optional optionalLabel={locale === "ar" ? "اختياري" : "Optional"} help={HELP[locale === "ar" ? "ar" : "en"].message}>
               <Textarea
                 rows={3}
                 value={draft.message}
@@ -391,7 +391,7 @@ export function NewDealForm({
           <fieldset className="min-w-0 space-y-4 p-1 sm:p-0">
             <legend className="sr-only">{t.sectionTerms}</legend>
             {draft.dealKind === "non_catalog" ? (
-              <HelpField label={t.modelNumberLabel} optional optionalLabel={locale === "ar" ? "اختياري" : "Optional"} help={HELP[locale === "ar" ? "ar" : "en"].model}>
+              <HelpField locale={locale} label={t.modelNumberLabel} optional optionalLabel={locale === "ar" ? "اختياري" : "Optional"} help={HELP[locale === "ar" ? "ar" : "en"].model}>
                 <Input
                   type="text"
                   maxLength={120}
@@ -402,7 +402,7 @@ export function NewDealForm({
               </HelpField>
             ) : null}
             <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3">
-              <HelpField label={locale === "ar" ? "سعر الوحدة (مطلوب)" : "Unit price (required)"} help={HELP[locale === "ar" ? "ar" : "en"].price}>
+              <HelpField locale={locale} label={locale === "ar" ? "سعر الوحدة (مطلوب)" : "Unit price (required)"} help={HELP[locale === "ar" ? "ar" : "en"].price}>
                 <Input
                   type="number"
                   step="0.01"
@@ -428,7 +428,7 @@ export function NewDealForm({
                   currencySyp: t.currencySyp,
                 }}
               />
-              <HelpField label={t.quantityLabel} help={HELP[locale === "ar" ? "ar" : "en"].qty}>
+              <HelpField locale={locale} label={t.quantityLabel} help={HELP[locale === "ar" ? "ar" : "en"].qty}>
                 <Input
                   type="number"
                   min="1"
@@ -465,7 +465,7 @@ export function NewDealForm({
                 {Math.round(Number(draft.proposedPrice) * Math.max(1, Number(draft.quantity) || 1) * 100) / 100} {draft.currency}
               </p>
             ) : null}
-            <HelpField label={t.conditionsLabel} optional optionalLabel={locale === "ar" ? "اختياري" : "Optional"} help={HELP[locale === "ar" ? "ar" : "en"].notes}>
+            <HelpField locale={locale} label={t.conditionsLabel} optional optionalLabel={locale === "ar" ? "اختياري" : "Optional"} help={HELP[locale === "ar" ? "ar" : "en"].notes}>
               <Textarea
                 rows={3}
                 value={draft.conditionsNotes}

@@ -60,6 +60,28 @@ async function main() {
   const wr = await prisma.wholesaleRequest.create({
     data: { reference: `${tag}-W`, traderId: a.id, requestMode: "request_quote" },
   });
+  // Deals record shipping on the deal itself; one shipped, one not yet.
+  const dealShipped = await prisma.dealProposal.create({
+    data: {
+      reference: `${tag}-D1`,
+      traderId: a.id,
+      dealKind: "catalog",
+      title: `${tag} shipped deal`,
+      status: "payment_confirmed",
+      shippedAt: new Date(),
+      carrier: "Aramex",
+      trackingReference: "DLTRK1",
+    },
+  });
+  const dealOpen = await prisma.dealProposal.create({
+    data: {
+      reference: `${tag}-D2`,
+      traderId: a.id,
+      dealKind: "catalog",
+      title: `${tag} open deal`,
+      status: "payment_confirmed",
+    },
+  });
   let shipmentId: string | null = null;
   try {
     const bad = await createShipment({
@@ -104,6 +126,17 @@ async function main() {
     const ownB = await listTraderShipments(b.id);
     check(ownA.some((s) => s.id === shipmentId), "owner sees own shipment");
     check(!ownB.some((s) => s.id === shipmentId), "other trader does not see it");
+    const ownDeal = ownA.find((s) => s.parentId === dealShipped.id);
+    check(
+      ownDeal?.parent === "deal" &&
+        ownDeal.trackingNumber === "DLTRK1" &&
+        ownDeal.carrierLabel === "Aramex" &&
+        ownDeal.publicToken === null &&
+        ownDeal.priceCharged === null,
+      "owner sees own shipped deal with carrier and tracking"
+    );
+    check(!ownA.some((s) => s.parentId === dealOpen.id), "unshipped deal not listed");
+    check(!ownB.some((s) => s.parentId === dealShipped.id), "other trader does not see the deal");
 
     // transitions
     const skip = await transitionShipment({
@@ -157,6 +190,7 @@ async function main() {
       where: { traderId: { in: [a.id, b.id] } },
     });
     await prisma.wholesaleRequest.delete({ where: { id: wr.id } });
+    await prisma.dealProposal.deleteMany({ where: { id: { in: [dealShipped.id, dealOpen.id] } } });
     await prisma.traderAccount.deleteMany({ where: { id: { in: [a.id, b.id] } } });
     console.log("cleanup: removed shipment-checks fixtures");
   }

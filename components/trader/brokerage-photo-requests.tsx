@@ -26,11 +26,13 @@ function UploadForm({
   batch,
   title,
   hint,
+  en,
 }: {
   requestId: string;
   batch: PhotoBatchView | null;
   title: string;
   hint?: string;
+  en: boolean;
 }) {
   const router = useRouter();
   const [state, action, pending] = useActionState(traderSubmitBrokeragePhotosAction, initial);
@@ -38,11 +40,11 @@ function UploadForm({
 
   useEffect(() => {
     if (state?.ok) {
-      toastOk("وصلت الصور إلى فريق RARE OUD");
+      toastOk(en ? "Your photos reached the RARE OUD team" : "وصلت الصور إلى فريق RARE OUD");
       setResetKey((k) => k + 1);
       router.refresh();
     }
-  }, [state, router]);
+  }, [state, router, en]);
 
   return (
     <form action={action} encType="multipart/form-data" className="space-y-4">
@@ -54,15 +56,15 @@ function UploadForm({
         </h3>
         {hint ? <p className="mt-1 text-sm leading-relaxed text-[color:var(--rad-tx2)]">{hint}</p> : null}
       </div>
-      <PhotoUploader resetKey={resetKey} />
+      <PhotoUploader resetKey={resetKey} locale={en ? "en" : "ar"} />
       <label className="block space-y-1.5 text-sm font-semibold">
-        <span className="text-[color:var(--rad-tx2)]">ملاحظة مع الصور (اختياري)</span>
+        <span className="text-[color:var(--rad-tx2)]">{en ? "Note with the photos (optional)" : "ملاحظة مع الصور (اختياري)"}</span>
         <textarea
           name="note"
           rows={2}
           maxLength={1000}
           className="w-full rounded-[12px] border border-[color:var(--rad-bd2)] bg-[color:var(--rad-surface)] px-3 py-2.5 text-sm"
-          placeholder="مثال: الصورة الثالثة توضح الختم من الداخل"
+          placeholder={en ? "Example: the third photo shows the stamp inside" : "مثال: الصورة الثالثة توضح الختم من الداخل"}
         />
       </label>
       {state && !state.ok ? (
@@ -71,7 +73,7 @@ function UploadForm({
         </p>
       ) : null}
       <button type="submit" disabled={pending} className="rad-btn rad-pri inline-flex items-center gap-2">
-        <Send className="size-4" aria-hidden /> {pending ? "جارٍ الإرسال…" : "إرسال الصور للفريق"}
+        <Send className="size-4" aria-hidden /> {pending ? (en ? "Sending…" : "جارٍ الإرسال…") : en ? "Send photos to the team" : "إرسال الصور للفريق"}
       </button>
     </form>
   );
@@ -85,11 +87,14 @@ export function BrokeragePhotoRequests({
   requestId,
   batches,
   canSend,
+  locale = "ar",
 }: {
   requestId: string;
   batches: PhotoBatchView[];
   canSend: boolean;
+  locale?: string;
 }) {
+  const en = locale === "en";
   const open = batches.filter((b) => !b.fulfilled && b.requestedBy === "admin");
   const sent = batches.filter((b) => b.fulfilled);
   const [extra, setExtra] = useState(false);
@@ -105,16 +110,16 @@ export function BrokeragePhotoRequests({
                 borderColor: "color-mix(in srgb, #e0a030 55%, var(--rad-bd))",
                 background: "linear-gradient(160deg, color-mix(in srgb, #e0a030 12%, var(--rad-surface, transparent)), var(--rad-surface, transparent))",
               }}
-              aria-label="صور مطلوبة منك"
+              aria-label={en ? "Photos we need from you" : "صور مطلوبة منك"}
             >
               <p className="mb-3 inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold ro-attn-chip">
-                مطلوب منك الآن
+                {en ? "Needed from you now" : "مطلوب منك الآن"}
               </p>
               <div className="mb-4 rounded-2xl bg-black/5 p-4 text-sm leading-relaxed text-[color:var(--rad-tx)]">
-                <b className="block text-[13px] text-[color:var(--rad-tx2)]">ما نحتاج أن نراه:</b>
+                <b className="block text-[13px] text-[color:var(--rad-tx2)]">{en ? "What we need to see:" : "ما نحتاج أن نراه:"}</b>
                 {b.note}
               </div>
-              <UploadForm requestId={requestId} batch={b} title="ارفع الصور المطلوبة" />
+              <UploadForm requestId={requestId} batch={b} en={en} title={en ? "Upload the requested photos" : "ارفع الصور المطلوبة"} />
             </section>
           ))
         : null}
@@ -125,12 +130,13 @@ export function BrokeragePhotoRequests({
             <UploadForm
               requestId={requestId}
               batch={null}
-              title="إرسال صور إضافية"
-              hint="أضف أي صور تساعدنا في المعاينة أو الشراء — تصلنا فوراً."
+              en={en}
+              title={en ? "Send more photos" : "إرسال صور إضافية"}
+              hint={en ? "Add any photos that help us inspect or buy — they reach us right away." : "أضف أي صور تساعدنا في المعاينة أو الشراء — تصلنا فوراً."}
             />
           ) : (
             <button type="button" className="rad-btn rad-gh inline-flex items-center gap-2" onClick={() => setExtra(true)}>
-              <Camera className="size-4" aria-hidden /> إرسال صور إضافية
+              <Camera className="size-4" aria-hidden /> {en ? "Send more photos" : "إرسال صور إضافية"}
             </button>
           )}
         </section>
@@ -138,12 +144,12 @@ export function BrokeragePhotoRequests({
 
       {sent.length > 0 ? (
         <section className="rad-card space-y-4 p-5">
-          <h3 className="text-base font-bold text-[color:var(--rad-tx)]">الصور التي أرسلتها</h3>
+          <h3 className="text-base font-bold text-[color:var(--rad-tx)]">{en ? "Photos you sent" : "الصور التي أرسلتها"}</h3>
           {sent.map((b) => (
             <div key={b.id} className="space-y-2">
               <p className="flex items-center gap-2 text-sm text-[color:var(--rad-tx2)]">
                 <CheckCircle2 className="size-4 text-[#2e9d6a]" aria-hidden />
-                {b.requestedBy === "admin" ? `ردّاً على: ${b.note}` : "صور أرسلتها بمبادرتك"}
+                {b.requestedBy === "admin" ? `${en ? "In reply to" : "ردّاً على"}: ${b.note}` : en ? "Photos you sent on your own" : "صور أرسلتها بمبادرتك"}
                 <span className="text-xs opacity-60">· {b.createdAt}</span>
               </p>
               {b.traderNote ? <p className="text-sm text-[color:var(--rad-tx)]">«{b.traderNote}»</p> : null}
