@@ -16,13 +16,16 @@ export function BrokeragePaymentCard({
   whatsAppDeepLink,
   claimed,
   amount,
+  locale = "ar",
 }: {
   requestId: string;
   invoiceUrl: string | null;
   whatsAppDeepLink: string | null;
   claimed: boolean;
   amount: { goods: number; discount: number; commission: number; shipping: number | null; extras: number; total: number; percent: number; currency: string } | null;
+  locale?: string;
 }) {
+  const en = locale === "en";
   const money = (v: number) => (
     <bdi dir="ltr">
       {v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {amount?.currency}
@@ -39,7 +42,7 @@ export function BrokeragePaymentCard({
     start(async () => {
       setError(null);
       const res = await traderClaimBrokeragePaymentAction(fd);
-      if (!res.ok) return void setError("تعذّر الإرسال، أعد المحاولة");
+      if (!res.ok) return void setError(en ? "Couldn’t send — please try again" : "تعذّر الإرسال، أعد المحاولة");
       if (via === "platform") return void router.push("/trader/messages");
       router.refresh();
     });
@@ -56,48 +59,52 @@ export function BrokeragePaymentCard({
         background:
           "linear-gradient(160deg, color-mix(in srgb, var(--rad-ac, #8a52c4) 10%, var(--rad-surface, transparent)), var(--rad-surface, transparent))",
       }}
-      aria-label="الدفع الآمن"
+      aria-label={en ? "Secure payment" : "الدفع الآمن"}
     >
       <h2 className="flex items-center gap-2 text-lg font-semibold text-[color:var(--rad-tx)]">
         <CreditCard className="size-5 text-[var(--rad-ac,#8a52c4)]" aria-hidden />
-        الدفع الآمن قبل المعاينة
+        {en ? "Secure payment before the inspection" : "الدفع الآمن قبل المعاينة"}
       </h2>
       <p className="mt-1 text-sm text-[color:var(--rad-tx2)]">
         {invoiceUrl
-          ? "فاتورتك جاهزة. تواصل معنا لنناقش آلية الدفع — بعد استلام الدفعة نجدول المعاينة. لسنا في مرحلة الشحن بعد."
-          : "نجهّز فاتورتك الآن وسيصلك رابطها في الرسائل فور إصدارها."}
+          ? en
+            ? "Your invoice is ready. Contact us to agree how to pay — once we receive the payment we schedule the inspection. We are not at the shipping stage yet."
+            : "فاتورتك جاهزة. تواصل معنا لنناقش آلية الدفع — بعد استلام الدفعة نجدول المعاينة. لسنا في مرحلة الشحن بعد."
+          : en
+            ? "We are preparing your invoice; its link will reach you in Messages as soon as it is issued."
+            : "نجهّز فاتورتك الآن وسيصلك رابطها في الرسائل فور إصدارها."}
       </p>
       {amount ? (
         <dl className="mt-4 grid max-w-md grid-cols-[1fr_auto] gap-x-6 gap-y-1.5 text-sm text-[color:var(--rad-tx2)]">
-          <dt>قيمة البضاعة</dt>
+          <dt>{en ? "Goods value" : "قيمة البضاعة"}</dt>
           <dd className="text-end tabular-nums">{money(amount.goods)}</dd>
           {amount.discount > 0 ? (
             <>
-              <dt>خصم</dt>
+              <dt>{en ? "Discount" : "خصم"}</dt>
               <dd className="text-end tabular-nums">- {money(amount.discount)}</dd>
             </>
           ) : null}
           {amount.commission > 0 ? (
             <>
               <dt>
-                عمولة فحص الجودة <bdi dir="ltr">({amount.percent}%)</bdi>
+                {en ? "Quality-inspection fee" : "عمولة فحص الجودة"} <bdi dir="ltr">({amount.percent}%)</bdi>
               </dt>
               <dd className="text-end tabular-nums">{money(amount.commission)}</dd>
             </>
           ) : null}
           {amount.shipping ? (
             <>
-              <dt>الشحن</dt>
+              <dt>{en ? "Shipping" : "الشحن"}</dt>
               <dd className="text-end tabular-nums">{money(amount.shipping)}</dd>
             </>
           ) : null}
           {amount.extras > 0 ? (
             <>
-              <dt>رسوم إضافية</dt>
+              <dt>{en ? "Extra fees" : "رسوم إضافية"}</dt>
               <dd className="text-end tabular-nums">{money(amount.extras)}</dd>
             </>
           ) : null}
-          <dt className="font-semibold text-[color:var(--rad-tx)]">الإجمالي</dt>
+          <dt className="font-semibold text-[color:var(--rad-tx)]">{en ? "Total" : "الإجمالي"}</dt>
           <dd className="text-end font-semibold tabular-nums text-[color:var(--rad-tx)]">{money(amount.total)}</dd>
         </dl>
       ) : null}
@@ -108,7 +115,7 @@ export function BrokeragePaymentCard({
           target="_blank"
           rel="noopener noreferrer"
         >
-          <FileText className="size-4" aria-hidden /> عرض الفاتورة / تحميل PDF
+          <FileText className="size-4" aria-hidden /> {en ? "View invoice / download PDF" : "عرض الفاتورة / تحميل PDF"}
         </a>
       ) : null}
       {invoiceUrl && !claimed ? (
@@ -124,9 +131,9 @@ export function BrokeragePaymentCard({
             }}
           >
             <ShieldCheck className="size-6 text-[var(--rad-ac,#8a52c4)]" aria-hidden />
-            <b className="text-[15px] text-[color:var(--rad-tx)]">ناقش الدفع على المنصة</b>
+            <b className="text-[15px] text-[color:var(--rad-tx)]">{en ? "Discuss payment on the platform" : "ناقش الدفع على المنصة"}</b>
             <span className="text-xs text-[color:var(--rad-tx2)]">
-              يفتح محادثة الفريق لنتفق على طريقة التحويل.
+              {en ? "Opens a chat with the team to agree on the transfer method." : "يفتح محادثة الفريق لنتفق على طريقة التحويل."}
             </span>
           </button>
           {whatsAppDeepLink ? (
@@ -139,9 +146,9 @@ export function BrokeragePaymentCard({
               style={{ borderColor: "var(--rad-bd)" }}
             >
               <MessageCircle className="size-6 text-[#25a366]" aria-hidden />
-              <b className="text-[15px] text-[color:var(--rad-tx)]">ناقش الدفع عبر واتساب</b>
+              <b className="text-[15px] text-[color:var(--rad-tx)]">{en ? "Discuss payment on WhatsApp" : "ناقش الدفع عبر واتساب"}</b>
               <span className="text-xs text-[color:var(--rad-tx2)]">
-                يفتح واتساب برسالة جاهزة تتضمن رقم الطلب.
+                {en ? "Opens WhatsApp with a ready message that includes the request number." : "يفتح واتساب برسالة جاهزة تتضمن رقم الطلب."}
               </span>
             </a>
           ) : null}
@@ -150,9 +157,9 @@ export function BrokeragePaymentCard({
       {claimed ? (
         <>
           <p role="status" className="mt-4 flex items-center gap-2 text-sm font-medium text-[#2e9d6a]">
-            <CheckCircle2 className="size-4" aria-hidden /> وصلنا طلبك لمناقشة الدفع — الفريق يتابع معك.
+            <CheckCircle2 className="size-4" aria-hidden /> {en ? "We got your request to discuss payment — the team will follow up with you." : "وصلنا طلبك لمناقشة الدفع — الفريق يتابع معك."}
           </p>
-          <DiscussLinks whatsAppDeepLink={whatsAppDeepLink} />
+          <DiscussLinks whatsAppDeepLink={whatsAppDeepLink} locale={locale} />
         </>
       ) : null}
       {error ? (
