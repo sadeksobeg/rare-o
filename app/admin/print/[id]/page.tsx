@@ -36,20 +36,80 @@ export default async function PrintShipmentPage({
       wholesaleRequest: {
         select: {
           reference: true,
+          quoteCurrency: true,
           lines: {
-            select: { productNameAr: true, productNameEn: true, quantity: true, quotedUnitPrice: true, currency: true },
+            select: { productNameAr: true, productNameEn: true, quantity: true, quotedUnitPrice: true, proposedUnitPrice: true, currency: true },
           },
         },
       },
-      brokerageRequest: { select: { reference: true, descriptionAr: true, modelNumber: true } },
+      retailRequest: {
+        select: {
+          reference: true,
+          currency: true,
+          lines: { select: { productNameAr: true, productNameEn: true, quantity: true, unitPriceSnapshot: true, currency: true } },
+        },
+      },
+      brokerageRequest: {
+        select: {
+          reference: true,
+          descriptionAr: true,
+          descriptionEn: true,
+          modelNumber: true,
+          quantity: true,
+          statedPriceUsd: true,
+          statedPriceCurrency: true,
+          quote: { select: { goodsValueUsd: true } },
+        },
+      },
     },
   });
   if (!s) notFound();
 
   const base = process.env.NEXT_PUBLIC_SITE_URL || "https://rareoud.com";
   const qr = await QRCode.toDataURL(`${base}/track/${s.publicToken}`, { margin: 1, width: 160 });
-  const ref = s.wholesaleRequest?.reference ?? s.brokerageRequest?.reference ?? "—";
-  const lines = s.wholesaleRequest?.lines ?? [];
+  const ref = s.retailRequest?.reference ?? s.wholesaleRequest?.reference ?? s.brokerageRequest?.reference ?? "—";
+  const okCur = (c: string | null | undefined) => (c && /^[A-Z]{3}$/.test(c) && c !== "TEST" ? c : null);
+  // One shape for every kind of order: name, quantity, unit price and its currency (null = not priced yet).
+  type Line = { name: string; qty: number; unit: number | null; cur: string | null };
+  const lines: Line[] = s.retailRequest
+    ? s.retailRequest.lines.map((l) => ({
+        name: `${l.productNameAr} / ${l.productNameEn}`,
+        qty: l.quantity,
+        unit: Number(l.unitPriceSnapshot),
+        cur: okCur(l.currency) ?? okCur(s.retailRequest!.currency),
+      }))
+    : s.wholesaleRequest
+      ? s.wholesaleRequest.lines.map((l) => {
+          const price = l.quotedUnitPrice ?? l.proposedUnitPrice;
+          return {
+            name: `${l.productNameAr} / ${l.productNameEn}`,
+            qty: l.quantity,
+            unit: price != null ? Number(price) : null,
+            cur: okCur(l.currency) ?? okCur(s.wholesaleRequest!.quoteCurrency),
+          };
+        })
+      : s.brokerageRequest
+        ? (() => {
+            const b = s.brokerageRequest;
+            const qty = Math.max(1, b.quantity);
+            const total = b.quote?.goodsValueUsd ?? (b.statedPriceUsd != null ? b.statedPriceUsd * qty : null);
+            return [
+              {
+                name: [b.modelNumber, b.descriptionAr, b.descriptionEn && b.descriptionEn !== b.descriptionAr ? `/ ${b.descriptionEn}` : ""].filter(Boolean).join(" "),
+                qty,
+                unit: total != null ? Math.round((total / qty) * 100) / 100 : null,
+                cur: b.quote ? "USD" : okCur(b.statedPriceCurrency) ?? "USD",
+              },
+            ];
+          })()
+        : [];
+  const money = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const goodsCur = lines.find((l) => l.cur)?.cur ?? null;
+  const allPriced = lines.length > 0 && lines.every((l) => l.unit != null && l.cur === goodsCur);
+  const goodsTotal = allPriced ? lines.reduce((t, l) => t + l.unit! * l.qty, 0) : null;
+  const shipping = Number(s.priceCharged);
+  const shipCur = okCur(s.currency);
+  const grand = goodsTotal != null && shipCur === goodsCur ? goodsTotal + shipping : null;
 
   return (
     <main className="print-doc" dir="rtl">
@@ -97,25 +157,31 @@ export default async function PrintShipmentPage({
             <tr>
               <th>الصنف · Item</th>
               <th>الكمية · Qty</th>
-              {doc === "invoice" ? <th>السعر · Unit price</th> : null}
+              {doc === "invoice" ? (
+                <>
+                  <th>سعر الوحدة · Unit price</th>
+                  <th>الإجمالي · Total</th>
+                </>
+              ) : null}
             </tr>
           </thead>
           <tbody>
             {lines.length ? (
               lines.map((l, i) => (
                 <tr key={i}>
-                  <td>{l.productNameAr} / {l.productNameEn}</td>
-                  <td><bdi dir="ltr">{l.quantity}</bdi></td>
+                  <td>{l.name || "—"}</td>
+                  <td><bdi dir="ltr">{l.qty}</bdi></td>
                   {doc === "invoice" ? (
-                    <td><bdi dir="ltr">{l.quotedUnitPrice != null && l.currency && l.currency !== "TEST" ? `${Number(l.quotedUnitPrice)} ${l.currency}` : "—"}</bdi></td>
+                    <>
+                      <td><bdi dir="ltr">{l.unit != null && l.cur ? `${money(l.unit)} ${l.cur}` : "—"}</bdi></td>
+                      <td><bdi dir="ltr">{l.unit != null && l.cur ? `${money(l.unit * l.qty)} ${l.cur}` : "—"}</bdi></td>
+                    </>
                   ) : null}
                 </tr>
               ))
             ) : (
               <tr>
-                <td>{s.brokerageRequest ? `${s.brokerageRequest.modelNumber} ${s.brokerageRequest.descriptionAr}`.trim() : "—"}</td>
-                <td>1</td>
-                {doc === "invoice" ? <td>—</td> : null}
+                <td colSpan={doc === "invoice" ? 4 : 2}>—</td>
               </tr>
             )}
           </tbody>
@@ -123,17 +189,30 @@ export default async function PrintShipmentPage({
       ) : null}
 
       {doc === "invoice" ? (
-        <p style={{ marginTop: 12 }}>
-          <span>الشحن · Shipping</span>{" "}
-          <bdi dir="ltr">{Number(s.priceCharged)} {s.currency}</bdi>
-          {s.declaredValue != null ? (
-            <>
-              {" — "}
-              <span>القيمة المصرّح بها · Declared value</span>{" "}
-              <bdi dir="ltr">{Number(s.declaredValue)} {s.currency}</bdi>
-            </>
-          ) : null}
-        </p>
+        <table style={{ maxWidth: "95mm", marginInlineStart: "auto" }}>
+          <tbody>
+            <tr>
+              <th>قيمة البضاعة · Goods</th>
+              <td><bdi dir="ltr">{goodsTotal != null && goodsCur ? `${money(goodsTotal)} ${goodsCur}` : "—"}</bdi></td>
+            </tr>
+            <tr>
+              <th>الشحن · Shipping</th>
+              <td><bdi dir="ltr">{shipCur ? `${money(shipping)} ${shipCur}` : "—"}</bdi></td>
+            </tr>
+            {grand != null ? (
+              <tr>
+                <th>المجموع · Total</th>
+                <td><b><bdi dir="ltr">{money(grand)} {goodsCur}</bdi></b></td>
+              </tr>
+            ) : null}
+            {s.declaredValue != null ? (
+              <tr>
+                <th>القيمة المصرّح بها · Declared value</th>
+                <td><bdi dir="ltr">{money(Number(s.declaredValue))} {shipCur ?? ""}</bdi></td>
+              </tr>
+            ) : null}
+          </tbody>
+        </table>
       ) : null}
     </main>
   );

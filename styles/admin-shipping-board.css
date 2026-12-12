@@ -55,7 +55,8 @@
   gap: 2px;
   overflow: auto;
   min-height: 0;
-  max-height: 46vh;
+  /* Short on phones so the chosen destination's editor is one scroll away. */
+  max-height: min(34vh, 280px);
 }
 @media (min-width: 1100px) {
   .sb-list {
@@ -684,6 +685,18 @@
   background: color-mix(in srgb, var(--rad-surface) 94%, transparent);
   backdrop-filter: blur(12px);
   box-shadow: 0 14px 30px -18px rgba(0, 0, 0, 0.45);
+}
+/* Phones: sit above the admin tab bar, and keep focused fields clear of the bar. */
+@media (max-width: 900px) {
+  .sb-save {
+    bottom: calc(var(--rad-tab-h, 72px) + env(safe-area-inset-bottom, 0px) + 8px);
+  }
+}
+.sb-edit:has(.sb-save) {
+  scroll-padding-bottom: 96px;
+}
+.sb-save + * {
+  margin-top: 0;
 }
 .sb-save p {
   display: inline-flex;

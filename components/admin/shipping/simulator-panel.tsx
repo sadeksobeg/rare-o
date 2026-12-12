@@ -86,7 +86,7 @@ export function SimulatorPanel({ locale }: { locale: string }) {
           : "A private trial before you verify. Customers and traders only see an active verified rate. Include unverified reveals hidden rates here and does not publish them."}
       </p>
       <form
-        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4"
         onSubmit={(e) => {
           e.preventDefault();
           const fd = new FormData(e.currentTarget);
@@ -104,10 +104,11 @@ export function SimulatorPanel({ locale }: { locale: string }) {
         }}
       >
         <div className="space-y-1.5 sm:col-span-2">
-          <span className="text-sm font-medium">
+          <label htmlFor="sim-destination" className="block text-sm font-medium">
             {ar ? "الوجهة" : "Destination"}
-          </span>
+          </label>
           <DestinationCombobox
+            id="sim-destination"
             locale={loc}
             value={destinationCode}
             onChange={(code) => setDestinationCode(code)}
